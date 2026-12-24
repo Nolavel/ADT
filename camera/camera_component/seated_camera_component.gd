@@ -25,6 +25,10 @@ enum View { EYES, ACROSS }
 @export var across_height: float = 0.62
 @export var across_yaw_limit_deg: float = 55.0
 @export var across_fov: float = 58.0
+## How far to the side of straight ahead the camera stands, radians.
+@export var across_aside: float = 0.32
+## How far it looks down on the face, radians.
+@export var across_up: float = 0.17
 
 @export_group("Going over")
 @export var blend_time: float = 0.55
@@ -35,6 +39,8 @@ var target: Node3D
 var on_foot: OnFootCameraComponent
 
 var _view: View = View.EYES
+## The side of ACROSS that has more room.
+var _side: float = -1.0
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 ## Where the view came from, in the seat's space, and how far it still is.
@@ -63,6 +69,7 @@ func update(delta: float) -> void:
 		_view = View.ACROSS if _view == View.EYES else View.EYES
 		_yaw = 0.0
 		_pitch = 0.0
+		_side = 1.0 if _get_room_across(1.0) > _get_room_across(-1.0) else -1.0
 		_start_from_here()
 
 	var look := InputSystems.get_look_delta()
@@ -87,10 +94,27 @@ func update(delta: float) -> void:
 func _get_view() -> Transform3D:
 	if _view == View.EYES:
 		return Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
-	var out := Basis.from_euler(Vector3(_pitch, _yaw - 0.32, 0.0))
 	var face := Vector3(0.0, across_height, -0.1)
-	var at := face + out * Vector3(0.0, 0.0, -across_distance)
+	var at := face + _get_way_across(_side) * _get_room_across(_side)
 	return Transform3D(Basis.looking_at(face - at, Vector3.UP), at)
+
+
+## From the face to the camera, a little to one side or the other.
+func _get_way_across(side: float) -> Vector3:
+	return Basis.from_euler(Vector3(across_up + _pitch, _yaw + across_aside * side, 0.0)) * Vector3.FORWARD
+
+
+## How far across there is room, in the seat's space: a bus is narrow.
+func _get_room_across(side: float) -> float:
+	var seat := _get_seat(Sitting.of(target))
+	var query := PhysicsShapeQueryParameters3D.new()
+	var probe := SphereShape3D.new()
+	probe.radius = 0.16
+	query.shape = probe
+	query.collision_mask = CollisionLayers.WALL
+	query.transform = Transform3D(Basis.IDENTITY, seat * Vector3(0.0, across_height, -0.1))
+	query.motion = seat.basis * _get_way_across(side) * across_distance
+	return across_distance * camera.get_world_3d().direct_space_state.cast_motion(query)[0]
 
 
 func _start_from_here() -> void:

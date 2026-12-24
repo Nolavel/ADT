@@ -20,11 +20,16 @@ class_name StreetLine
 @export var stops: PackedFloat32Array = PackedFloat32Array()
 @export var stop_titles: PackedStringArray = PackedStringArray()
 
-var _step: float = 0.0
+## The line worked out every metre, for the traffic asks all the time.
+var _way: PackedVector3Array = PackedVector3Array()
+var _length: float = 0.0
+var _metre: float = 1.0
 
 
 func get_length() -> float:
-	return _get_step() * (points.size() if is_ring else points.size() - 1)
+	if _way.is_empty():
+		_work_out()
+	return _length
 
 
 func get_half_width() -> float:
@@ -32,14 +37,20 @@ func get_half_width() -> float:
 
 
 func get_point(along: float) -> Vector3:
-	var at := _wrap(along) / _get_step()
-	var i := floori(at)
-	return _corner(i).cubic_interpolate(_corner(i + 1), _corner(i - 1), _corner(i + 2), at - i)
+	if _way.is_empty():
+		_work_out()
+	var at := (fposmod(along, _length) if is_ring else clampf(along, 0.0, _length)) / _metre
+	var i := int(at)
+	return _way[i].lerp(_way[mini(i + 1, _way.size() - 1)], at - i)
 
 
 ## Where the street goes there, uphill and downhill included.
 func get_direction(along: float) -> Vector3:
-	return (get_point(along + 0.5) - get_point(along - 0.5)).normalized()
+	var reach := minf(1.0, get_length() * 0.25)
+	if is_ring:
+		return (get_point(along + reach) - get_point(along - reach)).normalized()
+	var at := clampf(along, reach, _length - reach)
+	return (get_point(at + reach) - get_point(at - reach)).normalized()
 
 
 ## A place on the street: -Z looks along it, +X is its right, level across.
@@ -57,27 +68,27 @@ func find(point: Vector3) -> float:
 		if away < nearest:
 			nearest = away
 			best = i
-	var at := best * _get_step()
+	var at := best * get_length() / (points.size() if is_ring else points.size() - 1)
 	var flat := Vector3(point.x, 0.0, point.z)
 	for _pass in 3:
 		var here := get_point(at)
 		var direction := get_direction(at)
 		at += (flat - Vector3(here.x, 0.0, here.z)).dot(Vector3(direction.x, 0.0, direction.z))
-	return _wrap(at) if is_ring else clampf(at, 0.0, get_length())
-
-
-func _wrap(along: float) -> float:
-	return fposmod(along, get_length()) if is_ring else along
+	return fposmod(at, _length) if is_ring else clampf(at, 0.0, _length)
 
 
 func _corner(i: int) -> Vector3:
 	return points[posmod(i, points.size())] if is_ring else points[clampi(i, 0, points.size() - 1)]
 
 
-func _get_step() -> float:
-	if _step == 0.0 and points.size() > 1:
-		var total := 0.0
-		for i in points.size() - 1:
-			total += points[i].distance_to(points[i + 1])
-		_step = total / (points.size() - 1)
-	return _step
+func _work_out() -> void:
+	const PARTS: int = 6
+	var spans := points.size() if is_ring else points.size() - 1
+	for i in spans:
+		for k in PARTS:
+			_way.append(_corner(i).cubic_interpolate(
+					_corner(i + 1), _corner(i - 1), _corner(i + 2), float(k) / PARTS))
+	_way.append(_corner(spans))
+	for i in _way.size() - 1:
+		_length += _way[i].distance_to(_way[i + 1])
+	_metre = _length / (_way.size() - 1)

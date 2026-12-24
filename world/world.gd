@@ -70,6 +70,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	StreetSystem,                # ← streets of the caldera; cuts the ground, so it stands before everyone who asks how high that is
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
+	StreetTraffic,               # ← line B1 and everybody else on the caldera ring
 	CityTrafficAndPatrolSystem,  # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 ]

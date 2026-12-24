@@ -1,0 +1,309 @@
+# =============================================================================
+# street_bus.gd — StreetBus: a Carriage dressed as the bus of the caldera.
+#
+# Two doors on the right, a seat at the wheel, places for twenty. It floats a hand
+# over the asphalt. Somebody drives it along its lane (BusUser), or whoever sits
+# down in front does (StreetTraffic).
+#
+# The origin is the middle of the floor, -Z the front.
+# =============================================================================
+extends Carriage
+class_name StreetBus
+
+const HALF_WIDTH: float = 1.45
+const HALF_LENGTH: float = 5.3
+const LENGTH: float = HALF_LENGTH * 2.0
+const CEILING: float = 2.3
+## The floor over the road.
+const FLOOR_UP: float = 0.36
+const DOORS: Array[float] = [-3.7, 0.95]
+const DOOR_WIDTH: float = 1.3
+const DOOR_HEIGHT: float = 2.05
+const SEAT_HEIGHT: float = 0.46
+const ROW: float = 0.8
+const DRIVER: Vector3 = Vector3(-0.78, 0.0, -4.1)
+const DETAIL_RANGE: float = 260.0
+
+const DARK: Color = Color("202d35")
+const IRON: Color = Color("384856")
+const TEAL: Color = Color("386064")
+const CHALK: Color = Color("a89f8c")
+const RUST: Color = Color("a44531")
+const MARK: Color = Color("edac45")
+const OCHRE: Color = Color("b97a24")
+const WARM: Color = Color("ffe2b8")
+const ICE: Color = Color("8ce5df")
+const HEAD: Color = Color("fff2d0")
+const TAIL: Color = Color("ff3a30")
+
+## Every kind of seat has its own place to stand beside it.
+var benches: Array[Seats] = []
+var driver_seat: Seats
+
+var _wings: Array[MeshInstance3D] = []
+var _shutters: Array[CollisionShape3D] = []
+var _open: float = -1.0
+var _panel: Label3D
+var _desk: Label3D
+
+static var _built: Dictionary[String, MassBuilder] = {}
+
+
+static func create() -> StreetBus:
+	var bus := StreetBus.new()
+	bus.room = AABB(
+			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH), Vector3(HALF_WIDTH * 2.0, CEILING, HALF_LENGTH * 2.0))
+	_get_part("body", _build_body).furnish(bus, bus).visibility_range_end = DETAIL_RANGE
+	for way: int in [-1, 1]:
+		var wing := _get_part("wing %d" % way, _build_wings.bind(way)).furnish(bus)
+		wing.visibility_range_end = DETAIL_RANGE
+		bus._wings.append(wing)
+	bus._shutters = _get_part("shutters", _build_shutters).add_solids(bus)
+	bus._add_seats()
+	for z: float in [-2.6, 2.4]:
+		var light := OmniLight3D.new()
+		light.position = Vector3(0.0, CEILING - 0.3, z)
+		light.light_color = WARM
+		light.light_energy = 1.0
+		light.omni_range = 5.5
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 30.0
+		light.distance_fade_length = 10.0
+		bus.add_child(light)
+	bus._panel = _make_label(Vector3(0.0, 2.12, -4.72), 0.0, 0.0022, 14.0)
+	bus.add_child(bus._panel)
+	bus._desk = _make_label(Vector3(-0.78, 1.0, -4.93), 0.0, 0.0010, 4.0)
+	bus.add_child(bus._desk)
+	var front := _make_label(Vector3(0.0, 2.5, -HALF_LENGTH - 0.03), PI, 0.0034, 90.0)
+	front.text = "B1  CALDERA RING"
+	bus.add_child(front)
+	bus.set_doors(0.0)
+	return bus
+
+
+## 0 shut, 1 open.
+func set_doors(open: float) -> void:
+	var part := smoothstep(0.0, 1.0, open)
+	if is_equal_approx(part, _open):
+		return
+	_open = part
+	_wings[0].position.z = -part * DOOR_WIDTH * 0.5
+	_wings[1].position.z = part * DOOR_WIDTH * 0.5
+	for shutter in _shutters:
+		shutter.disabled = part > 0.7
+	is_open = part > 0.7
+
+
+func set_panel(text: String) -> void:
+	if _panel.text != text:
+		_panel.text = text
+
+
+func set_desk(text: String) -> void:
+	if _desk.text != text:
+		_desk.text = text
+
+
+func is_doorway_taken() -> bool:
+	var into := global_transform.affine_inverse()
+	for node in get_tree().get_nodes_in_group(PASSENGERS):
+		var at := into * (node as Node3D).global_position
+		if absf(at.x - HALF_WIDTH) < 0.6 and at.y > -0.7 and at.y < 2.0 \
+				and DOORS.any(func(door: float) -> bool:
+					return absf(at.z - door) < DOOR_WIDTH * 0.5 + 0.2):
+			return true
+	return false
+
+
+func _add_seats() -> void:
+	var rows: Dictionary[float, PackedFloat32Array] = {
+		-1.12: _get_left_rows(), -0.62: _get_left_rows(), 1.12: _get_right_rows(),
+	}
+	for x: float in rows:
+		var places: Array[Transform3D] = []
+		for z in rows[x]:
+			places.append(Transform3D(Basis.IDENTITY, Vector3(x, SEAT_HEIGHT, z)))
+		var seats := Seats.new(places)
+		seats.height = SEAT_HEIGHT
+		seats.beside = Vector3(0.24 - x, 0.0, -0.1)
+		seats.name = "Seats%d" % benches.size()
+		add_child(seats)
+		benches.append(seats)
+	driver_seat = Seats.new([Transform3D(Basis.IDENTITY, DRIVER + Vector3.UP * SEAT_HEIGHT)])
+	driver_seat.name = "DriverSeat"
+	driver_seat.has_controls = true
+	driver_seat.beside = Vector3(0.85, 0.0, 0.0)
+	driver_seat.reach = 1.1
+	add_child(driver_seat)
+
+
+static func _get_left_rows() -> PackedFloat32Array:
+	var rows := PackedFloat32Array()
+	for i in 9:
+		rows.append(-2.35 + i * ROW)
+	return rows
+
+
+## Between the doors, and behind the second one.
+static func _get_right_rows() -> PackedFloat32Array:
+	return PackedFloat32Array([-2.35, -1.55, -0.75, 2.45, 3.25, 4.05])
+
+
+static func _get_part(key: String, build: Callable) -> MassBuilder:
+	if not _built.has(key):
+		var builder := MassBuilder.new()
+		build.call(builder)
+		_built[key] = builder
+	return _built[key]
+
+
+static func _make_label(at: Vector3, yaw: float, pixel: float, seen_from: float) -> Label3D:
+	var label := Label3D.new()
+	label.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	label.font_size = 64
+	label.outline_size = 0
+	label.pixel_size = pixel
+	label.modulate = MARK
+	label.double_sided = false
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.visibility_range_end = seen_from
+	return label
+
+
+# -- What it is built of --------------------------------------------------
+
+static func _build_body(to: MassBuilder) -> void:
+	# Underneath: a dark tray and the four pads it floats on.
+	to.block(Vector3(2.8, 0.16, LENGTH - 0.1), Vector3(0.0, -0.08, 0.0), DARK)
+	to.box(Vector3(2.5, 0.012, LENGTH - 0.3), Vector3(0.0, 0.0, 0.0), IRON)
+	to.box(Vector3(1.1, 0.016, LENGTH - 0.6), Vector3(0.24, 0.0, 0.0), IRON.lightened(0.12))
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-3.4, 3.4]:
+			to.box(Vector3(0.7, 0.2, 2.2), Vector3(side * 0.95, -0.2, z), DARK)
+			to.lamp(Vector3(0.5, 0.03, 1.9), Vector3(side * 0.95, -0.31, z), ICE, 2.6)
+
+	_build_side(to, -1.0, [Vector2(-HALF_LENGTH, HALF_LENGTH)])
+	var spans: Array[Vector2] = []
+	var from := -HALF_LENGTH
+	for door in DOORS:
+		spans.append(Vector2(from, door - DOOR_WIDTH * 0.5))
+		from = door + DOOR_WIDTH * 0.5
+		to.box(Vector3(0.1, 0.55, DOOR_WIDTH), Vector3(HALF_WIDTH - 0.05, 2.33, door), OCHRE)
+		to.solid(Vector3(0.16, 0.5, DOOR_WIDTH), Vector3(HALF_WIDTH - 0.08, 2.3, door))
+		to.lamp(Vector3(0.03, 0.06, DOOR_WIDTH - 0.2), Vector3(HALF_WIDTH - 0.13, 2.08, door), WARM, 2.0)
+		to.box(Vector3(0.24, 0.02, DOOR_WIDTH), Vector3(HALF_WIDTH - 0.14, 0.004, door), MARK)
+		to.box(Vector3(0.05, 2.2, 0.05), Vector3(HALF_WIDTH - 0.5, 1.1, door + DOOR_WIDTH * 0.5 + 0.1), MARK)
+	spans.append(Vector2(from, HALF_LENGTH))
+	_build_side(to, 1.0, spans)
+
+	# The roof, bent at the edges, with what breathes on it.
+	to.prism(PackedVector2Array([
+		Vector2(-HALF_WIDTH, 2.58), Vector2(-1.1, 2.84), Vector2(1.1, 2.84), Vector2(HALF_WIDTH, 2.58),
+	]), -HALF_LENGTH, HALF_LENGTH, OCHRE.darkened(0.25))
+	to.solid(Vector3(HALF_WIDTH * 2.0, 0.3, LENGTH), Vector3(0.0, 2.55, 0.0))
+	to.box(Vector3(1.6, 0.26, 2.6), Vector3(0.0, 2.95, 2.2), IRON)
+	to.box(Vector3(1.0, 0.2, 1.2), Vector3(0.0, 2.92, -2.6), DARK)
+	to.lamp(Vector3(2.7, 0.03, LENGTH - 0.2), Vector3(0.0, CEILING + 0.03, 0.0), CHALK, 0.3)
+	for x: float in [-0.75, 0.95]:
+		to.lamp(Vector3(0.14, 0.04, LENGTH - 2.2), Vector3(x, CEILING - 0.01, 0.4), WARM, 2.6)
+
+	_build_ends(to)
+	_build_furniture(to)
+
+
+static func _build_side(to: MassBuilder, side: float, spans: Array[Vector2]) -> void:
+	for span in spans:
+		var long := span.y - span.x
+		var z := (span.x + span.y) * 0.5
+		var x := side * (HALF_WIDTH - 0.05)
+		to.box(Vector3(0.1, 1.15, long), Vector3(x, 0.3, z), OCHRE)
+		to.box(Vector3(0.03, 0.8, long), Vector3(side * (HALF_WIDTH - 0.115), 0.45, z), TEAL)
+		to.box(Vector3(0.13, 0.16, long), Vector3(x, 0.2, z), DARK)
+		to.box(Vector3(0.1, 0.48, long), Vector3(x, 2.36, z), OCHRE)
+		to.pane(Vector3(0.02, 1.26, long), Vector3(x, 1.5, z))
+		var posts := maxi(roundi(long / 1.6), 1)
+		for i in posts + 1:
+			to.box(Vector3(0.11, 1.26, 0.09), Vector3(x, 1.5, lerpf(span.x + 0.045, span.y - 0.045, float(i) / posts)), DARK)
+		to.solid(Vector3(0.18, CEILING + 0.2, long), Vector3(side * (HALF_WIDTH - 0.07), CEILING * 0.5, z))
+
+
+static func _build_ends(to: MassBuilder) -> void:
+	# The nose: a low bow, a tall windscreen, the line over it.
+	var lean := Basis(Vector3.RIGHT, 0.13)
+	to.box(Vector3(2.88, 1.1, 0.3), Vector3(0.0, 0.28, -HALF_LENGTH - 0.02), OCHRE)
+	to.box(Vector3(2.6, 0.3, 0.3), Vector3(0.0, -0.12, -HALF_LENGTH - 0.12), DARK)
+	to.pane(Vector3(2.7, 1.5, 0.02), Vector3(0.0, 1.55, -HALF_LENGTH + 0.02), lean)
+	for x: float in [-1.36, 1.36]:
+		to.box(Vector3(0.12, 1.6, 0.14), Vector3(x, 1.55, -HALF_LENGTH + 0.02), DARK, lean)
+	to.box(Vector3(2.88, 0.44, 0.24), Vector3(0.0, 2.48, -HALF_LENGTH + 0.12), DARK)
+	to.solid(Vector3(2.9, CEILING + 0.2, 0.2), Vector3(0.0, CEILING * 0.5, -HALF_LENGTH + 0.02))
+	for side: float in [-1.0, 1.0]:
+		to.lamp(Vector3(0.5, 0.2, 0.06), Vector3(side * 1.02, 0.35, -HALF_LENGTH - 0.18), HEAD, 6.0)
+		to.lamp(Vector3(0.24, 0.42, 0.06), Vector3(side * 1.26, 0.55, HALF_LENGTH + 0.03), TAIL, 4.0)
+	to.box(Vector3(2.88, 1.15, 0.12), Vector3(0.0, 0.3, HALF_LENGTH - 0.04), OCHRE)
+	to.box(Vector3(2.88, 0.5, 0.12), Vector3(0.0, 2.36, HALF_LENGTH - 0.04), OCHRE)
+	to.pane(Vector3(2.7, 1.25, 0.02), Vector3(0.0, 1.5, HALF_LENGTH - 0.04))
+	for x: float in [-1.36, 0.0, 1.36]:
+		to.box(Vector3(0.1, 1.26, 0.12), Vector3(x, 1.5, HALF_LENGTH - 0.04), DARK)
+	to.solid(Vector3(2.9, CEILING + 0.2, 0.2), Vector3(0.0, CEILING * 0.5, HALF_LENGTH - 0.06))
+
+
+static func _build_furniture(to: MassBuilder) -> void:
+	# Seats look ahead. The double ones on the left are one solid row.
+	for z in _get_left_rows():
+		_build_seat(to, -0.87, 0.98, z)
+	to.solid(Vector3(1.06, StepClimber.MAX_STEP + 0.12, ROW * 9.0), Vector3(-0.87, 0.31, -2.35 + ROW * 4.0 - 0.05))
+	for z in _get_right_rows():
+		_build_seat(to, 1.1, 0.5, z)
+	to.solid(Vector3(0.56, StepClimber.MAX_STEP + 0.12, ROW * 3.0), Vector3(1.12, 0.31, -1.6))
+	to.solid(Vector3(0.56, StepClimber.MAX_STEP + 0.12, ROW * 3.0), Vector3(1.12, 0.31, 3.2))
+	for z: float in [-1.95, 0.45, 2.85]:
+		to.box(Vector3(0.05, CEILING, 0.05), Vector3(-0.34, CEILING * 0.5, z), MARK)
+	for x: float in [-0.2, 0.62]:
+		to.box(Vector3(0.04, 0.04, 6.6), Vector3(x, 1.98, 0.9), MARK)
+
+	# Where the driver sits: a desk, a wheel, a wall behind the back.
+	to.box(Vector3(1.4, 0.75, 0.5), Vector3(-0.72, 0.38, -5.0), IRON)
+	to.box(Vector3(1.45, 0.07, 0.62), Vector3(-0.72, 0.79, -4.95), DARK, Basis(Vector3.RIGHT, 0.25))
+	to.box(Vector3(0.46, 0.2, 0.04), Vector3(-0.78, 0.98, -4.97), DARK, Basis(Vector3.RIGHT, -0.15))
+	for i in 5:
+		to.lamp(Vector3(0.11, 0.02, 0.06), Vector3(-1.3 + i * 0.13, 0.85, -4.9), ICE if i % 2 == 0 else MARK, 0.7, Basis(Vector3.RIGHT, 0.25))
+	to.box(Vector3(0.05, 0.05, 0.42), Vector3(-0.78, 0.92, -4.72), DARK, Basis(Vector3.RIGHT, 0.5))
+	for turn in 8:
+		var angle := TAU * turn / 8.0
+		var tilt := Basis(Vector3.RIGHT, -1.05)
+		to.box(Vector3(0.155, 0.03, 0.03),
+				Vector3(-0.78, 0.97, -4.62) + tilt * Vector3(cos(angle) * 0.18, sin(angle) * 0.18, 0.0),
+				DARK.lightened(0.12), tilt * Basis(Vector3.BACK, angle + PI * 0.5))
+	to.solid(Vector3(1.45, 1.1, 0.7), Vector3(-0.72, 0.55, -4.95))
+	to.box(Vector3(0.54, 0.09, 0.5), DRIVER + Vector3(0.0, SEAT_HEIGHT - 0.045, 0.0), RUST)
+	to.box(Vector3(0.5, 0.75, 0.09), DRIVER + Vector3(0.0, 0.86, 0.28), RUST)
+	to.box(Vector3(0.2, 0.4, 0.2), DRIVER + Vector3(0.0, 0.2, 0.0), DARK)
+	to.box(Vector3(1.15, 1.1, 0.05), Vector3(-0.86, 0.55, -3.3), TEAL)
+	to.pane(Vector3(1.15, 1.0, 0.02), Vector3(-0.86, 1.62, -3.3))
+	to.solid(Vector3(1.15, 2.1, 0.08), Vector3(-0.86, 1.05, -3.3))
+	to.box(Vector3(0.05, CEILING, 0.05), Vector3(-0.27, CEILING * 0.5, -3.3), MARK)
+
+
+static func _build_seat(to: MassBuilder, x: float, wide: float, z: float) -> void:
+	to.box(Vector3(wide, 0.08, 0.44), Vector3(x, SEAT_HEIGHT - 0.04, z), RUST)
+	to.box(Vector3(wide, 0.62, 0.07), Vector3(x, 0.76, z + 0.25), RUST, Basis(Vector3.RIGHT, 0.12))
+	to.box(Vector3(wide * 0.7, 0.4, 0.08), Vector3(x, 0.2, z + 0.12), DARK)
+	to.box(Vector3(wide, 0.04, 0.05), Vector3(x, 1.08, z + 0.29), MARK)
+
+
+## One wing of both doors: `way` is where it slides, -1 to the front.
+static func _build_wings(to: MassBuilder, way: int) -> void:
+	for door in DOORS:
+		var at := Vector3(HALF_WIDTH + 0.035, 0.0, door + way * DOOR_WIDTH * 0.25)
+		var wide := DOOR_WIDTH * 0.5 - 0.012
+		to.box(Vector3(0.045, 0.5, wide), at + Vector3.UP * 0.22, OCHRE.lightened(0.08))
+		to.box(Vector3(0.045, 0.12, wide), at + Vector3.UP * 2.0, OCHRE.lightened(0.08))
+		for edge: float in [-1.0, 1.0]:
+			to.box(Vector3(0.045, 1.6, 0.06), at + Vector3(0.0, 1.25, edge * (wide * 0.5 - 0.03)), DARK)
+		to.pane(Vector3(0.02, 1.5, wide - 0.12), at + Vector3.UP * 1.22)
+
+
+static func _build_shutters(to: MassBuilder) -> void:
+	for door in DOORS:
+		to.solid(Vector3(0.18, DOOR_HEIGHT, DOOR_WIDTH), Vector3(HALF_WIDTH - 0.07, DOOR_HEIGHT * 0.5, door))
