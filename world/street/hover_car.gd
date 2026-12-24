@@ -107,8 +107,7 @@ func _fly(throttle: float, turn: float, climb: float, delta: float) -> void:
 	var rise := move_toward(velocity.y, climb * vertical_speed, vertical_speed * 2.5 * delta)
 	velocity = forward * _drive.speed + Vector3.UP * rise
 	move_and_slide()
-	if get_slide_collision_count() > 0:
-		_drive.speed = minf(_drive.speed, maxf(get_real_velocity().dot(forward), 0.0))
+	_drive.meet_what_is_in_the_way()
 
 	_drive.feel_ground()
 	var pace := _drive.speed / max_speed

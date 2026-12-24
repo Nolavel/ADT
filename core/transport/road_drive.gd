@@ -21,6 +21,8 @@ const FEEL_DOWN: float = 5.0
 const LEAN_RATE: float = 7.0
 ## Slower than this running into somebody only nudges, m/s.
 const HURTS: float = 3.5
+## This far behind or before the body somebody it knocked over is in its way again.
+const CLEAR: float = 1.5
 ## Cosine to the wall from which on it is a collision and not a scrape.
 const HEAD_ON: float = 0.80
 
@@ -46,6 +48,8 @@ var ground_below: float = INF
 var _steer: float = 0.0
 var _up: Vector3 = Vector3.UP
 var _excluded: Array[RID] = []
+## Knocked over and passed over. Not typed: some of them may be freed meanwhile.
+var _under: Array = []
 
 
 func _init(driven: CharacterBody3D, not_ground: Array[RID] = []) -> void:
@@ -69,7 +73,7 @@ func tick(throttle: float, turn: float, delta: float) -> void:
 		fall = clampf((ride_height - ground_below) * 9.0, -14.0, 9.0)
 	body.velocity = forward * speed + Vector3.UP * fall
 	body.move_and_slide()
-	_meet_what_is_in_the_way(forward)
+	meet_what_is_in_the_way()
 	lean(under, delta)
 
 
@@ -133,20 +137,34 @@ func _feel_ground() -> Vector3:
 	return up if up.y > 0.0 else -up
 
 
-## People are knocked aside, walls take the speed.
-func _meet_what_is_in_the_way(forward: Vector3) -> void:
+## After every move: people are knocked over, walls take the speed.
+func meet_what_is_in_the_way() -> void:
+	_forget_whoever_is_clear()
+	var forward := get_forward()
 	for i in body.get_slide_collision_count():
 		var hit := body.get_slide_collision(i)
 		var somebody := hit.get_collider() as CharacterBody3D
 		if somebody != null and somebody.is_in_group(Carriage.PASSENGERS):
 			if absf(speed) > HURTS:
 				body.add_collision_exception_with(somebody)
+				_under.append(somebody)
 				ran_over.emit(somebody, absf(speed))
 				speed *= 0.8
 			else:
 				speed = 0.0
 		elif hit.get_normal().y < 0.6:
 			_scrape(forward * signf(speed), hit.get_normal())
+
+
+func _forget_whoever_is_clear() -> void:
+	for i in range(_under.size() - 1, -1, -1):
+		if not is_instance_valid(_under[i]):
+			_under.remove_at(i)
+			continue
+		var somebody := _under[i] as CharacterBody3D
+		if somebody.global_position.distance_to(body.global_position) > half.length() + CLEAR:
+			body.remove_collision_exception_with(somebody)
+			_under.remove_at(i)
 
 
 ## Head on a wall stops it. At an angle it scrapes along, slower, and the nose is
