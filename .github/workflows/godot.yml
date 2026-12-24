@@ -118,6 +118,15 @@ jobs:
             exit 1
           fi
 
+      # An arch or a sign may be a mesh with nothing solid behind it: people walk
+      # through it and no question to the physics finds it. Gated on the good
+      # line, since a script that fails to parse prints neither.
+      - name: Nothing stands in a street
+        run: |
+          set -o pipefail
+          timeout 300 godot --headless --script res://tools/street_planner/check_streets_cli.gd 2>&1 | tee godot-streets.log
+          grep -q 'nothing stands in a street' godot-streets.log
+
       # Warnings do not fail the run — two are long-standing on main
       # (NavigationRegion3D absent, non-equal opposite anchors). Surfacing
       # them makes a NEW one visible without turning the known pair into a

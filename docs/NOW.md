@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`ice-boulevard` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`boulevard-check` on `world-10km-strata`)
 
 ## Current task
 

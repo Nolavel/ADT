@@ -82,10 +82,14 @@ middle stop, across the bridge, lift.
 - **`StreetLine`** is a street as data: points, widths, stops, and how much drives there. Bus,
   traffic, lamps and people come with it, whatever street it is. `StreetPlanner` finds the ring
   round Maruyama its way between the towers and lays the boulevard on the ice, ten kilometres
-  beside the columns of M1, where the lifts of its stations come down. **Run it again after the city has been
-  generated anew**: `godot --headless --script res://tools/street_planner/plan_streets_cli.gd`.
+  beside the columns of M1, where the lifts of its stations come down. **Run it again after the
+  city has been generated anew**:
+  `godot --headless --script res://tools/street_planner/plan_streets_cli.gd`.
 - **`StreetMap`** says where the streets are. Whoever puts a pylon, a pier or a building
-  somewhere asks `get_room()` or `keep_off()`.
+  somewhere asks `get_room()` or `keep_off()`. A stop of the tube beside a street faces it.
+- **Nothing stands in a street**: `tools/street_planner/check_streets_cli.gd` looks at every
+  triangle drawn over the roads and walkways and at everything solid there. CI runs it. Asking
+  the physics alone is not enough: an arch may be a mesh people walk through.
 - **`GroundGrading`** cuts the terrain to the streets and shows the collider's own grid. It
   runs in `StreetSystem._ready()`, so that system stands before everyone who asks
   `GroundHeight` for anything. Until 2026-12-25 the picture was a second, 8-bit map: 0.7 m
@@ -96,9 +100,10 @@ middle stop, across the bridge, lift.
 ## Traffic (`world/street/street_traffic.gd`)
 
 - A vehicle is a `RoadUser` on a `TrafficLane`: metres along it and a speed, following the
-  Intelligent Driver Model. Nobody overtakes. Farther than 700 m along the street from the player a vehicle
-  takes one long step for eight short ones: 174 of them cost 0.15 ms a tick.
-- `BusUser` serves the stops of line B1, `StreetBus` is the `Carriage` lent to it near the
+  Intelligent Driver Model. Nobody overtakes. Farther than 700 m along the street from the
+  player a vehicle takes one long step for eight short ones: 174 of them cost 0.16 to 0.25 ms a
+  tick.
+- `BusUser` serves the stops of its street, `StreetBus` is the `Carriage` lent to it near the
   player. Cars are one MultiMesh a kind (`CarShapes`) and get a solid box near the player.
 - **Whoever stands in the road is a standing vehicle to them**: people from the group
   `Carriage.PASSENGERS`, anything else from `StreetTraffic.ROAD_OBSTACLES`.
@@ -107,8 +112,8 @@ middle stop, across the bridge, lift.
 
 - **`RoadDrive`** drives a `CharacterBody3D` along the ground like a car: the nose turns, the
   body follows the ground under its four corners. The bus and `HoverCar` both use it.
-- **`HoverCar`** is the car one gets into: the taxi at the spawn, fourteen parked along the
-  ring. On the road it is a car, Space takes it into the air. While the player drives,
+- **`HoverCar`** is the car one gets into: the taxi at the spawn, those parked along the
+  streets (`StreetLine.parked`). On the road it is a car, Space takes it into the air. While the player drives,
   `PlayerState.mode` is `HOVER` and `current_hover` is the car: streaming, navigation, light
   and the world's edge follow it.
 - **A bus one drives has passengers.** Stand at a stop, open the doors, and people get off
