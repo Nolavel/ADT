@@ -1,15 +1,15 @@
 # World 10 × 10 × 4 km & Strata Expansion Plan
 
-Status: **Approved (2026-12-24)** — Phases 1 & 2 in progress on branch `world-10km-strata`.
+Status: **Approved (2026-12-24)** — Phases 1-5 done on branch `world-10km-strata`; FPS on real hardware still to be measured.
 
 ## Goals & Approved Decisions
 
 1. **World bounds:** Expand from `3500 × 3500 × 1250 m` to **`10000 × 10000 × 4000 m`** (`WORLD_ZONE_SIZE = Vector2(10000.0, 10000.0)`, `GAMEPLAY_HEIGHT = 4000.0`, `SEA_LEVEL = 45.0`).
 2. **Island center (approved):** Keep Aogashima centered at `(0, 0)` at its existing `3500 × 3500 m` scale and heightmap coordinates so `spawn_point = Vector3(220.0, 130.062, -140.0)`, `DoggerlandCrowdBlock`, `LodgingRoom`, `HoverTest`, `Carbine`, and the four `PoliceDrone` instances remain grounded and intact.
-3. **Frozen sea around the island:** Separate `10 × 10 km` walkable/landing ice shelf at `Y = 45.0` (visual plane `14 × 14 km` fading into dark open water near the outer breakup radius), built outside the 41 MB `world/aogashima/aogashima_island.tscn`. Legacy `OceanSurface` is hidden and `WaterImpassableZone` is disabled cleanly at runtime. Visual style strictly follows `docs/3D_ART_BIBLE.md` (stylized painterly industrial planes, fractured ice plates, dirty brine/oil shore band — no photorealistic snow/mirror).
+3. **Frozen sea around the island:** Separate `10 × 10 km` walkable/landing ice shelf at `Y = 45.0` (visual plane `24 × 24 km`, so that no corner of it shows from the Glare, fading into dark open water near the outer breakup radius), built outside the 41 MB `world/aogashima/aogashima_island.tscn`. Legacy `OceanSurface` is hidden and `WaterImpassableZone` is disabled cleanly at runtime. Visual style strictly follows `docs/3D_ART_BIBLE.md` (stylized painterly industrial planes, fractured ice plates, dirty brine/oil shore band — no photorealistic snow/mirror).
 4. **320 skyscrapers with ice pilings** (Stan, 2026-12-24: 100 more, uneven, and laid out the way architects do it). Every tower has a reason to stand where it does; the numbers live in `tools/city_generator/city_layout.gd`.
    - **Landmark (1):** Maruyama summit, `3700 m` to the tip of the spire, peak `3920 m`. The line of sight from the spawn point to it is kept clear.
-   - **Core (48):** rings 170–560 m on the island, `1400–3200 m`, rock plinth, `district = "A1"`, each tower off its slot by up to 16 m.
+   - **Core (44):** rings 170–560 m on the island, `1400–3200 m`, rock plinth, `district = "A1"`, each tower off its slot by up to 16 m.
    - **Fingers:** the city grows along five of the six spokes, which are also the tube and metro lines, to unequal lengths; the sixth side is left as an open bay. After [Copenhagen's Finger Plan, 1947](https://observatorio2030.com/sites/default/files/2019-11/BP_98_1947_DK_26_The%20Finger%20Plan.pdf): growth along rail, open land between.
    - **The Axis (north-east):** one finger carries the city 4.4 km out to sea, with quarters branching off at right angles and a second skyline at its end. After [Kenzo Tange's Plan for Tokyo, 1960](https://archeyes.com/plan-tokyo-1960-kenzo-tange/): a linear spine across the bay instead of rings round a centre, housing at right angles to it.
    - **Stations:** a quarter every ~560 m along a finger, tallest beside the stop and stepping down with distance ([tall buildings and transit in Hong Kong](https://www.mdpi.com/2075-5309/12/2/197)). **These are the places for Phase 4 tube stations and Phase 5 metro stops**; `_make_quarters()` holds them.
@@ -36,13 +36,29 @@ Active GitHub PRs at branch creation:
 - **This branch owns:** `core/world/` (excluding `streaming_systems.gd` radii/budgets), `world/frozen_sea/`, `world/world.tscn` (`FrozenSea` wiring only), `camera/camera_follow.tscn` (`far` clip), `core/controllers/transport/base/hover_base.gd` (`set_border_vertical_bias`), `vfx/shaders/`, `tools/city_generator/`, generated `world/{content,silhouettes}/blocks/city/*_{rock,ice}*.tscn`, and `data/world_data.tres`.
 - **Untouched by design:** `world/aogashima/aogashima_island.tscn` (41 MB static asset), legacy `twr_48x48_h*.tscn` scenes referenced by `core/map_source/map_source.tscn`, and `core/world/streaming_systems.gd`.
 
-### For Phases 4 and 5: what NPCs can walk on
+### Where transit runs, and what it may not touch
 
-NPCs path over a navmesh baked from colliders when Ring 0 spawns. A station platform
-or a ramp they should use is a static body on the floor layer under `StreamContainer`,
-a wall they should go round is a box in group `wall`, and both have to stand there
-before `StreamingSystems.initialize()`. Openings need about 2.5 m. Details:
-`docs/architecture/npc_and_incidents.md`, Navigation.
+`tools/city_generator/city_layout.gd` leaves **six avenues and one ring boulevard
+(radius 1650 m) open, 36 m between facades**, corners included. Anything that flies or
+hangs below the clouds keeps to them; every other circle or straight line through the
+city goes through towers. `core/world/ground/ground_height.gd` gives the height of the
+ground before physics can answer, and `lay_over()` lifts a line over the hills.
+
+- **Tubes** climb the caldera rim. A station stands on the ground under its line and is
+  joined to it by a riser; in the sky it is a platform with a parapet. The Maruyama hub
+  stands beside the landmark, the finger shafts beside their first station.
+- **The metro** takes the boulevard and the Axis avenue, **buses** the avenues from the
+  shore out, **BRPD** the boulevard.
+- **A BRPD call** takes the shortest way between the towers (`AirRoutes`, one flat map of
+  the whole city, `core/world/navigation/`), over the rim and down onto the scene: 20 s on
+  the near ice, 50 s to the spawn, then back the same way. Every stratum answers its own
+  calls. **Whatever else has to fly somewhere asks `AirRoutes.between()`**; a hover
+  steers straight and stops dead against a wall.
+- **NPCs** go round station platforms. Ground they should walk on has to be a collider
+  that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
+
+**Not solved:** the Manifold Sky Ring meets no shaft, so nobody can change to it. Its
+stations are about 480 m from the nearest one.
 
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 

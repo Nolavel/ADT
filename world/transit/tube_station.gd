@@ -18,8 +18,14 @@ extends Area3D
 
 signal boarding_requested(station: TubeStation, rider: CharacterBody3D)
 
-const TRIGGER_HALF_SIZE: Vector3 = Vector3(2.8, 2.2, 2.8)
-const PLATFORM_SIZE: Vector3 = Vector3(5.6, 0.35, 5.6)
+## Half of the platform's side, metres. The station's origin is the middle of its
+## top.
+const PLATFORM_HALF: float = 2.8
+const TRIGGER_HALF_SIZE: Vector3 = Vector3(PLATFORM_HALF, 2.2, PLATFORM_HALF)
+const SLAB: float = 0.35
+const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
+## Where a passenger gets off, from the station's origin.
+const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 
 @export var route_id: String = ""
 @export var station_index: int = 0
@@ -29,6 +35,11 @@ const PLATFORM_SIZE: Vector3 = Vector3(5.6, 0.35, 5.6)
 @export var requires_iris_check: bool = false
 @export var interact_hold_time: float = 0.45
 @export var accent_color: Color = Color(0.90, 0.66, 0.26, 1.0)
+## How far the platform reaches down: the slab, and on a slope the ground
+## falling away under it.
+@export var foundation_depth: float = SLAB
+## Rail on all four sides, for a platform with nothing under it.
+@export var has_parapet: bool = false
 
 var _player: CharacterBody3D = null
 var _hold_committed: bool = false
@@ -44,7 +55,6 @@ func _ready() -> void:
 	monitorable = false
 
 	_build_trigger_shape()
-	_build_platform_collider()
 	_build_kiosk_visuals()
 
 	body_entered.connect(_on_body_entered)
@@ -129,24 +139,8 @@ func _build_trigger_shape() -> void:
 	add_child(_anchor)
 
 
-func _build_platform_collider() -> void:
-	var body := StaticBody3D.new()
-	body.name = "PlatformBody"
-	body.collision_layer = CollisionLayers.CHARACTERS | CollisionLayers.FLOOR
-	body.collision_mask = 0
-	body.add_to_group("floor")
-
-	var shape_node := CollisionShape3D.new()
-	shape_node.name = "PlatformShape"
-	var box := BoxShape3D.new()
-	box.size = PLATFORM_SIZE
-	shape_node.shape = box
-	shape_node.position = Vector3(0.0, -PLATFORM_SIZE.y * 0.5, 0.0)
-	body.add_child(shape_node)
-	add_child(body)
-
-
 ## Minimal 3-mass industrial kiosk (docs/3D_ART_BIBLE.md) — zero extra lights.
+## Everything steel is one mesh; what can be stood on or leant against is solid.
 func _build_kiosk_visuals() -> void:
 	var mat_steel := StandardMaterial3D.new()
 	mat_steel.albedo_color = Color(0.20, 0.22, 0.24, 1.0)
@@ -160,25 +154,33 @@ func _build_kiosk_visuals() -> void:
 	mat_beacon.emission_energy_multiplier = 1.6
 	mat_beacon.roughness = 0.30
 
-	var platform := MeshInstance3D.new()
-	platform.name = "Platform"
-	var plat_mesh := BoxMesh.new()
-	plat_mesh.size = PLATFORM_SIZE
-	platform.mesh = plat_mesh
-	platform.material_override = mat_steel
-	platform.position = Vector3(0.0, -PLATFORM_SIZE.y * 0.5, 0.0)
-	platform.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(platform)
+	var steel := SurfaceTool.new()
+	var body := StaticBody3D.new()
+	body.name = "PlatformBody"
+	body.collision_layer = CollisionLayers.FLOOR
+	body.collision_mask = 0
+	## NPCs walk round it (WorldNavigationSystem): its edge is a step that none
+	## of them can climb.
+	body.add_to_group(&"wall")
+	add_child(body)
 
-	var arch := MeshInstance3D.new()
-	arch.name = "PortalFrame"
-	var arch_mesh := BoxMesh.new()
-	arch_mesh.size = Vector3(0.6, 3.8, 3.6)
-	arch.mesh = arch_mesh
-	arch.material_override = mat_steel
-	arch.position = Vector3(0.0, 1.9, -2.5)
-	arch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(arch)
+	var side: float = PLATFORM_HALF * 2.0
+	_add_box(steel, body, Vector3(side, foundation_depth, side),
+			Transform3D(Basis.IDENTITY, Vector3.DOWN * foundation_depth * 0.5))
+	_add_box(steel, null, Vector3(0.6, 3.8, 3.6),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 1.9, -2.5)))
+	if has_parapet:
+		var edge := Vector3(0.0, PARAPET.y, PLATFORM_HALF * 2.0 - PARAPET.z) * 0.5
+		for quarter: int in 4:
+			var turned := Transform3D(Basis(Vector3.UP, TAU * float(quarter) / 4.0), Vector3.ZERO)
+			_add_box(steel, body, PARAPET, turned * Transform3D(Basis.IDENTITY, edge))
+
+	var structure := MeshInstance3D.new()
+	structure.name = "Structure"
+	structure.mesh = steel.commit()
+	structure.material_override = mat_steel
+	structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(structure)
 
 	var beacon := MeshInstance3D.new()
 	beacon.name = "StatusBeacon"
@@ -189,6 +191,21 @@ func _build_kiosk_visuals() -> void:
 	beacon.position = Vector3(0.0, 3.85, -2.5)
 	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beacon)
+
+
+## A box in the mesh, and in the body as well when there is one.
+func _add_box(mesh: SurfaceTool, body: StaticBody3D, size: Vector3, at: Transform3D) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.append_from(box, 0, at)
+	if body == null:
+		return
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collider.shape = shape
+	collider.transform = at
+	body.add_child(collider)
 
 
 # ── Affordance Helpers ────────────────────────────────────────────────────────

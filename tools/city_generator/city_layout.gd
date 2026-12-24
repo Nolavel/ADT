@@ -9,10 +9,11 @@
 #   - 320 towers: a landmark, a core on the island, and a city that grows from
 #     it along transit fingers (see "Everything Outside the Core").
 #   - Belt 0: 1 landmark (3700 m) on Maruyama summit (peak ~3920 m < 4000 m).
-#   - Belt 1: 55 inner core towers (rings 1-4, r=170..560 m, rock plinth),
-#     each standing off its ring slot by up to CORE_JITTER.
+#   - Belt 1: 44 inner core towers (rings 1-4, r=170..560 m, rock plinth): the
+#     BELT1_TARGET slots less those on an avenue, each standing off its slot by
+#     up to CORE_JITTER.
 #   - The rest, r=600..4550 m: rock plinth on dry ground, ice pilings on the
-#     frozen sea (Y=45.0). Six spoke avenues stay open for transit.
+#     frozen sea (Y=45.0). Six avenues and a ring boulevard stay open for transit.
 #
 # Stepped massing follows docs/3D_ART_BIBLE.md §3 (MainMass, TechBand, UpperMass,
 # plus crown spire on towers >= 2000 m). Ice-piling towers stand on 4 corner
@@ -45,8 +46,11 @@ const CROWN_SPIRE_MIN_HEIGHT: float = 2000.0
 # ── Radial Belts & Spokes ────────────────────────────────────────────────────
 
 const SPOKE_COUNT: int = 6
-const SPOKE_HALF_ARC: float = 34.0
-const SPOKE_MAX_SECTOR_SHARE: float = 0.22
+## Half of the open width between two facades along an avenue and along the ring
+## boulevard, metres. The transit lines, their stations and the shafts beside
+## them all stand in it (world/transit/).
+const AVENUE_HALF_WIDTH: float = 18.0
+const BOULEVARD_RADIUS: float = 1650.0
 
 const BELT1_RADII: Array[float] = [170.0, 300.0, 430.0, 560.0]
 const BELT1_ARC_SPACING: float = 84.0
@@ -71,7 +75,7 @@ const CORE_JITTER: float = 16.0
 ## Reach of each spoke's finger from the summit, metres; 0 leaves an open bay.
 const FINGER_REACH: Array[float] = [2700.0, 2000.0, 3400.0, 0.0, 2300.0, 4450.0]
 const AXIS_FINGER: int = 5
-const STATION_FIRST_M: float = 1650.0
+const STATION_FIRST_M: float = BOULEVARD_RADIUS
 const STATION_STEP_M: float = 560.0
 const BRANCH_LENGTH_M: float = 430.0
 
@@ -85,7 +89,7 @@ const STREET_SPARSE: float = 210.0
 const OUTER_DISTRICT_RADIUS: float = 3400.0
 
 const WALLED_ANGLE_DEG: float = 95.0
-const WALLED_RADIUS: float = 1720.0
+const WALLED_RADIUS: float = 1830.0
 const WALLED_SIDE: int = 4
 const WALLED_STREET: float = 9.0
 const WALLED_HEIGHT: float = 600.0
@@ -202,13 +206,12 @@ func _place_belt1(centre: Vector2, existing: Array[Dictionary],
 			if taken.size() >= BELT1_TARGET:
 				break
 			var angle: float = TAU * float(slot) / float(slots)
-			if _on_spoke(angle, radius):
-				continue
 			var slot_id: int = ring_i * 1000 + slot
 			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius \
 					+ Vector2(_hash_range(slot_id, 61, -CORE_JITTER, CORE_JITTER),
 							_hash_range(slot_id, 67, -CORE_JITTER, CORE_JITTER))
-			if _in_exclusion_zone(pos, half_fp) or _blocks_view(centre, pos, half_fp):
+			if _in_exclusion_zone(pos, half_fp) or _blocks_view(centre, pos, half_fp) \
+					or _blocks_street(pos - centre, half_fp):
 				continue
 			if not _is_dry_buildable(pos.x, pos.y, MAX_SLOPE_CORE):
 				continue
@@ -245,7 +248,7 @@ func _scatter(centre: Vector2, existing: Array[Dictionary],
 		var quarter: float = _quarter_strength(offset, quarters)
 		var density: float = clampf(_island_density(radius) + quarter, 0.0, 1.0)
 		## Squared, or enough throws would fill the empty water in as well.
-		if _hash01(throw, 107) > density * density or _on_spoke(angle, radius):
+		if _hash01(throw, 107) > density * density:
 			continue
 
 		var pos: Vector2 = centre + offset
@@ -259,6 +262,7 @@ func _scatter(centre: Vector2, existing: Array[Dictionary],
 		var street: float = lerpf(STREET_SPARSE, STREET_DENSE, sqrt(density))
 		if _in_exclusion_zone(pos, footprint.x * 0.5) \
 				or _blocks_view(centre, pos, footprint.x * 0.5) \
+				or _blocks_street(offset, footprint.x * 0.5) \
 				or not _is_clear(existing, pos, footprint, street) \
 				or not _is_clear(taken, pos, footprint, street):
 			continue
@@ -366,16 +370,17 @@ func _make_placement(id: String, x: float, z: float, height: float,
 	}
 
 
-func _on_spoke(angle: float, radius: float) -> bool:
-	if radius <= 0.001:
-		return false
-	var sector: float = TAU / float(SPOKE_COUNT)
-	var half_angle: float = minf(SPOKE_HALF_ARC / radius,
-			sector * SPOKE_MAX_SECTOR_SHARE)
+## Stands in an avenue or on the ring boulevard. A tower is square to the map and
+## most avenues are not, so it reaches toward one with a corner.
+func _blocks_street(offset: Vector2, half_fp: float) -> bool:
+	var outward: Vector2 = offset.normalized()
+	var reach: float = half_fp * (absf(outward.x) + absf(outward.y)) + AVENUE_HALF_WIDTH
+	if absf(offset.length() - BOULEVARD_RADIUS) < reach:
+		return true
 	for i: int in SPOKE_COUNT:
-		var spoke: float = TAU * float(i) / float(SPOKE_COUNT)
-		var delta: float = absf(wrapf(angle - spoke, -PI, PI))
-		if delta <= half_angle:
+		var along: Vector2 = Vector2.from_angle(TAU * float(i) / float(SPOKE_COUNT))
+		reach = half_fp * (absf(along.x) + absf(along.y)) + AVENUE_HALF_WIDTH
+		if offset.dot(along) > 0.0 and absf(offset.cross(along)) < reach:
 			return true
 	return false
 

@@ -15,7 +15,7 @@ shader_parameter/brine_color = Color(0.18, 0.21, 0.22, 1)
 shader_parameter/open_water_color = Color(0.05, 0.09, 0.13, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_frozen_sea"]
-size = Vector2(14000, 14000)
+size = Vector2(24000, 24000)
 subdivide_width = 64
 subdivide_depth = 64
 

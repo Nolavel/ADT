@@ -31,8 +31,12 @@ var _wp_index: int = 0
 var _wp_dir: int = 1
 var _dwell_timer: float = 0.0
 
-var _dispatch_active: bool = false
-var _dispatch_target: Vector3 = Vector3.ZERO
+## Empty while on patrol.
+var _dispatch_route: PackedVector3Array = PackedVector3Array()
+var _dispatch_leg: int = 0
+## +1 on the way to the scene, -1 on the way back.
+var _dispatch_step: int = 1
+## Seconds left to spend at the scene.
 var _dispatch_timer: float = 0.0
 
 
@@ -48,21 +52,23 @@ func set_anchor_reference(anchor: Node3D) -> void:
 	_anchor_ref = anchor
 
 
-## Temporarily overrides waypoint navigation to fly to `point` for `duration` seconds.
-func set_dispatch_target(point: Vector3, duration: float) -> void:
-	_dispatch_active = true
-	_dispatch_target = point
+## Leaves the patrol, flies the route to its last point, stays there for
+## `duration` seconds and flies the same way back. The way matters: a hover steers
+## straight at the next point and stops dead against a tower in between.
+func set_dispatch_route(route: PackedVector3Array, duration: float) -> void:
+	_dispatch_route = route
+	_dispatch_leg = 0
+	_dispatch_step = 1
 	_dispatch_timer = maxf(duration, 1.0)
 	_dwell_timer = 0.0
 
 
 func clear_dispatch() -> void:
-	_dispatch_active = false
-	_dispatch_timer = 0.0
+	_dispatch_route.clear()
 
 
 func is_dispatched() -> bool:
-	return _dispatch_active
+	return not _dispatch_route.is_empty()
 
 
 func _physics_process(delta: float) -> void:
@@ -70,17 +76,13 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Sleep cheaply outside active_radius from the current player anchor.
-	if not _dispatch_active and _is_outside_active_radius():
+	if not is_dispatched() and _is_outside_active_radius():
 		_hover.set_move_intent(Vector2.ZERO, 0.0)
 		return
 
-	if _dispatch_active:
-		_dispatch_timer -= delta
-		if _dispatch_timer <= 0.0:
-			clear_dispatch()
-		else:
-			_steer_toward(_dispatch_target, minf(1.0, cruise_speed_ratio * 1.25))
-			return
+	if is_dispatched():
+		_fly_dispatch(delta)
+		return
 
 	if waypoints.is_empty():
 		_hover.set_move_intent(Vector2.ZERO, 0.0)
@@ -96,6 +98,20 @@ func _physics_process(delta: float) -> void:
 	if arrived:
 		_dwell_timer = dwell_duration
 		_advance_waypoint()
+
+
+func _fly_dispatch(delta: float) -> void:
+	if not _steer_toward(_dispatch_route[_dispatch_leg], minf(1.0, cruise_speed_ratio * 1.25)):
+		return
+	var is_at_scene: bool = _dispatch_leg == _dispatch_route.size() - 1
+	if _dispatch_step > 0 and is_at_scene:
+		_dispatch_timer -= delta
+		if _dispatch_timer <= 0.0:
+			_dispatch_step = -1
+	elif _dispatch_step < 0 and _dispatch_leg == 0:
+		clear_dispatch()
+	else:
+		_dispatch_leg += _dispatch_step
 
 
 func _steer_toward(target: Vector3, speed_ratio: float) -> bool:

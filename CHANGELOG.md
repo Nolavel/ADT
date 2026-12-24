@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Review of the transit: stations with ground under them, solid towers
+
+Tubes, metro and buses ran over 5 km underground and through dozens of towers; 36 of 37
+stations dropped the player. The city keeps its avenues and a new ring boulevard 36 m clear
+(320 towers, re-baked), `GroundHeight` lays lines over the hills, stations stand on the
+ground with a riser. `AirRoutes` takes BRPD round the towers: 49 s to a call at the spawn.
+`CollisionLayers.ON_FOOT`: the player and NPCs no longer walk through buildings. Phases 3-5
+looked at in Forward+; no FPS on hardware.
+
+> *У станций есть пол, башни твёрдые, трубы идут над горами, а не сквозь них, BRPD долетает.*
+
 ## 2026-12-24 - Godot 4.8 Forward+ fixes and `TubeStation` floor colliders (`world-10km-strata`)
 
 Verified Phases 1–5 on Godot 4.8-stable (double import, boot, live playability
