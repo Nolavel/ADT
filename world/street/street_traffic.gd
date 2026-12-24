@@ -42,6 +42,8 @@ const OBSTACLE_HALF_LENGTH: float = 2.0
 const NEAR_LANE: float = 3.6
 const ASKEW: float = 0.9
 const AFTER_DRIVER: float = 4.0
+## A bus driven by hand serves a stop from this near, metres.
+const AT_THE_STOP: float = 5.0
 ## Cars somebody left beside the ring.
 const PARKED: int = 14
 ## Kinds after those of CarShapes.
@@ -151,6 +153,22 @@ func get_open_buses() -> Array[BusUser]:
 		if user.body is StreetBus:
 			buses.append(user as BusUser)
 	return buses
+
+
+## The bus that stands open at a stop, or null: a driver may have brought it there as
+## well as the timetable.
+func get_bus_at(shelter: BusShelter) -> BusUser:
+	for user in get_open_buses():
+		var bus := user.body as StreetBus
+		if not _driven.has(user):
+			if user.phase == BusUser.Phase.OPEN and user.get_stop()["shelter"] == shelter:
+				return user
+			continue
+		var at := shelter.global_transform.affine_inverse() * bus.global_transform
+		if bus.is_open and at.basis.z.z > 0.85 and absf(at.origin.z) < AT_THE_STOP \
+				and at.origin.x < 0.0 and at.origin.x > -AT_THE_STOP - 1.0:
+			return user
+	return null
 
 
 # -- By the hour ----------------------------------------------------------
@@ -296,7 +314,7 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 		chassis.name = "Chassis"
 		chassis.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 		chassis.collision_layer = 0
-		chassis.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR | CollisionLayers.CHARACTERS
+		chassis.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
 		var collider := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = Vector3(StreetBus.HALF_WIDTH * 2.0, 1.9, StreetBus.LENGTH)
@@ -308,6 +326,7 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 		chassis.add_collision_exception_with(bus)
 		var drive := RoadDrive.new(chassis, [bus.get_rid()])
 		drive.half = Vector2(StreetBus.HALF_WIDTH, StreetBus.HALF_LENGTH)
+		drive.has_people_inside = true
 		drive.ride_height = StreetBus.FLOOR_UP
 		drive.top_speed = 18.0
 		drive.reverse_speed = 4.0
@@ -321,8 +340,6 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 				_player.report_run_over(victim, at_speed))
 		_driven[user] = drive
 	_alone.erase(user)
-	for passenger in bus.get_passengers():
-		(_driven[user] as RoadDrive).body.add_collision_exception_with(passenger)
 
 
 func _drive_bus(user: BusUser, delta: float) -> void:

@@ -18,6 +18,7 @@ const PATIENCE: Vector2 = Vector2(120.0, 320.0)
 const GET_OFF: float = 0.3
 ## Between two people in one door, seconds.
 const APART: float = 0.9
+const FULL: int = 24
 
 var shelter: BusShelter
 
@@ -65,10 +66,7 @@ func look_after(_now: float) -> void:
 	if not _promenade.has_in_view(shelter.global_position):
 		dismiss_all()
 		return
-	var bus: BusUser = null
-	for user in crowd.traffic.get_open_buses():
-		if user.phase == BusUser.Phase.OPEN and user.get_stop()["shelter"] == shelter:
-			bus = user
+	var bus := crowd.traffic.get_bus_at(shelter)
 	if bus == null:
 		_served = null
 	elif bus != _served:
@@ -115,7 +113,7 @@ func _exchange(bus: BusUser) -> void:
 			delay += APART
 	var count := 0
 	for citizen: Citizen in people.duplicate():
-		if ride.people.size() + count >= 26:
+		if ride.people.size() + count >= FULL:
 			break
 		_get_in(citizen, ride, room, 0.8 + APART * count)
 		count += 1

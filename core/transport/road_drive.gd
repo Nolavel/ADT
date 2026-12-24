@@ -48,6 +48,9 @@ var ground_below: float = INF
 var _steer: float = 0.0
 var _up: Vector3 = Vector3.UP
 var _excluded: Array[RID] = []
+## For something people walk in and out of: its walls do not feel them, or somebody in
+## the door would push it off the road. They are looked for before the bumper instead.
+var has_people_inside: bool = false
 ## Knocked over and passed over. Not typed: some of them may be freed meanwhile.
 var _under: Array = []
 
@@ -141,19 +144,45 @@ func _feel_ground() -> Vector3:
 func meet_what_is_in_the_way() -> void:
 	_forget_whoever_is_clear()
 	var forward := get_forward()
+	if has_people_inside and absf(speed) > 0.1:
+		for somebody in _find_people_before(forward * signf(speed)):
+			_run_into(somebody)
 	for i in body.get_slide_collision_count():
 		var hit := body.get_slide_collision(i)
 		var somebody := hit.get_collider() as CharacterBody3D
 		if somebody != null and somebody.is_in_group(Carriage.PASSENGERS):
-			if absf(speed) > HURTS:
-				body.add_collision_exception_with(somebody)
-				_under.append(somebody)
-				ran_over.emit(somebody, absf(speed))
-				speed *= 0.8
-			else:
-				speed = 0.0
+			_run_into(somebody)
 		elif hit.get_normal().y < 0.6:
 			_scrape(forward * signf(speed), hit.get_normal())
+
+
+func _run_into(somebody: CharacterBody3D) -> void:
+	if _under.has(somebody):
+		return
+	if absf(speed) > HURTS:
+		body.add_collision_exception_with(somebody)
+		_under.append(somebody)
+		ran_over.emit(somebody, absf(speed))
+		speed *= 0.8
+	else:
+		speed = 0.0
+
+
+func _find_people_before(way: Vector3) -> Array[CharacterBody3D]:
+	var bumper := BoxShape3D.new()
+	bumper.size = Vector3(half.x * 1.8, 1.2, 0.7)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = bumper
+	query.transform = Transform3D(
+			body.global_basis.orthonormalized(), body.global_position + way * (half.y + 0.2) + Vector3.UP * 0.9)
+	query.collision_mask = CollisionLayers.CHARACTERS
+	query.exclude = _excluded
+	var people: Array[CharacterBody3D] = []
+	for hit in body.get_world_3d().direct_space_state.intersect_shape(query, 8):
+		var somebody := hit["collider"] as CharacterBody3D
+		if somebody != null and somebody.is_in_group(Carriage.PASSENGERS) and Carriage.carrying(somebody) == null:
+			people.append(somebody)
+	return people
 
 
 func _forget_whoever_is_clear() -> void:

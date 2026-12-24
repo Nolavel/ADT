@@ -85,11 +85,10 @@ func get_benches() -> Array[Seats]:
 	return benches
 
 
-## In the nooks beside the doors and at the rear.
+## In the nook before the rear door and at the end of the aisle. Anywhere else one is
+## in the way of a door.
 func get_standing_places() -> PackedVector3Array:
-	return PackedVector3Array([
-		Vector3(0.95, 0.0, -2.85), Vector3(0.95, 0.0, -0.05), Vector3(0.95, 0.0, 1.9), Vector3(0.24, 0.0, 4.6),
-	])
+	return PackedVector3Array([Vector3(0.95, 0.0, -0.05), Vector3(0.24, 0.0, 4.6)])
 
 
 func get_aisle(z: float) -> Vector3:
