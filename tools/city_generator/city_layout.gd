@@ -6,8 +6,8 @@
 # логика, общая для обоих.
 #
 # 10 x 10 x 4 km expansion (2026-12-24):
-#   - 320 towers: a landmark, a core on the island, the rest thrown at an
-#     uneven density field that thins out to sea (see SCATTER_* below).
+#   - 320 towers: a landmark, a core on the island, and a city that grows from
+#     it along transit fingers (see "Everything Outside the Core").
 #   - Belt 0: 1 landmark (3700 m) on Maruyama summit (peak ~3920 m < 4000 m).
 #   - Belt 1: 55 inner core towers (rings 1-4, r=170..560 m, rock plinth),
 #     each standing off its ring slot by up to CORE_JITTER.
@@ -55,22 +55,43 @@ const BELT1_ARC_SPACING: float = 84.0
 const CORE_JITTER: float = 16.0
 
 # ── Everything Outside the Core ──────────────────────────────────────────────
-# NOT RINGS. The first pass set belts 2-4 on concentric circles with an even
-# step, and from the air the city read as a dartboard. Now towers are thrown at
-# a density field and kept where it says so: crowded at the island and thinning
-# out to sea, heavier on some sides than on others, with satellite quarters
-# standing on the ice and open bays between them.
+# WHY A TOWER STANDS WHERE IT DOES. Sources in docs/world_10km_strata_plan.md.
+#   Fingers    the six spokes are the transit lines, and the city grows along
+#              them, unequally, with open ice between (Copenhagen, 1947).
+#   The Axis   one finger carries the city out to sea, with quarters branching
+#              off at right angles and a second skyline at its far end
+#              (Tange's Plan for Tokyo, 1960).
+#   Stations   towers crowd round a stop: the tallest beside it, the rest
+#              stepping down with distance, so each quarter reads as a hill.
+#   Streets    25 m between towers at the least. The one exception is the walled
+#              quarter, packed at 9 m and cut off flat, after Kowloon.
+#   Views      the avenues, and the line from the spawn point, stay clear all
+#              the way to the landmark.
+
+## Reach of each spoke's finger from the summit, metres; 0 leaves an open bay.
+const FINGER_REACH: Array[float] = [2700.0, 2000.0, 3400.0, 0.0, 2300.0, 4450.0]
+const AXIS_FINGER: int = 5
+const STATION_FIRST_M: float = 1650.0
+const STATION_STEP_M: float = 560.0
+const BRANCH_LENGTH_M: float = 430.0
 
 const SCATTER_MIN_RADIUS: float = 600.0
-const SCATTER_MAX_RADIUS: float = 4550.0
-## Distance over which the crowd around the island thins out e times.
-const SCATTER_FALLOFF_M: float = 620.0
-const SCATTER_MAX_TRIES: int = 120000
-## Street between two footprints: where it is crowded, and where it is empty.
-const STREET_DENSE: float = 20.0
-const STREET_SPARSE: float = 260.0
-const QUARTER_COUNT: int = 11
+const SCATTER_MAX_RADIUS: float = 4600.0
+## Distance over which the old town on the island thins out e times.
+const SCATTER_FALLOFF_M: float = 420.0
+const SCATTER_MAX_TRIES: int = 200000
+const STREET_DENSE: float = 25.0
+const STREET_SPARSE: float = 210.0
 const OUTER_DISTRICT_RADIUS: float = 3400.0
+
+const WALLED_ANGLE_DEG: float = 95.0
+const WALLED_RADIUS: float = 1720.0
+const WALLED_SIDE: int = 4
+const WALLED_STREET: float = 9.0
+const WALLED_HEIGHT: float = 600.0
+
+const VIEW_FROM: Vector2 = Vector2(220.0, -140.0)
+const VIEW_HALF_WIDTH: float = 18.0
 
 const WORLD_PLACEMENT_LIMIT_M: float = 4600.0
 
@@ -158,8 +179,9 @@ func compute_layout() -> Array[Dictionary]:
 	placements.append_array(belt1)
 	seq_idx += belt1.size()
 
+	placements.append_array(_place_walled_quarter(summit, seq_idx))
 	placements.append_array(_scatter(
-			summit, placements, seq_idx, TOTAL_TOWERS - placements.size()))
+			summit, placements, placements.size(), TOTAL_TOWERS - placements.size()))
 
 	_report_summary(placements)
 	return placements
@@ -186,12 +208,12 @@ func _place_belt1(centre: Vector2, existing: Array[Dictionary],
 			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius \
 					+ Vector2(_hash_range(slot_id, 61, -CORE_JITTER, CORE_JITTER),
 							_hash_range(slot_id, 67, -CORE_JITTER, CORE_JITTER))
-			if _in_exclusion_zone(pos, half_fp):
+			if _in_exclusion_zone(pos, half_fp) or _blocks_view(centre, pos, half_fp):
 				continue
 			if not _is_dry_buildable(pos.x, pos.y, MAX_SLOPE_CORE):
 				continue
-			if not _is_clear(existing, pos, CORE_FOOTPRINT, 12.0) \
-					or not _is_clear(taken, pos, CORE_FOOTPRINT, 12.0):
+			if not _is_clear(existing, pos, CORE_FOOTPRINT, STREET_DENSE) \
+					or not _is_clear(taken, pos, CORE_FOOTPRINT, STREET_DENSE):
 				continue
 
 			var h_val: float
@@ -221,7 +243,7 @@ func _scatter(centre: Vector2, existing: Array[Dictionary],
 		var radius: float = lerpf(SCATTER_MIN_RADIUS, SCATTER_MAX_RADIUS, _hash01(throw, 103))
 		var offset: Vector2 = Vector2(cos(angle), sin(angle)) * radius
 		var quarter: float = _quarter_strength(offset, quarters)
-		var density: float = clampf(_island_density(radius, angle) + quarter, 0.0, 1.0)
+		var density: float = clampf(_island_density(radius) + quarter, 0.0, 1.0)
 		## Squared, or enough throws would fill the empty water in as well.
 		if _hash01(throw, 107) > density * density or _on_spoke(angle, radius):
 			continue
@@ -236,17 +258,16 @@ func _scatter(centre: Vector2, existing: Array[Dictionary],
 		var footprint: Vector2 = RIM_FOOTPRINT if is_rock else ICE_FOOTPRINT
 		var street: float = lerpf(STREET_SPARSE, STREET_DENSE, sqrt(density))
 		if _in_exclusion_zone(pos, footprint.x * 0.5) \
+				or _blocks_view(centre, pos, footprint.x * 0.5) \
 				or not _is_clear(existing, pos, footprint, street) \
 				or not _is_clear(taken, pos, footprint, street):
 			continue
 
 		var seq: int = start_idx + taken.size()
-		## Tall by the island and in the middle of a quarter, and never even.
-		var reach: float = 1.0 - (radius - SCATTER_MIN_RADIUS) \
-				/ (SCATTER_MAX_RADIUS - SCATTER_MIN_RADIUS)
-		var peak: float = lerpf(600.0, 2500.0, reach) + 900.0 * quarter
+		## A hill, not a bar chart: the station's tower leads, the rest step down.
+		var lead: float = maxf(2100.0 * _island_density(radius), 2300.0 * pow(quarter, 1.4))
 		var height: float = clampf(
-				peak * _hash_range(throw, 109, 0.35, 1.1), 300.0, 2800.0 if is_rock else 2300.0)
+				lead * _hash_range(throw, 109, 0.72, 1.12), 300.0, 2600.0 if is_rock else 2300.0)
 		if is_rock:
 			taken.append(_make_placement("cty_%03d" % seq, pos.x, pos.y, height,
 					footprint, "rock", "A2", terrain_y))
@@ -262,26 +283,66 @@ func _scatter(centre: Vector2, existing: Array[Dictionary],
 	return taken
 
 
-## 0..1 for the city around the island itself: thinner with distance, and thinner
-## or thicker by side. The two waves do not share a period, so no side repeats.
-func _island_density(radius: float, angle: float) -> float:
-	var side: float = 0.5 + 0.3 * cos(angle * 2.0 + TAU * _hash01(1, 113)) \
-			+ 0.2 * cos(angle * 5.0 + TAU * _hash01(2, 113))
-	return exp(-(radius - SCATTER_MIN_RADIUS) / SCATTER_FALLOFF_M) * lerpf(0.05, 1.5, side)
+## 0..1 for the old town on the island and along its shore.
+func _island_density(radius: float) -> float:
+	return exp(-maxf(radius - SCATTER_MIN_RADIUS, 0.0) / SCATTER_FALLOFF_M)
 
 
-## Satellite quarters out on the ice: where, how wide, how crowded.
+## One quarter per station along every finger; on the Axis each also throws a
+## branch out to either side. A finger wears thin toward its end, except the
+## Axis, which ends in a skyline of its own.
 func _make_quarters() -> Array[Dictionary]:
 	var quarters: Array[Dictionary] = []
-	for i: int in QUARTER_COUNT:
-		var angle: float = TAU * _hash01(i, 127)
-		var radius: float = _hash_range(i, 131, 1750.0, 4100.0)
-		quarters.append({
-			"offset": Vector2(cos(angle), sin(angle)) * radius,
-			"spread": _hash_range(i, 137, 110.0, 360.0),
-			"strength": _hash_range(i, 139, 0.55, 1.0),
-		})
+	for finger: int in FINGER_REACH.size():
+		var along: Vector2 = Vector2.from_angle(TAU * float(finger) / float(SPOKE_COUNT))
+		var across: Vector2 = along.orthogonal()
+		var is_axis: bool = finger == AXIS_FINGER
+		var station: int = 0
+		var reach: float = STATION_FIRST_M
+		while reach <= FINGER_REACH[finger]:
+			var key: int = finger * 100 + station
+			var is_end: bool = reach + STATION_STEP_M > FINGER_REACH[finger]
+			var strength: float = lerpf(1.0, 0.7, reach / SCATTER_MAX_RADIUS)
+			if is_axis and is_end:
+				strength = 1.0
+			quarters.append({
+				"offset": along * reach + across * _hash_range(key, 131, -60.0, 60.0),
+				"spread": 300.0 if is_axis and is_end else _hash_range(key, 137, 170.0, 250.0),
+				"strength": strength,
+			})
+			if is_axis and not is_end:
+				for side: float in [-1.0, 1.0]:
+					quarters.append({
+						"offset": along * reach + across * side * BRANCH_LENGTH_M,
+						"spread": 150.0,
+						"strength": 0.75,
+					})
+			station += 1
+			reach += STATION_STEP_M * _hash_range(key, 139, 0.85, 1.25)
 	return quarters
+
+
+## A tight square block with one roofline, squatting on the ice off the shore.
+func _place_walled_quarter(centre: Vector2, start_idx: int) -> Array[Dictionary]:
+	var taken: Array[Dictionary] = []
+	var pitch: float = ICE_FOOTPRINT.x + WALLED_STREET
+	var middle: Vector2 = centre \
+			+ Vector2.from_angle(deg_to_rad(WALLED_ANGLE_DEG)) * WALLED_RADIUS
+	for i: int in WALLED_SIDE * WALLED_SIDE:
+		@warning_ignore("integer_division")
+		var cell: Vector2 = Vector2(i % WALLED_SIDE, i / WALLED_SIDE)
+		var pos: Vector2 = middle + (cell - Vector2.ONE * (WALLED_SIDE - 1) * 0.5) * pitch
+		if _height_at(pos.x, pos.y) >= ICE_SHORE_MAX_Y:
+			continue
+		taken.append(_make_placement("ice_%03d" % (start_idx + taken.size()), pos.x, pos.y,
+				WALLED_HEIGHT, ICE_FOOTPRINT, "ice", "ICE_WALLED", SEA_LEVEL))
+	return taken
+
+
+## Stands between the spawn point and the landmark.
+func _blocks_view(centre: Vector2, pos: Vector2, half_fp: float) -> bool:
+	var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(pos, VIEW_FROM, centre)
+	return nearest.distance_to(pos) < half_fp * 1.4 + VIEW_HALF_WIDTH
 
 
 func _quarter_strength(offset: Vector2, quarters: Array[Dictionary]) -> float:

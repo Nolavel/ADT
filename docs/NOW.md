@@ -9,7 +9,7 @@ Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
 (`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m, hysteresis 45 m), `HoverBase`
 ceiling bias, `CameraFollow.far = 11000`, `FrozenSea` 10 km shelf at `Y = 45`
 (legacy ocean hidden / zone disabled without touching `aogashima_island.tscn`),
-and **320** baked towers (`130` rock plinth / `190` ice pilings, landmark
+and **320** baked towers (`112` rock plinth / `208` ice pilings, landmark
 `3700 m`, test-cluster exclusion clear). See `docs/world_10km_strata_plan.md`.
 Next: Phase 3 (inter-stratum shader fog decks & altitude lighting). **Prior
 crowd work** (36-NPC diorama, mixed BRPD pairs, PR #68 `npc-recognition`) stays
