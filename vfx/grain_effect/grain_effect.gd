@@ -29,20 +29,19 @@ extends ColorRect
 ## Clear out to here, as a FRACTION OF THE HALF-DIAGONAL — 1.0 is the corner.
 ## Not pixels: see the shader's own comment for why pixels could not describe a
 ## vignette at all.
-@export var fade_radius: float = 0.42
-## ...then grain ramps to full over this much more. 0.42 + 0.48 lands just past
-## the corner, so the corners sit near full grain and the edge midpoints are
-## partway up the ramp.
-@export var fade_distance: float = 0.48
-@export var grain_intensity: float = 0.33
+@export var fade_radius: float = 0.56
+## ...then grain ramps to full over this much more. 0.56 + 0.44 lands right at
+## the corner, keeping the center panorama clean while framing the edges.
+@export var fade_distance: float = 0.44
+@export var grain_intensity: float = 0.14
 @export var grain_scale: float = 1.0
 @export var time_speed: float = 0.05
 @export var effect_enabled: bool = true
 
 # Параметры анимации появления
 @export_group("Fade In Animation")
-@export var fade_in_delay: float = 1.5
-@export var fade_in_duration: float = 2.0
+@export var fade_in_delay: float = 0.0
+@export var fade_in_duration: float = 0.6
 
 # Параметры анимации паузы
 @export_group("Pause Animation")
@@ -69,11 +68,8 @@ func _ready() -> void:
 
 	if _material:
 		_update_static_params()        # Записываем параметры в шейдер
-		## Closed: the screen starts fully grained and the fade-in opens the
-		## vignette out to its resting size. Matches _animate_fade_in()'s own
-		## start values, so there is no jump on the first frame of the tween.
-		_material.set_shader_parameter("fade_radius", 0.0)
-		_material.set_shader_parameter("fade_distance", pause_fade_distance)
+		_material.set_shader_parameter("fade_radius", fade_radius * 0.75)
+		_material.set_shader_parameter("fade_distance", fade_distance)
 		## The vignette is measured against the half-diagonal, so a resize
 		## changes what its radii mean. One line here beats a per-frame write.
 		get_viewport().size_changed.connect(_update_static_params)

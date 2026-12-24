@@ -19,8 +19,7 @@ class_name EnvironmentLightingSettings
 extends Resource
 
 @export_group("Sun")
-## Высота солнца над горизонтом в градусах по времени суток (ночью — под ним:
-## тогда с другой стороны неба, на той же высоте, светит луна).
+## Высота солнца над горизонтом в градусах по времени суток (ночью — под ним).
 @export var sun_altitude_curve: Curve
 ## Азимут солнца в градусах (полный оборот за сутки: восток→юг→запад).
 @export var sun_azimuth_curve: Curve
@@ -94,13 +93,13 @@ func _init() -> void:
 		])
 	if sun_energy_curve == null:
 		sun_energy_curve = _make_curve(0.0, 1.5, [
-			Vector2(0.0, 0.42),    # ночной «лунный» минимум
-			Vector2(0.21, 0.42),
+			Vector2(0.0, 0.12),    # ночной «лунный» минимум
+			Vector2(0.21, 0.12),
 			Vector2(0.3, 0.7),
 			Vector2(0.5, 1.0),     # полдень
 			Vector2(0.7, 0.7),
-			Vector2(0.79, 0.42),
-			Vector2(1.0, 0.42),
+			Vector2(0.79, 0.12),
+			Vector2(1.0, 0.12),
 		])
 	if sky_top_gradient == null:
 		sky_top_gradient = _make_gradient([
@@ -144,12 +143,12 @@ func _init() -> void:
 		])
 	if ambient_energy_curve == null:
 		ambient_energy_curve = _make_curve(0.0, 1.5, [
-			Vector2(0.0, 0.6),
-			Vector2(0.22, 0.6),
+			Vector2(0.0, 0.25),
+			Vector2(0.22, 0.25),
 			Vector2(0.4, 1.0),
 			Vector2(0.6, 1.0),
-			Vector2(0.78, 0.6),
-			Vector2(1.0, 0.6),
+			Vector2(0.78, 0.25),
+			Vector2(1.0, 0.25),
 		])
 	if fog_color_gradient == null:
 		fog_color_gradient = _make_gradient([

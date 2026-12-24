@@ -57,8 +57,10 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 - **NPCs** go round station platforms. Ground they should walk on has to be a collider
   that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
 
-**Not solved:** the Manifold Sky Ring meets no shaft, so nobody can change to it. Its
-stations are about 480 m from the nearest one.
+**Changing to the Manifold Sky Ring:** it runs on the circle of the finger shafts, and three
+of its stops stand 12 m beside one. `_face_the_change()` turns the two platforms to each
+other, opens the rail and lets the ring's stop build the walkway. A platform in the sky has
+a rail on every other side: whatever is joined to one needs a `bridge_side`.
 
 ### The city at night
 
@@ -72,10 +74,8 @@ stations are about 480 m from the nearest one.
   16:30, most at 20:00, few at 02:30, none after 07:30. `EnvironmentLightingSystem` puts it
   into the global uniform `city_lights` for every shader that wants it, and lights the
   streets of Doggerland by the same number: the later, the darker.
-- **The moon** stands opposite the sun. Until 2026-12-24 the night light stayed on the sun
-  and came from under the horizon, so no ground was ever lit.
 - **`RoofBeacons`** (`world/city_lights/`): one MultiMesh, a red light on every roof and a
-  white one on Maruyama. They pulse as a wave running out from it at 900 m/s.
+  white one on Maruyama. The shader pulses them as a wave running out from it at 900 m/s.
 - **By day nothing changed.** The greybox colours that tell a loaded block from a
   silhouette give way to one dark concrete between 16:30 and 17:30 and come back at dawn.
 

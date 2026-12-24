@@ -57,8 +57,9 @@ const TUBE_CLEARANCE: float = 10.0
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
 const MANIFOLD_RING_Y: float = 1550.0
-const MANIFOLD_RING_RADIUS: float = 1180.0
+const MANIFOLD_RING_RADIUS: float = 1664.0
 const GLARE_SHAFT_TOP_Y: float = 2950.0
+const PYLON_SPACING: float = 110.0
 
 const TUBE_SIDES: int = 10
 const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
@@ -89,8 +90,10 @@ func _ready() -> void:
 	_ground = GroundHeight.new(get_tree())
 	_define_routes()
 	_build_stations()
+	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
+	_build_support_pylons()
 	_build_ambient_capsules()
 	_build_player_pod()
 	print("[TubeNetworkSystem] Ready: %d routes, %d ambient capsules"
@@ -179,9 +182,8 @@ func _define_routes() -> void:
 		_register_route(_make_route(sd["id"], sd["name"], 135.0, 2.2, false,
 				pts, PackedInt32Array([0, 1, 2]), Color(0.95, 0.44, 0.24, 1.0), false))
 
-	# 4. Closed Manifold Sky Ring (Y = 1550 m, above Fog Deck I).
+	# 4. Closed Manifold Sky Ring (Y = 1550 m, r = 1664 m aligned to finger shafts).
 	var ring_pts := PackedVector3Array()
-	var ring_stations := PackedInt32Array()
 	var ring_segments: int = 24
 	for i: int in ring_segments:
 		var a: float = TAU * float(i) / float(ring_segments)
@@ -190,8 +192,7 @@ func _define_routes() -> void:
 			MANIFOLD_RING_Y,
 			SUMMIT_XZ.y + sin(a) * MANIFOLD_RING_RADIUS,
 		))
-		if i % 6 == 0:
-			ring_stations.append(i)
+	var ring_stations := PackedInt32Array([0, 8, 16, 20])
 	_register_route(_make_route("manifold_ring", "Manifold Sky Ring", 115.0, 2.2, true,
 			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0), false))
 
@@ -387,6 +388,7 @@ func _build_stations() -> void:
 			station.route_id = data.id
 			station.station_index = s_i
 			station.station_name = "%s #%d" % [data.display_name, s_i + 1]
+			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
 			station.curve_offset = offset
 			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
 			station.accent_color = data.accent_color
@@ -407,6 +409,116 @@ func _build_stations() -> void:
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)
+
+
+func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> String:
+	if route_id == "spawn_feeder":
+		return "→ Maruyama Hub" if station_idx == 0 else "↔ Shaft Transfer / Caldera"
+	if route_id.begins_with("shaft_"):
+		if y_pos < 500.0:
+			return "↑ Manifold 1550m / Glare 2950m"
+		if y_pos < 2200.0:
+			return "↻ Manifold Ring / ↑ Glare / ↓ Surface"
+		return "↓ Manifold 1550m / Surface"
+	if route_id == "manifold_ring":
+		return "↻ Manifold Sky Ring (1550m)"
+	if route_id == "finger_5":
+		return "↔ Axis Express · Tange Spine"
+	return "↔ Radial Ice Transit · %dm" % int(round(y_pos))
+
+
+func _build_manifold_bridges() -> void:
+	var mat_deck := StandardMaterial3D.new()
+	mat_deck.albedo_color = Color(0.21, 0.24, 0.27, 1.0)
+	mat_deck.metallic = 0.42
+	mat_deck.roughness = 0.62
+
+	var bridge_y: float = MANIFOLD_RING_Y - TUBE_OVER_PLATFORM
+	var finger_indices: Array[int] = [0, 2, 5]
+	for finger_i: int in finger_indices:
+		var a: float = TAU * float(finger_i) / float(SPOKE_COUNT)
+		var ring_xz := SUMMIT_XZ + Vector2(cos(a), sin(a)) * MANIFOLD_RING_RADIUS
+		var shaft_xz := _shaft_xz(finger_i)
+		var delta: Vector2 = shaft_xz - ring_xz
+		var span: float = delta.length() + TubeStation.PLATFORM_HALF
+		var mid: Vector2 = (ring_xz + shaft_xz) * 0.5
+		var yaw: float = atan2(delta.x, delta.y)
+
+		var body := StaticBody3D.new()
+		body.name = "ManifoldBridge_F%d" % finger_i
+		body.collision_layer = CollisionLayers.FLOOR
+		body.collision_mask = 0
+		body.add_to_group("floor")
+		body.transform = Transform3D(Basis.IDENTITY.rotated(Vector3.UP, yaw),
+				Vector3(mid.x, bridge_y - TubeStation.SLAB * 0.5, mid.y))
+
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(4.2, TubeStation.SLAB, span)
+		col.shape = box
+		body.add_child(col)
+
+		var mesh_inst := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = box.size
+		mesh_inst.mesh = bm
+		mesh_inst.material_override = mat_deck
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(mesh_inst)
+		add_child(body)
+
+
+func _build_support_pylons() -> void:
+	var transforms: Array[Transform3D] = []
+	for r_id: String in _route_ids:
+		if r_id.begins_with("shaft_") or r_id == "manifold_ring":
+			continue
+		var entry: Dictionary = _routes[r_id]
+		var curve: Curve3D = entry["curve"]
+		var length: float = entry["length"]
+		var count: int = maxi(1, int(floor(length / PYLON_SPACING)))
+		for i: int in count + 1:
+			var d: float = minf(float(i) * PYLON_SPACING, length)
+			var pos: Vector3 = curve.sample_baked(d)
+			if pos.y > 420.0:
+				continue
+			var ground_y: float = _ground.under(Vector2(pos.x, pos.z), 1.0).x
+			if pos.y - ground_y <= 4.0:
+				continue
+			var base_y: float = ground_y - 2.0
+			var pylon_h: float = (pos.y - 2.0) - base_y
+			var basis := Basis.IDENTITY.scaled_local(Vector3(1.0, pylon_h, 1.0))
+			transforms.append(Transform3D(basis, Vector3(pos.x, base_y + pylon_h * 0.5, pos.z)))
+
+	if transforms.is_empty():
+		return
+
+	var pylon_mesh := CylinderMesh.new()
+	pylon_mesh.top_radius = 0.72
+	pylon_mesh.bottom_radius = 0.98
+	pylon_mesh.height = 1.0
+	pylon_mesh.radial_segments = 8
+	pylon_mesh.rings = 1
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.18, 0.20, 0.23, 1.0)
+	mat.metallic = 0.45
+	mat.roughness = 0.68
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = pylon_mesh
+	mm.instance_count = transforms.size()
+	for i: int in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "TubeSupportPylons"
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(mmi)
 
 
 func _build_ambient_capsules() -> void:

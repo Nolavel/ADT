@@ -14,13 +14,39 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2026-12-24 - The city lights up at night
 
-Night was black because the moonlight came from under the horizon. The moon now stands
-opposite the sun, and 320 towers light their windows by the clock: `tower_facade.gdshader`
-on coordinates baked into the meshes, no light sources, no extra draw calls. Few warm
-windows at the bottom, cold white at the top; after midnight they thin out and the streets
-darken with them. `RoofBeacons` pulse outwards from Maruyama. Daytime looks as before.
+320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked
+into the meshes, no light sources, no extra draw calls. Few warm windows at the bottom, cold
+white at the top; after midnight they thin out and the streets darken with them. `RoofBeacons`
+(every roof, one wave from Maruyama, no CPU) replace the 72 spheres. The walkways to the
+Manifold ring ran into the platforms' parapets; they have a gap and rails now. Signs and small
+parts of crafts are drawn from nearby only: 908 draw calls on the ice instead of 1137.
 
-> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. Луна больше не светит из-под земли.*
+> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. На кольцо Манифолда можно перейти пешком.*
+
+## 2026-12-24 - Panorama clarity, astronomical Sun/Moon, 6 cinematic LUTs, and living city (`world-10km-strata`)
+
+Layered visual and atmosphere upgrades cleanly onto PR #72 (`AirRoutes`,
+`GroundHeight`, grounded stations, solid towers):
+- **Transit visuals & Manifold alignment:** `MANIFOLD_RING_RADIUS` aligned to
+  `1664 m` (stops `[0, 8, 16, 20]`) with `ManifoldBridge_F{0,2,5}` sky links;
+  `TubeSupportPylons` `MultiMesh` and `StationSign` destination labels;
+  `HoverMetro` viaduct piers, station canopies, detailed cars, and `M1/M2/M3`
+  badges.
+- **Panorama, sky & Sun/Moon cycle:** zero-mean photographic film grain in
+  `grain_effect.gdshader` + softer defaults; procedural moss/cliff breakup in
+  `aogashima_terrain.gdshader`; new `strata_sky.gdshader` (sun disc, lunar-maria
+  moon, stars, Rayleigh/Mie glow); `EnvironmentLightingSystem` upgraded with
+  opposing Sun/Moon arcs, strict single shadow caster handoff, AgX tonemapping,
+  restrained bloom, and clearer stratum fog curves.
+- **Cinematic 3D LUTs:** 6 standard 16×16×16 `.cube` LUTs in `assets/luts/`
+  blended via `CinematicLUTBank` across stratum, golden hour, moonlit night,
+  and combat/incident tension.
+- **Living city:** multi-part `HoverBus`/BRPD silhouettes, additive Fresnel
+  searchlight cones (`searchlight_cone.gdshader`), dual-color sky-lane traffic
+  streams, 72 aviation beacons snapped to real tower crowns, and soft radial
+  `AtmosphereMotes`. Verified on Godot 4.8 Forward+ software Vulkan.
+
+> *Поверх PR #72: убран «шум» на панораме, добавлен вулканический мох на рельефе, астрономические дуги солнца/луны со строгим одним источником теней, небо `strata_sky.gdshader`, 6 рабочих `.cube` LUT (`CinematicLUTBank`), стык `Manifold Sky Ring` с шахтами (`1664 м`) и мосты, опоры труб, виадуки и детализированные поезда метро, прожекторы BRPD, 72 авиамаяка на реальных крышах башен и мягкие частицы вокруг игрока.*
 
 ## 2026-12-24 - Review of the transit: stations with ground under them, solid towers
 
