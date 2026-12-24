@@ -298,6 +298,12 @@ var _direct_move_want_run: bool = false
 ## Set by TPSMovementSystem every physics frame.
 var _camera_yaw: float = 0.0
 
+## Moves the body, up kerbs and steps included.
+var _legs := StepClimber.new(self)
+var _sitting: Sitting = null
+## From the hips of a standing body to those of a sitting one, metres.
+const SITTING_DROP: float = 0.31
+
 ## --- Fall damage tracking ---
 ## is_on_floor() as of the end of the PREVIOUS physics frame's
 ## move_and_slide() — compared against the current frame's to detect the
@@ -366,6 +372,11 @@ var _last_health_seen: float = -1.0
 ## --- Initialization ---
 func _ready() -> void:
 	add_to_group("player")
+	add_to_group(Carriage.PASSENGERS)
+	_sitting = Sitting.of(self)
+	var seat_component := SeatComponent.new()
+	seat_component.name = "SeatComponent"
+	add_child(seat_component)
 	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
 	if navigation_component:
@@ -478,7 +489,7 @@ func _physics_process(delta: float) -> void:
 		_apply_direct_movement(delta)
 
 	_pre_move_vertical_speed = velocity.y
-	move_and_slide()
+	_legs.move_and_slide()
 	_check_fall_damage()
 
 
@@ -655,15 +666,25 @@ func get_appearance() -> AppearanceSignature:
 ## Character metric getters — callers (camera, future IK/effects) ask for a
 ## named landmark instead of hardcoding a height or knowing where origin is.
 func get_eye_height() -> float:
-	return BodyMetrics.eye_height(body_height)
+	return BodyMetrics.eye_height(body_height) - _get_lowered()
 
 
 func get_shoulder_height() -> float:
-	return BodyMetrics.shoulder_height(body_height)
+	return BodyMetrics.shoulder_height(body_height) - _get_lowered()
 
 
 func get_chest_height() -> float:
-	return BodyMetrics.chest_height(body_height)
+	return BodyMetrics.chest_height(body_height) - _get_lowered()
+
+
+## How much lower everything above the hips is while sitting down.
+func _get_lowered() -> float:
+	return SITTING_DROP * _sitting.get_depth() if _sitting != null else 0.0
+
+
+## Called by Sitting: from now on it keeps the body where it is, or no longer.
+func set_seated(is_seated: bool) -> void:
+	set_movement_enabled(not is_seated)
 
 
 ## Current horizontal speed as a 0..1 fraction of run_speed. Lets the camera

@@ -11,6 +11,13 @@ uniform vec4 cliff_color : source_color = vec4(0.28, 0.25, 0.22, 1.0);
 uniform vec4 coast_rock_color : source_color = vec4(0.15, 0.14, 0.13, 1.0);
 uniform vec4 shore_frost_color : source_color = vec4(0.36, 0.44, 0.49, 1.0);
 
+// Where the metro runs through the rim: the middle of the tunnel from end to end
+// and half of its width and height. HoverMetroSystem sets it. The terrain is a
+// surface, and what of it hangs in there is not drawn.
+uniform vec3 tunnel_from = vec3(0.0);
+uniform vec3 tunnel_to = vec3(0.0);
+uniform vec2 tunnel_half = vec2(0.0);
+
 varying float v_height;
 varying vec3 v_world_pos;
 
@@ -41,7 +48,17 @@ float _value_noise(vec2 p) {
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+bool is_in_tunnel(vec3 p) {
+	vec3 way = tunnel_to - tunnel_from;
+	float along = dot(p - tunnel_from, way) / max(dot(way, way), 1.0);
+	vec3 off = p - tunnel_from - way * along;
+	return along > 0.0 && along < 1.0 && abs(off.y) < tunnel_half.y && length(off.xz) < tunnel_half.x;
+}
+
 void fragment() {
+	if (is_in_tunnel(v_world_pos)) {
+		discard;
+	}
 	// Slope steepness for cliff strata on the caldera rim and coastal bluffs.
 	float slope = 1.0 - NORMAL.y;
 	float macro_n = _value_noise(v_world_pos.xz * 0.012);

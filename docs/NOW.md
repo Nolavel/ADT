@@ -1,8 +1,13 @@
 # NOW
 
-Last updated: 2026-12-25 by Codex, Claude and Antigravity (`world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`rideable-transit` on `world-10km-strata`)
 
 ## Current task
+
+**A living city** (`docs/living_city_plan.md`, contracts in `docs/architecture/transit.md`).
+The metro is in: turn round at the spawn, walk 100 m down the hill to M2 CALDERA. Walk in, F
+sits, V changes the view, the seat in the front cab drives. Next: a street bus, cars, people
+who use them. Stan's by eye: pace of the ride, the tunnel, how far M1's lifts feel.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
@@ -16,13 +21,8 @@ the live world: nobody enters a building (a third of the time before), every
 patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
-**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity + PR #72):
-Transit follows avenues/ring boulevard with grounded stations, `AirRoutes` BRPD
-routing, and solid towers. Visual/atmosphere pass on top: Sun/Moon sky
-(`strata_sky.gdshader`, single shadow caster), 6 blended `.cube` LUTs
-(`CinematicLUTBank`), grain vignette, volcanic moss, tube pylons, metro
-viaducts/cars, BRPD searchlight cones, soft motes. **Real-GPU FPS awaits Stan**; if
-it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
+**World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits
+Stan**; if it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
 frame on software Vulkan, while the LUTs and the sky cost next to nothing.
 
 **Night city and one concrete**: windows and beacons on 320 towers, driven by the

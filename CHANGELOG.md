@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A metro one can ride and drive
+
+`Carriage`: a room people walk about in while it moves, the camera with them. On it: M1 and M2
+with platforms, lifts, a tunnel through the caldera rim and a terminal 100 m from the spawn
+(`HoverMetroSystem`, `world/transit/metro/`), seats for everybody (`Sitting`), a cab with a
+lever and doors. `StepClimber`: the player and people go up kerbs. Trains far away are one
+MultiMesh per line. Contracts: `docs/architecture/transit.md`.
+
+> *В метро можно войти, сесть, проехать весь город и самому повести поезд.*
+
 ## 2026-12-25 - The street joins the city: ways in from both ends
 
 The feeder lane stood 0.8-2.2 m above the hill, so neither the player nor a patrol called to
