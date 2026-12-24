@@ -32,7 +32,9 @@ var outside: Vector2 = Vector2(9.0, 2.2)
 ## 0 to 1 of what it can do, for the view.
 var pace: float = 0.0
 
-var _sitters: Dictionary[int, int] = {}
+## Who holds a place, by instance id: a body, or somebody of the crowd who has none
+## at the moment (Citizen).
+var _holders: Dictionary[int, int] = {}
 var _bounds: AABB
 
 
@@ -87,12 +89,30 @@ func is_far_from(point: Vector3) -> bool:
 
 
 func is_free(place: int) -> bool:
-	return get_sitter(place) == null
+	return not is_instance_id_valid(_holders.get(place, 0))
 
 
+## The body on a seat, or null.
 func get_sitter(place: int) -> CharacterBody3D:
-	var id: int = _sitters.get(place, 0)
-	return instance_from_id(id) as CharacterBody3D if id != 0 and is_instance_id_valid(id) else null
+	var id: int = _holders.get(place, 0)
+	return instance_from_id(id) as CharacterBody3D if is_instance_id_valid(id) else null
+
+
+## Keeps a place for somebody without a body. False when it is taken.
+func hold(place: int, who: Object) -> bool:
+	if not is_free(place):
+		return false
+	_holders[place] = who.get_instance_id()
+	return true
+
+
+func is_held_by(place: int, who: Object) -> bool:
+	return _holders.get(place, 0) == who.get_instance_id()
+
+
+func let_go(place: int, who: Object) -> void:
+	if is_held_by(place, who):
+		_holders.erase(place)
 
 
 ## The free seat one stands in front of and looks at, or -1.
@@ -115,14 +135,13 @@ func find(point: Vector3, look: Vector3) -> int:
 
 
 func take(place: int, body: CharacterBody3D) -> bool:
-	if not is_free(place):
+	if not hold(place, body):
 		return false
-	_sitters[place] = body.get_instance_id()
 	taken.emit(place, body)
 	return true
 
 
 func leave(place: int, body: CharacterBody3D) -> void:
 	if get_sitter(place) == body:
-		_sitters.erase(place)
+		let_go(place, body)
 		left.emit(place, body)

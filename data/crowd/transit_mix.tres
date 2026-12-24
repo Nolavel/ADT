@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CrowdMix" format=3]
+
+[ext_resource type="Script" path="res://core/crowd/crowd_mix.gd" id="1_ng3rw"]
+[ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="2_v0ywq"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/commuter.tres" id="3_rvkf1"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/clerk.tres" id="4_y4mby"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/vagrant.tres" id="5_qsns3"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/thug.tres" id="6_xbxoo"]
+
+[resource]
+script = ExtResource("1_ng3rw")
+who = Array[ExtResource("2_v0ywq")]([ExtResource("3_rvkf1"), ExtResource("4_y4mby"), ExtResource("5_qsns3"), ExtResource("6_xbxoo")])
+shares = PackedFloat32Array(5, 2, 1.6, 1.2)

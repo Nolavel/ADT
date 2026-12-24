@@ -188,8 +188,8 @@ It is written down here so it does not get flattened by accident.
 | Stage | Built | Missing |
 |---|---|---|
 | NEED | `HealthComponent` with three bands; stamina capped by health; game clock; sleep in `LodgingRoom` | Hunger, wallet, rest as pressure — the status bar already reserves room for them |
-| MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro and lifts one walks into, sits in and drives; world streaming; day and night | Buses, a price for the ride |
-| OBSERVE | `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | **Crowd readability: nothing.** Every NPC is one mesh. See §8 |
+| MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro, lifts, a bus and cars one walks into, sits in and drives, with other people in them; world streaming; day and night | A price for the ride |
+| OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
 | ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit | Searching a downed body; weapons; forced entry |
 | WHAT BECAME KNOWN | `IncidentRegistry` with stable actor ids instead of node references; drone goes ALERT on a fact within radius, OBSERVE a rung below, addressed spotlight | Witnesses — NPCs report nothing; cameras; a durable wanted record |

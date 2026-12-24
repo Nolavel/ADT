@@ -8,7 +8,7 @@ extends Node3D
 class_name BusShelter
 
 const LENGTH: float = 4.6
-const DEPTH: float = 1.5
+const DEPTH: float = 1.3
 const HEIGHT: float = 2.55
 const DETAIL_RANGE: float = 260.0
 
@@ -60,11 +60,6 @@ func _ready() -> void:
 	add_child(light)
 
 
-## Where the n-th person waits: beside the bench, along the kerb.
-func get_waiting_place(n: int) -> Vector3:
-	return global_transform * Vector3(-1.15 - 0.55 * (n % 2), 0.0, -1.9 + 0.75 * n)
-
-
 func set_board(text: String) -> void:
 	if _board.text != text:
 		_board.text = text
@@ -106,7 +101,7 @@ static func _build(to: MassBuilder) -> void:
 		to.box(Vector3(0.36, 0.42, 0.08), Vector3(-0.32, 0.21, z), DARK)
 	to.solid(Vector3(0.5, StepClimber.MAX_STEP + 0.12, 2.0), Vector3(-0.32, 0.31, 0.5))
 	to.box(Vector3(0.05, 0.9, 1.3), Vector3(-0.05, 1.7, -1.25), DARK)
-	# A post one sees from down the street.
-	to.block(Vector3(0.12, 3.3, 0.12), Vector3(-DEPTH - 0.55, 1.65, -half - 0.5), STEEL)
-	to.lamp(Vector3(0.09, 0.7, 0.55), Vector3(-DEPTH - 0.55, 3.0, -half - 0.85), MARK, 2.2)
-	to.box(Vector3(0.1, 0.1, 0.62), Vector3(-DEPTH - 0.55, 2.6, -half - 0.85), DARK)
+	# A post one sees from down the street, not in the way of whoever walks past.
+	to.block(Vector3(0.12, 3.3, 0.12), Vector3(-DEPTH + 0.2, 1.65, -half - 0.5), STEEL)
+	to.lamp(Vector3(0.55, 0.7, 0.09), Vector3(-DEPTH - 0.15, 3.0, -half - 0.5), MARK, 2.2)
+	to.box(Vector3(0.62, 0.1, 0.1), Vector3(-DEPTH - 0.15, 2.6, -half - 0.5), DARK)

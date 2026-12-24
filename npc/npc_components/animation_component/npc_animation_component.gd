@@ -72,6 +72,13 @@ const ANIM_GETUP: StringName = &"new4/ko-getup"
 
 ## Head bone name for the procedural LookAt — same bone player.gd's own
 ## rig uses.
+## Ground ANIM_WALK covers in a second at its own pace, as FigureBaker measures it.
+const WALK_PACE: float = 1.21
+## Faster than this one runs, metres a second.
+const LONGEST_STRIDE: float = 2.5
+const RUN_PACE: float = 5.0
+const STANDING: float = 0.15
+
 const HEAD_BONE_NAME: StringName = &"Head"
 ## Distance the look-at marker sits at when idle/looking straight ahead, in
 ## metres — same value as PlayerAnimationComponent's own.
@@ -114,6 +121,7 @@ var _blend_position: float = 0.0
 ## .animation is swapped between ANIM_KNOCKDOWN and ANIM_GETUP and re-fired,
 ## rather than two separate oneshot nodes. See play_knockdown()/play_getup().
 var _action_clip: AnimationNodeAnimation
+var _idle_clip: AnimationNodeAnimation
 
 var _skeleton: Skeleton3D
 var _head_lookat: LookAtModifier3D
@@ -128,9 +136,7 @@ func _ready() -> void:
 	_setup_head_look()
 
 
-## Blend position is now SIGNED (-1..1, see _setup_animation_tree()'s widened
-## locomotion axis) — smoothed here only to avoid a visible pop between
-## instantaneous controller steps, see speed_blend_smoothing's own comment.
+## Smoothed only to avoid a visible pop between two decisions of the controller.
 func update_animation_blend(delta: float) -> void:
 	if not _anim_tree:
 		return
@@ -138,43 +144,31 @@ func update_animation_blend(delta: float) -> void:
 		_blend_position, _target_blend_position(), Smoothing.damp_factor(speed_blend_smoothing, delta)
 	)
 	_anim_tree.set("parameters/locomotion/blend_position", _blend_position)
+	_anim_tree.set("parameters/pace/scale", _get_playback_speed())
 
 
-## Positive is moving in the direction the body is actually facing (walk/
-## run); negative is moving opposite it — the flee backpedal
-## (idle_npc_controller.gd's BACKING_AWAY), the one case in this project
-## where NPCBase.set_move_intent()'s face_direction=false lets the body face
-## somewhere other than where it's walking. Deliberately reads NPCBase's own
-## CharacterBody3D.velocity (already public, no new getter needed) against
-## get_facing_direction(), rather than adding a signed-direction contract to
-## NPCBase/the controller — this task's own brief said not to touch either.
-## Magnitude still comes from get_move_speed_ratio(), so an ordinary forward
-## walk/run (face_direction always true there) is completely unaffected;
-## this only ever goes negative during a backpedal.
-##
-## Per-clip playback-RATE tuning (an AnimationNodeTimeScale wrapping
-## ANIM_BACKWARD/ANIM_RUN) was considered and dropped: unlike a top-level
-## BlendTree node (action_oneshot, punch_oneshot — proven, addressable via a
-## plain "parameters/<name>/..." path elsewhere in this project), a node
-## nested INSIDE a blend space's own point is addressed through that blend
-## space's own internal parameter path, which player_animation_component.gd
-## already flags as unverifiable without running the editor (see its own
-## comment on why a BlendSpace1D nested inside a 2D point wasn't built for
-## exactly this reason). walk_blend_radius (how much of the axis ANIM_WALK
-## occupies before ANIM_RUN/ANIM_BACKWARD start mixing in) is the safe
-## equivalent tunable — a plain add_blend_point() position, the same
-## mechanism player_animation_component.gd's own walk_blend_radius already
-## uses successfully.
+## Standing, walking or running, by how fast the body really goes: whoever pushes
+## against something without getting along does not march on the spot. One clip at a
+## time and not a mixture of two, their steps do not match. Negative is the flee
+## backpedal, where the body faces somewhere else than it goes.
 func _target_blend_position() -> float:
 	var speed_ratio := _npc.get_move_speed_ratio()
-	if speed_ratio < 0.01:
+	var way := Vector3(_npc.velocity.x, 0.0, _npc.velocity.z)
+	if speed_ratio < 0.01 or way.length() < STANDING:
 		return 0.0
-	var horizontal_velocity := Vector3(_npc.velocity.x, 0.0, _npc.velocity.z)
-	if horizontal_velocity.length() < 0.01:
-		return speed_ratio
-	if _npc.get_facing_direction().dot(horizontal_velocity.normalized()) < 0.0:
+	if _npc.get_facing_direction().dot(way) < 0.0:
 		return -speed_ratio
-	return speed_ratio
+	return walk_blend_radius if way.length() < LONGEST_STRIDE else 1.0
+
+
+## Feet that keep up with the ground.
+func _get_playback_speed() -> float:
+	var speed := Vector2(_npc.velocity.x, _npc.velocity.z).length()
+	if _blend_position < 0.0 or speed < STANDING:
+		return 1.0
+	if speed < LONGEST_STRIDE:
+		return clampf(speed / WALK_PACE, 0.6, 2.0)
+	return clampf(speed / RUN_PACE, 0.7, 1.2)
 
 
 ## Aims the LookAtModifier3D at NPCBase's current look target (whatever
@@ -211,6 +205,26 @@ func update_head_look(delta: float) -> void:
 	)
 	_head_lookat.influence = _head_look_influence
 	_head_lookat.active = _head_look_influence > 0.001
+
+
+## How one stands about.
+func set_idle_clip(clip: StringName) -> void:
+	if _idle_clip and _idle_clip.animation != clip:
+		_idle_clip.animation = clip
+
+
+## Another person in this body: on their feet, and not in the middle of a fall.
+func start_over() -> void:
+	_blend_position = 0.0
+	_head_look_influence = 0.0
+	if _anim_tree:
+		_anim_tree.set("parameters/action_oneshot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+## Off for a body nobody sees: one waiting in the pool, or asleep far away.
+func set_active(is_active: bool) -> void:
+	if _anim_tree:
+		_anim_tree.active = is_active
 
 
 ## Fires the knockdown (falling) clip via the shared action_oneshot layer —
@@ -271,8 +285,8 @@ func _setup_animation_tree() -> void:
 		push_warning("[NPCAnimationComponent] AnimationPlayer not found under player_base_mesh — animation disabled")
 		return
 
-	var idle := AnimationNodeAnimation.new()
-	idle.animation = ANIM_IDLE
+	_idle_clip = AnimationNodeAnimation.new()
+	_idle_clip.animation = ANIM_IDLE
 	var walk := AnimationNodeAnimation.new()
 	walk.animation = ANIM_WALK
 	var run := AnimationNodeAnimation.new()
@@ -294,7 +308,7 @@ func _setup_animation_tree() -> void:
 	locomotion.min_space = -1.0
 	locomotion.max_space = 1.0
 	locomotion.add_blend_point(backward, -1.0, -1, &"backward")
-	locomotion.add_blend_point(idle, 0.0, -1, &"idle")
+	locomotion.add_blend_point(_idle_clip, 0.0, -1, &"idle")
 	locomotion.add_blend_point(walk, walk_blend_radius, -1, &"walk")
 	locomotion.add_blend_point(run, 1.0, -1, &"run")
 
@@ -306,9 +320,11 @@ func _setup_animation_tree() -> void:
 
 	var tree_root := AnimationNodeBlendTree.new()
 	tree_root.add_node("locomotion", locomotion)
+	tree_root.add_node("pace", AnimationNodeTimeScale.new())
 	tree_root.add_node("action_clip", _action_clip)
 	tree_root.add_node("action_oneshot", action_oneshot)
-	tree_root.connect_node("action_oneshot", 0, "locomotion")
+	tree_root.connect_node("pace", 0, "locomotion")
+	tree_root.connect_node("action_oneshot", 0, "pace")
 	tree_root.connect_node("action_oneshot", 1, "action_clip")
 	tree_root.connect_node("output", 0, "action_oneshot")
 

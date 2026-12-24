@@ -20,8 +20,6 @@ const LAMP_COLOR: Color = Color("ffc27a")
 const LAMP_ENERGY: float = 14.0
 ## Farther than this a lamp only shines and lights nothing.
 const LIGHT_RANGE: float = 85.0
-## A crossing lies this far behind a stop, so a bus never stands on it.
-const CROSSING_BEHIND: float = 16.0
 
 const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
@@ -66,10 +64,7 @@ func _make_material(street: StreetLine) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = STREET_SHADER
 	material.set_shader_parameter("road_half", street.road_half)
-	var crossings := PackedFloat32Array()
-	for stop in street.stops:
-		for way: float in [-1.0, 1.0]:
-			crossings.append(fposmod(stop + way * CROSSING_BEHIND, street.get_length()))
+	var crossings := street.get_crossings()
 	material.set_shader_parameter("crossing_count", crossings.size())
 	crossings.resize(24)
 	material.set_shader_parameter("crossings", crossings)
@@ -122,7 +117,7 @@ func _put_up_shelters(root: Node3D, street: StreetLine) -> void:
 			var shelter := BusShelter.new()
 			shelter.name = "%s_%s" % [street.stop_titles[i].to_pascal_case(), "R" if side > 0.0 else "L"]
 			shelter.title = street.stop_titles[i]
-			var place := street.place(street.stops[i], side * (street.get_half_width() - 0.75), StreetBuilder.KERB)
+			var place := street.place(street.stops[i], side * (street.get_half_width() - 0.2), StreetBuilder.KERB)
 			shelter.transform = Transform3D(
 					Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI)), place.origin)
 			root.add_child(shelter)

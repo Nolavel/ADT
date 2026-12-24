@@ -66,12 +66,13 @@ func get_depth() -> float:
 	return smoothstep(0.0, 1.0, _down)
 
 
-func sit(on: Seats, at: int) -> bool:
+## `at_once` for somebody who has been sitting there all along, unseen.
+func sit(on: Seats, at: int, at_once: bool = false) -> bool:
 	if seats != null or not on.is_free(at):
 		return false
 	seats = on
 	place = at
-	_down = 0.0
+	_down = 1.0 if at_once else 0.0
 	_is_getting_up = false
 	_from = seats.global_transform.affine_inverse() * _body.global_position
 	_from_yaw = _body.global_rotation.y - seats.global_rotation.y
@@ -93,6 +94,14 @@ func stand() -> void:
 		_is_getting_up = true
 		_from = seats.global_transform.affine_inverse() * seats.get_way_out(place, _body)
 		_from_yaw = _get_seat_yaw() - seats.global_rotation.y
+
+
+## Off the seat at once, wherever the body is: it was hit, or it goes back to the pool.
+func fall_off() -> void:
+	if seats != null:
+		if is_instance_valid(seats):
+			seats.leave(place, _body)
+		_finish()
 
 
 func _physics_process(delta: float) -> void:

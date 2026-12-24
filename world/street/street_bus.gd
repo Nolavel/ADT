@@ -81,6 +81,20 @@ static func create() -> StreetBus:
 	return bus
 
 
+func get_benches() -> Array[Seats]:
+	return benches
+
+
+## In the nook before the rear door and at the end of the aisle. Anywhere else one is
+## in the way of a door.
+func get_standing_places() -> PackedVector3Array:
+	return PackedVector3Array([Vector3(0.95, 0.0, -0.05), Vector3(0.24, 0.0, 4.6)])
+
+
+func get_aisle(z: float) -> Vector3:
+	return Vector3(0.24, 0.0, z)
+
+
 ## 0 shut, 1 open.
 func set_doors(open: float) -> void:
 	var part := smoothstep(0.0, 1.0, open)

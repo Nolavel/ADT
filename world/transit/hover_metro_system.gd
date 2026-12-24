@@ -115,6 +115,25 @@ func _process(_delta: float) -> void:
 						t * MetroTrain.CARS + car, train.place_car(car, train.speed * left))
 
 
+## Every station with the lift that leads down from it, null where there is none.
+func get_stations() -> Dictionary[MetroStation, Lift]:
+	var stations: Dictionary[MetroStation, Lift] = {}
+	for line in _lines:
+		for station: MetroStation in line["stations"]:
+			stations[station] = get_node_or_null(NodePath("Lift_" + station.name)) as Lift
+	return stations
+
+
+## Trains one can walk into at the moment.
+func get_open_trains() -> Array[MetroTrain]:
+	var trains: Array[MetroTrain] = []
+	for line in _lines:
+		for train: MetroTrain in line["trains"]:
+			if not train.cars.is_empty():
+				trains.append(train)
+	return trains
+
+
 # -- Lines ----------------------------------------------------------------
 
 func _define_ice_ring() -> void:

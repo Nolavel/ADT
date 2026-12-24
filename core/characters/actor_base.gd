@@ -66,10 +66,15 @@ const GROUP_PERCEIVED_ACTOR: StringName = &"perceived_actor"
 ## BlockBase marker needs its own id set.
 @export var actor_id: StringName = &""
 
+## Where somebody of the ambient crowd gets an id once a record is about to name
+## them (docs/architecture/npc_and_incidents.md, Promotion). Unset for everybody
+## placed in a scene: they have one.
+var identity_source: Callable
+
 
 func _ready() -> void:
 	add_to_group(GROUP_PERCEIVED_ACTOR)
-	if actor_id == &"":
+	if actor_id == &"" and not identity_source.is_valid():
 		push_warning("[%s] actor_id is unset — this instance cannot be identified as an incident perpetrator/witness" % name)
 
 
@@ -77,6 +82,14 @@ func _ready() -> void:
 ## of this Node. Duck-typed rather than requiring a cast to ActorBase: the
 ## player carries the same method without extending this class.
 func get_actor_id() -> StringName:
+	return actor_id
+
+
+## The same for whoever is about to write it down. The only place where somebody
+## without an id becomes somebody.
+func ensure_actor_id() -> StringName:
+	if actor_id == &"" and identity_source.is_valid():
+		actor_id = identity_source.call()
 	return actor_id
 
 

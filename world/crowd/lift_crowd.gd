@@ -1,0 +1,117 @@
+# =============================================================================
+# lift_crowd.gd — LiftCrowd: the people who use the lift of a station.
+#
+# Up to the platform and down from it, to the ice or to the platform below. They
+# wait at the door until it comes, like the player does.
+# =============================================================================
+extends WayOut
+class_name LiftCrowd
+
+const CABIN: int = 5
+## In front of the door, seen from the lift: the door is at -Z.
+const LANDING: float = -2.5
+## On the ice they come from that far away and walk off as far.
+const FROM_AFAR: Vector2 = Vector2(38.0, 60.0)
+const INSIDE: Array[Vector3] = [
+	Vector3(-0.75, 0.0, 0.75), Vector3(0.75, 0.0, 0.7), Vector3(0.0, 0.0, 0.85), Vector3(-0.8, 0.0, -0.1), Vector3(0.8, 0.0, -0.15),
+]
+
+## What Citizen.along says here: at the door, and out on the ice with nothing left to do.
+const WAITING: float = -1.0
+const GONE: float = -2.0
+
+var lift: Lift
+var upper: PlatformCrowd
+## The platform the lift comes down to, or null for the ice.
+var lower: PlatformCrowd = null
+var _cabin: Ride
+
+
+func _init(of_crowd: CrowdSystem, of_lift: Lift, above: PlatformCrowd) -> void:
+	super._init(of_crowd)
+	lift = of_lift
+	upper = above
+	_cabin = Ride.new(of_crowd, lift.get_cabin())
+
+
+func look_after(_now: float) -> void:
+	for citizen: Citizen in people + _cabin.people:
+		var at := citizen.get_position(crowd.get_now())
+		if crowd.is_far(at, PlatformCrowd.LEAVE_REACH) \
+				or citizen.along == GONE and not (crowd.is_seen(at) and not crowd.is_far(at, 60.0)):
+			crowd.dismiss(citizen)
+	lift.guests = [0, 0]
+	for citizen in people:
+		if citizen.along == WAITING:
+			lift.guests[citizen.way] += 1
+
+
+## Nobody walks on for ever: whoever is far enough and not looked at is gone.
+func direct(citizen: Citizen, _now: float) -> void:
+	citizen.along = GONE
+	citizen.wait(4.0)
+
+
+func is_on_ground() -> bool:
+	return lower == null
+
+
+## Somebody for the platform upstairs.
+func send_somebody_up() -> void:
+	if lower != null:
+		return
+	var angle := crowd.random.randf_range(-1.1, 1.1)
+	var way := Basis(Vector3.UP, angle) * Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
+	var from := lift.global_transform * way
+	if crowd.is_seen(from) and not crowd.is_far(from, 70.0):
+		return
+	var citizen := crowd.make_citizen(PlatformCrowd.MIX)
+	welcome(citizen)
+	from.y = WorldSystems.SEA_LEVEL
+	citizen.place_at(from, 0.0, crowd.get_now())
+	_queue(citizen, 0)
+
+
+## Somebody from the platform upstairs.
+func take_down(citizen: Citizen) -> void:
+	welcome(citizen)
+	citizen.enter(null)
+	_queue(citizen, 1)
+
+
+func _queue(citizen: Citizen, level: int) -> void:
+	var aside := crowd.random.randf_range(-1.0, 1.0)
+	citizen.along = 0.0
+	citizen.way = level
+	citizen.go(_at(level, Vector3(aside, 0.0, LANDING - crowd.random.randf() * 1.4)))
+	citizen.then(func(who: Citizen) -> void: who.along = WAITING)
+	citizen.wait_until(func() -> bool: return lift.is_open_at(level) and _cabin.people.size() < CABIN,
+			citizen.pick_posture(), lift.global_rotation.y)
+	citizen.then(_ride.bind(level))
+
+
+func _ride(citizen: Citizen, level: int) -> void:
+	var place: Vector3 = INSIDE[_cabin.people.size() % INSIDE.size()]
+	citizen.along = 0.0
+	_cabin.welcome(citizen)
+	citizen.go(_at(level, Vector3(0.0, 0.0, -Lift.HALF - 0.5)))
+	citizen.enter(lift.get_cabin()).go(Vector3(0.0, 0.0, -0.6)).go(place)
+	citizen.then(func(_who: Citizen) -> void: lift.new_guests += 1)
+	citizen.wait_until(func() -> bool: return lift.is_open_at(1 - level), FigureSheet.Clip.STAND, PI)
+	citizen.go(Vector3(0.0, 0.0, -0.5)).go(Vector3(0.0, 0.0, -Lift.HALF - 0.9))
+	citizen.then(func(who: Citizen) -> void:
+		who.enter(null)
+		if level == 0:
+			upper.enter_from(who)
+		elif lower != null:
+			lower.enter_from(who)
+		else:
+			welcome(who)
+			var out := Basis(Vector3.UP, crowd.random.randf_range(-1.1, 1.1)) \
+					* Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
+			who.go(_at(0, out)))
+
+
+func _at(level: int, point: Vector3) -> Vector3:
+	return lift.global_transform * (point + Vector3.UP * lift.rise * level)
+

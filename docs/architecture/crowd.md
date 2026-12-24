@@ -1,0 +1,64 @@
+# The crowd
+
+Who fills the pavements, the stops, the platforms and everything that drives. The people
+placed by hand in the lane are not part of it. What each archetype means:
+`docs/npc_archetypes.md`. How anybody walks, sees and remembers: `npc_and_incidents.md`.
+
+## One person, two ways to be seen
+
+- **`Citizen`** (`core/crowd/citizen.gd`) is a list of steps: go there, wait, get in, sit,
+  get off. It knows the step it is on and what it is measured in, the world or the carriage.
+- **Far from the player it is a picture.** `Figures` draws any number of people in one call.
+  A step is written down once; `figure.gdshader` walks it by itself until the next one.
+- **Near the player it has a body.** `CrowdSystem` makes 24 once and lends them to whoever is
+  nearest (20 m, back at 27 m). The body has the citizen for its `Errand` and is an ordinary
+  `NPCBase`: it sees, runs, falls, reports. Whatever happens to it comes before the errand.
+- **Never `instantiate()` or free a person while the game runs.** `NPCBase.become()` makes
+  somebody else of a body.
+- **`FigureSheet`** (`data/crowd/passerby.res`) is npc.tscn in a few clips, 1,700 triangles
+  instead of 26,000. **Bake it again when npc.tscn or one of `FigureSheet.NAMES` changes**:
+  `godot --headless --script res://tools/figure_baker/bake_figures_cli.gd`.
+
+## Where they are and what they do: venues
+
+A `CrowdVenue` decides who is there and what they do next. It is asked when somebody has no
+steps left (`direct`) and when somebody is back on their feet after a fright (`find_way_back`).
+
+| Venue | People |
+|---|---|
+| `Promenade` | one walkway of a street, 170 m either way of the player |
+| `StopCrowd` | a bus stop; whoever drives the bus there, the timetable or the player |
+| `PlatformCrowd` | a platform of the metro |
+| `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
+| `Ride` | everybody in one car, bus or lift |
+| `Wayside` | whoever was driven off; gone once nobody looks |
+
+- **They use what the player uses**: `Seats`, `Carriage`, `Lift`, the doors. Somebody without
+  a body holds a seat (`Seats.hold`) and calls a lift (`Lift.guests`) all the same.
+- **How many there are goes by the clock**: `CityRhythm` (`data/city_rhythm.tres`), the same
+  day for walkers, passengers and cars. **Who they are**: `CrowdMix` (`data/crowd/`).
+- New kinds of places are new venues. Nothing else has to change.
+
+## Manners
+
+- Points of an errand lead round furniture by themselves; on the ground the navmesh does.
+- Bodies of the crowd do not collide with each other, two in one door would jam. They keep
+  behind whoever is in front, pass on the right, go round whoever stands
+  (`CrowdSystem._mind_each_other`).
+- **They make way for the player**, are pushed along where there is no aside, and are
+  squeezed past after a second.
+- They cross at the zebra crossings, look first, and cars brake for them, body or not
+  (`StreetTraffic.walkers`).
+- On a platform and in a car one can run no farther than its end (`Errand.get_refuge`).
+
+## Who they are to the record
+
+By the contract in `npc_and_incidents.md`: nobody has an id until a record is about to name
+them (`ActorBase.ensure_actor_id`). Then it stays with the citizen, not with the body.
+Whoever still remembers the player may be met again, three minutes later at the soonest.
+
+## Numbers (4-core build machine, 2026-12-25)
+
+200 people, 24 of them with a body, at the busiest stop: about 2 ms of a tick and frame,
+0.1 ms of it `CrowdSystem`. People placed by hand sleep beyond 110 m unless they are on
+their way to something.
