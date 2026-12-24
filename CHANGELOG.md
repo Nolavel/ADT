@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Render probe can draw the shipping Forward+ renderer
+
+`PROBE_RENDERER=forward` runs `render_probe.sh` on software Vulkan, so shader
+errors and before/after regressions in fog, shadows and post are visible without
+a GPU. Default and CI stay on Compatibility. It does not measure FPS.
+
+> *Проба рендера умеет рисовать настоящий Forward+ программным Vulkan; FPS она не меряет.*
+
 ## 2026-12-24 - Engine moves to Godot 4.8
 
 The pin in `ensure_godot.sh`, `config/features` and the docs go from 4.7.2 to 4.8;

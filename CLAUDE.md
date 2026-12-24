@@ -93,10 +93,12 @@ found` for a third of the project; use the import pass.
 **Headless cannot see drawing at all.** The dummy driver never compiles a shader
 and never calls `_draw()`. "The ladder is clean" says nothing whatsoever about
 anything on screen. `sh tools/render_probe/render_probe.sh [frames] [out_dir]`
-closes part of that — read its header before trusting a frame: it is
+closes part of that — read its header before trusting a frame: by default it is
 **Compatibility** and the project ships **Forward+**, so geometry, placement,
 orientation, silhouette and UI layout are trustworthy; lighting, shadows, fog
-and post are not.
+and post are not. `PROBE_RENDERER=forward` draws the real Forward+ on software
+Vulkan (needs `mesa-vulkan-drivers`): it shows shader errors and regressions
+between two runs, never FPS.
 
 **CI runs the same ladder** (`.github/workflows/godot.yml`) on every pull
 request and on a push to `main`, plus a `Render` job that uploads the last frame

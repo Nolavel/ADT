@@ -36,8 +36,9 @@ and green. The report came from Stan playing the game, not from any check here.
 `tools/render_probe/render_probe.sh` was written in response (2026-08-28). It
 runs the game under Xvfb on software OpenGL and writes a PNG sequence with
 Godot's own `--write-movie`. It is the **Compatibility** renderer and the
-project ships **Forward+** — there is no software Vulkan in an agent container —
-so geometry, placement, orientation, silhouette and UI layout are trustworthy
+project ships **Forward+** — no software Vulkan was installed in the container
+then; it is one `apt-get` away and `PROBE_RENDERER=forward` uses it since
+2026-12-24 — so geometry, placement, orientation, silhouette and UI layout are trustworthy
 and lighting, shadows, fog and post are not.
 
 ## Why CI counts warnings instead of de-duplicating them
