@@ -102,4 +102,4 @@ func get_row_key() -> StringName:
 	var joined := String(names[0])
 	for i in range(1, names.size()):
 		joined += "|" + String(names[i])
-	return StringName(joined)
+	return StringName(joined + ":" + description)
