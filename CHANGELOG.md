@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Nothing stands in a street
+
+Two stops of the tube had their arch on the walkway of the new boulevard, and people walked
+through it: it is only a mesh, so the physics did not show it. A stop beside a street now faces
+it. `check_streets_cli.gd` looks at everything drawn or solid in the streets and runs in CI. No
+car had been parked on the ice either, whatever PR 81 said; now 18 are.
+
+> *Две арки пневмотрубы стояли на тротуаре бульвара; теперь остановки смотрят на улицу, а проверка в CI ловит такое сама.*
+
 ## 2026-12-25 - A boulevard on the ice, and a way up to M3
 
 Ten kilometres of street under the ring line with bus B2, traffic and people; the lifts of M1

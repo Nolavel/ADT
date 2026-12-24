@@ -66,6 +66,8 @@ const METRO_GAP: float = 3.0
 const PYLON_SPACING: float = 110.0
 ## A station's riser carries the tube there; a pylon would stand in its platform.
 const PYLON_STATION_GAP: float = 12.0
+## A stop no farther than this from the edge of a street belongs to it.
+const BESIDE_A_STREET: float = 20.0
 
 const TUBE_SIDES: int = 10
 const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
@@ -423,10 +425,22 @@ func _build_stations() -> void:
 				## sign and the way out look down it.
 				var street: Vector3 = WorldSystems.spawn_point - station.position
 				station.rotation.y = atan2(street.x, street.z)
+			else:
+				_face_street(station)
 			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)
+
+
+## A stop beside a street shows it the sign and the way out. The arch behind it would
+## otherwise stand wherever north happens to be, on the walkway for one.
+func _face_street(station: TubeStation) -> void:
+	for street in StreetMap.STREETS:
+		var near := street.get_point(street.find(station.position)) - station.position
+		if absf(near.y) < 3.0 and StreetMap.get_room_beside(street, station.position) < BESIDE_A_STREET:
+			station.rotation.y = atan2(near.x, near.z)
+			return
 
 
 ## The two matching stations face each other. Non-transfer stops keep all rails.
