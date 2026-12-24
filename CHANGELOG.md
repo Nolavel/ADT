@@ -12,6 +12,20 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - World expands to 10 × 10 × 4 km with frozen sea and 220 towers (`world-10km-strata` Phases 1–2)
+
+Expanded `WorldSystems` to `10000 × 10000 × 4000 m` with `SEA_LEVEL = 45.0` and
+lightweight `Stratum` math (`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m,
+hysteresis 45 m), added `HoverBase.set_border_vertical_bias()` ceiling push,
+strata wireframe rings, and `CameraFollow.far = 11000.0`. Added `FrozenSea`
+(10 km floor shelf at `Y = 45`, legacy ocean/zone disabled outside
+`aogashima_island.tscn`) and baked 220 stepped towers (120 rock plinth / 100
+open-undercroft ice pilings, 3700 m landmark, test cluster excluded) into
+`data/world_data.tres`. `streaming_systems.gd` radii stay untouched pending
+Claude Code input; parallel to PR #68 (`npc-recognition`). Static checks only.
+
+> *Мир расширен до 10 × 10 × 4 км со стратами, замёрзшим морем и 220 башнями (120 скальных / 100 на сваях во льду); `streaming_systems.gd` не трогался до ответа Claude.*
+
 ## 2026-12-24 - Render probe can draw the shipping Forward+ renderer
 
 `PROBE_RENDERER=forward` runs `render_probe.sh` on software Vulkan, so shader

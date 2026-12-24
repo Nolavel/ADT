@@ -9,6 +9,7 @@ uniform float sea_level = 0.0;
 uniform vec4 land_color : source_color = vec4(0.18, 0.38, 0.12, 1.0);
 uniform vec4 cliff_color : source_color = vec4(0.28, 0.25, 0.22, 1.0);
 uniform vec4 coast_rock_color : source_color = vec4(0.15, 0.14, 0.13, 1.0);
+uniform vec4 shore_frost_color : source_color = vec4(0.36, 0.44, 0.49, 1.0);
 
 varying float v_height;
 varying vec3 v_world_pos;
@@ -37,6 +38,12 @@ void fragment() {
 	if (v_height <= sea_level + 8.0) {
 		float coast_mask = smoothstep(sea_level + 8.0, sea_level, v_height);
 		col = mix(col, coast_rock_color.rgb, coast_mask);
+	}
+
+	// Subtle frost collar where the island shoreline meets the frozen sea shelf.
+	if (v_height <= sea_level + 10.0) {
+		float frost_mask = smoothstep(sea_level + 10.0, sea_level, v_height);
+		col = mix(col, shore_frost_color.rgb, frost_mask * 0.65);
 	}
 
 	ALBEDO = col;

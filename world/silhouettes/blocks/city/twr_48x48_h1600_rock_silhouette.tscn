@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" uid="uid://diipkfp4sa5us" path="res://assets/tres/greybox_mat_silhouette.tres" id="1_mat"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_Plinth"]
+size = Vector3(49.92, 30, 49.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_MainMass"]
+size = Vector3(48, 880, 48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_TechBand"]
+size = Vector3(42.24, 128, 42.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_UpperMass"]
+size = Vector3(37.44, 592, 37.44)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_Plinth"]
+size = Vector3(49.92, 30, 49.92)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_MainMass"]
+size = Vector3(48, 880, 48)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_TechBand"]
+size = Vector3(42.24, 128, 42.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_UpperMass"]
+size = Vector3(37.44, 592, 37.44)
+
+[node name="Twr48x48H1600RockSilhouette" type="Node3D"]
+metadata/gbx_size = Vector3(48, 1600, 48)
+metadata/gbx_kind = "silhouette"
+metadata/gbx_foundation = "rock"
+
+[node name="Mesh_Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_Plinth")
+
+[node name="Mesh_MainMass" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 440, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_MainMass")
+
+[node name="Mesh_TechBand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 944, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_TechBand")
+
+[node name="Mesh_UpperMass" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1304, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_UpperMass")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." groups=["wall"]]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Col_Plinth" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
+shape = SubResource("BoxShape3D_Plinth")
+
+[node name="Col_MainMass" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 440, 0)
+shape = SubResource("BoxShape3D_MainMass")
+
+[node name="Col_TechBand" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 944, 0)
+shape = SubResource("BoxShape3D_TechBand")
+
+[node name="Col_UpperMass" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1304, 0)
+shape = SubResource("BoxShape3D_UpperMass")

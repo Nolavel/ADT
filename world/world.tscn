@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/npc_archetypes/clerk.tres" id="10_clerk"]
 [ext_resource type="Resource" path="res://data/npc_archetypes/patrolman.tres" id="11_patrolman"]
 [ext_resource type="PackedScene" uid="uid://dom5frew5r74c" path="res://world/interactables/carbine/carbine.tscn" id="12_carbine"]
+[ext_resource type="PackedScene" path="res://world/frozen_sea/frozen_sea.tscn" id="13_frozen_sea"]
 
 [node name="World" type="Node3D" unique_id=2119433318 groups=["world_root"]]
 script = ExtResource("1_tcf2h")
@@ -282,6 +283,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 223, 128.829, -137)
 freeze = true
 
 [node name="AogashimaIsland" parent="." unique_id=1854643265 instance=ExtResource("9_dqqhb")]
+
+[node name="FrozenSea" parent="." instance=ExtResource("13_frozen_sea")]
+legacy_ocean_path = NodePath("../AogashimaIsland/WaterSystem/OceanSurface")
+legacy_water_zone_path = NodePath("../AogashimaIsland/WaterSystem/WaterImpassableZone")
 
 [node name="StatsDisplay" parent="." unique_id=1462911267 instance=ExtResource("2_h5o24")]
 print_log = false

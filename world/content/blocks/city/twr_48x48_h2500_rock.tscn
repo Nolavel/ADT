@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" uid="uid://cwjyy3a577j35" path="res://assets/tres/greybox_mat_content.tres" id="1_mat"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_Plinth"]
+size = Vector3(49.92, 30, 49.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_MainMass"]
+size = Vector3(48, 1375, 48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_TechBand"]
+size = Vector3(42.24, 200, 42.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_UpperMass"]
+size = Vector3(37.44, 925, 37.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_CrownSpire"]
+size = Vector3(10.56, 120, 10.56)
+
+[node name="Twr48x48H2500Rock" type="Node3D"]
+metadata/gbx_size = Vector3(48, 2500, 48)
+metadata/gbx_kind = "content"
+metadata/gbx_foundation = "rock"
+
+[node name="Shared" type="Node3D" parent="."]
+
+[node name="Plinth" type="MeshInstance3D" parent="Shared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_Plinth")
+
+[node name="MainMass" type="MeshInstance3D" parent="Shared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 687.5, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_MainMass")
+
+[node name="TechBand" type="MeshInstance3D" parent="Shared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1475, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_TechBand")
+
+[node name="UpperMass" type="MeshInstance3D" parent="Shared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2037.5, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_UpperMass")
+
+[node name="CrownSpire" type="MeshInstance3D" parent="Shared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2560, 0)
+material_override = ExtResource("1_mat")
+mesh = SubResource("BoxMesh_CrownSpire")
