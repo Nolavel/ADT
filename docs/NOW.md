@@ -4,14 +4,14 @@ Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–3 done, synced with PR #70).** Bounds
-`10000 × 10000 × 4000 m`, `FrozenSea` (`collision_layer = 3`), **320** towers
-(`112` rock / `208` ice, transit fingers + Kowloon quarter), `StreamingSystems`
-stays `400 / 500`. Phase 3 adds `lighting_{doggerland,manifold,glare}.tres`
-(base fog `0.00018–0.0009` for 4 km skyline readability), altitude-blended
-`EnvironmentLightingSystem` + fog-band boost, and paired shader cloud decks
-`StrataFogDecks` (`Y = 1000/1035`, `2500/2535`). Next: Phase 4 (pneumatic tubes).
-**Prior crowd work** (PR #68 `npc-recognition`) stays untouched.
+**Branch `world-10km-strata` (Phases 1–4 done, synced with PR #70).** Bounds
+`10000 × 10000 × 4000 m`, `FrozenSea` (`layer 3`), **320** towers (`112` rock /
+`208` ice, transit fingers + Kowloon quarter), `StreamingSystems` stays
+`400 / 500`. Phase 3 added 3 stratum lighting profiles + `StrataFogDecks`.
+Phase 4 adds `TubeNetworkSystem` (spawn feeder, 5 finger lines, 4 vertical
+shafts, Manifold ring, 48 ambient capsules, `TUBE_TRANSIT` ride flow),
+`TubeStation` kiosks, and `TubeTransitCameraComponent` (`InputSystems` look).
+Next: Phase 5 (`HoverMetro`, `AIHoverController`, `HoverBus`, BRPD patrols).
 
 ## Decided this week, not yet in CLAUDE.md
 

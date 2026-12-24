@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Futurama-style pneumatic tube network (`world-10km-strata` Phase 4)
+
+Added `TubeNetworkSystem` (`WORLD_SYSTEM_SCRIPTS`), `TubeStation`,
+`TubeRouteData`, and `pneumatic_tube.gdshader`: spawn feeder, 5 finger lines
+aligned to `city_layout.gd` stations, 4 vertical express shafts piercing both
+fog decks, and the Manifold sky ring in 3 batched draw calls (merged shells,
+clamp `MultiMesh`, 48 ambient capsules). Upgraded `TubeTransitCameraComponent`
+to follow the pod via `InputSystems.get_look_delta()`. Static checks only.
+
+> *Добавлена сеть пневмотруб («как в Футураме»): 5 лучей по станциям города, 4 вертикальные шахты, кольцо Манифолда и камера `TUBE_TRANSIT` через `InputSystems`.*
+
 ## 2026-12-24 - Inter-stratum shader fog decks and altitude-blended lighting (`world-10km-strata` Phase 3)
 
 Added `data/environment/lighting_{doggerland,manifold,glare}.tres` tuned for the
