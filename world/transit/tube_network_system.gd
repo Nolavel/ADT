@@ -442,11 +442,11 @@ func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> Stri
 		if y_pos < 500.0:
 			return "↑ Manifold 1550m / Glare 2950m"
 		if y_pos < 2200.0:
-			var transfer := "" if route_id == "shaft_maruyama" else "Ring via bridge  /  "
-			return transfer + "F ↑ Glare   Shift+F ↓ Surface"
+			return "F ↑ Glare   Shift+F ↓ Surface"
 		return "↓ Manifold 1550m / Surface"
 	if route_id == "manifold_ring":
-		return "↻ Manifold Sky Ring (1550m)"
+		var next := TRANSFER_FINGERS[(station_idx + 1) % TRANSFER_FINGERS.size()]
+		return "Next stop   →   F%d" % next
 	if route_id == "finger_5":
 		return "↔ Axis Express · Tange Spine"
 	return "↔ Radial Ice Transit · %dm" % int(round(y_pos))

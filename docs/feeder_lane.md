@@ -28,7 +28,7 @@ Keep the reaction words and gaze visible while diagnostics are off.
 **Antigravity** — keep street lighting local to the fixtures. Grade changes
 should preserve the warm door, cold shutters and amber stripe through to the
 station in the walking view. Check the real camera at 16:00 and dusk. The lane
-uses eight surface batches, two signs and four distance-faded lamps. The
+uses eight surface batches, two signs and five distance-faded lamps. The
 tower materials and city clock are independent of the street.
 
 **Retest after a map bake** — the Caldera platform is at world y 138.7722.

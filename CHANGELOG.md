@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 — Caldera sight lines (Codex)
+Move the braces behind the signs, light the near wall and group the debug
+readouts. Show the next ring stop on a gantry facing each bridge.
+*Открыл вывески, подсветил решётку и вынес указатели остановок к мостам.*
+
 ## 2026-12-25 — Caldera feeder lane (Codex)
 An uphill street connects the lodging, hover and tube. The pump and room walls
 block sight. Start facing the route, toggle diagnostics with perception.

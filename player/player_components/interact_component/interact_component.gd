@@ -132,8 +132,8 @@ func _ready() -> void:
 	
 	## Проверка debug_label
 	if debug_label:
-		debug_label.visible = true
-		debug_label.text = "🔍 Поиск объектов..."
+		debug_label.hide()
+		debug_label.add_to_group(&"inspection_readout")
 	else:
 		print("❌ ОШИБКА: debug_label не найден!")
 
@@ -341,7 +341,7 @@ func _resolve_hold_prompt() -> HoldPrompt:
 	return _hold_prompt
 
 func update_debug_label() -> void:
-	if not debug_label:
+	if not debug_label or not debug_label.visible:
 		return
 	
 	## Статус работы ShapeCast
@@ -393,11 +393,9 @@ func update_debug_label() -> void:
 		info_text += "⚙️ Действия:\n   • " + "\n   • ".join(abilities)
 		
 		debug_label.text = info_text
-		debug_label.visible = true
 	else:
 		## Показываем только статус работы кастов
 		debug_label.text = status_line
-		debug_label.visible = true
 		
 		
 ## Nearest interactable inside intent_radius and inside the forward cone, or

@@ -104,9 +104,21 @@ func _rooms() -> void:
 	_box(Vector3(5.1, 136.83, 11), Vector3(2.7, 0.28, 6.2), TEAL)
 	_box(Vector3(3.8, 136.82, 11), Vector3(0.15, 0.14, 6.16), PAINT)
 	_box(Vector3(4.27, 136.66, 11), Vector3(0.22, 0.07, 3.1), AMBER)
-	_box(Vector3(4.9, 139.1, 8.25), Vector3(1.78, 4.6, 0.36), INK)
-	_box(Vector3(4.9, 139.1, 8.04), Vector3(1.57, 4.39, 0.1), RUST)
-	_sign("R\nO\nO\nM\nS", Vector3(4.9, 139.1, 7.97), 0.012, AMBER)
+	for h: float in [137.3, 141.1]:
+		_box(Vector3(5, h, 8.96), Vector3(2.1, 0.17, 0.25), IRON)
+	# Heat exchanger on the blank return of the lodging block.
+	_box(Vector3(5.92, 133.2, 2.35), Vector3(0.24, 3.4, 4.7), IRON)
+	_box(Vector3(5.76, 133.4, 2.35), Vector3(0.12, 2.12, 4.36), INK)
+	for i: int in 10:
+		_box(Vector3(5.66, 132.5 + i * 0.19, 2.35), Vector3(0.19, 0.075, 4.2), TEAL)
+	for z: float in [0.22, 1.64, 4.48]:
+		_box(Vector3(5.55, 133.4, z), Vector3(0.1, 2.15, 0.08), IRON)
+	_box(Vector3(5.6, 134.79, 2.35), Vector3(0.78, 0.2, 4.78), RUST)
+	_box(Vector3(5.32, 134.65, 2.35), Vector3(0.14, 0.08, 2.55), ICE)
+	_light(Vector3(4.85, 134.24, 2.35), ICE, 5.8, 2.2)
+	_box(Vector3(4.0, 139.1, 8.8), Vector3(1.78, 4.6, 0.36), INK)
+	_box(Vector3(4.0, 139.1, 8.59), Vector3(1.57, 4.39, 0.1), RUST)
+	_sign("R\nO\nO\nM\nS", Vector3(4.0, 139.1, 8.52), 0.011, AMBER)
 	_light(Vector3(4.6, 135.97, 11), AMBER, 5.4, 3.6)
 	_light(Vector3(10, 136.35, 11), AMBER, 6.0, 2.6)
 	# The bed mesh coincides with the existing sleep interaction target.
@@ -176,7 +188,7 @@ func _crossing() -> void:
 	for h: float in [142.57, 145.56]:
 		_box(Vector3(0, h, 25), Vector3(13, 0.36, 4.27), INK)
 	for x: float in [-5.3, 5.3]:
-		_beam(Vector3(x, 140.12, 23), Vector3(x * 0.52, 142.63, 23), 0.47, RUST)
+		_beam(Vector3(x, 140.12, 24), Vector3(x * 0.52, 142.63, 24), 0.47, RUST)
 	_box(Vector3(0.7, 141.62, 23.1), Vector3(7.4, 1.55, 0.32), INK)
 	_box(Vector3(-2.04, 141.62, 22.92), Vector3(1.84, 1.44, 0.06), TEAL)
 	_sign("01", Vector3(-2.04, 141.62, 22.86), 0.016, ICE)

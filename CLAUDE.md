@@ -254,7 +254,7 @@ one is how this file drifted four times.
 - **FeederLane** is an authored part of the Doggerland test block.
   Local +Z climbs to Caldera. Keep the lodging door, bed, pump cover,
   pedestrian paths and boarding zone aligned. The perception toggle also
-  exposes the diagnostic HUD and crowd labels. See `docs/feeder_lane.md`.
+  exposes the diagnostic HUD, interaction cast, active count and crowd labels. See `docs/feeder_lane.md`.
 - **Firearm targets opt in through `ActorBase`.** Membership in
   `GROUP_PERCEIVED_ACTOR` supplies discovery only; `can_receive_shot()` gates
   selection, `get_shot_target_point()` supplies one landmark to selection,
@@ -262,6 +262,7 @@ one is how this file drifted four times.
   This does not imply membership in the camera's separate `lockable` group.
 - Manifold transfers on fingers 0, 2 and 5 must be walkable in both
   directions from the actual disembark positions. Keep the other rails solid.
+  Ring signs give the next finger in route order.
   Maruyama is a separate shaft. See `input_map.md` for direction selection.
 - `PlayerState` is the single source of truth for `Mode` and `ViewMode`. Do not
   create parallel state enums.

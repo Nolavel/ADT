@@ -209,6 +209,7 @@ func _toggle_inspection() -> void:
 
 
 func _set_inspection(enabled: bool) -> void:
+	get_tree().set_group(&"inspection_readout", &"visible", enabled)
 	$StatsDisplay.visible = enabled
 	$InputDebugger.visible = enabled
 	$ProjectStats_AND_ExitTrigger.visible = enabled
