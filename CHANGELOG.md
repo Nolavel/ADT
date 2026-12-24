@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A boulevard on the ice, and a way up to M3
+
+Ten kilometres of street under the ring line with bus B2, traffic and people; the lifts of M1
+come down at its walkway. `StreetLine` says how much drives on a street, so a new one needs no
+code. M3 moves over the boulevard, the only circle clear of towers, and its three stations get
+a lift down to the transfer bridges of the tube. `docs/architecture/transit.md`.
+
+> *Под кольцом метро на льду появился бульвар с автобусом и людьми, а на линию над облаками можно подняться.*
+
 ## 2026-12-25 - People who live in the city
 
 `CrowdSystem`: 200 people on the pavements, at the stops, on the platforms, in trains, buses

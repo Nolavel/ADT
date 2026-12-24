@@ -84,6 +84,7 @@ func _plan_ice_boulevard() -> StreetLine:
 	street.parked = 18
 	street.parked_side = 1
 	street.lamp_step = 40.0
+	street.pace = 1.6
 	var radius := HoverMetroSystem.BOULEVARD_RADIUS - street.get_half_width() - BESIDE_COLUMNS
 	var count := roundi(TAU * radius / ICE_POINT_STEP)
 	for i in count:

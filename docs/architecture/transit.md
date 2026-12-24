@@ -72,10 +72,17 @@ ramp counts as a wall.
 - Everything built in code out of plain masses goes through `MassBuilder`: one painted
   surface (`painted_mass.gdshader`), glass, and shapes shared between the copies.
 
+**M3 runs over M1**, at y 1578, because the ring boulevard is the only circle no tower stands
+on. The lift of each of its three stations comes down to the transfer bridge of the tube
+(`TubeNetworkSystem`, `METRO_GAP` in its rail). So the way up is: tube from the ice, F for the
+middle stop, across the bridge, lift.
+
 ## Streets (`core/world/street/`, `world/street/`, `data/streets/`)
 
-- **`StreetLine`** is a street as data: points, widths, stops. `StreetPlanner` finds the ring
-  round Maruyama its way between the towers. **Run it again after the city has been
+- **`StreetLine`** is a street as data: points, widths, stops, and how much drives there. Bus,
+  traffic, lamps and people come with it, whatever street it is. `StreetPlanner` finds the ring
+  round Maruyama its way between the towers and lays the boulevard on the ice, ten kilometres
+  beside the columns of M1, where the lifts of its stations come down. **Run it again after the city has been
   generated anew**: `godot --headless --script res://tools/street_planner/plan_streets_cli.gd`.
 - **`StreetMap`** says where the streets are. Whoever puts a pylon, a pier or a building
   somewhere asks `get_room()` or `keep_off()`.
@@ -89,7 +96,8 @@ ramp counts as a wall.
 ## Traffic (`world/street/street_traffic.gd`)
 
 - A vehicle is a `RoadUser` on a `TrafficLane`: metres along it and a speed, following the
-  Intelligent Driver Model. 34 of them cost 0.07 ms a tick. Nobody overtakes.
+  Intelligent Driver Model. Nobody overtakes. Farther than 700 m along the street from the player a vehicle
+  takes one long step for eight short ones: 174 of them cost 0.15 ms a tick.
 - `BusUser` serves the stops of line B1, `StreetBus` is the `Carriage` lent to it near the
   player. Cars are one MultiMesh a kind (`CarShapes`) and get a solid box near the player.
 - **Whoever stands in the road is a standing vehicle to them**: people from the group

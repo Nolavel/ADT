@@ -265,6 +265,7 @@ func _fill(lane: TrafficLane) -> void:
 			user.acceleration = 1.1 if user.kind == CarShapes.Kind.TRUCK else random.randf_range(1.5, 2.3)
 			user.shift = random.randf_range(-0.25, 0.25)
 			user.livery = CarShapes.LIVERIES[random.randi() % CarShapes.LIVERIES.size()]
+		user.wanted_speed *= lane.street.pace
 		lane.add(user)
 		var at := lane.length * (i + 0.3 + 0.0 if is_bus else i + random.randf_range(0.15, 0.7)) / count
 		if user is BusUser:

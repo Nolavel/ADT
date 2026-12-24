@@ -178,6 +178,7 @@ func _open_metro() -> void:
 				var beside := _get_promenade(lift.global_position)
 				if beside != null and beside.get_distance(lift.global_position) < BESIDE_THE_LIFT:
 					by_lift.pavement = beside
+				by_lift.set_gates(metro.get_sky_gates(lift))
 			platform.way_out = by_lift
 		elif platform.station.stairs_foot != Vector3.INF:
 			var foot := platform.station.global_transform * platform.station.stairs_foot

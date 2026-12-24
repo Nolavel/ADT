@@ -15,3 +15,4 @@ cars = 60
 parked = 18
 parked_side = 1
 lamp_step = 40.0
+pace = 1.6

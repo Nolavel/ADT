@@ -61,6 +61,8 @@ const MANIFOLD_RING_RADIUS: float = STATION_FIRST_M + SHAFT_AHEAD_M
 const GLARE_SHAFT_TOP_Y: float = 2950.0
 const TRANSFER_FINGERS: Array[int] = [0, 2, 5]
 const BRIDGE_WIDTH: float = 4.2
+## The way through its rail to the lift of the metro.
+const METRO_GAP: float = 3.0
 const PYLON_SPACING: float = 110.0
 ## A station's riser carries the tube there; a pylon would stand in its platform.
 const PYLON_STATION_GAP: float = 12.0
@@ -499,31 +501,42 @@ func _build_manifold_bridges() -> void:
 		mesh_inst.material_override = mat_deck
 		body.add_child(mesh_inst)
 		var rails := SurfaceTool.new()
+		## Local +X looks at the axis of the metro: there the rail leaves a way through to
+		## the lift of its sky ring (HoverMetroSystem).
 		for sign_x: float in [-1.0, 1.0]:
-			var edge := Vector3(sign_x * (BRIDGE_WIDTH - 0.12) * 0.5, 0, 0)
-			var rail_size := Vector3(0.12, TubeStation.PARAPET.y, span)
-			var rail_pos := edge + Vector3.UP * (rail_size.y + TubeStation.SLAB) * 0.5
-			var guard := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = rail_size
-			guard.shape = shape
-			guard.position = rail_pos
-			body.add_child(guard)
-			var bar := BoxMesh.new()
-			bar.size = Vector3(0.12, 0.12, span)
-			for height: float in [0.08, 0.55, 1.04]:
-				var at := edge + Vector3.UP * (TubeStation.SLAB * 0.5 + height)
-				rails.append_from(bar, 0, Transform3D(Basis.IDENTITY, at))
-			var post := BoxMesh.new()
-			post.size = Vector3(0.12, rail_size.y, 0.12)
-			for fraction: float in [-0.49, -0.25, 0.0, 0.25, 0.49]:
-				var at := rail_pos + Vector3.BACK * fraction * span
-				rails.append_from(post, 0, Transform3D(Basis.IDENTITY, at))
+			var half := span * 0.5
+			var gap := METRO_GAP * 0.5
+			for piece: Vector2 in ([Vector2(-half, half)] if sign_x < 0.0 else [Vector2(-half, -gap), Vector2(gap, half)]):
+				_add_bridge_rail(body, rails, sign_x * (BRIDGE_WIDTH - 0.12) * 0.5, piece)
 		var guards := MeshInstance3D.new()
 		guards.mesh = rails.commit()
 		guards.material_override = mat_deck
 		body.add_child(guards)
 		add_child(body)
+
+
+func _add_bridge_rail(body: StaticBody3D, rails: SurfaceTool, x: float, from_to: Vector2) -> void:
+	var long := from_to.y - from_to.x
+	var middle := Vector3(x, 0.0, (from_to.x + from_to.y) * 0.5)
+	var rail_size := Vector3(0.12, TubeStation.PARAPET.y, long)
+	var rail_pos := middle + Vector3.UP * (rail_size.y + TubeStation.SLAB) * 0.5
+	var guard := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = rail_size
+	guard.shape = shape
+	guard.position = rail_pos
+	body.add_child(guard)
+	var bar := BoxMesh.new()
+	bar.size = Vector3(0.12, 0.12, long)
+	for height: float in [0.08, 0.55, 1.04]:
+		rails.append_from(bar, 0, Transform3D(Basis.IDENTITY,
+				middle + Vector3.UP * (TubeStation.SLAB * 0.5 + height)))
+	var post := BoxMesh.new()
+	post.size = Vector3(0.12, rail_size.y, 0.12)
+	var posts := maxi(roundi(long / 1.6), 1)
+	for i in posts + 1:
+		rails.append_from(post, 0, Transform3D(Basis.IDENTITY,
+				rail_pos + Vector3.BACK * lerpf(-0.49, 0.49, float(i) / posts) * long))
 
 
 func _build_support_pylons() -> void:

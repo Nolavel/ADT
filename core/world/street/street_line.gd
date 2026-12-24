@@ -30,6 +30,8 @@ class_name StreetLine
 @export var parked: int = 14
 @export var parked_side: int = 0
 @export var lamp_step: float = 27.0
+## How fast one drives here, as a part of what one drives in the caldera.
+@export var pace: float = 1.0
 
 ## A zebra crossing lies this far before and behind every stop, so that a bus never
 ## stands on one.
