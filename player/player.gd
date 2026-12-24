@@ -298,6 +298,9 @@ var _direct_move_want_run: bool = false
 ## Set by TPSMovementSystem every physics frame.
 var _camera_yaw: float = 0.0
 
+## Moves the body, up kerbs and steps included.
+var _legs := StepClimber.new(self)
+
 ## --- Fall damage tracking ---
 ## is_on_floor() as of the end of the PREVIOUS physics frame's
 ## move_and_slide() — compared against the current frame's to detect the
@@ -479,7 +482,7 @@ func _physics_process(delta: float) -> void:
 		_apply_direct_movement(delta)
 
 	_pre_move_vertical_speed = velocity.y
-	move_and_slide()
+	_legs.move_and_slide()
 	_check_fall_damage()
 
 

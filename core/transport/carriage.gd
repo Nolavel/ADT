@@ -16,9 +16,10 @@
 # WALKING IN IS BOARDING, walking out is leaving. No trigger, no key: whoever is
 # inside the room belongs to it. Bodies opt in with the group PASSENGERS.
 #
-# ON BOARD ONLY THE ROOM IS SOLID. With the doors shut a passenger collides with
-# walls and not with the ground: the terrain is a surface, and a train in a
-# tunnel passes through it.
+# ON THE WAY ONLY THE ROOM IS SOLID. With the doors shut a passenger collides with
+# walls alone. Not with the ground: the terrain is a surface, and a train in a
+# tunnel passes through it. Not with other people: the physics server knows where
+# they were a tick ago, which at 40 m/s is somebody standing in front of you.
 #
 # The camera rides along by step_of() and get_drawn_transform(), see
 # camera_follow.gd.
@@ -31,6 +32,8 @@ signal left(body: CharacterBody3D)
 
 ## People who can ride. Not "every actor": a drone is one too.
 const PASSENGERS: StringName = &"passengers"
+## Priority in the physics tick of whoever moves a carriage.
+const BEFORE_PASSENGERS: int = -100
 ## A passenger who moved less than this in the room did not move: rounding at
 ## 4 km from the origin is half a millimetre, and it would add up.
 const STILL: float = 0.003
@@ -188,10 +191,7 @@ func _let_go(id: int) -> void:
 func _set_grounded(body: CharacterBody3D, is_grounded: bool) -> void:
 	if body == null:
 		return
-	if is_grounded:
-		body.collision_mask |= CollisionLayers.FLOOR
-	else:
-		body.collision_mask &= ~CollisionLayers.FLOOR
+	body.collision_mask = CollisionLayers.ON_FOOT if is_grounded else CollisionLayers.WALL
 
 
 func _turn(from: Transform3D, to: Transform3D) -> float:
