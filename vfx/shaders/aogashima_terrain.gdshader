@@ -4,6 +4,10 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 uniform sampler2D heightmap : hint_default_black, filter_linear, repeat_disable;
 uniform float height_range = 500.0;
 uniform float sea_level = 0.0;
+// Corners of the heightmap when it holds metres, one for every vertex
+// (GroundGrading), and the metres between two of them.
+uniform vec2 grid = vec2(0.0);
+uniform float cell = 6.84;
 
 // Цветовые палитры рельефа
 uniform vec4 land_color : source_color = vec4(0.18, 0.38, 0.12, 1.0);
@@ -21,10 +25,21 @@ uniform vec2 tunnel_half = vec2(0.0);
 varying float v_height;
 varying vec3 v_world_pos;
 
-void vertex() {
+float height_at(vec2 uv) {
 	// Выборка нормализованной высоты [0.0, 1.0] из красного канала
-	float h_norm = texture(heightmap, UV).r;
-	v_height = h_norm * height_range;
+	return texture(heightmap, uv).r * height_range;
+}
+
+void vertex() {
+	vec2 uv = grid.x > 0.0 ? (UV * (grid - 1.0) + 0.5) / grid : UV;
+	v_height = height_at(uv);
+	if (grid.x > 0.0) {
+		vec2 step_uv = 1.0 / grid;
+		NORMAL = normalize(vec3(
+				height_at(uv - vec2(step_uv.x, 0.0)) - height_at(uv + vec2(step_uv.x, 0.0)),
+				2.0 * cell,
+				height_at(uv - vec2(0.0, step_uv.y)) - height_at(uv + vec2(0.0, step_uv.y))));
+	}
 	
 	// Смещение вершины по вертикали Y
 	VERTEX.y = v_height;
@@ -60,7 +75,7 @@ void fragment() {
 		discard;
 	}
 	// Slope steepness for cliff strata on the caldera rim and coastal bluffs.
-	float slope = 1.0 - NORMAL.y;
+	float slope = 1.0 - (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float macro_n = _value_noise(v_world_pos.xz * 0.012);
 	float detail_n = _value_noise(v_world_pos.xz * 0.065);
 	float breakup = macro_n * 0.65 + detail_n * 0.35;

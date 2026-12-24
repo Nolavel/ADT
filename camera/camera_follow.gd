@@ -41,7 +41,6 @@ extends Camera3D
 
 # === Компоненты по PlayerState.Mode ===
 var _on_foot: OnFootCameraComponent
-var _hover: HoverCameraComponent
 var _tube_transit: TubeTransitCameraComponent
 var _seated: SeatedCameraComponent
 var _active_component: Node
@@ -80,10 +79,6 @@ func _ready() -> void:
 	_on_foot.lbl_orbital = lbl_orbital
 	_on_foot.lbl_follow = lbl_follow
 	add_child(_on_foot)
-
-	_hover = HoverCameraComponent.new()
-	_hover.camera = self
-	add_child(_hover)
 
 	_seated = SeatedCameraComponent.new()
 	_seated.camera = self
@@ -165,9 +160,14 @@ func _follow_sitting() -> void:
 
 ## A train covers a metre in a tick and is drawn in between. The camera on board
 ## has to be drawn in the same place of it, or the walls shake around the player.
+## The same goes for a car.
 func _draw_in_carriage(in_tick: Transform3D) -> void:
 	if is_instance_valid(_carriage):
 		global_transform = _carriage.to_drawn(in_tick)
+	elif is_instance_valid(PlayerState.current_hover):
+		var car := PlayerState.current_hover
+		global_transform = car.get_global_transform_interpolated() \
+				* (car.global_transform.affine_inverse() * in_tick)
 
 
 ## Shake считается ПОСЛЕ того как компонент/анимация уже посчитали базовую
@@ -192,8 +192,7 @@ func _switch_active_component(mode) -> void:
 		PlayerState.Mode.ON_FOOT:
 			_active_component = _seated if target != null and Sitting.of(target).is_sitting() else _on_foot
 		PlayerState.Mode.HOVER:
-			_hover.target = PlayerState.current_hover
-			_active_component = _hover
+			_active_component = _seated
 		PlayerState.Mode.TUBE_TRANSIT:
 			_active_component = _tube_transit
 		_:
@@ -315,8 +314,6 @@ func set_target_reference(p: Node3D) -> void:
 	if _on_foot:
 		_on_foot.target = p
 		_on_foot.setup()
-	if _hover:
-		_hover.target = p
 	if _tube_transit:
 		_tube_transit.target = p
 	_seated.target = p

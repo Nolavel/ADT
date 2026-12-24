@@ -182,6 +182,9 @@ var _transition: Tween = null
 var _shown_row_keys: Array[StringName] = []
 
 
+var _posture: Sitting.Posture = Sitting.Posture.STANDING
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -286,6 +289,13 @@ func _build_columns() -> void:
 		_columns[category] = column
 
 
+## Whether the player stands, sits or drives is the player's own, not PlayerState's.
+func bind(player: CharacterBody3D) -> void:
+	Sitting.of(player).posture_changed.connect(func(posture: Sitting.Posture) -> void:
+		_posture = posture
+		_rebuild())
+
+
 func _on_mode_changed(_old_mode: PlayerState.Mode, _new_mode: PlayerState.Mode) -> void:
 	_rebuild()
 
@@ -323,7 +333,7 @@ func _rebuild() -> void:
 		return
 
 	var active := catalog.get_active_entries(
-			PlayerState.mode, PlayerState.view_mode, PlayerState.stance, PlayerState.is_aiming)
+			PlayerState.mode, PlayerState.view_mode, PlayerState.stance, PlayerState.is_aiming, _posture)
 	var wanted := _collect_row_keys(active)
 	if wanted == _shown_row_keys:
 		return

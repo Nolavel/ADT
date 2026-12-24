@@ -43,6 +43,12 @@ const CITY_LIGHTS_UNIFORM: StringName = &"city_lights"
 ## first cloud deck. The later the hour, the fewer windows, the darker the street.
 const CITY_GLOW: Color = Color(0.48, 0.41, 0.33, 1.0)
 
+## For whatever has to know besides the shaders: lamps that light something, crowds.
+signal city_lights_changed(brightness: float)
+
+## 0 by day, 1 when most people are at home.
+var city_lights: float = 0.0
+
 var _settings: EnvironmentLightingSettings
 var _doggerland_settings: EnvironmentLightingSettings
 var _manifold_settings: EnvironmentLightingSettings
@@ -413,11 +419,14 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 	amb_col = amb_col.lerp(Color(0.24, 0.32, 0.50, 1.0), night_factor * 0.65)
 	amb_energy = maxf(amb_energy, lerpf(0.58, 0.48, night_factor) * (0.65 + 0.35 * maxf(golden_w, night_factor)))
 
-	var city_lights: float = _settings.city_lights_curve.sample(t)
-	RenderingServer.global_shader_parameter_set(CITY_LIGHTS_UNIFORM, city_lights)
+	var brightness: float = _settings.city_lights_curve.sample(t)
+	RenderingServer.global_shader_parameter_set(CITY_LIGHTS_UNIFORM, brightness)
+	if not is_equal_approx(brightness, city_lights):
+		city_lights = brightness
+		city_lights_changed.emit(brightness)
 	## Light adds up in linear space, and the environment takes one colour.
 	var ambient: Color = amb_col.srgb_to_linear() * amb_energy \
-			+ CITY_GLOW.srgb_to_linear() * city_lights * (1.0 - w_to_manifold)
+			+ CITY_GLOW.srgb_to_linear() * brightness * (1.0 - w_to_manifold)
 	env.ambient_light_color = ambient.linear_to_srgb()
 	env.ambient_light_energy = 1.0
 

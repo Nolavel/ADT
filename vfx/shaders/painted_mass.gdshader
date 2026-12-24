@@ -10,6 +10,15 @@ shader_type spatial;
 /// Brightness of a lamp at COLOR.a = 0.
 const float LAMP = 8.0;
 
+/// 0 by day, 1 when most people are at home. EnvironmentLightingSystem sets it.
+global uniform float city_lights;
+/// Lamps that burn when the city lights do: those of a street.
+uniform bool by_night = false;
+/// What is painted in LIVERY_KEY takes this colour, or in a MultiMesh the custom
+/// data of the instance (CarShapes).
+instance uniform vec3 livery : source_color = vec3(0.35, 0.33, 0.30);
+const vec3 LIVERY_KEY = vec3(1.0, 0.0, 1.0);
+
 varying vec3 at;
 varying vec3 facing;
 
@@ -29,6 +38,9 @@ float wash(vec2 p) {
 void vertex() {
 	at = VERTEX;
 	facing = NORMAL;
+	if (distance(COLOR.rgb, LIVERY_KEY) < 0.01) {
+		COLOR.rgb = INSTANCE_CUSTOM.a > 0.0 ? INSTANCE_CUSTOM.rgb : livery;
+	}
 }
 
 void fragment() {
@@ -44,7 +56,7 @@ void fragment() {
 		// Rust and soot run down.
 		paint *= 1.0 - 0.18 * smoothstep(0.65, 0.80, wash(p * vec2(4.0, 0.35)));
 	}
-	float lamp = 1.0 - COLOR.a;
+	float lamp = (1.0 - COLOR.a) * (by_night ? city_lights : 1.0);
 	ALBEDO = paint;
 	EMISSION = COLOR.rgb * lamp * LAMP;
 	ROUGHNESS = 0.62 + 0.18 * brush;

@@ -17,6 +17,10 @@ const SKELETON: NodePath = ^"player_base_mesh/GeneralSkeleton/RetargetModifier3D
 ## The hip joints over the seat and behind the middle of it, metres.
 const HIPS_UP: float = 0.11
 const HIPS_BACK: float = 0.06
+## Of the body all characters share, metres.
+const KNEE_UNDER_HIP: float = 0.03
+const ANKLE: float = 0.11
+const SHIN: float = 0.39
 
 var seat_height: float = 0.46
 ## Where the hands are: on the knees, or ahead on something one drives with.
@@ -46,10 +50,13 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var pose := skeleton.get_bone_global_pose(hips)
 	pose.origin = Vector3(0.0, (seat_height + HIPS_UP) * metre, -HIPS_BACK * metre)
 	skeleton.set_bone_global_pose(hips, pose)
+	## On a low seat the knees stay where they are and the feet go forward.
+	var drop := clampf((seat_height + HIPS_UP - KNEE_UNDER_HIP - ANKLE) / SHIN, 0.25, 1.0)
+	var shin := Vector3(0.0, -drop, sqrt(1.0 - drop * drop) + 0.05)
 	for side: float in [1.0, -1.0]:
 		var prefix := "Left" if side > 0.0 else "Right"
 		_aim(skeleton, prefix + "UpperLeg", prefix + "LowerLeg", Vector3(0.14 * side, -0.06, 1.0))
-		_aim(skeleton, prefix + "LowerLeg", prefix + "Foot", Vector3(0.02 * side, -1.0, 0.06))
+		_aim(skeleton, prefix + "LowerLeg", prefix + "Foot", shin + Vector3(0.02 * side, 0.0, 0.0))
 		_aim(skeleton, prefix + "Foot", prefix + "Toes", Vector3(0.12 * side, -0.35, 1.0))
 		if is_driving:
 			_aim(skeleton, prefix + "UpperArm", prefix + "LowerArm", Vector3(0.12 * side, -0.72, 0.68))

@@ -396,7 +396,8 @@ func _build_piers(line: Dictionary) -> void:
 	column.box(Vector3(2.2, 1.0, 1.8), Vector3(0.0, -0.5, 0.0), CONCRETE)
 	var arms: Array[Transform3D] = []
 	var columns: Array[Transform3D] = []
-	for along in _get_pier_places(line):
+	for wanted in _get_pier_places(line):
+		var along := StreetMap.keep_off(func(at: float) -> Vector3: return axis.place(at).origin, wanted, 1.8)
 		var place := axis.place(along)
 		if _is_in_tunnel(line, along):
 			continue
@@ -541,12 +542,7 @@ func _build_shells(line: Dictionary) -> void:
 
 
 func _add_multimesh(node_name: String, piece: MassBuilder, places: Array[Transform3D]) -> MultiMesh:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = piece.get_mesh()
-	multimesh.instance_count = places.size()
-	for i in places.size():
-		multimesh.set_instance_transform(i, places[i])
+	var multimesh := piece.multiply(places)
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multimesh

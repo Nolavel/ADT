@@ -170,37 +170,33 @@ a known TODO, blocked on a raycast service that does not exist yet.
 
 ## 5. HOVER
 
-Entered through `HoverEntryTrigger` (**hold** `interact` near a hover — see
-`interact_hold_time` on the trigger). `Space` and
+At the wheel of a car (`HoverCar`): sit down at it with **hold** `interact`. `Space` and
 `Ctrl` are shared with `jump` / `crouch` by design — the modes are mutually
 exclusive, so the bindings do not conflict at runtime.
 
 | Action | Key | Description | RU |
 |---|---|---|---|
-| `move_forward` / `move_backward` | `W` / `S` | Thrust forward / reverse | Тяга |
-| `move_left` / `move_right` | `A` / `D` | Strafe / yaw | Стрейф |
-| `hover_up` | `Space` | Ascend; release engages altitude hold | Набор высоты |
-| `hover_down` | `Ctrl` | Descend; release engages altitude hold | Сброс высоты |
-| `toggle_view` | `V` | Camera `CHASE` ⇄ `COCKPIT` | Смена камеры |
-| `interact` | `F` | **Hold** to exit — near-zero speed only | Выход |
-
-Input reaches the vehicle through `InputHoverController`
-(`core/controllers/transport/base/input_hover_controller.gd`), which calls
-`HoverBase.set_move_intent()` and does no physics of its own.
+| `move_forward` / `move_backward` | `W` / `S` | Throttle / brake, then reverse | Газ / тормоз, задний ход |
+| `move_left` / `move_right` | `A` / `D` | Steer; in the air turns on the spot as well | Руль |
+| `hover_up` | `Space` | Take off, climb; the height is held when released | Взлёт, набор высоты |
+| `hover_down` | `Ctrl` | Descend; near the ground the car settles on the road | Снижение, посадка |
+| `toggle_view` | `V` | From the seat ⇄ from outside | Из салона ⇄ снаружи |
+| `interact` | `F` | **Hold** to get out — near the ground and nearly standing only | Выход |
 
 ---
 
 ## 5a. ON_FOOT — on a seat
 
-Sitting down is `interact` at any free seat (`SeatComponent`). Walking into a metro car or
-a lift needs no key.
+Sitting down is `interact` at any free seat (`SeatComponent`). Walking into a metro car,
+a bus or a lift needs no key.
 
 | Action | Key | Description | RU |
 |---|---|---|---|
-| `toggle_view` | `V` | From the eyes ⇄ from across the aisle | Из глаз ⇄ со стороны |
+| `toggle_view` | `V` | From the eyes ⇄ from across the aisle, at the controls ⇄ from outside | Из глаз ⇄ со стороны |
 | `interact` | `F` | **Hold** to get up | Встать |
-| `move_forward` / `move_backward` | `W` / `S` | In the leading cab of a train: power / brake | Тяга / тормоз поезда |
-| `jump` | `Space` | In the leading cab, standing at a platform: doors | Двери поезда |
+| `move_forward` / `move_backward` | `W` / `S` | At the controls of a train or a bus: power / brake | Газ / тормоз поезда и автобуса |
+| `move_left` / `move_right` | `A` / `D` | At the wheel of a bus: steer | Руль автобуса |
+| `jump` | `Space` | At the controls, standing: doors (a train only at a platform) | Двери |
 
 ## 6. TUBE_TRANSIT
 
