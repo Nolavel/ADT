@@ -12,8 +12,10 @@ patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
-Phases 1-3 done, 320 towers along transit fingers, strata lighting and fog decks.
-Next there: Phase 4, pneumatic tubes. FPS on real hardware awaits Stan.
+Phases 1-5 done: 320 towers along transit fingers, strata lighting and fog decks,
+`TubeNetworkSystem`, `HoverMetroSystem`, `CityTrafficAndPatrolSystem` (4 `HoverBus`,
+13 BRPD cruisers on `IncidentRegistry`). Phases 3-5 are static-checked only and
+await a Forward+ look; FPS on real hardware awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 

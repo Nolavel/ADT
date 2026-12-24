@@ -1,0 +1,302 @@
+# =============================================================================
+# hover_metro_system.gd — HoverMetroSystem
+#
+# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for Blackrock's levitating
+# public transit metro across the 10 x 10 x 4 km city.
+#
+# Three lines aligned with Claude Code's transit-finger layout (city_layout.gd):
+#   - Line 1 (Ice Ring, Y = 92 m, r = 1650 m): 2 counter-rotating trains linking
+#     the 5 active finger gateways and Kowloon walled quarter.
+#   - Line 2 (Axis Express, Y = 115 m, NE Finger 5, r = 650..4350 m): 2 shuttle
+#     trains running the Kenzo Tange spine out to the sea skyline.
+#   - Line 3 (Manifold Sky Ring, Y = 1650 m, r = 1150 m): 2 trains sweeping
+#     between skyscrapers above the lower fog deck.
+#
+# All trains are lightweight kinematic 4-car articulated meshes (steel hull,
+# ochre transit stripe, cyan thrust nacelles — docs/3D_ART_BIBLE.md §4) with
+# zero per-car OmniLight3D nodes. Guideway pylon markers render in ONE MultiMesh.
+# =============================================================================
+class_name HoverMetroSystem
+extends Node3D
+
+const SUMMIT_XZ: Vector2 = Vector2(-2.426, 37.574)
+const SPOKE_COUNT: int = 6
+const AXIS_FINGER: int = 5
+
+const CARS_PER_TRAIN: int = 4
+const CAR_SPACING: float = 19.5
+const STATION_DWELL_SEC: float = 4.0
+const STATION_STOP_WINDOW: float = 14.0
+
+var _lines: Array[Dictionary] = []
+var _trains: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	name = "HoverMetroSystem"
+	_define_lines()
+	_build_guideway_pylons()
+	_build_trains()
+	print("[HoverMetroSystem] Ready: %d lines, %d trains" % [_lines.size(), _trains.size()])
+
+
+func _process(delta: float) -> void:
+	for tr: Dictionary in _trains:
+		_update_train(tr, delta)
+
+
+# ── Line & Visual Builders ────────────────────────────────────────────────────
+
+func _define_lines() -> void:
+	# Line 1: Ice Ring at Y = 92 m, radius 1650 m (6 stops around the island edge).
+	var ice_curve := Curve3D.new()
+	var ice_stops := PackedFloat32Array()
+	var ring_pts: int = 36
+	for i: int in ring_pts:
+		var a: float = TAU * float(i) / float(ring_pts)
+		ice_curve.add_point(Vector3(SUMMIT_XZ.x + cos(a) * 1650.0, 92.0, SUMMIT_XZ.y + sin(a) * 1650.0))
+	ice_curve.add_point(ice_curve.get_point_position(0))
+	var ice_len: float = ice_curve.get_baked_length()
+	for s: int in SPOKE_COUNT:
+		ice_stops.append(ice_len * (float(s) / float(SPOKE_COUNT)))
+	_lines.append({
+		"id": "ice_ring",
+		"curve": ice_curve,
+		"length": ice_len,
+		"is_loop": true,
+		"speed": 48.0,
+		"stops": ice_stops,
+		"stripe": Color(0.92, 0.62, 0.16, 1.0),
+		"pylon_step": 140.0,
+	})
+
+	# Line 2: Axis Express shuttle along NE Finger 5 (r = 650..4350 m, Y = 115 m).
+	var axis_dir := Vector2.from_angle(TAU * float(AXIS_FINGER) / float(SPOKE_COUNT))
+	var axis_curve := Curve3D.new()
+	var axis_radii: Array[float] = [650.0, 1650.0, 2210.0, 2770.0, 3330.0, 3890.0, 4350.0]
+	for r: float in axis_radii:
+		axis_curve.add_point(Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r))
+	var axis_len: float = axis_curve.get_baked_length()
+	var axis_stops := PackedFloat32Array()
+	for r: float in axis_radii:
+		var pt := Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r)
+		axis_stops.append(axis_curve.get_closest_offset(pt))
+	_lines.append({
+		"id": "axis_express",
+		"curve": axis_curve,
+		"length": axis_len,
+		"is_loop": false,
+		"speed": 62.0,
+		"stops": axis_stops,
+		"stripe": Color(0.94, 0.42, 0.20, 1.0),
+		"pylon_step": 180.0,
+	})
+
+	# Line 3: Manifold Sky Ring at Y = 1650 m, radius 1150 m.
+	var sky_curve := Curve3D.new()
+	var sky_stops := PackedFloat32Array()
+	for i: int in ring_pts:
+		var a: float = TAU * float(i) / float(ring_pts)
+		sky_curve.add_point(Vector3(SUMMIT_XZ.x + cos(a) * 1150.0, 1650.0, SUMMIT_XZ.y + sin(a) * 1150.0))
+	sky_curve.add_point(sky_curve.get_point_position(0))
+	var sky_len: float = sky_curve.get_baked_length()
+	for s: int in 4:
+		sky_stops.append(sky_len * (float(s) / 4.0))
+	_lines.append({
+		"id": "manifold_sky_ring",
+		"curve": sky_curve,
+		"length": sky_len,
+		"is_loop": true,
+		"speed": 58.0,
+		"stops": sky_stops,
+		"stripe": Color(0.24, 0.78, 0.88, 1.0),
+		"pylon_step": 160.0,
+	})
+
+
+func _build_guideway_pylons() -> void:
+	var transforms: Array[Transform3D] = []
+	for line: Dictionary in _lines:
+		var curve: Curve3D = line["curve"]
+		var length: float = line["length"]
+		var step: float = line["pylon_step"]
+		var count: int = int(floor(length / step))
+		for i: int in count:
+			var d: float = float(i) * step
+			var pos: Vector3 = curve.sample_baked(d)
+			var tangent: Vector3 = _sample_tangent(curve, d, length)
+			var side: Vector3 = tangent.cross(Vector3.UP).normalized()
+			var up_vec: Vector3 = side.cross(tangent).normalized()
+			transforms.append(Transform3D(Basis(side, up_vec, -tangent), pos + Vector3(0.0, -3.2, 0.0)))
+
+	if transforms.is_empty():
+		return
+
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(4.5, 1.6, 12.0)
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.22, 0.24, 0.26, 1.0)
+	mat.metallic = 0.45
+	mat.roughness = 0.65
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i: int in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "MetroGuidewayMarkers"
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
+func _build_trains() -> void:
+	var mat_hull := StandardMaterial3D.new()
+	mat_hull.albedo_color = Color(0.26, 0.29, 0.32, 1.0)
+	mat_hull.metallic = 0.42
+	mat_hull.roughness = 0.50
+
+	var mat_glow := StandardMaterial3D.new()
+	mat_glow.albedo_color = Color(0.18, 0.85, 0.96, 1.0)
+	mat_glow.emission_enabled = true
+	mat_glow.emission = Color(0.18, 0.85, 0.96, 1.0)
+	mat_glow.emission_energy_multiplier = 1.6
+
+	var car_mesh := BoxMesh.new()
+	car_mesh.size = Vector3(4.6, 4.2, 17.0)
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(4.8, 0.75, 16.4)
+	var nacelle_mesh := BoxMesh.new()
+	nacelle_mesh.size = Vector3(4.9, 0.45, 3.2)
+
+	for line_idx: int in _lines.size():
+		var line: Dictionary = _lines[line_idx]
+		var length: float = line["length"]
+		var is_loop: bool = line["is_loop"]
+		var mat_stripe := StandardMaterial3D.new()
+		mat_stripe.albedo_color = line["stripe"]
+		mat_stripe.emission_enabled = true
+		mat_stripe.emission = line["stripe"]
+		mat_stripe.emission_energy_multiplier = 0.45
+		mat_stripe.roughness = 0.38
+
+		for t_i: int in 2:
+			var cars: Array[Node3D] = []
+			for c_i: int in CARS_PER_TRAIN:
+				var car := Node3D.new()
+				car.name = "Metro_%s_%d_Car%d" % [line["id"], t_i, c_i]
+
+				var hull := MeshInstance3D.new()
+				hull.mesh = car_mesh
+				hull.material_override = mat_hull
+				hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				car.add_child(hull)
+
+				var stripe := MeshInstance3D.new()
+				stripe.mesh = stripe_mesh
+				stripe.material_override = mat_stripe
+				stripe.position = Vector3(0.0, 0.5, 0.0)
+				stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				car.add_child(stripe)
+
+				var glow := MeshInstance3D.new()
+				glow.mesh = nacelle_mesh
+				glow.material_override = mat_glow
+				glow.position = Vector3(0.0, -2.0, -5.2 if c_i == 0 else 0.0)
+				glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				car.add_child(glow)
+
+				add_child(car)
+				cars.append(car)
+
+			var start_off: float = length * (0.15 + float(t_i) * 0.5)
+			var dir: float = 1.0 if (not is_loop or t_i == 0) else -1.0
+			_trains.append({
+				"line": line,
+				"cars": cars,
+				"offset": fmod(start_off, length),
+				"dir": dir,
+				"dwell": 0.0,
+				"last_stop_idx": -1,
+			})
+
+
+# ── Kinematic Update ──────────────────────────────────────────────────────────
+
+func _update_train(tr: Dictionary, delta: float) -> void:
+	var line: Dictionary = tr["line"]
+	var curve: Curve3D = line["curve"]
+	var length: float = line["length"]
+	var is_loop: bool = line["is_loop"]
+	var speed: float = line["speed"]
+	var stops: PackedFloat32Array = line["stops"]
+	var cars: Array = tr["cars"]
+
+	var dwell: float = float(tr["dwell"])
+	if dwell > 0.0:
+		tr["dwell"] = dwell - delta
+		_place_cars(cars, curve, length, is_loop, float(tr["offset"]), float(tr["dir"]))
+		return
+
+	var offset: float = float(tr["offset"])
+	var dir: float = float(tr["dir"])
+	offset += dir * speed * delta
+
+	if is_loop:
+		offset = fposmod(offset, length)
+	else:
+		if offset >= length:
+			offset = length
+			dir = -1.0
+			tr["dwell"] = STATION_DWELL_SEC
+		elif offset <= 0.0:
+			offset = 0.0
+			dir = 1.0
+			tr["dwell"] = STATION_DWELL_SEC
+
+	var last_stop: int = int(tr["last_stop_idx"])
+	var near_stop: int = -1
+	for s_i: int in stops.size():
+		if absf(offset - stops[s_i]) <= STATION_STOP_WINDOW:
+			near_stop = s_i
+			break
+
+	if near_stop != -1 and near_stop != last_stop:
+		tr["dwell"] = STATION_DWELL_SEC
+		tr["last_stop_idx"] = near_stop
+	elif near_stop == -1:
+		tr["last_stop_idx"] = -1
+
+	tr["offset"] = offset
+	tr["dir"] = dir
+	_place_cars(cars, curve, length, is_loop, offset, dir)
+
+
+func _place_cars(cars: Array, curve: Curve3D, length: float, is_loop: bool,
+		head_offset: float, dir: float) -> void:
+	for i: int in cars.size():
+		var car_off: float = head_offset - dir * float(i) * CAR_SPACING
+		if is_loop:
+			car_off = fposmod(car_off, length)
+		else:
+			car_off = clampf(car_off, 0.0, length)
+		var pos: Vector3 = curve.sample_baked(car_off)
+		var tangent: Vector3 = _sample_tangent(curve, car_off, length) * dir
+		var side: Vector3 = tangent.cross(Vector3.UP).normalized()
+		var up_vec: Vector3 = side.cross(tangent).normalized()
+		var car := cars[i] as Node3D
+		car.global_transform = Transform3D(Basis(side, up_vec, -tangent), pos)
+
+
+func _sample_tangent(curve: Curve3D, offset: float, length: float) -> Vector3:
+	var a: float = clampf(offset - 2.0, 0.0, length)
+	var b: float = clampf(offset + 2.0, 0.0, length)
+	var dir: Vector3 = curve.sample_baked(b) - curve.sample_baked(a)
+	if dir.length_squared() < 0.0001:
+		return Vector3.FORWARD
+	return dir.normalized()
