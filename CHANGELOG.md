@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - HoverMetro, AIHoverController shuttles, and stratified BRPD patrols (`world-10km-strata` Phase 5)
+
+Added `AIHoverController` (drives `HoverBase.set_move_intent()` with dispatch
+override and distance sleep), `HoverMetroSystem` (3 lines, 6 articulated 4-car
+trains, guideway `MultiMesh`), and `CityTrafficAndPatrolSystem` (4 `HoverBus`
+shuttles, 13 stratified BRPD air cruisers dispatching on `IncidentRegistry` —
+2 Doggerland / 5 Manifold / 6 Glare, 140 `MultiMesh` sky-lane agents). All
+orchestrators live in `WORLD_SYSTEM_SCRIPTS`; zero new autoloads. Static checks only.
+
+> *Добавлены `HoverMetro` (3 линии, 6 поездов), `AIHoverController` (4 `HoverBus` и 13 стратифицированных воздушных патрулей BRPD с реакцией на `IncidentRegistry`) и дальний трафик `MultiMesh`.*
+
 ## 2026-12-24 - Futurama-style pneumatic tube network (`world-10km-strata` Phase 4)
 
 Added `TubeNetworkSystem` (`WORLD_SYSTEM_SCRIPTS`), `TubeStation`,

@@ -4,14 +4,14 @@ Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–4 done, synced with PR #70).** Bounds
-`10000 × 10000 × 4000 m`, `FrozenSea` (`layer 3`), **320** towers (`112` rock /
-`208` ice, transit fingers + Kowloon quarter), `StreamingSystems` stays
-`400 / 500`. Phase 3 added 3 stratum lighting profiles + `StrataFogDecks`.
-Phase 4 adds `TubeNetworkSystem` (spawn feeder, 5 finger lines, 4 vertical
-shafts, Manifold ring, 48 ambient capsules, `TUBE_TRANSIT` ride flow),
-`TubeStation` kiosks, and `TubeTransitCameraComponent` (`InputSystems` look).
-Next: Phase 5 (`HoverMetro`, `AIHoverController`, `HoverBus`, BRPD patrols).
+**Branch `world-10km-strata` (Phases 1–5 done, pushed to PR #69).** Synced with
+Claude PR #70 (`10000×10000×4000 m`, `FrozenSea` layer 3, 320 towers,
+`StreamingSystems` `400 / 500`). Phase 3: 3 altitude lighting profiles +
+`StrataFogDecks` (`1000/2500 m`). Phase 4: `TubeNetworkSystem` + `TubeStation`
++ `TubeTransitCameraComponent`. Phase 5: `AIHoverController`, `HoverMetroSystem`
+(3 lines, 6 trains), `CityTrafficAndPatrolSystem` (4 `HoverBus`, 13 stratified
+BRPD cruisers on `IncidentRegistry`, 140 `MultiMesh` agents). Ready for Forward+
+visual/FPS review by Claude & Stan; PR #68 (`npc-recognition`) untouched.
 
 ## Decided this week, not yet in CLAUDE.md
 
