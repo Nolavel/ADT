@@ -782,6 +782,10 @@ func start_over(with: Errand) -> void:
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 
 
+func is_fleeing() -> bool:
+	return _reaction_state == ReactionState.FLEEING
+
+
 ## Busy with something that happened, not with what it set out to do.
 func is_reacting() -> bool:
 	return _reaction_state != ReactionState.NONE

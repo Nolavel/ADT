@@ -43,8 +43,10 @@ const PICTURES: int = 260
 const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
 ## Farther than this nobody sees whether somebody is there or not.
 const OUT_OF_SIGHT: float = 150.0
-## One in so many newcomers is somebody the player has had to do with, if there is one.
-const ACQUAINTANCE: float = 0.12
+## One in so many newcomers is somebody who remembers the player, if there is one, and
+## not sooner than this after they lost sight of each other, seconds.
+const ACQUAINTANCE: float = 0.05
+const SOME_TIME: float = 180.0
 
 var player: CharacterBody3D
 var traffic: StreetTraffic
@@ -67,7 +69,7 @@ var _spare: Array[NPCBase] = []
 var _waited: Dictionary[Citizen, float] = {}
 var _bodies: Array[NPCBase] = []
 var _next_id: int = 1
-## People some record names, gone from sight.
+## People some record names, gone from sight, the longest first.
 var _known: Array[Citizen] = []
 
 
@@ -237,9 +239,11 @@ func remove_venue(venue: CrowdVenue) -> void:
 ## Somebody new, or an old acquaintance.
 func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
-	if not _known.is_empty() and random.randf() < ACQUAINTANCE:
-		citizen = _known.pop_at(random.randi() % _known.size())
-	else:
+	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
+		citizen = _known.pop_front()
+		if not _is_named(citizen.actor_id):
+			citizen = null
+	if citizen == null:
 		citizen = Citizen.new()
 		citizen.archetype = mix.pick(random)
 		citizen.tone = random.randi() % NPCBase.FACES.size()
@@ -256,6 +260,7 @@ func dismiss(citizen: Citizen) -> void:
 	citizen.venue = null
 	_people.erase(citizen)
 	if citizen.actor_id != &"" and citizen.health > 0.0 and _is_named(citizen.actor_id):
+		citizen.last_seen = _now
 		_known.append(citizen)
 
 

@@ -58,6 +58,8 @@ var pace: float = 1.3
 ## Nobody in particular until a record names them, see ActorBase.ensure_actor_id().
 var actor_id: StringName = &""
 var health: float = 100.0
+## On the clock of the crowd, for whoever may be met again.
+var last_seen: float = 0.0
 var venue: CrowdVenue
 var frame: Node3D = null
 var body: NPCBase = null
@@ -188,6 +190,8 @@ func tick(now: float) -> void:
 	if body != null:
 		if _is_kept_from_it():
 			_is_astray = true
+			if is_seated() and _controller.is_fleeing():
+				Sitting.of(body).stand()
 			return
 		if _is_astray or _step != null and _step.kind == Kind.GO and now > _ends + PATIENCE:
 			_come_back(now)
