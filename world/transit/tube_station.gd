@@ -30,6 +30,7 @@ const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 @export var route_id: String = ""
 @export var station_index: int = 0
 @export var station_name: String = ""
+@export var destination_hint: String = ""
 @export var curve_offset: float = 0.0
 @export var exit_position: Vector3 = Vector3.ZERO
 @export var requires_iris_check: bool = false
@@ -191,6 +192,19 @@ func _build_kiosk_visuals() -> void:
 	beacon.position = Vector3(0.0, 3.85, -2.5)
 	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beacon)
+
+	var sign_label := Label3D.new()
+	sign_label.name = "StationSign"
+	sign_label.text = station_name if destination_hint.is_empty() else "%s\n%s" % [station_name, destination_hint]
+	sign_label.font_size = 34
+	sign_label.outline_size = 8
+	sign_label.pixel_size = 0.011
+	sign_label.modulate = Color(0.96, 0.94, 0.88, 1.0)
+	sign_label.outline_modulate = Color(0.06, 0.08, 0.11, 1.0)
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sign_label.position = Vector3(0.0, 4.45, -2.0)
+	sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sign_label)
 
 
 ## A box in the mesh, and in the body as well when there is one.

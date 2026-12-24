@@ -11,11 +11,14 @@ the live world: nobody enters a building (a third of the time before), every
 patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
-**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
-Phases 1-5 done and reviewed in Forward+. Transit was laid out blind, through hills
-and towers; it now keeps to the avenues and the ring boulevard, stations have ground
-under them, BRPD reaches its calls, and towers stop people on foot. How it fits
-together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
+**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity + PR #72):
+Transit follows avenues/ring boulevard with grounded stations, `AirRoutes` BRPD
+routing, and solid towers (`PR #72`). Visual/atmosphere pass added on top:
+astronomical Sun/Moon sky (`strata_sky.gdshader`, single shadow caster), 6
+blended `.cube` LUTs (`CinematicLUTBank`), zero-mean grain vignette, volcanic
+moss terrain breakup, `ManifoldBridge` sky links (`r = 1664 m`), tube pylons,
+metro viaducts/cars, BRPD searchlight cones, 72 snapped tower beacons, and soft
+motes. Verified on Godot 4.8 Forward+; real-GPU FPS awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -37,8 +40,7 @@ together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
 ## Found, not fixed
 
 - **At night the city is black.** No windows, no street lights: at 22:00 only the
-  tubes glow. Older than the strata lighting, which changed nothing here.
-- **The Manifold Sky Ring meets no shaft**, so nobody can change to it.
+  tubes, beacons, and searchlights glow. Older than the strata lighting.
 - **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
   3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
   faster tier.
@@ -50,7 +52,6 @@ together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
 - `StreamingSystems` is an autoload with a default `process_mode`, so its
   polling halts under menu pause. Correct today; wrong once an inventory has to
   run over a live world. Design question, not a bug.
-- `grain_effect.gdshader`'s look is unreviewed on Forward+.
 - Task 3b warnings are editor-only; all 20 untyped returns are typed now.
 - `ShotEffectSystem.flash_light_energy` ships at 0.0 — unreviewed on Forward+.
 - The tick is only visible in a 0.5 m band between `intent_radius` (2.5 m) and

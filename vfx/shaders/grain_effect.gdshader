@@ -32,31 +32,26 @@ void fragment() {
     vec2 uv = SCREEN_UV;
     vec2 frag_px = uv * viewport_size;
     vec2 center_px = vignette_center_uv * viewport_size;
-    // Half the diagonal: the distance from the centre to a corner. Dividing by
-    // it turns the pixel distance below into "how far toward the corner am I",
-    // which is what makes the two radii resolution-independent.
     float half_diagonal = max(length(viewport_size) * 0.5, 1.0);
-    
+
     vec3 scene_col = texture(SCREEN_TEXTURE, uv).rgb;
-    
+
     if (!effect_enabled) {
         COLOR = vec4(scene_col, 1.0);
     } else {
         float dist = distance(frag_px, center_px) / half_diagonal;
         float t = clamp((dist - fade_radius) / max(fade_distance, 0.001), 0.0, 1.0);
-        
-        float grain_curve = pow(t, 0.6);
-        float noise = rand(uv * grain_scale + vec2(TIME * time_speed));
-        float grain_strength = grain_curve * grain_intensity;
-        
-        // Цветной грейн
-        vec3 grain_mono = vec3(noise);
-        vec3 grain_colored = grain_color * noise;
-        vec3 grain_mixed = mix(grain_mono, grain_colored, grain_color_mix);
-        
-        vec3 with_grain = mix(scene_col, grain_mixed, grain_strength);
-        
-        float alpha = smoothstep(0.0, 1.0, t);
-        COLOR = vec4(with_grain, alpha);
+        float edge = smoothstep(0.0, 1.0, t);
+
+        // Zero-mean photographic grain so distant fog & skylines keep their tone.
+        float noise = rand(uv * grain_scale * 240.0 + vec2(TIME * time_speed, TIME * time_speed * 0.73)) - 0.5;
+        vec3 tint = mix(vec3(1.0), grain_color, grain_color_mix * 0.35);
+        vec3 grained = scene_col + tint * noise * grain_intensity * edge;
+
+        // Subtle dark corner vignette for cinematic framing without fog washout.
+        float vignette = mix(1.0, 0.84, edge * 0.85);
+        vec3 result = clamp(grained * vignette, 0.0, 1.0);
+
+        COLOR = vec4(result, edge);
     }
 }

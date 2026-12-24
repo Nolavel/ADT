@@ -1,26 +1,16 @@
 # =============================================================================
 # environment_lighting_system.gd — EnvironmentLightingSystem
 #
-# Динамическое освещение мира: солнце (DirectionalLight3D), небо, ambient,
-# depth-fog. ТОЛЬКО подписчик: время не считает, каждую игровую минуту
-# получает minute_passed(hour) от GameClockSystem и применяет визуал
-# выборкой из Curve/Gradient настроек (см. environment_lighting_settings.gd).
-#
-# ПОДКЛЮЧЕНИЕ: одна строка в WORLD_SYSTEM_SCRIPTS (world.gd), ПОСЛЕ
-# GameClockSystem (для читаемости; технически порядок не важен — все
-# системы создаются до первого on_world_ready()).
-#
-# DirectionalLight3D и WorldEnvironment создаются кодом в _ready() —
-# тот же паттерн, что компоненты камеры в camera_follow.gd. В world.tscn
-# НЕ должно быть другого WorldEnvironment (активен только один на viewport).
-#
-# ПРОФИЛИ ПОД ЗОНЫ: сейчас намеренно один профиль на весь остров —
-# естественное затенение даёт плотная застройка. Если понадобится
-# надстройка (дно кальдеры против внешнего склона): бленд между двумя
-# .tres по высоте или зоне. Архитектура это допускает без переделки.
-#
-# РЕНДЕР: рассчитано на mobile-рендер. Volumetric fog не используется
-# (требует Forward+). Тени — самое дорогое: settings.shadows_enabled.
+# Drives dynamic atmosphere across the 10 x 10 x 4 km stratified world:
+#   - True astronomical Sun + opposing inclined Moon arcs with STRICT single
+#     shadow caster invariant (SunLight drops to 0.0 below horizon; MoonLight
+#     takes over shadow casting smoothly after sunset).
+#   - Custom Forward+ `strata_sky.gdshader` with Rayleigh/Mie glow, crisp sun
+#     and lunar-maria moon discs, and altitude-aware starfield.
+#   - Altitude-blended stratum lighting profiles + inter-stratum fog bands.
+#   - `CinematicLUTBank` blending 6 standard `.cube` 3D LUTs across stratum,
+#     golden hour, moonlit night, and combat/BRPD tension states.
+#   - AgX tonemapping + restrained Forward+ bloom for beacons/tubes/headlights.
 # =============================================================================
 class_name EnvironmentLightingSystem
 extends Node3D
@@ -29,6 +19,7 @@ const SETTINGS_PATH := "res://data/environment_lighting_settings.tres"
 const DOGGERLAND_SETTINGS_PATH := "res://data/environment/lighting_doggerland.tres"
 const MANIFOLD_SETTINGS_PATH := "res://data/environment/lighting_manifold.tres"
 const GLARE_SETTINGS_PATH := "res://data/environment/lighting_glare.tres"
+const SKY_SHADER_PATH := "res://vfx/shaders/strata_sky.gdshader"
 
 ## Half-width of the smooth lighting blend across each stratum boundary (metres).
 const STRATUM_BLEND_HALF_HEIGHT: float = 220.0
@@ -43,24 +34,39 @@ const LOWER_BAND_FOG_COLOR_NIGHT: Color = Color(0.06, 0.09, 0.14, 1.0)
 const UPPER_BAND_FOG_COLOR_DAY: Color = Color(0.76, 0.74, 0.68, 1.0)
 const UPPER_BAND_FOG_COLOR_NIGHT: Color = Color(0.14, 0.13, 0.20, 1.0)
 
+const MOON_COLOR: Color = Color(0.66, 0.78, 0.98, 1.0)
+const INCIDENT_TENSION_DURATION: float = 30.0
+
 var _settings: EnvironmentLightingSettings
 var _doggerland_settings: EnvironmentLightingSettings
 var _manifold_settings: EnvironmentLightingSettings
 var _glare_settings: EnvironmentLightingSettings
 
 var _sun: DirectionalLight3D
+var _moon: DirectionalLight3D
 var _world_env: WorldEnvironment
-var _sky_material: ProceduralSkyMaterial
+var _sky_material: ShaderMaterial
+var _lut_bank: CinematicLUTBank
 
 var _player: Node3D = null
 var _clock: GameClockSystem = null
-var _current_hour: float = 12.0
+var _current_hour: float = 16.0
 var _last_applied_y: float = INF
+var _incident_tension_timer: float = 0.0
+var _tension_weight: float = 0.0
+var _last_sun_alt: float = 0.0
+var _last_moon_alt: float = 0.0
+
+var _preview_active: bool = false
+var _preview_hour: float = 12.0
+var _preview_y: float = NAN
 
 
 func _ready() -> void:
+	name = "EnvironmentLightingSystem"
 	_load_settings()
-	_create_sun()
+	_lut_bank = CinematicLUTBank.new()
+	_create_celestial_lights()
 	_create_environment()
 	set_process(true)
 
@@ -69,38 +75,95 @@ func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	if _clock == null:
-		push_error("[EnvironmentLighting] GameClockSystem не найден в WORLD_SYSTEM_SCRIPTS")
+		push_error("[EnvironmentLighting] GameClockSystem not found in WORLD_SYSTEM_SCRIPTS")
 		return
 	_clock.minute_passed.connect(_on_minute_passed)
+
+	var registry := context.get_system(IncidentRegistry) as IncidentRegistry
+	if registry != null:
+		registry.incident_reported.connect(_on_incident_reported)
+
 	_current_hour = _clock.get_hour_of_day()
 	_last_applied_y = _get_anchor_y()
 	_apply_lighting(_current_hour, _last_applied_y)
 
 
-func _process(_delta: float) -> void:
-	if not is_instance_valid(_player):
+func _process(delta: float) -> void:
+	var needs_update: bool = false
+
+	# Smoothly track combat/incident tension for LUT grading.
+	if _incident_tension_timer > 0.0:
+		_incident_tension_timer = maxf(_incident_tension_timer - delta, 0.0)
+	var target_tension: float = 0.0
+	if PlayerState.stance == PlayerState.Stance.COMBAT:
+		target_tension = 0.55
+	elif _incident_tension_timer > 0.0:
+		target_tension = 0.42 * clampf(_incident_tension_timer / 8.0, 0.0, 1.0)
+	var new_tension: float = lerpf(_tension_weight, target_tension, clampf(delta * 2.5, 0.0, 1.0))
+	if absf(new_tension - _tension_weight) > 0.015:
+		_tension_weight = new_tension
+		needs_update = true
+
+	if _preview_active:
+		if needs_update:
+			_apply_lighting(_preview_hour, _get_effective_y())
 		return
-	var anchor_y: float = _get_anchor_y()
-	if absf(anchor_y - _last_applied_y) < ALTITUDE_UPDATE_THRESHOLD:
-		return
-	_last_applied_y = anchor_y
-	_apply_lighting(_current_hour, anchor_y)
+
+	if is_instance_valid(_player):
+		var anchor_y: float = _get_anchor_y()
+		if absf(anchor_y - _last_applied_y) >= ALTITUDE_UPDATE_THRESHOLD:
+			_last_applied_y = anchor_y
+			needs_update = true
+
+	if needs_update:
+		_apply_lighting(_current_hour, _last_applied_y)
 
 
-# ── Публичный API ────────────────────────────────────────────────────────────
+# ── Public API ───────────────────────────────────────────────────────────────
 
-## Включение/выключение теней на лету (для перф-тестов и настроек графики).
 func set_shadows_enabled(enabled: bool) -> void:
-	if _sun:
-		_sun.shadow_enabled = enabled
+	_settings.shadows_enabled = enabled
+	_apply_lighting(_get_effective_hour(), _get_effective_y())
 
 
-# ── Инициализация ────────────────────────────────────────────────────────────
+## Locks lighting preview to a specific hour (and optional altitude) for probes.
+func set_preview_override(hour: float, y_override: float = NAN) -> void:
+	_preview_active = true
+	_preview_hour = fposmod(hour, 24.0)
+	_preview_y = y_override
+	_apply_lighting(_preview_hour, _get_effective_y())
+
+
+func clear_preview_override() -> void:
+	_preview_active = false
+	_preview_y = NAN
+	_apply_lighting(_current_hour, _get_anchor_y())
+
+
+func get_lighting_snapshot() -> Dictionary:
+	return {
+		"hour": _get_effective_hour(),
+		"anchor_y": _get_effective_y(),
+		"sun_alt": _last_sun_alt,
+		"sun_energy": _sun.light_energy if _sun else 0.0,
+		"sun_shadow": _sun.shadow_enabled if _sun else false,
+		"sun_visible": _sun.visible if _sun else false,
+		"moon_alt": _last_moon_alt,
+		"moon_energy": _moon.light_energy if _moon else 0.0,
+		"moon_shadow": _moon.shadow_enabled if _moon else false,
+		"moon_visible": _moon.visible if _moon else false,
+		"lut_loaded": _lut_bank.get_loaded_count() if _lut_bank else 0,
+		"lut_weights": _lut_bank.get_active_weights() if _lut_bank else {},
+		"adjustment_enabled": _world_env.environment.adjustment_enabled if _world_env else false,
+	}
+
+
+# ── Initialization ───────────────────────────────────────────────────────────
 
 func _load_settings() -> void:
 	_settings = _load_profile(SETTINGS_PATH, null)
 	if _settings == null:
-		push_warning("[EnvironmentLighting] Settings не найдены (%s), использую дефолты" % SETTINGS_PATH)
+		push_warning("[EnvironmentLighting] Settings not found (%s), using defaults" % SETTINGS_PATH)
 		_settings = EnvironmentLightingSettings.new()
 
 	_doggerland_settings = _load_profile(DOGGERLAND_SETTINGS_PATH, _settings)
@@ -116,38 +179,58 @@ func _load_profile(path: String, fallback: EnvironmentLightingSettings) -> Envir
 	return fallback
 
 
-func _create_sun() -> void:
+func _create_celestial_lights() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.name = "SunLight"
 	_sun.shadow_enabled = _settings.shadows_enabled
 	_sun.directional_shadow_max_distance = _settings.shadow_max_distance
 	_sun.directional_shadow_blend_splits = false
 	if _settings.shadow_orthogonal:
-		# Один сплит: геометрия рисуется в shadow-атлас 1 раз вместо 4.
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(_sun)
 
+	_moon = DirectionalLight3D.new()
+	_moon.name = "MoonLight"
+	_moon.shadow_enabled = false
+	_moon.light_color = MOON_COLOR
+	_moon.light_energy = 0.0
+	_moon.visible = false
+	_moon.directional_shadow_max_distance = _settings.shadow_max_distance
+	_moon.directional_shadow_blend_splits = false
+	if _settings.shadow_orthogonal:
+		_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	add_child(_moon)
+
 
 func _create_environment() -> void:
-	_sky_material = ProceduralSkyMaterial.new()
+	var sky_shader := load(SKY_SHADER_PATH) as Shader
+	_sky_material = ShaderMaterial.new()
+	if sky_shader != null:
+		_sky_material.shader = sky_shader
 
 	var sky := Sky.new()
 	sky.sky_material = _sky_material
-	# Минимальная radiance-карта: мы меняем цвета неба каждую игровую минуту,
-	# и каждое изменение заставляет Godot перегенерировать radiance. Отражения
-	# от неба мы не используем (см. reflected_light_source ниже), поэтому
-	# держим её минимальной — иначе периодические спайки на iGPU.
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	# Явный цвет ambient (не небо): детерминированный контроль на mobile-рендере.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	# Отражения неба отключены: экономия на HD-класса iGPU. Если появятся
-	# металлические/зеркальные материалы и будут выглядеть мёртво — вернуть
-	# REFLECTION_SOURCE_BG и замерить цену.
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+
+	# Cinematic AgX tonemapping + restrained bloom for tubes/beacons/searchlights.
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.02
+	env.glow_enabled = true
+	env.glow_intensity = 0.32
+	env.glow_strength = 0.75
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 1.15
+
+	# Real 3D `.cube` LUT color grading blended dynamically per map state.
+	env.adjustment_enabled = true
+	env.adjustment_color_correction = _lut_bank.get_texture()
+
 	env.fog_enabled = _settings.fog_enabled
 	env.fog_sky_affect = _settings.fog_sky_affect
 
@@ -157,12 +240,21 @@ func _create_environment() -> void:
 	add_child(_world_env)
 
 
-# ── Применение времени суток и высоты ────────────────────────────────────────
+# ── Signal Callbacks ─────────────────────────────────────────────────────────
 
 func _on_minute_passed(hour_of_day: float) -> void:
 	_current_hour = hour_of_day
+	if _preview_active:
+		return
 	_last_applied_y = _get_anchor_y()
 	_apply_lighting(_current_hour, _last_applied_y)
+
+
+func _on_incident_reported(incident: Incident) -> void:
+	if incident == null or not is_instance_valid(_player):
+		return
+	if _player.global_position.distance_to(incident.position) <= 650.0:
+		_incident_tension_timer = INCIDENT_TENSION_DURATION
 
 
 func _get_anchor_y() -> float:
@@ -173,13 +265,37 @@ func _get_anchor_y() -> float:
 	return WorldSystems.SEA_LEVEL
 
 
+func _get_effective_hour() -> float:
+	return _preview_hour if _preview_active else _current_hour
+
+
+func _get_effective_y() -> float:
+	if _preview_active and not is_nan(_preview_y):
+		return _preview_y
+	return _get_anchor_y()
+
+
 func _smoothstep01(edge0: float, edge1: float, x: float) -> float:
 	var t: float = clampf((x - edge0) / maxf(edge1 - edge0, 0.001), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
 
 
+func _direction_from_alt_azi(alt_deg: float, azi_deg: float) -> Vector3:
+	var alt: float = deg_to_rad(alt_deg)
+	var azi: float = deg_to_rad(azi_deg)
+	return Vector3(cos(alt) * sin(azi), sin(alt), cos(alt) * cos(azi)).normalized()
+
+
+func _aim_light_from_sky(light: DirectionalLight3D, sky_dir: Vector3) -> void:
+	var ray_dir: Vector3 = -sky_dir.normalized()
+	var up_ref: Vector3 = Vector3.RIGHT if absf(ray_dir.dot(Vector3.UP)) > 0.96 else Vector3.UP
+	light.basis = Basis.looking_at(ray_dir, up_ref)
+
+
+# ── Core Atmosphere & LUT Evaluation ─────────────────────────────────────────
+
 func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
-	var t: float = hour_of_day / 24.0
+	var t: float = fposmod(hour_of_day, 24.0) / 24.0
 	var w_to_manifold: float = _smoothstep01(
 			WorldSystems.STRATUM_DOGGERLAND_TOP - STRATUM_BLEND_HALF_HEIGHT,
 			WorldSystems.STRATUM_DOGGERLAND_TOP + STRATUM_BLEND_HALF_HEIGHT,
@@ -189,26 +305,62 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 			WorldSystems.STRATUM_MANIFOLD_TOP + STRATUM_BLEND_HALF_HEIGHT,
 			anchor_y)
 
-	# — Солнце —
-	var sun_alt: float = lerpf(
-			lerpf(_doggerland_settings.sun_altitude_curve.sample(t),
-					_manifold_settings.sun_altitude_curve.sample(t), w_to_manifold),
-			_glare_settings.sun_altitude_curve.sample(t), w_to_glare)
-	var sun_azi: float = _manifold_settings.sun_azimuth_curve.sample(t)
+	# — Astronomical Sun & opposing inclined Moon arcs —
+	var phase: float = (hour_of_day - 6.0) / 24.0 * TAU
+	var sun_alt: float = lerpf(-34.0, 62.0, (sin(phase) + 1.0) * 0.5)
+	var sun_azi: float = fposmod(90.0 + (hour_of_day - 6.0) * 15.0, 360.0)
+	var moon_phase: float = phase + PI + 0.14
+	var moon_alt: float = lerpf(-40.0, 46.0, (sin(moon_phase) + 1.0) * 0.5)
+	var moon_azi: float = fposmod(sun_azi + 168.0, 360.0)
+
+	_last_sun_alt = sun_alt
+	_last_moon_alt = moon_alt
+
+	var sun_dir: Vector3 = _direction_from_alt_azi(sun_alt, sun_azi)
+	var moon_dir: Vector3 = _direction_from_alt_azi(moon_alt, moon_azi)
+	_aim_light_from_sky(_sun, sun_dir)
+	_aim_light_from_sky(_moon, moon_dir)
+
 	var sun_col: Color = _doggerland_settings.sun_color_gradient.sample(t) \
 			.lerp(_manifold_settings.sun_color_gradient.sample(t), w_to_manifold) \
 			.lerp(_glare_settings.sun_color_gradient.sample(t), w_to_glare)
-	var sun_energy: float = lerpf(
+	var sun_base_energy: float = lerpf(
 			lerpf(_doggerland_settings.sun_energy_curve.sample(t),
 					_manifold_settings.sun_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.sun_energy_curve.sample(t), w_to_glare)
 
-	_sun.rotation_degrees.x = -sun_alt
-	_sun.rotation_degrees.y = sun_azi
+	# Sun smoothly fades to true 0.0 below horizon (never lights ground from beneath).
+	var sun_horizon_fade: float = _smoothstep01(-4.0, 6.0, sun_alt)
+	var sun_energy: float = sun_base_energy * sun_horizon_fade
 	_sun.light_color = sun_col
 	_sun.light_energy = sun_energy
+	_sun.visible = sun_energy > 0.005
 
-	# — Небо —
+	# Moon takes over gently once the sun dips near/below the horizon.
+	var night_factor: float = 1.0 - _smoothstep01(-6.0, 6.0, sun_alt)
+	var moon_horizon_fade: float = _smoothstep01(-2.0, 10.0, moon_alt)
+	var moon_peak: float = lerpf(lerpf(0.28, 0.32, w_to_manifold), 0.36, w_to_glare)
+	var moon_energy: float = moon_peak * night_factor * moon_horizon_fade
+	_moon.light_color = MOON_COLOR
+	_moon.light_energy = moon_energy
+	_moon.visible = moon_energy > 0.005
+
+	# Strict SINGLE shadow caster invariant across sunset/moonrise handoff.
+	if _settings.shadows_enabled:
+		if sun_alt >= -1.0:
+			_sun.shadow_enabled = true
+			_sun.shadow_opacity = _smoothstep01(-1.0, 3.0, sun_alt)
+			_moon.shadow_enabled = false
+		else:
+			_sun.shadow_enabled = false
+			var moon_cast: bool = moon_alt > 3.0 and _moon.visible
+			_moon.shadow_enabled = moon_cast
+			_moon.shadow_opacity = _smoothstep01(3.0, 8.0, moon_alt) if moon_cast else 0.0
+	else:
+		_sun.shadow_enabled = false
+		_moon.shadow_enabled = false
+
+	# — Sky Shader (Sun, Moon, Rayleigh/Mie glow, Stars) —
 	var sky_top: Color = _doggerland_settings.sky_top_gradient.sample(t) \
 			.lerp(_manifold_settings.sky_top_gradient.sample(t), w_to_manifold) \
 			.lerp(_glare_settings.sky_top_gradient.sample(t), w_to_glare)
@@ -220,26 +372,49 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 					_manifold_settings.sky_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.sky_energy_curve.sample(t), w_to_glare)
 
-	_sky_material.sky_top_color = sky_top
-	_sky_material.sky_horizon_color = sky_horizon
-	_sky_material.ground_horizon_color = sky_horizon
-	_sky_material.sky_energy_multiplier = sky_energy
+	# Warm sunset/sunrise scatter boost near horizon.
+	var golden_w: float = _smoothstep01(-5.0, 4.0, sun_alt) * (1.0 - _smoothstep01(10.0, 22.0, sun_alt))
+	sky_horizon = sky_horizon.lerp(Color(0.95, 0.48, 0.28, 1.0), golden_w * 0.52)
 
-	# — Ambient —
+	var haze_amount: float = lerpf(lerpf(0.68, 0.42, w_to_manifold), 0.18, w_to_glare)
+	var star_alt_boost: float = lerpf(lerpf(0.55, 0.90, w_to_manifold), 1.25, w_to_glare)
+	var star_intensity: float = clampf(night_factor * star_alt_boost, 0.0, 1.2)
+
+	if _sky_material != null and _sky_material.shader != null:
+		_sky_material.set_shader_parameter("sky_top_color", sky_top)
+		_sky_material.set_shader_parameter("sky_horizon_color", sky_horizon)
+		_sky_material.set_shader_parameter("ground_bottom_color", sky_top.darkened(0.55))
+		_sky_material.set_shader_parameter("sky_energy", sky_energy)
+		_sky_material.set_shader_parameter("sun_dir", sun_dir)
+		_sky_material.set_shader_parameter("sun_color", sun_col)
+		_sky_material.set_shader_parameter("sun_visibility", _smoothstep01(-2.5, 4.0, sun_alt))
+		_sky_material.set_shader_parameter("moon_dir", moon_dir)
+		_sky_material.set_shader_parameter("moon_color", MOON_COLOR)
+		_sky_material.set_shader_parameter("moon_visibility", moon_horizon_fade * clampf(night_factor * 1.15 + 0.25, 0.0, 1.0))
+		_sky_material.set_shader_parameter("star_intensity", star_intensity)
+		_sky_material.set_shader_parameter("haze_amount", haze_amount)
+
+	# — Ambient (cinematic fill so dusk & moonlit night stay readable) —
 	var env: Environment = _world_env.environment
-	env.ambient_light_color = _doggerland_settings.ambient_color_gradient.sample(t) \
+	var amb_col: Color = _doggerland_settings.ambient_color_gradient.sample(t) \
 			.lerp(_manifold_settings.ambient_color_gradient.sample(t), w_to_manifold) \
 			.lerp(_glare_settings.ambient_color_gradient.sample(t), w_to_glare)
-	env.ambient_light_energy = lerpf(
+	var amb_energy: float = lerpf(
 			lerpf(_doggerland_settings.ambient_energy_curve.sample(t),
 					_manifold_settings.ambient_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.ambient_energy_curve.sample(t), w_to_glare)
+	amb_col = amb_col.lerp(Color(0.56, 0.39, 0.42, 1.0), golden_w * 0.45)
+	amb_col = amb_col.lerp(Color(0.24, 0.32, 0.50, 1.0), night_factor * 0.65)
+	amb_energy = maxf(amb_energy, lerpf(0.58, 0.48, night_factor) * (0.65 + 0.35 * maxf(golden_w, night_factor)))
+	env.ambient_light_color = amb_col
+	env.ambient_light_energy = amb_energy
 
-	# — Туман + плотный пояс при пролёте через границу страт —
+	# — Depth Fog + Inter-Stratum Fog Bands —
 	if _settings.fog_enabled:
 		var fog_col: Color = _doggerland_settings.fog_color_gradient.sample(t) \
 				.lerp(_manifold_settings.fog_color_gradient.sample(t), w_to_manifold) \
 				.lerp(_glare_settings.fog_color_gradient.sample(t), w_to_glare)
+		fog_col = fog_col.lerp(Color(0.76, 0.44, 0.30, 1.0), golden_w * 0.35)
 		var fog_density: float = lerpf(
 				lerpf(_doggerland_settings.fog_density_curve.sample(t),
 						_manifold_settings.fog_density_curve.sample(t), w_to_manifold),
@@ -248,12 +423,13 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 				lerpf(_doggerland_settings.fog_sky_affect,
 						_manifold_settings.fog_sky_affect, w_to_manifold),
 				_glare_settings.fog_sky_affect, w_to_glare)
+		fog_sky_affect *= lerpf(1.0, 0.52, maxf(golden_w, night_factor))
 
 		var band_factor: float = WorldSystems.get_fog_band_factor(anchor_y)
 		if band_factor > 0.001:
 			var is_lower: bool = absf(anchor_y - WorldSystems.STRATUM_DOGGERLAND_TOP) \
 					<= absf(anchor_y - WorldSystems.STRATUM_MANIFOLD_TOP)
-			var day_factor: float = clampf((sun_energy - 0.12) / 0.85, 0.0, 1.0)
+			var day_factor: float = 1.0 - night_factor
 			var band_col: Color = LOWER_BAND_FOG_COLOR_NIGHT.lerp(LOWER_BAND_FOG_COLOR_DAY, day_factor) \
 					if is_lower else UPPER_BAND_FOG_COLOR_NIGHT.lerp(UPPER_BAND_FOG_COLOR_DAY, day_factor)
 			var band_density: float = LOWER_BAND_FOG_DENSITY if is_lower else UPPER_BAND_FOG_DENSITY
@@ -264,3 +440,19 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 		env.fog_light_color = fog_col
 		env.fog_density = fog_density
 		env.fog_sky_affect = fog_sky_affect
+
+	# — Dynamic Cinematic 3D LUT Blending —
+	if _lut_bank != null:
+		var w_dog: float = (1.0 - w_to_manifold) * (1.0 - w_to_glare)
+		var w_man: float = w_to_manifold * (1.0 - w_to_glare)
+		var w_glr: float = w_to_glare
+		var day_base: float = maxf(0.0, 1.0 - night_factor - golden_w * 0.82)
+		var weights: Dictionary = {
+			&"doggerland_day": w_dog * day_base,
+			&"manifold_day": w_man * day_base,
+			&"glare_day": w_glr * day_base,
+			&"golden_hour": golden_w * 0.88,
+			&"nocturne_moon": night_factor * 0.95,
+			&"incident_tension": _tension_weight,
+		}
+		env.adjustment_color_correction = _lut_bank.update_blended_lut(weights)

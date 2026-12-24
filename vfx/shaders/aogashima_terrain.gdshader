@@ -24,29 +24,54 @@ void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+float _hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float _value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = _hash21(i);
+	float b = _hash21(i + vec2(1.0, 0.0));
+	float c = _hash21(i + vec2(0.0, 1.0));
+	float d = _hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 void fragment() {
-	// Определение крутизны склонов для отображения скал/клиффов
+	// Slope steepness for cliff strata on the caldera rim and coastal bluffs.
 	float slope = 1.0 - NORMAL.y;
-	
-	vec3 col = land_color.rgb;
-	
-	// Переход в крутые скалы на ободе кальдеры и морских обрывах
-	float cliff_mask = smoothstep(0.25, 0.55, slope);
-	col = mix(col, cliff_color.rgb, cliff_mask);
-	
-	// Окрашивание темных прибрежных скал у уреза воды
-	if (v_height <= sea_level + 8.0) {
-		float coast_mask = smoothstep(sea_level + 8.0, sea_level, v_height);
-		col = mix(col, coast_rock_color.rgb, coast_mask);
+	float macro_n = _value_noise(v_world_pos.xz * 0.012);
+	float detail_n = _value_noise(v_world_pos.xz * 0.065);
+	float breakup = macro_n * 0.65 + detail_n * 0.35;
+
+	// Temper saturated green into painterly cool volcanic moss/slate (docs/3D_ART_BIBLE.md).
+	vec3 moss_base = mix(land_color.rgb, vec3(0.14, 0.22, 0.16), 0.55);
+	vec3 moss_warm = vec3(0.20, 0.23, 0.15);
+	vec3 col = mix(moss_base * 0.84, moss_warm * 1.05, breakup);
+
+	// Stratified volcanic rock cliffs with horizontal elevation bands.
+	float strata = sin(v_height * 0.28 + macro_n * 2.2) * 0.5 + 0.5;
+	vec3 rock_col = mix(cliff_color.rgb * 0.72, cliff_color.rgb * 1.15, strata * 0.6 + detail_n * 0.4);
+	float cliff_mask = smoothstep(0.20, 0.50, slope);
+	col = mix(col, rock_col, cliff_mask);
+
+	// Dark coastal basalt near sea level.
+	if (v_height <= sea_level + 12.0) {
+		float coast_mask = smoothstep(sea_level + 12.0, sea_level, v_height);
+		col = mix(col, coast_rock_color.rgb * (0.85 + 0.3 * detail_n), coast_mask);
 	}
 
 	// Subtle frost collar where the island shoreline meets the frozen sea shelf.
-	if (v_height <= sea_level + 10.0) {
-		float frost_mask = smoothstep(sea_level + 10.0, sea_level, v_height);
-		col = mix(col, shore_frost_color.rgb, frost_mask * 0.65);
+	if (v_height <= sea_level + 11.0) {
+		float frost_mask = smoothstep(sea_level + 11.0, sea_level, v_height);
+		col = mix(col, shore_frost_color.rgb, frost_mask * 0.72);
 	}
 
 	ALBEDO = col;
-	ROUGHNESS = 0.85;
-	SPECULAR = 0.1;
+	ROUGHNESS = mix(0.86, 0.74, cliff_mask * 0.4 + detail_n * 0.2);
+	SPECULAR = 0.12;
 }

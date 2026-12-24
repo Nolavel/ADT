@@ -123,8 +123,13 @@ func _define_lines() -> void:
 
 
 func _build_guideway_pylons() -> void:
-	var transforms: Array[Transform3D] = []
+	var marker_transforms: Array[Transform3D] = []
+	var pier_transforms: Array[Transform3D] = []
+	var canopy_transforms: Array[Transform3D] = []
+	const ICE_BASE_Y: float = 42.0
+
 	for line: Dictionary in _lines:
+		var line_id: String = line["id"]
 		var curve: Curve3D = line["curve"]
 		var length: float = line["length"]
 		var step: float = line["pylon_step"]
@@ -135,28 +140,59 @@ func _build_guideway_pylons() -> void:
 			var tangent: Vector3 = _sample_tangent(curve, d, length)
 			var side: Vector3 = tangent.cross(Vector3.UP).normalized()
 			var up_vec: Vector3 = side.cross(tangent).normalized()
-			transforms.append(Transform3D(Basis(side, up_vec, -tangent), pos + Vector3(0.0, -3.2, 0.0)))
+			var basis := Basis(side, up_vec, -tangent)
+			marker_transforms.append(Transform3D(basis, pos + Vector3(0.0, -3.2, 0.0)))
 
-	if transforms.is_empty():
-		return
+			if line_id != "manifold_sky_ring" and pos.y > ICE_BASE_Y + 6.0:
+				var pier_h: float = (pos.y - 3.6) - ICE_BASE_Y
+				var pier_basis := Basis(side, up_vec, -tangent).scaled_local(Vector3(1.0, pier_h, 1.0))
+				pier_transforms.append(Transform3D(pier_basis,
+						Vector3(pos.x, ICE_BASE_Y + pier_h * 0.5, pos.z)))
 
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(4.5, 1.6, 12.0)
+		if line_id == "ice_ring" or line_id == "axis_express":
+			var stops: PackedFloat32Array = line["stops"]
+			for s_off: float in stops:
+				var sp: Vector3 = curve.sample_baked(s_off)
+				var st: Vector3 = _sample_tangent(curve, s_off, length)
+				var s_side: Vector3 = st.cross(Vector3.UP).normalized()
+				var s_up: Vector3 = s_side.cross(st).normalized()
+				canopy_transforms.append(Transform3D(Basis(s_side, s_up, -st), sp + Vector3(0.0, 4.4, 0.0)))
 
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.22, 0.24, 0.26, 1.0)
-	mat.metallic = 0.45
-	mat.roughness = 0.65
+	var mat_concrete := StandardMaterial3D.new()
+	mat_concrete.albedo_color = Color(0.20, 0.22, 0.25, 1.0)
+	mat_concrete.metallic = 0.35
+	mat_concrete.roughness = 0.72
 
+	if not marker_transforms.is_empty():
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(4.8, 1.6, 12.0)
+		_spawn_static_multimesh("MetroGuidewayMarkers", mesh, mat_concrete, marker_transforms)
+
+	if not pier_transforms.is_empty():
+		var pier_mesh := BoxMesh.new()
+		pier_mesh.size = Vector3(3.2, 1.0, 3.2)
+		_spawn_static_multimesh("MetroViaductPiers", pier_mesh, mat_concrete, pier_transforms)
+
+	if not canopy_transforms.is_empty():
+		var canopy_mesh := BoxMesh.new()
+		canopy_mesh.size = Vector3(11.5, 1.4, 42.0)
+		var mat_canopy := StandardMaterial3D.new()
+		mat_canopy.albedo_color = Color(0.28, 0.30, 0.32, 1.0)
+		mat_canopy.metallic = 0.45
+		mat_canopy.roughness = 0.56
+		_spawn_static_multimesh("MetroStationCanopies", canopy_mesh, mat_canopy, canopy_transforms)
+
+
+func _spawn_static_multimesh(node_name: String, mesh: Mesh, mat: Material,
+		transforms: Array[Transform3D]) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = transforms.size()
 	for i: int in transforms.size():
 		mm.set_instance_transform(i, transforms[i])
-
 	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "MetroGuidewayMarkers"
+	mmi.name = node_name
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -166,59 +202,91 @@ func _build_guideway_pylons() -> void:
 
 func _build_trains() -> void:
 	var mat_hull := StandardMaterial3D.new()
-	mat_hull.albedo_color = Color(0.26, 0.29, 0.32, 1.0)
-	mat_hull.metallic = 0.42
-	mat_hull.roughness = 0.50
+	mat_hull.albedo_color = Color(0.24, 0.27, 0.31, 1.0)
+	mat_hull.metallic = 0.46
+	mat_hull.roughness = 0.46
+
+	var mat_window := StandardMaterial3D.new()
+	mat_window.albedo_color = Color(0.08, 0.14, 0.20, 1.0)
+	mat_window.emission_enabled = true
+	mat_window.emission = Color(0.95, 0.80, 0.52, 1.0)
+	mat_window.emission_energy_multiplier = 0.42
+	mat_window.roughness = 0.22
 
 	var mat_glow := StandardMaterial3D.new()
-	mat_glow.albedo_color = Color(0.18, 0.85, 0.96, 1.0)
+	mat_glow.albedo_color = Color(0.18, 0.86, 0.98, 1.0)
 	mat_glow.emission_enabled = true
-	mat_glow.emission = Color(0.18, 0.85, 0.96, 1.0)
-	mat_glow.emission_energy_multiplier = 1.6
+	mat_glow.emission = Color(0.18, 0.86, 0.98, 1.0)
+	mat_glow.emission_energy_multiplier = 1.9
+
+	var mat_tail := StandardMaterial3D.new()
+	mat_tail.albedo_color = Color(1.0, 0.22, 0.18, 1.0)
+	mat_tail.emission_enabled = true
+	mat_tail.emission = Color(1.0, 0.22, 0.18, 1.0)
+	mat_tail.emission_energy_multiplier = 2.0
+
+	var mat_head := StandardMaterial3D.new()
+	mat_head.albedo_color = Color(1.0, 0.95, 0.80, 1.0)
+	mat_head.emission_enabled = true
+	mat_head.emission = Color(1.0, 0.95, 0.80, 1.0)
+	mat_head.emission_energy_multiplier = 2.4
 
 	var car_mesh := BoxMesh.new()
-	car_mesh.size = Vector3(4.6, 4.2, 17.0)
+	car_mesh.size = Vector3(4.6, 4.0, 16.6)
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(4.0, 0.55, 15.8)
+	var window_mesh := BoxMesh.new()
+	window_mesh.size = Vector3(4.72, 1.05, 14.2)
 	var stripe_mesh := BoxMesh.new()
-	stripe_mesh.size = Vector3(4.8, 0.75, 16.4)
-	var nacelle_mesh := BoxMesh.new()
-	nacelle_mesh.size = Vector3(4.9, 0.45, 3.2)
+	stripe_mesh.size = Vector3(4.78, 0.52, 16.2)
+	var rail_mesh := BoxMesh.new()
+	rail_mesh.size = Vector3(0.45, 0.32, 14.6)
+	var nose_mesh := BoxMesh.new()
+	nose_mesh.size = Vector3(4.2, 2.8, 2.8)
+	var lamp_mesh := BoxMesh.new()
+	lamp_mesh.size = Vector3(3.6, 0.42, 0.35)
 
 	for line_idx: int in _lines.size():
 		var line: Dictionary = _lines[line_idx]
+		var line_id: String = line["id"]
+		var badge: String = "M1 ICE RING" if line_id == "ice_ring" else ("M2 AXIS EXP" if line_id == "axis_express" else "M3 MANIFOLD")
 		var length: float = line["length"]
 		var is_loop: bool = line["is_loop"]
 		var mat_stripe := StandardMaterial3D.new()
 		mat_stripe.albedo_color = line["stripe"]
 		mat_stripe.emission_enabled = true
 		mat_stripe.emission = line["stripe"]
-		mat_stripe.emission_energy_multiplier = 0.45
-		mat_stripe.roughness = 0.38
+		mat_stripe.emission_energy_multiplier = 0.72
+		mat_stripe.roughness = 0.36
 
 		for t_i: int in 2:
 			var cars: Array[Node3D] = []
 			for c_i: int in CARS_PER_TRAIN:
 				var car := Node3D.new()
-				car.name = "Metro_%s_%d_Car%d" % [line["id"], t_i, c_i]
+				car.name = "Metro_%s_%d_Car%d" % [line_id, t_i, c_i]
 
-				var hull := MeshInstance3D.new()
-				hull.mesh = car_mesh
-				hull.material_override = mat_hull
-				hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				car.add_child(hull)
+				_add_car_part(car, car_mesh, mat_hull, Vector3.ZERO)
+				_add_car_part(car, roof_mesh, mat_hull, Vector3(0.0, 2.25, 0.0))
+				_add_car_part(car, window_mesh, mat_window, Vector3(0.0, 0.55, 0.0))
+				_add_car_part(car, stripe_mesh, mat_stripe, Vector3(0.0, -0.45, 0.0))
+				_add_car_part(car, rail_mesh, mat_glow, Vector3(-1.85, -2.05, 0.0))
+				_add_car_part(car, rail_mesh, mat_glow, Vector3(1.85, -2.05, 0.0))
 
-				var stripe := MeshInstance3D.new()
-				stripe.mesh = stripe_mesh
-				stripe.material_override = mat_stripe
-				stripe.position = Vector3(0.0, 0.5, 0.0)
-				stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				car.add_child(stripe)
-
-				var glow := MeshInstance3D.new()
-				glow.mesh = nacelle_mesh
-				glow.material_override = mat_glow
-				glow.position = Vector3(0.0, -2.0, -5.2 if c_i == 0 else 0.0)
-				glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				car.add_child(glow)
+				if c_i == 0:
+					var nose: MeshInstance3D = _add_car_part(car, nose_mesh, mat_hull, Vector3(0.0, -0.35, -9.1))
+					nose.rotation_degrees.x = 16.0
+					_add_car_part(car, lamp_mesh, mat_head, Vector3(0.0, -0.65, -10.55))
+					var label := Label3D.new()
+					label.text = badge
+					label.font_size = 32
+					label.pixel_size = 0.025
+					label.modulate = line["stripe"]
+					label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+					label.position = Vector3(0.0, 3.1, -6.5)
+					label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					car.add_child(label)
+				elif c_i == CARS_PER_TRAIN - 1:
+					_add_car_part(car, lamp_mesh, mat_tail, Vector3(0.0, -0.3, 8.4))
 
 				add_child(car)
 				cars.append(car)
@@ -233,6 +301,16 @@ func _build_trains() -> void:
 				"dwell": 0.0,
 				"last_stop_idx": -1,
 			})
+
+
+func _add_car_part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var inst := MeshInstance3D.new()
+	inst.mesh = mesh
+	inst.material_override = mat
+	inst.position = pos
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(inst)
+	return inst
 
 
 # ── Kinematic Update ──────────────────────────────────────────────────────────
