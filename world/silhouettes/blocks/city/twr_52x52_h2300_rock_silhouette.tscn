@@ -29,35 +29,35 @@ _surfaces = [{
 "vertex_data": PackedByteArray("7FHYwQAAAADsUdhB7FHYQQAAAADsUdjB7FHYQQAAAADsUdhB7FHYwQAAAADsUdjB7FHYwQAA8MHsUdhB7FHYQQAA8MHsUdjB7FHYQQAA8MHsUdhB7FHYwQAA8MHsUdjB7FHYQQAAAADsUdhB7FHYwQAAAADsUdjB7FHYQQAAAADsUdjB7FHYwQAAAADsUdhB7FHYQQAA8MHsUdhB7FHYwQAA8MHsUdjB7FHYQQAA8MHsUdjB7FHYwQAA8MHsUdhB7FHYQQAAAADsUdhB7FHYwQAA8MHsUdhB7FHYwQAAAADsUdhB7FHYQQAA8MHsUdhB7FHYQQAAAADsUdjB7FHYwQAA8MHsUdjB7FHYwQAAAADsUdjB7FHYQQAA8MHsUdjBAADQwQA4lkQAANBBAADQQQA4lkQAANDBAADQQQA4lkQAANBBAADQwQA4lkQAANDBAADQwQAAAAAAANBBAADQQQAAAAAAANDBAADQQQAAAAAAANBBAADQwQAAAAAAANDBAADQQQA4lkQAANBBAADQwQA4lkQAANDBAADQQQA4lkQAANDBAADQwQA4lkQAANBBAADQQQAAAAAAANBBAADQwQAAAAAAANDBAADQQQAAAAAAANDBAADQwQAAAAAAANBBAADQQQA4lkQAANBBAADQwQAAAAAAANBBAADQwQA4lkQAANBBAADQQQAAAAAAANBBAADQQQA4lkQAANDBAADQwQAAAAAAANDBAADQwQA4lkQAANDBAADQQQAAAAAAANDBPQq3wZoRrEQ9CrdBPQq3QZoRrEQ9CrfBPQq3QZoRrEQ9CrdBPQq3wZoRrEQ9CrfBPQq3wQA4lkQ9CrdBPQq3QQA4lkQ9CrfBPQq3QQA4lkQ9CrdBPQq3wQA4lkQ9CrfBPQq3QZoRrEQ9CrdBPQq3wZoRrEQ9CrfBPQq3QZoRrEQ9CrfBPQq3wZoRrEQ9CrdBPQq3QQA4lkQ9CrdBPQq3wQA4lkQ9CrfBPQq3QQA4lkQ9CrfBPQq3wQA4lkQ9CrdBPQq3QZoRrEQ9CrdBPQq3wQA4lkQ9CrdBPQq3wZoRrEQ9CrdBPQq3QQA4lkQ9CrdBPQq3QZoRrEQ9CrfBPQq3wQA4lkQ9CrfBPQq3wZoRrEQ9CrfBPQq3QQA4lkQ9CrfBcT2iwQCQCEVxPaJBcT2iQQCQCEVxPaLBcT2iQQCQCEVxPaJBcT2iwQCQCEVxPaLBcT2iwZoRrERxPaJBcT2iQZoRrERxPaLBcT2iQZoRrERxPaJBcT2iwZoRrERxPaLBcT2iQQCQCEVxPaJBcT2iwQCQCEVxPaLBcT2iQQCQCEVxPaLBcT2iwQCQCEVxPaJBcT2iQZoRrERxPaJBcT2iwZoRrERxPaLBcT2iQZoRrERxPaLBcT2iwZoRrERxPaJBcT2iQQCQCEVxPaJBcT2iwZoRrERxPaJBcT2iwQCQCEVxPaJBcT2iQZoRrERxPaJBcT2iQQCQCEVxPaLBcT2iwZoRrERxPaLBcT2iwQCQCEVxPaLBcT2iQZoRrERxPaLBPQq3wADAD0U9CrdAPQq3QADAD0U9CrfAPQq3QADAD0U9CrdAPQq3wADAD0U9CrfAPQq3wACQCEU9CrdAPQq3QACQCEU9CrfAPQq3QACQCEU9CrdAPQq3wACQCEU9CrfAPQq3QADAD0U9CrdAPQq3wADAD0U9CrfAPQq3QADAD0U9CrfAPQq3wADAD0U9CrdAPQq3QACQCEU9CrdAPQq3wACQCEU9CrfAPQq3QACQCEU9CrfAPQq3wACQCEU9CrdAPQq3QADAD0U9CrdAPQq3wACQCEU9CrdAPQq3wADAD0U9CrdAPQq3QACQCEU9CrdAPQq3QADAD0U9CrfAPQq3wACQCEU9CrfAPQq3wADAD0U9CrfAPQq3QACQCEU9CrfA/3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+/")
 }]
 
-[node name="Twr52x52H2300RockSilhouette" type="Node3D" unique_id=1756156819]
+[node name="Twr52x52H2300RockSilhouette" type="Node3D" unique_id=709569599]
 metadata/gbx_size = Vector3(52, 2300, 52)
 metadata/gbx_kind = "silhouette"
 metadata/gbx_foundation = "rock"
 
-[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1751859037 groups=["wall"]]
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1033793170 groups=["wall"]]
 collision_layer = 4
 collision_mask = 0
 
-[node name="Col_Plinth" type="CollisionShape3D" parent="StaticBody3D" unique_id=190509268]
+[node name="Col_Plinth" type="CollisionShape3D" parent="StaticBody3D" unique_id=1416007035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
 shape = SubResource("BoxShape3D_nrovw")
 
-[node name="Col_MainMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=16369325]
+[node name="Col_MainMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=834983195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 600.875, 0)
 shape = SubResource("BoxShape3D_cw7nc")
 
-[node name="Col_TechBand" type="CollisionShape3D" parent="StaticBody3D" unique_id=1355757694]
+[node name="Col_TechBand" type="CollisionShape3D" parent="StaticBody3D" unique_id=629815422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1289.15, 0)
 shape = SubResource("BoxShape3D_v82mw")
 
-[node name="Col_UpperMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=169597875]
+[node name="Col_UpperMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=238580925]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1780.775, 0)
 shape = SubResource("BoxShape3D_iha7g")
 
-[node name="Col_CrownSpire" type="CollisionShape3D" parent="StaticBody3D" unique_id=1780228159]
+[node name="Col_CrownSpire" type="CollisionShape3D" parent="StaticBody3D" unique_id=1392840901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2242.5, 0)
 shape = SubResource("BoxShape3D_r4q30")
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=431480421]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1779436447]
 material_override = ExtResource("1_b8xsy")
 mesh = SubResource("ArrayMesh_gu72v")
