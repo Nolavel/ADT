@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Inter-stratum shader fog decks and altitude-blended lighting (`world-10km-strata` Phase 3)
+
+Added `data/environment/lighting_{doggerland,manifold,glare}.tres` tuned for the
+10 km skyline (day fog `0.00018–0.00055`, fallback lowered from `0.005` scale)
+and upgraded `EnvironmentLightingSystem` to blend profiles by anchor altitude
+(2 m deadband) with peak fog boosts (`0.0038/0.0028`) inside the 1000 / 2500 m
+bands. Added `StrataFogDecks` paired painterly cloud/inversion planes with
+`DEPTH_TEXTURE` soft fade and camera-altitude fade. Static checks only.
+
+> *Добавлены 3 высотных профиля освещения (базовый туман снижен под видимость 4+ км) и парные шейдерные облачные прослойки между стратами на 1000 и 2500 м.*
+
 ## 2026-12-24 - Review of the 10 km world: solid ice, 320 towers along transit fingers
 
 Players and NPCs fell through the frozen sea: its body sat on layer 2, they collide with

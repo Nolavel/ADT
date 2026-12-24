@@ -76,6 +76,7 @@ var WORLD_3D_ENTITY_SCENES: Array[PackedScene] = [
 	## Control drawing into a SubViewport carried by a billboard. See
 	## ui/widgets/hold_prompt/hold_prompt.gd.
 	preload("res://ui/widgets/hold_prompt/hold_prompt.tscn"),
+	preload("res://world/strata_fog/strata_fog_decks.tscn"),
 ]
 
 ## 3) Screen-space UI сцены — instantiate(), родитель = общий CanvasLayer.

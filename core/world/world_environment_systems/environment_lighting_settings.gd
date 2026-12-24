@@ -155,11 +155,11 @@ func _init() -> void:
 			[1.00, Color(0.09, 0.06, 0.16)],
 		])
 	if fog_density_curve == null:
-		fog_density_curve = _make_curve(0.0, 0.005, [
-			Vector2(0.0, 0.0025),  # ночью плотнее
-			Vector2(0.35, 0.0008),
-			Vector2(0.65, 0.0008),
-			Vector2(1.0, 0.0025),
+		fog_density_curve = _make_curve(0.0, 0.002, [
+			Vector2(0.0, 0.0007),  # Night haze sized for the 10 km skyline
+			Vector2(0.35, 0.0004), # Day haze keeps landmark readable past 4 km
+			Vector2(0.65, 0.0004),
+			Vector2(1.0, 0.0007),
 		])
 
 # ── Фабрики дефолтов ─────────────────────────────────────────────────────────

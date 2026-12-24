@@ -4,16 +4,14 @@ Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–2 done, reviewed in Forward+).** World bounds are
-`10000 × 10000 × 4000 m` with lightweight `WorldSystems.Stratum` math
-(`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m, hysteresis 45 m), `HoverBase`
-ceiling bias, `CameraFollow.far = 11000`, `FrozenSea` 10 km shelf at `Y = 45`
-(legacy ocean hidden / zone disabled without touching `aogashima_island.tscn`),
-and **320** baked towers (`112` rock plinth / `208` ice pilings, landmark
-`3700 m`, test-cluster exclusion clear). See `docs/world_10km_strata_plan.md`.
-Next: Phase 3 (inter-stratum shader fog decks & altitude lighting). **Prior
-crowd work** (36-NPC diorama, mixed BRPD pairs, PR #68 `npc-recognition`) stays
-untouched on its own file boundary. FPS on real hardware awaits Stan.
+**Branch `world-10km-strata` (Phases 1–3 done, synced with PR #70).** Bounds
+`10000 × 10000 × 4000 m`, `FrozenSea` (`collision_layer = 3`), **320** towers
+(`112` rock / `208` ice, transit fingers + Kowloon quarter), `StreamingSystems`
+stays `400 / 500`. Phase 3 adds `lighting_{doggerland,manifold,glare}.tres`
+(base fog `0.00018–0.0009` for 4 km skyline readability), altitude-blended
+`EnvironmentLightingSystem` + fog-band boost, and paired shader cloud decks
+`StrataFogDecks` (`Y = 1000/1035`, `2500/2535`). Next: Phase 4 (pneumatic tubes).
+**Prior crowd work** (PR #68 `npc-recognition`) stays untouched.
 
 ## Decided this week, not yet in CLAUDE.md
 
