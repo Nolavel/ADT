@@ -81,7 +81,7 @@ func has_point(point: Vector3) -> bool:
 ## Waits, looking at the track. The last one to come may walk up and down.
 func direct(citizen: Citizen, _now: float) -> void:
 	citizen.wait(crowd.random.randf_range(30.0, 120.0),
-			Ride.CLIPS[crowd.random.randi() % Ride.CLIPS.size()], _get_yaw(citizen))
+			citizen.pick_posture(), _get_yaw(citizen))
 
 
 func find_way_back(citizen: Citizen, now: float) -> void:

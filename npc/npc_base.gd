@@ -340,6 +340,12 @@ func is_dead() -> bool:
 	return _knocked_down and _knockdown_phase == KnockdownPhase.DOWN
 
 
+## How somebody like them stands when nothing else is the matter.
+func get_own_idle_clip() -> StringName:
+	return FigureSheet.NAMES[archetype.postures[-1] as FigureSheet.Clip] if archetype \
+			else NPCAnimationComponent.ANIM_IDLE
+
+
 ## How this body stands about, a clip of the animation library.
 func set_idle_clip(clip: StringName) -> void:
 	if _animation:
@@ -722,6 +728,8 @@ func _apply_archetype() -> void:
 	# is future, delegated work (§6) — NPCAnimationComponent has one
 	# idle<->walk blend and no per-archetype variants to select between.
 	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
+
+	set_idle_clip(get_own_idle_clip())
 
 	# Attention: configures the sibling PerceptionComponent's own exports —
 	# does not modify PerceptionComponent.gd itself.

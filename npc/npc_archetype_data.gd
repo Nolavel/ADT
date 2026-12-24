@@ -60,6 +60,11 @@ class_name NPCArchetypeData
 ## §6, not built this pass.
 @export var walk_speed_multiplier: float = 1.0
 
+## How they stand about, FigureSheet.Clip: part of being told apart from behind and
+## from afar. Whoever waits for something takes any of these, whoever only stops for a
+## moment the last. ON_THE_LINE is not for this: it means somebody reports something.
+@export var postures: Array[int] = [FigureSheet.Clip.READY]
+
 @export_group("Attention (§3)")
 ## Fed into this NPC's sibling PerceptionComponent.vision_range/
 ## vision_angle_deg when applied — configuration, not a change to

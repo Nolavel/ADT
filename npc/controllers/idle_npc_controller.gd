@@ -1433,6 +1433,8 @@ func _start_calling(incident: Incident) -> void:
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 	_npc.set_facing_target(incident.position)
 	_npc.set_look_target(incident.position)
+	## A hand at the ear: from across the street one sees what this one is doing.
+	_npc.set_idle_clip(FigureSheet.NAMES[FigureSheet.Clip.ON_THE_LINE])
 	_pending_incident = incident
 	_current_witness_report = _build_witness_report(incident)
 	if _votive:
@@ -1806,6 +1808,7 @@ func _cancel_active_witness_report(reason: String = "knocked down") -> void:
 	_current_witness_report = null
 	_pending_incident = null
 	_reaction_state = ReactionState.NONE
+	_npc.set_idle_clip(_npc.get_own_idle_clip())
 
 
 ## The player is closing in on a witness mid-transmission — abandons the
@@ -1833,6 +1836,7 @@ func _abort_call_for_flee() -> void:
 ## walk direction on the very next frame.
 func _end_reaction() -> void:
 	_reaction_state = ReactionState.NONE
+	_npc.set_idle_clip(_npc.get_own_idle_clip())
 	_npc.clear_facing_target()
 	_npc.clear_look_target()
 	## Defensive, not load-bearing on the happy path: every

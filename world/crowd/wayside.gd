@@ -14,7 +14,7 @@ func look_after(now: float) -> void:
 
 
 func direct(citizen: Citizen, _now: float) -> void:
-	citizen.wait(10.0, FigureSheet.Clip.ON_THE_LINE)
+	citizen.wait(10.0, citizen.pick_posture())
 
 
 func is_on_ground() -> bool:

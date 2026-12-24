@@ -86,7 +86,7 @@ func _queue(citizen: Citizen, level: int) -> void:
 	citizen.go(_at(level, Vector3(aside, 0.0, LANDING - crowd.random.randf() * 1.4)))
 	citizen.then(func(who: Citizen) -> void: who.along = WAITING)
 	citizen.wait_until(func() -> bool: return lift.is_open_at(level) and _cabin.people.size() < CABIN,
-			FigureSheet.Clip.HANDS_FOLDED, lift.global_rotation.y)
+			citizen.pick_posture(), lift.global_rotation.y)
 	citizen.then(_ride.bind(level))
 
 

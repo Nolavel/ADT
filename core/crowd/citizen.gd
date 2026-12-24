@@ -41,14 +41,6 @@ class Step:
 const PATIENCE: float = 7.0
 ## A body counts as having got there within this, metres.
 const NEAR: float = 0.45
-const CLIP_NAMES: Dictionary[FigureSheet.Clip, StringName] = {
-	FigureSheet.Clip.WALK: &"new4/idle",
-	FigureSheet.Clip.RUN: &"new4/idle",
-	FigureSheet.Clip.STAND: &"new4/idle",
-	FigureSheet.Clip.HANDS_FOLDED: &"new4/idle-guard",
-	FigureSheet.Clip.ON_THE_LINE: &"new4/radio-standing",
-	FigureSheet.Clip.SIT: &"new4/idle-guard",
-}
 
 var archetype: NPCArchetypeData
 ## Index in NPCBase.FACES.
@@ -185,6 +177,11 @@ func get_position(now: float) -> Vector3:
 
 func is_seated() -> bool:
 	return seats != null
+
+
+## One of the ways people like them stand about.
+func pick_posture() -> FigureSheet.Clip:
+	return archetype.postures[randi() % archetype.postures.size()] as FigureSheet.Clip
 
 
 # -- As time goes by ------------------------------------------------------
@@ -443,7 +440,7 @@ func get_focus() -> Vector3:
 
 
 func get_idle_clip() -> StringName:
-	return CLIP_NAMES[_clip]
+	return FigureSheet.NAMES[_clip if _clip != FigureSheet.Clip.WALK else FigureSheet.Clip.STAND]
 
 
 func get_refuge(threat: Vector3) -> Vector3:

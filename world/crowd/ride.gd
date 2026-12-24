@@ -11,9 +11,6 @@ class_name Ride
 const SEEN_FROM: float = 260.0
 ## Whoever has a choice sits.
 const SITS: float = 0.8
-const CLIPS: Array[FigureSheet.Clip] = [
-	FigureSheet.Clip.STAND, FigureSheet.Clip.HANDS_FOLDED, FigureSheet.Clip.HANDS_FOLDED, FigureSheet.Clip.ON_THE_LINE,
-]
 
 var room: Carriage
 
@@ -58,8 +55,7 @@ func has_room() -> bool:
 
 
 func direct(citizen: Citizen, _now: float) -> void:
-	var clip: FigureSheet.Clip = CLIPS[crowd.random.randi() % CLIPS.size()]
-	citizen.wait(crowd.random.randf_range(20.0, 90.0), clip)
+	citizen.wait(crowd.random.randf_range(20.0, 90.0), citizen.pick_posture())
 
 
 ## Somebody stands in a doorway of the open room. They walk in and find a place.

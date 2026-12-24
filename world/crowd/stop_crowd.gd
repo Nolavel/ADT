@@ -86,7 +86,7 @@ func direct(citizen: Citizen, _now: float) -> void:
 	citizen.along = -1.0
 	var road := shelter.global_rotation.y - PI * 0.5
 	citizen.wait(crowd.random.randf_range(PATIENCE.x, PATIENCE.y),
-			Ride.CLIPS[crowd.random.randi() % Ride.CLIPS.size()], road + crowd.random.randf_range(-0.2, 0.9))
+			citizen.pick_posture(), road + crowd.random.randf_range(-0.2, 0.9))
 
 
 func find_way_back(citizen: Citizen, _now: float) -> void:

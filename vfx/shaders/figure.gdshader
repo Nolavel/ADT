@@ -18,7 +18,7 @@ shader_type spatial;
 uniform sampler2D positions : filter_linear, repeat_disable;
 uniform sampler2D normals : filter_linear, repeat_disable;
 /** First row, frames, seconds a cycle, metres a cycle; by FigureSheet.Clip. */
-uniform vec4 clips[6];
+uniform vec4 clips[8];
 /** Rows in the textures. */
 uniform float rows = 1.0;
 /** Seconds, the same clock the CPU stamps people with. */

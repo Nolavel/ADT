@@ -13,7 +13,19 @@
 extends Resource
 class_name FigureSheet
 
-enum Clip { WALK, RUN, STAND, HANDS_FOLDED, ON_THE_LINE, SIT }
+enum Clip { WALK, RUN, STAND, HANDS_FOLDED, ON_THE_LINE, SIT, READY, SQUATTING }
+
+## What a body plays for each, in the animation library of npc.tscn.
+const NAMES: Dictionary[Clip, StringName] = {
+	Clip.WALK: &"new4/sneak-walk",
+	Clip.RUN: &"new4/run_067",
+	Clip.STAND: &"new4/idle",
+	Clip.HANDS_FOLDED: &"new4/idle-guard",
+	Clip.ON_THE_LINE: &"new4/radio-standing",
+	Clip.SIT: &"new4/idle-guard",
+	Clip.READY: &"LightIdle",
+	Clip.SQUATTING: &"new4/crouch-idle",
+}
 
 @export var mesh: ArrayMesh
 ## RGBA half floats: a vertex per column, a frame per row, metres from the feet.

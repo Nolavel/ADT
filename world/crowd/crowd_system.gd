@@ -43,8 +43,8 @@ const MANNERS_LAST: float = 2.5
 ## Cars and buses nearer than this have people in them.
 const RIDE_RANGE: float = 230.0
 const PICTURES: int = 260
-const SLEEP_RANGE: float = 170.0
-const WAKE_RANGE: float = 150.0
+const SLEEP_RANGE: float = 110.0
+const WAKE_RANGE: float = 95.0
 ## Where bodies wait. Nothing is there.
 const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
 ## Farther than this nobody sees whether somebody is there or not.
@@ -183,7 +183,7 @@ func _look_who_rides() -> void:
 	for train in metro.get_open_trains():
 		for car in train.cars:
 			if not is_far(car.global_position, RIDE_RANGE):
-				here[car] = true
+				here[car as Carriage] = true
 	for room: Carriage in _rides.keys():
 		if not here.has(room) and (is_far(room.global_position, RIDE_RANGE + 40.0) or not room.visible):
 			remove_venue(_rides[room])

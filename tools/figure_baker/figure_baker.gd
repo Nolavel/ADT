@@ -29,15 +29,17 @@ const PARTS: Dictionary[String, Array] = {
 }
 const BARE: Array[String] = ["Neck", "Head", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
 
-## Clip, name in the library, frames, whether it is sat through.
-const CLIPS: Array[Array] = [
-	[FigureSheet.Clip.WALK, "new4/sneak-walk", 24, false],
-	[FigureSheet.Clip.RUN, "new4/run_067", 16, false],
-	[FigureSheet.Clip.STAND, "new4/idle", 8, false],
-	[FigureSheet.Clip.HANDS_FOLDED, "new4/idle-guard", 10, false],
-	[FigureSheet.Clip.ON_THE_LINE, "new4/radio-standing", 8, false],
-	[FigureSheet.Clip.SIT, "new4/idle-guard", 8, true],
-]
+## Frames taken of each clip.
+const FRAMES: Dictionary[FigureSheet.Clip, int] = {
+	FigureSheet.Clip.WALK: 24,
+	FigureSheet.Clip.RUN: 16,
+	FigureSheet.Clip.STAND: 8,
+	FigureSheet.Clip.HANDS_FOLDED: 10,
+	FigureSheet.Clip.ON_THE_LINE: 8,
+	FigureSheet.Clip.SIT: 8,
+	FigureSheet.Clip.READY: 8,
+	FigureSheet.Clip.SQUATTING: 8,
+}
 
 var _npc: NPCBase
 var _skeleton: Skeleton3D
@@ -66,34 +68,35 @@ func bake() -> void:
 	count = _add_votive(indices, parts, count)
 
 	var frames := 0
-	for clip in CLIPS:
-		frames += int(clip[2]) + 1
+	for clip in FRAMES:
+		frames += FRAMES[clip] + 1
 	var positions := Image.create_empty(count, frames, false, Image.FORMAT_RGBAH)
 	var normals := Image.create_empty(count, frames, false, Image.FORMAT_RGBA8)
 	var sheet := FigureSheet.new()
-	sheet.clips.resize(CLIPS.size())
+	sheet.clips.resize(FRAMES.size())
 	var player := _npc.get_node(^"player_base_mesh/AnimationPlayer") as AnimationPlayer
 	var pose := SitPose.on(_npc)
 	var row := 0
-	for clip in CLIPS:
-		var length := player.get_animation(clip[1]).length
-		player.play(clip[1])
-		pose.active = clip[3]
+	for clip in FRAMES:
+		var clip_name := FigureSheet.NAMES[clip]
+		var length := player.get_animation(clip_name).length
+		player.play(clip_name)
+		pose.active = clip == FigureSheet.Clip.SIT
 		pose.influence = 1.0
 		pose.seat_height = 0.46
 		var stride := 0.0
 		var toes := PackedVector3Array()
-		for frame in int(clip[2]) + 1:
-			player.seek(fposmod(length * frame / float(clip[2]), length), true)
+		for frame in FRAMES[clip] + 1:
+			player.seek(fposmod(length * frame / float(FRAMES[clip]), length), true)
 			for _settle in 2:
 				await get_tree().process_frame
 			_write_row(positions, normals, row + frame)
 			toes.append(_get_bone(&"LeftToes"))
-		if clip[0] == FigureSheet.Clip.WALK or clip[0] == FigureSheet.Clip.RUN:
+		if clip == FigureSheet.Clip.WALK or clip == FigureSheet.Clip.RUN:
 			stride = _get_stride(toes, length)
-		sheet.clips[clip[0]] = Vector4(row, clip[2], length, stride)
-		print("[bake_figures] %-20s row %3d, %2d frames, %.2f s, %.2f m a cycle" % [clip[1], row, clip[2], length, stride])
-		row += int(clip[2]) + 1
+		sheet.clips[clip] = Vector4(row, FRAMES[clip], length, stride)
+		print("[bake_figures] %-20s row %3d, %2d frames, %.2f s, %.2f m a cycle" % [clip_name, row, FRAMES[clip], length, stride])
+		row += FRAMES[clip] + 1
 
 	sheet.mesh = _make_mesh(indices, parts, count, positions)
 	sheet.positions = ImageTexture.create_from_image(positions)
