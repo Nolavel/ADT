@@ -1,8 +1,13 @@
 # NOW
 
-Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata`, `night-city`)
+Last updated: 2026-12-25 by Codex, Claude and Antigravity (`world-10km-strata`)
 
 ## Current task
+
+**Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
+across the pump, the night desk, Commuter3 passing under the gallery and the
+three Manifold transfers. Hold F to board, Shift+F to descend at a middle stop.
+Press ] for diagnostics and daytime streaming colours.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and
 recognition).** NPCs path round towers and people, across the ice and under the

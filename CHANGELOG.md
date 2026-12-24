@@ -12,6 +12,27 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 — Caldera, day and night (Codex with night-city)
+Tie three everyday walks to the lodging, pump and feeder. Clear the navigation
+under the gallery. Add worn paving, a night desk, a shutter light and daylight
+facades. Keep one guarded bridge per pair, with the night-city sign range.
+*У ночлежки и станции появились прохожие со своими маршрутами. За насосной можно скрыться от служащего.*
+
+## 2026-12-25 — Caldera sight lines (Codex)
+Move the braces behind the signs, light the near wall and group the debug
+readouts. Show the next ring stop on a gantry facing each bridge.
+*Открыл вывески, подсветил решётку и вынес указатели остановок к мостам.*
+
+## 2026-12-25 — Caldera feeder lane (Codex)
+An uphill street connects the lodging, hover and tube. The pump and room walls
+block sight. Start facing the route, toggle diagnostics with perception.
+*У станции появились улица, обход за насосной и работающая ночлежка с улицы.*
+
+## 2026-12-25 — Walkable Manifold transfers (Codex)
+Three guarded crossings open only towards their paired station. Reverse travel
+at intermediate stops uses sprint plus interact. Ring exits use segment crossing.
+*Сид проходит между платформами пешком и выбирает направление в шахте.*
+
 ## 2026-12-24 - The city lights up at night
 
 320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked

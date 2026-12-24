@@ -122,6 +122,10 @@ const GROUP_ARCHETYPE_BODY_MESH: StringName = &"archetype_body_mesh"
 ## as before this field existed.
 @export var archetype: NPCArchetypeData = null
 
+@export_group("Street routine")
+## Optional ordered Marker3D children in the level. Only the idle controller reads them.
+@export var idle_route: Node3D
+
 @export_group("Patrol Pair")
 ## Stable actor id of this Patrolman's authored partner. Empty means ordinary
 ## solo behaviour. IdleNPCController validates the reciprocal HUMAN + ROBOT
@@ -273,6 +277,13 @@ func _ready() -> void:
 	if _votive:
 		_votive.configure_available(has_votive())
 	_update_actor_info_label()
+
+
+## Show the observer readouts with the perception panel, independently of combat cues.
+func set_inspection(enabled: bool) -> void:
+	if _actor_info_label:
+		_actor_info_label.visible = enabled
+	debug_show_action = enabled
 
 
 func _physics_process(delta: float) -> void:
@@ -619,14 +630,29 @@ func _apply_archetype() -> void:
 	if not archetype:
 		return
 
-	# Silhouette & clothing (placeholder, §4): one flat material across the
-	# authored body parts, so the whole rig reads as a single colour instead of
-	# keeping its per-part textures. Component-owned geometry must not inherit
-	# this prototype treatment by merely being a descendant of the NPC.
-	var material := StandardMaterial3D.new()
-	material.albedo_color = archetype.placeholder_color
+	# Keep the prototype colour on the suit only. The observer should
+	# be able to read a head turning, even on the darkest uniform.
+	var suit := StandardMaterial3D.new()
+	suit.albedo_color = archetype.placeholder_color.lerp(Color("726657"), 0.16)
+	suit.roughness = 0.84
+	var face := StandardMaterial3D.new()
+	if nature == ActorBase.Nature.HUMAN:
+		var tones: Array[Color] = [Color("a77155"), Color("d59c76"), Color("835a47")]
+		face.albedo_color = tones[hash(actor_id) % tones.size()]
+	else:
+		face.albedo_color = Color("a1b6ae")
+		face.metallic = 0.6
+	var gear := StandardMaterial3D.new()
+	gear.albedo_color = Color("262e37")
+	gear.roughness = 0.54
 	for mesh in _find_archetype_body_meshes(self):
-		mesh.material_override = material
+		match mesh.name:
+			&"Genesis8Male_Shape":
+				mesh.material_override = face
+			&"Low Poly Jumpsuit":
+				mesh.material_override = suit
+			_:
+				mesh.material_override = gear
 
 	# Gait: speed only. Posture/animation-set variation (also named by §3)
 	# is future, delegated work (§6) — NPCAnimationComponent has one

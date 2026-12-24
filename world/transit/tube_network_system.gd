@@ -57,13 +57,10 @@ const TUBE_CLEARANCE: float = 10.0
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
 const MANIFOLD_RING_Y: float = 1550.0
-## The shafts stand on this circle too, SHAFT_ASIDE_M beside a stop of the ring.
 const MANIFOLD_RING_RADIUS: float = STATION_FIRST_M + SHAFT_AHEAD_M
-## Which finger a shaft that one can change to from the ring belongs to.
-const RING_SHAFTS: Dictionary[String, int] = {
-	"shaft_finger_0": 0, "shaft_finger_2": 2, "shaft_axis_5": 5,
-}
 const GLARE_SHAFT_TOP_Y: float = 2950.0
+const TRANSFER_FINGERS: Array[int] = [0, 2, 5]
+const BRIDGE_WIDTH: float = 4.2
 const PYLON_SPACING: float = 110.0
 
 const TUBE_SIDES: int = 10
@@ -95,6 +92,7 @@ func _ready() -> void:
 	_ground = GroundHeight.new(get_tree())
 	_define_routes()
 	_build_stations()
+	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
 	_build_support_pylons()
@@ -196,7 +194,9 @@ func _define_routes() -> void:
 			MANIFOLD_RING_Y,
 			SUMMIT_XZ.y + sin(a) * MANIFOLD_RING_RADIUS,
 		))
-	var ring_stations := PackedInt32Array([0, 8, 16, 20])
+	var ring_stations := PackedInt32Array()
+	for finger: int in TRANSFER_FINGERS:
+		ring_stations.append(roundi(float(finger * ring_segments) / SPOKE_COUNT))
 	_register_route(_make_route("manifold_ring", "Manifold Sky Ring", 115.0, 2.2, true,
 			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0), false))
 
@@ -392,6 +392,8 @@ func _build_stations() -> void:
 			station.route_id = data.id
 			station.station_index = s_i
 			station.station_name = "%s #%d" % [data.display_name, s_i + 1]
+			if data.id == "manifold_ring":
+				station.station_name = "Sky Ring   /   F%d" % TRANSFER_FINGERS[s_i]
 			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
 			station.curve_offset = offset
 			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
@@ -405,7 +407,7 @@ func _build_stations() -> void:
 				station.foundation_depth = TubeStation.SLAB
 				station.has_parapet = true
 				if is_equal_approx(pt.y, MANIFOLD_RING_Y):
-					_face_the_change(station)
+					_face_transfer(station, Vector2(pt.x, pt.z))
 			elif pt.y - ground.y > TUBE_OVER_PLATFORM + 1.0:
 				var riser := Curve3D.new()
 				riser.add_point(station.position)
@@ -417,22 +419,22 @@ func _build_stations() -> void:
 			stations_list.append(station)
 
 
-## Turns a stop of the ring and the shaft beside it to each other and lets the ring
-## build the walkway between them.
-func _face_the_change(station: TubeStation) -> void:
-	var is_ring: bool = station.route_id == "manifold_ring"
-	var finger: int = RING_SHAFTS.get(station.route_id, -1)
-	if is_ring:
-		var from_summit := Vector2(station.position.x, station.position.z) - SUMMIT_XZ
-		finger = posmod(roundi(from_summit.angle() / TAU * float(SPOKE_COUNT)), SPOKE_COUNT)
-	if not RING_SHAFTS.values().has(finger):
+## The two matching stations face each other. Non-transfer stops keep all rails.
+func _face_transfer(station: TubeStation, point: Vector2) -> void:
+	for finger: int in TRANSFER_FINGERS:
+		var axis := Vector2.from_angle(TAU * float(finger) / SPOKE_COUNT)
+		var ring := SUMMIT_XZ + axis * MANIFOLD_RING_RADIUS
+		var shaft := _shaft_xz(finger)
+		var heading: Vector2
+		if point.distance_to(ring) < 0.1:
+			heading = shaft - ring
+		elif point.distance_to(shaft) < 0.1:
+			heading = ring - shaft
+		else:
+			continue
+		station.rotation.y = atan2(heading.x, heading.y)
+		station.bridge_width = BRIDGE_WIDTH
 		return
-	## Its +X side looks along `along.orthogonal()`, see _shaft_xz().
-	var along: Vector2 = Vector2.from_angle(TAU * float(finger) / float(SPOKE_COUNT))
-	station.rotation.y = atan2(along.x, along.y)
-	station.bridge_side = 1 if is_ring else -1
-	if is_ring:
-		station.bridge_length = SHAFT_ASIDE_M - TubeStation.PLATFORM_HALF * 2.0
 
 
 func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> String:
@@ -442,13 +444,78 @@ func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> Stri
 		if y_pos < 500.0:
 			return "↑ Manifold 1550m / Glare 2950m"
 		if y_pos < 2200.0:
-			return "↻ Manifold Ring / ↑ Glare / ↓ Surface"
+			return "F ↑ Glare   Shift+F ↓ Surface"
 		return "↓ Manifold 1550m / Surface"
 	if route_id == "manifold_ring":
-		return "↻ Manifold Sky Ring (1550m)"
+		var next := TRANSFER_FINGERS[(station_idx + 1) % TRANSFER_FINGERS.size()]
+		return "Next stop   →   F%d" % next
 	if route_id == "finger_5":
 		return "↔ Axis Express · Tange Spine"
 	return "↔ Radial Ice Transit · %dm" % int(round(y_pos))
+
+
+func _build_manifold_bridges() -> void:
+	var mat_deck := StandardMaterial3D.new()
+	mat_deck.albedo_color = Color(0.21, 0.24, 0.27, 1.0)
+	mat_deck.metallic = 0.42
+	mat_deck.roughness = 0.62
+
+	var bridge_y: float = MANIFOLD_RING_Y - TUBE_OVER_PLATFORM
+	for finger_i: int in TRANSFER_FINGERS:
+		var a: float = TAU * float(finger_i) / float(SPOKE_COUNT)
+		var ring_xz := SUMMIT_XZ + Vector2(cos(a), sin(a)) * MANIFOLD_RING_RADIUS
+		var shaft_xz := _shaft_xz(finger_i)
+		var delta: Vector2 = shaft_xz - ring_xz
+		var span: float = delta.length() - 2.0 * TubeStation.PLATFORM_HALF
+		var mid: Vector2 = (ring_xz + shaft_xz) * 0.5
+		var yaw: float = atan2(delta.x, delta.y)
+
+		var body := StaticBody3D.new()
+		body.name = "ManifoldBridge_F%d" % finger_i
+		body.collision_layer = CollisionLayers.FLOOR
+		body.collision_mask = 0
+		body.add_to_group("floor")
+		body.transform = Transform3D(Basis.IDENTITY.rotated(Vector3.UP, yaw),
+				Vector3(mid.x, bridge_y - TubeStation.SLAB * 0.5, mid.y))
+
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(BRIDGE_WIDTH, TubeStation.SLAB, span)
+		col.shape = box
+		body.add_child(col)
+
+		var mesh_inst := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = box.size
+		mesh_inst.mesh = bm
+		mesh_inst.material_override = mat_deck
+		body.add_child(mesh_inst)
+		var rails := SurfaceTool.new()
+		for sign_x: float in [-1.0, 1.0]:
+			var edge := Vector3(sign_x * (BRIDGE_WIDTH - 0.12) * 0.5, 0, 0)
+			var rail_size := Vector3(0.12, TubeStation.PARAPET.y, span)
+			var rail_pos := edge + Vector3.UP * (rail_size.y + TubeStation.SLAB) * 0.5
+			var guard := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = rail_size
+			guard.shape = shape
+			guard.position = rail_pos
+			body.add_child(guard)
+			var bar := BoxMesh.new()
+			bar.size = Vector3(0.12, 0.12, span)
+			for height: float in [0.08, 0.55, 1.04]:
+				var at := edge + Vector3.UP * (TubeStation.SLAB * 0.5 + height)
+				rails.append_from(bar, 0, Transform3D(Basis.IDENTITY, at))
+			var post := BoxMesh.new()
+			post.size = Vector3(0.12, rail_size.y, 0.12)
+			for fraction: float in [-0.49, -0.25, 0.0, 0.25, 0.49]:
+				var at := rail_pos + Vector3.BACK * fraction * span
+				rails.append_from(post, 0, Transform3D(Basis.IDENTITY, at))
+		var guards := MeshInstance3D.new()
+		guards.mesh = rails.commit()
+		guards.material_override = mat_deck
+		body.add_child(guards)
+		add_child(body)
 
 
 func _build_support_pylons() -> void:
@@ -609,7 +676,6 @@ func _on_boarding_requested(station: TubeStation, rider: CharacterBody3D) -> voi
 
 	var entry: Dictionary = _routes[station.route_id]
 	var data: TubeRouteData = entry["data"]
-	var length: float = entry["length"]
 
 	_player = rider
 	_ride_active = true
@@ -619,7 +685,9 @@ func _on_boarding_requested(station: TubeStation, rider: CharacterBody3D) -> voi
 	_ride_origin_station = station
 	_exit_at_next_station = false
 	_ride_elapsed = 0.0
-	_ride_direction = -1.0 if (not data.is_loop and _ride_offset >= length * 0.95) else 1.0
+	var terminal := station.station_index == data.station_indices.size() - 1
+	var reverse := station.station_index > 0 and InputSystems.is_sprint_held()
+	_ride_direction = -1.0 if not data.is_loop and (terminal or reverse) else 1.0
 
 	rider.visible = false
 	rider.process_mode = Node.PROCESS_MODE_DISABLED
@@ -711,7 +779,10 @@ func _find_crossed_station(stations_list: Array, prev_off: float,
 			if off >= lo and off <= hi:
 				return st
 		else:
-			if absf(off - curr_off) <= _ride_speed * 0.08:
+			var crossed := prev_off < off and off <= curr_off
+			if curr_off < prev_off:
+				crossed = off > prev_off or off <= curr_off
+			if crossed:
 				return st
 	return null
 

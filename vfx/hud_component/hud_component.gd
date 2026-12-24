@@ -62,6 +62,8 @@ func on_world_ready(context: WorldContext) -> void:
 
 
 func _ready() -> void:
+	$WidgetCursor.hide()
+	$WidgetCursor.add_to_group(&"inspection_readout")
 	add_to_group(GROUP_HUD_COMPONENT)
 	PlayerState.mode_changed.connect(_on_player_mode_changed)
 

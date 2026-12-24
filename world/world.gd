@@ -147,6 +147,12 @@ func _init_world() -> void:
 	if camera and player:
 		camera.set_target_reference(player)
 		camera.make_current()
+		var lane := stream_container.get_node_or_null("FeederLane") as Node3D
+		if lane != null and player.global_position.distance_to(lane.to_global(Vector3(0, 131, 0))) < 3:
+			player.rotation.y = lane.rotation.y
+			camera.get_on_foot_component().face_street(lane.rotation.y + PI)
+		_set_inspection(false)
+		InputSystems.perception_debug_toggled.connect(_toggle_inspection)
 
 	# --- Контекст, общий для всех трёх категорий ---
 	var context := WorldContext.new()
@@ -197,3 +203,25 @@ func _load_world_data() -> WorldData:
 		push_error("[World] WorldData not found: " + path)
 		return null
 	return load(path) as WorldData
+
+
+func _toggle_inspection() -> void:
+	_set_inspection(not $StatsDisplay.visible)
+
+
+func _set_inspection(enabled: bool) -> void:
+	# The tower generator shares these two materials across all streaming cells.
+	const CONTENT := preload("res://assets/tres/tower_facade_content.tres")
+	const SILHOUETTE := preload("res://assets/tres/tower_facade_silhouette.tres")
+	CONTENT.set_shader_parameter("show_streaming", enabled)
+	SILHOUETTE.set_shader_parameter("show_streaming", enabled)
+	get_tree().set_group(&"inspection_readout", &"visible", enabled)
+	$StatsDisplay.visible = enabled
+	$InputDebugger.visible = enabled
+	$ProjectStats_AND_ExitTrigger.visible = enabled
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and camera.has_node("CameraSettings"):
+		camera.get_node("CameraSettings").visible = enabled
+	for actor in $StreamContainer/DoggerlandCrowdBlock.get_children():
+		if actor is NPCBase:
+			actor.set_inspection(enabled)
