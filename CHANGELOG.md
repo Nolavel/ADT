@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - NPCs find their way round towers and each other
+
+A navmesh ring around the player (`WorldNavigationSystem`), baked from colliders on a
+thread: island, ice, the ground under towers on pilings. Every NPC walk goes through
+`NavigationComponent.steer_to()`, now in `core/components/` and shared with the player.
+Bodies are not on a navmesh, so whoever is stuck behind one slides past or takes a detour.
+Before: a third of a stroll spent inside buildings, half the patrols never arrived. Now none.
+
+> *NPC обходят здания и друг друга, ходят по льду и под сваями; патруль всегда доходит.*
+
 ## 2026-12-24 - Inter-stratum shader fog decks and altitude-blended lighting (`world-10km-strata` Phase 3)
 
 Added `data/environment/lighting_{doggerland,manifold,glare}.tres` tuned for the

@@ -73,10 +73,9 @@ signal interact_target_changed(object: InteractableObject, in_reach: bool)
 ## pickup_distance for both, which put the swap at 0.9 m and made the badge
 ## appear far too late.
 @export var prompt_distance: float = 2.0
-## Seconds before an approach gives up. Not optional: this project has no
-## NavigationRegion3D (NavigationComponent logs it at every boot and falls
-## back to a straight line), so a walk into geometry would otherwise never
-## end.
+## Seconds before an approach gives up. Not optional: the approach is a
+## straight line (the player's NavigationComponent has use_navigation off), so
+## a walk into geometry would otherwise never end.
 @export var approach_timeout: float = 4.0
 
 var current_interactable: InteractableObject = null
@@ -606,9 +605,9 @@ func _update_approach(delta: float) -> void:
 
 	_approach_elapsed += delta
 	if _approach_elapsed >= approach_timeout:
-		## Walked into something and stopped making progress. There is no
-		## navmesh in this project, so this is a real outcome rather than a
-		## defensive branch — see approach_timeout.
+		## Walked into something and stopped making progress. The approach goes
+		## round nothing, so this is a real outcome rather than a defensive
+		## branch — see approach_timeout.
 		_cancel_approach()
 		player.stop_moving(true)
 

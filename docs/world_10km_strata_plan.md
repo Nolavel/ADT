@@ -36,6 +36,14 @@ Active GitHub PRs at branch creation:
 - **This branch owns:** `core/world/` (excluding `streaming_systems.gd` radii/budgets), `world/frozen_sea/`, `world/world.tscn` (`FrozenSea` wiring only), `camera/camera_follow.tscn` (`far` clip), `core/controllers/transport/base/hover_base.gd` (`set_border_vertical_bias`), `vfx/shaders/`, `tools/city_generator/`, generated `world/{content,silhouettes}/blocks/city/*_{rock,ice}*.tscn`, and `data/world_data.tres`.
 - **Untouched by design:** `world/aogashima/aogashima_island.tscn` (41 MB static asset), legacy `twr_48x48_h*.tscn` scenes referenced by `core/map_source/map_source.tscn`, and `core/world/streaming_systems.gd`.
 
+### For Phases 4 and 5: what NPCs can walk on
+
+NPCs path over a navmesh baked from colliders when Ring 0 spawns. A station platform
+or a ramp they should use is a static body on the floor layer under `StreamContainer`,
+a wall they should go round is a box in group `wall`, and both have to stand there
+before `StreamingSystems.initialize()`. Openings need about 2.5 m. Details:
+`docs/architecture/npc_and_incidents.md`, Navigation.
+
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 
 **Keep `400 / 500`, and no `InstancePlaceholder` layers until towers have interiors.** Measured by flying 2.5 km over the city at 65 m/s:

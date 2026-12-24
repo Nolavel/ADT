@@ -4,14 +4,16 @@ Last updated: 2026-12-24 by Claude Code (branch `npc-navigation`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–3 done, synced with PR #70).** Bounds
-`10000 × 10000 × 4000 m`, `FrozenSea` (`collision_layer = 3`), **320** towers
-(`112` rock / `208` ice, transit fingers + Kowloon quarter), `StreamingSystems`
-stays `400 / 500`. Phase 3 adds `lighting_{doggerland,manifold,glare}.tres`
-(base fog `0.00018–0.0009` for 4 km skyline readability), altitude-blended
-`EnvironmentLightingSystem` + fog-band boost, and paired shader cloud decks
-`StrataFogDecks` (`Y = 1000/1035`, `2500/2535`). Next: Phase 4 (pneumatic tubes).
-**Prior crowd work** (PR #68 `npc-recognition`) stays untouched.
+**NPC navigation (branch `npc-navigation`, on top of the 10 km world and
+recognition).** NPCs path round towers and people, across the ice and under the
+decks; `docs/architecture/npc_and_incidents.md`, Navigation. Measured headless on
+the live world: nobody enters a building (a third of the time before), every
+patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
+round a corner reads, and whether people brushing past each other look right.
+
+**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
+Phases 1-3 done, 320 towers along transit fingers, strata lighting and fog decks.
+Next there: Phase 4, pneumatic tubes. FPS on real hardware awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -32,6 +34,12 @@ stays `400 / 500`. Phase 3 adds `lighting_{doggerland,manifold,glare}.tres`
 
 ## Found, not fixed
 
+- **The player walks through towers.** On foot the body collides with layer 1
+  only and buildings are layer 3 (`wall`); the hover and the drones do stop. NPCs
+  go round by navmesh, so it shows on the player alone now.
+- **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
+  3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
+  faster tier.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. Will bite Task 7.

@@ -53,8 +53,11 @@ would tell a reader nothing they couldn't get from the mask itself.
 - **`OBSTACLE = WALL`** — What a straight-ahead wander/flee/respond bump
   check treats as blocking. Wall only, not floor — floor is what an NPC
   walks on, not an obstacle to walking. Used by `IdleNPCController`'s
-  forward obstacle ray (see Bug 5.1 for why this wasn't actually taking
-  effect until now).
+  forward obstacle ray, which matters only where there is no navmesh.
+
+Not a query, but it reads the same bodies: `WorldNavigationSystem` bakes the
+NPC navmesh from groups `floor` and `wall` and from static colliders on the
+floor layer. See `docs/architecture/npc_and_incidents.md`, Navigation.
 
 - **`GROUND = FLOOR`** — What a dropped/thrown interactable's six-direction
   "which way is down" raycast should hit. The object needs to find the
