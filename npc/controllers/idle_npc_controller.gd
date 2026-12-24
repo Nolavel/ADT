@@ -5,8 +5,15 @@
 # Flee, Freeze, Call, or — Patrolman only — Respond).
 #
 # WANDER IS DELIBERATELY DUMB: a random point in wander_radius, walk, pause,
-# repeat, with a forward RayCast3D standing in for navigation. That ray is
-# parented with call_deferred("add_child", ...) — a direct call fails here.
+# repeat.
+#
+# WALKING ANYWHERE GOES THROUGH NavigationComponent.steer_to(): this file picks
+# the point, the component answers which way to go this frame, round whatever
+# stands in between. The forward RayCast3D is what is left of the old "ray
+# instead of navigation" and matters in two places only: where there is no
+# navmesh and the path is a straight line (_is_blocked_ahead()), and behind the
+# back of an NPC that is backing away. It is parented with
+# call_deferred("add_child", ...) — a direct call fails here.
 #
 # GLANCE VERSUS TURN: the head always tracks a visible player; the body commits
 # only past body_turn_delay AND body_turn_angle_deg. That interpretation
@@ -82,8 +89,6 @@ class IncidentTelemetryEntry:
 	var skip_counts: Dictionary = {}
 	var skip_total: int = 0
 
-## Distance to the wander target that counts as "arrived."
-const WANDER_ARRIVAL_RADIUS: float = 0.5
 ## How far ahead the obstacle raycast checks, metres.
 const OBSTACLE_CHECK_DISTANCE: float = 1.5
 ## Height above the NPC's own origin the obstacle raycast casts from —
@@ -109,6 +114,12 @@ const OBSTACLE_RAY_BACKWARD: Vector3 = Vector3(0.0, 0.0, -OBSTACLE_CHECK_DISTANC
 const INCIDENT_TELEMETRY_PREFIX: String = "[WitnessTelemetry]"
 const PATROL_PAIR_SLOT_ARRIVAL_DISTANCE: float = 0.4
 const PATROL_PAIR_NOTICE_HOLD: float = 0.15
+## Turns off "straight away from the threat" a fleeing NPC tries, radians,
+## mildest first. Past a quarter turn it would be running back.
+const FLEE_FAN: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]
+## Share of a leg that has to be gained in distance from the threat for a
+## direction to count as away.
+const FLEE_MIN_GAIN: float = 0.3
 
 static var _next_telemetry_sequence: int = 1
 static var _telemetry_entries: Array[IncidentTelemetryEntry] = []
@@ -147,6 +158,10 @@ static var _telemetry_entries: Array[IncidentTelemetryEntry] = []
 ## (default 80m) takes on the order of 8-15s in the open, so this stays a
 ## cap on a trapped NPC rather than the thing that normally ends RUNNING.
 @export var flee_duration: float = 20.0
+## Metres run toward one point before the next is picked. Each one is chosen
+## away from the threat, so a shorter leg bends round buildings sooner and
+## searches a path more often.
+@export var flee_leg_length: float = 40.0
 ## Speed ratio during the RUNNING phase (phase 2) — faster than an ordinary
 ## wander pace on purpose; running away from a fight should read as more
 ## urgent than a stroll. Also the fastest of the two flee phases, on
@@ -287,6 +302,10 @@ var _npc: NPCBase = null
 ## necessarily have one forever, e.g. background crowd fillers later).
 var _perception: PerceptionComponent = null
 
+## Resolved once in _ready(), same sibling-lookup pattern as _perception, but
+## not optional: without it this controller has no way to walk anywhere.
+var _navigation: NavigationComponent = null
+
 ## Resolved once in _ready(), same sibling-lookup pattern as _perception.
 ## Drives the visible half of a CALLING reaction (_start_calling()/
 ## _commit_witness_report()) and blacks out while knocked down (_decide()'s
@@ -363,6 +382,8 @@ var _flee_threat_position: Vector3 = Vector3.ZERO
 ## _step_flee_backing_away() — since backing away has to actually track a
 ## moving threat; only the final RUNNING direction is fixed.
 var _flee_direction: Vector3 = Vector3.ZERO
+## Where RUNNING is heading right now — see _pick_flee_target().
+var _flee_target: Vector3 = Vector3.ZERO
 ## Which of FleePhase this FLEEING reaction is currently in — see
 ## _start_flee()/_enter_flee_phase().
 var _flee_phase: FleePhase = FleePhase.RUNNING
@@ -443,6 +464,12 @@ func _ready() -> void:
 	for child in _npc.get_children():
 		if child is PerceptionComponent:
 			_perception = child
+		elif child is NavigationComponent:
+			_navigation = child
+	if _navigation == null:
+		push_error("[IdleNPCController] %s has no NavigationComponent — controller disabled" % _npc.name)
+		set_physics_process(false)
+		return
 
 	## Not the get_children() scan above: VotiveProjector now sits under a
 	## BoneAttachment3D bound to the head bone (votive_projector.gd's own
@@ -460,7 +487,9 @@ func _ready() -> void:
 	_npc.call_deferred("add_child", _obstacle_ray)
 
 	_wander_state = State.IDLE
-	_pause_timer = wander_pause_time
+	## Not all at once: a hand-placed crowd is loaded in one frame, and with
+	## equal pauses it also set off, and searched its paths, in one frame.
+	_pause_timer = randf() * wander_pause_time
 
 	## Very likely to fail here (see the file header on why) — kept anyway,
 	## harmless, and resolves immediately in the rare case ordering ever
@@ -699,24 +728,27 @@ func _decide_wander(delta: float) -> void:
 
 
 func _step_wander() -> void:
-	var to_target := _wander_target - _npc.global_position
-	to_target.y = 0.0
-	var dist := to_target.length()
-
-	if dist < WANDER_ARRIVAL_RADIUS:
+	var direction := _navigation.steer_to(_wander_target)
+	if direction == Vector3.ZERO:
 		_start_pause()
 		return
 
-	if _obstacle_ray and _obstacle_ray.is_colliding():
-		## Blocked ahead, no navigation to route around it — retarget
-		## immediately and keep going next frame, same as
+	if _is_blocked_ahead():
+		## Retarget immediately and keep going next frame, same as
 		## PatrolDroneController's patrol does on arrival. No pause: that's
 		## reserved for reaching an actual destination, not bouncing off a
 		## wall.
 		_pick_new_wander_point()
 		return
 
-	_npc.set_move_intent(to_target.normalized(), wander_speed_ratio)
+	_npc.set_move_intent(direction, wander_speed_ratio)
+
+
+## A wall right in front — asked only on a straight line, where nobody has
+## planned a way round it. A path over the navmesh keeps clear of walls by
+## itself, and there the ray would only stop an NPC walking along one.
+func _is_blocked_ahead() -> bool:
+	return _navigation.is_direct() and _obstacle_ray and _obstacle_ray.is_colliding()
 
 
 func _start_pause() -> void:
@@ -840,11 +872,12 @@ func _step_patrol_pair_follower(speed_ratio: float) -> void:
 		_npc.set_move_intent(Vector3.ZERO, 0.0)
 		_wander_state = State.IDLE
 		return
-	if _obstacle_ray and _obstacle_ray.is_colliding():
+	var direction := _navigation.steer_to(slot)
+	if direction == Vector3.ZERO or _is_blocked_ahead():
 		_npc.set_move_intent(Vector3.ZERO, 0.0)
 		_wander_state = State.IDLE
 		return
-	_npc.set_move_intent(to_slot.normalized(), speed_ratio)
+	_npc.set_move_intent(direction, speed_ratio)
 	_wander_state = State.WALKING
 
 
@@ -1237,6 +1270,10 @@ func _enter_flee_phase(phase: FleePhase) -> void:
 	_flee_phase_timer = 0.0
 	if phase == FleePhase.RUNNING:
 		_set_flee_direction_from_threat()
+		if not _pick_flee_target():
+			## Cornered from the start. _step_flee_running() finds the leg
+			## already finished and ends the reaction.
+			_flee_target = _npc.global_position
 	if not _obstacle_ray:
 		return
 	if phase == FleePhase.BACKING_AWAY:
@@ -1477,9 +1514,8 @@ func _step_flee_backing_away(delta: float) -> void:
 	_npc.set_look_target(player_pos)
 
 	if _obstacle_ray and _obstacle_ray.is_colliding():
-		## Backing into something — no navigation to route a backward step
-		## around it (see the file header), so give up on the theatrics and
-		## just run instead of pushing through a wall backward.
+		## Backing into something. Nobody plans a path backwards, so give up
+		## on the theatrics and just run instead of pushing through a wall.
 		_enter_flee_phase(FleePhase.RUNNING)
 		return
 
@@ -1489,10 +1525,10 @@ func _step_flee_backing_away(delta: float) -> void:
 ## Phase 2: runs away from _flee_threat_position (not the player — see
 ## _set_flee_direction_from_threat()) until flee_far_distance is covered, or
 ## flee_duration elapses regardless — a per-phase safety cap now, not the
-## whole reaction's own timer, since geometry can trap an NPC close to the
-## threat with nowhere straight to run. Same obstacle check _step_wander()
-## uses (see the file header on _obstacle_ray's deferred add_child()),
-## retargeting off a wall by rotating _flee_direction rather than stopping.
+## whole reaction's own timer. It goes in legs, each picked away from the
+## threat when the last one ends, and stops early only when there is no such
+## ground left. On a straight line there is no picking: a wall ahead turns
+## _flee_direction aside, the way it always did.
 func _step_flee_running(delta: float) -> void:
 	_flee_phase_timer += delta
 	if _npc.global_position.distance_to(_flee_threat_position) >= flee_far_distance:
@@ -1501,9 +1537,40 @@ func _step_flee_running(delta: float) -> void:
 	if _flee_phase_timer >= flee_duration:
 		_end_reaction()
 		return
-	if _obstacle_ray and _obstacle_ray.is_colliding():
+	var direction := _navigation.steer_to(_flee_target)
+	if _is_blocked_ahead():
 		_flee_direction = _flee_direction.rotated(Vector3.UP, randf_range(0.5, 1.5))
-	_npc.set_move_intent(_flee_direction, flee_speed_ratio)
+		_flee_target = _npc.global_position + _flee_direction * flee_leg_length
+		direction = _flee_direction
+	elif direction == Vector3.ZERO:
+		_set_flee_direction_from_threat()
+		if not _pick_flee_target():
+			_end_reaction()
+			return
+		direction = _navigation.steer_to(_flee_target)
+	_npc.set_move_intent(direction, flee_speed_ratio)
+
+
+## The next point to run to: a leg straight away from the threat, turned aside
+## only as far as it takes to land on ground that really is farther from it.
+## False when there is none and the NPC is cornered.
+func _pick_flee_target() -> bool:
+	var here := _npc.global_position
+	if not _navigation.has_navmesh():
+		_flee_target = here + _flee_direction * flee_leg_length
+		return true
+
+	var gap := here.distance_to(_flee_threat_position)
+	## Either way round a building is as good, so a crowd splits.
+	var side := 1.0 if randf() < 0.5 else -1.0
+	for turn in FLEE_FAN:
+		var point := _navigation.snap_to_navmesh(
+			here + _flee_direction.rotated(Vector3.UP, turn * side) * flee_leg_length
+		)
+		if point.distance_to(_flee_threat_position) - gap >= flee_leg_length * FLEE_MIN_GAIN:
+			_flee_target = point
+			return true
+	return false
 
 
 func _step_freeze(delta: float) -> void:
@@ -1512,11 +1579,12 @@ func _step_freeze(delta: float) -> void:
 		_end_reaction()
 
 
-## Patrolman only (see _on_incident_reported()). Walks straight at the
-## incident position, same "goal point, arrive" shape _step_wander() uses,
-## at respond_speed_ratio (brisker than an ordinary wander) and stopping at
-## respond_arrival_distance (further out than WANDER_ARRIVAL_RADIUS — an
-## investigating Patrolman holds back, doesn't walk up nose to nose). On
+## Patrolman only (see _on_incident_reported()). Walks to the incident
+## position, same "goal point, arrive" shape _step_wander() uses, at
+## respond_speed_ratio (brisker than an ordinary wander) and stopping at
+## respond_arrival_distance (an investigating Patrolman holds back, doesn't
+## walk up nose to nose) — or as near as the ground allows, when the scene is
+## somewhere no path leads. On
 ## arrival this NPC just stops and stares at the target for freeze_duration
 ## — reusing that same hold length rather than a third near-identical
 ## export, since nothing about this task calls for combat behaviour on
@@ -1540,9 +1608,9 @@ func _step_respond(delta: float) -> void:
 
 	var to_target := _respond_target - _npc.global_position
 	to_target.y = 0.0
-	var dist := to_target.length()
+	var direction := _navigation.steer_to(_respond_target)
 
-	if dist <= respond_arrival_distance:
+	if to_target.length() <= respond_arrival_distance or direction == Vector3.ZERO:
 		_respond_arrived = true
 		_reaction_timer = 0.0
 		_npc.set_move_intent(Vector3.ZERO, 0.0)
@@ -1550,13 +1618,13 @@ func _step_respond(delta: float) -> void:
 		_npc.set_look_target(_respond_target)
 		return
 
-	if _obstacle_ray and _obstacle_ray.is_colliding():
-		## No navigation to route around it (see the file header) — give up
-		## on reaching the exact point rather than push through a wall.
+	if _is_blocked_ahead():
+		## Give up on reaching the exact point rather than push through a
+		## wall.
 		_end_reaction()
 		return
 
-	_npc.set_move_intent(to_target.normalized(), respond_speed_ratio)
+	_npc.set_move_intent(direction, respond_speed_ratio)
 
 
 func _step_patrol_pair_respond_follower() -> void:
@@ -1567,9 +1635,9 @@ func _step_patrol_pair_respond_follower() -> void:
 	if not _patrol_partner_controller._respond_arrived:
 		_respond_arrived = false
 		return
-	var to_slot := _get_patrol_pair_slot() - _npc.global_position
-	to_slot.y = 0.0
-	if to_slot.length() > PATROL_PAIR_SLOT_ARRIVAL_DISTANCE:
+	## Standing, not "within reach of the slot": beside a wall the slot itself
+	## can be out of reach.
+	if _wander_state == State.WALKING:
 		return
 	_respond_arrived = true
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
