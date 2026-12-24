@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata` + `npc-navigation`)
+Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata`, `night-city`)
 
 ## Current task
 
@@ -16,6 +16,10 @@ Phases 1-5 done and reviewed in Forward+. Transit was laid out blind, through hi
 and towers; it now keeps to the avenues and the ring boulevard, stations have ground
 under them, BRPD reaches its calls, and towers stop people on foot. How it fits
 together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
+
+**Night city** (branch `night-city`): the moon above the horizon, windows and beacons on
+320 towers, driven by the clock. Same document, The city at night. Stan's by eye: how
+dark the caldera should be, and how the evening reads in motion.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -36,8 +40,6 @@ together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
 
 ## Found, not fixed
 
-- **At night the city is black.** No windows, no street lights: at 22:00 only the
-  tubes glow. Older than the strata lighting, which changed nothing here.
 - **The Manifold Sky Ring meets no shaft**, so nobody can change to it.
 - **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
   3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no

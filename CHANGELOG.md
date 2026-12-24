@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - The city lights up at night
+
+Night was black because the moonlight came from under the horizon. The moon now stands
+opposite the sun, and 320 towers light their windows by the clock: `tower_facade.gdshader`
+on coordinates baked into the meshes, no light sources, no extra draw calls. Few warm
+windows at the bottom, cold white at the top; after midnight they thin out and the streets
+darken with them. `RoofBeacons` pulse outwards from Maruyama. Daytime looks as before.
+
+> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. Луна больше не светит из-под земли.*
+
 ## 2026-12-24 - Review of the transit: stations with ground under them, solid towers
 
 Tubes, metro and buses ran over 5 km underground and through dozens of towers; 36 of 37

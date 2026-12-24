@@ -60,6 +60,28 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 **Not solved:** the Manifold Sky Ring meets no shaft, so nobody can change to it. Its
 stations are about 480 m from the nearest one.
 
+### The city at night
+
+- **Windows are drawn, not lit**: `vfx/shaders/tower_facade.gdshader` gives them emission,
+  no light sources, no extra draw calls. `city_layout.gd` bakes into every tower mesh
+  where on which face a point is (UV and UV2 in metres, COLOR.r the kind of face). A new
+  part of a tower stays dark until `SIDE_FACES` says what it is.
+- **The lower, the darker** (`docs/core_loop.md` §10): on the ground about one window in
+  six is lit, sodium and tungsten; at the top two in three, cold white, all night.
+- **The clock**: `city_lights_curve` in `EnvironmentLightingSettings`. First windows at
+  16:30, most at 20:00, few at 02:30, none after 07:30. `EnvironmentLightingSystem` puts it
+  into the global uniform `city_lights` for every shader that wants it, and lights the
+  streets of Doggerland by the same number: the later, the darker.
+- **The moon** stands opposite the sun. Until 2026-12-24 the night light stayed on the sun
+  and came from under the horizon, so no ground was ever lit.
+- **`RoofBeacons`** (`world/city_lights/`): one MultiMesh, a red light on every roof and a
+  white one on Maruyama. They pulse as a wave running out from it at 900 m/s.
+- **By day nothing changed.** The greybox colours that tell a loaded block from a
+  silhouette give way to one dark concrete between 16:30 and 17:30 and come back at dawn.
+
+To tune: the curve, and the uniforms in `assets/tres/tower_facade_*.tres` (keep the two
+materials the same, or blocks pop when they load).
+
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 
 **Keep `400 / 500`, and no `InstancePlaceholder` layers until towers have interiors.** Measured by flying 2.5 km over the city at 65 m/s:
