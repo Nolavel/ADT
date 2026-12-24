@@ -185,7 +185,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/autoloads_and_bootstrap.md` | The four autoloads, `world.gd`'s three declarative lists, `on_world_ready()`, node groups |
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
-| `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
+| `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
 
@@ -234,6 +234,11 @@ one is how this file drifted four times.
   the terminal, and a Call requires both a calling archetype and that
   capability. Do not put this axis on `NPCArchetypeData`: role and physical
   nature vary independently.
+  → `docs/architecture/npc_and_incidents.md`
+- **An NPC goes nowhere except through `NavigationComponent.steer_to()`.** The
+  controller picks the point; the component finds the way round buildings and
+  people. The navmesh is baked from colliders when Ring 0 spawns, so new ground
+  or walls have to be colliders that stand there by then.
   → `docs/architecture/npc_and_incidents.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**
   `NPCBase.patrol_partner_id` links exactly one human leader to one robot

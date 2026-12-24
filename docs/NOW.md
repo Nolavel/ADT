@@ -1,17 +1,21 @@
 # NOW
 
-Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
+Last updated: 2026-12-24 by Claude Code (branch `npc-navigation`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–5 done, pushed to PR #69).** Synced with
-Claude PR #70 (`10000×10000×4000 m`, `FrozenSea` layer 3, 320 towers,
-`StreamingSystems` `400 / 500`). Phase 3: 3 altitude lighting profiles +
-`StrataFogDecks` (`1000/2500 m`). Phase 4: `TubeNetworkSystem` + `TubeStation`
-+ `TubeTransitCameraComponent`. Phase 5: `AIHoverController`, `HoverMetroSystem`
-(3 lines, 6 trains), `CityTrafficAndPatrolSystem` (4 `HoverBus`, 13 stratified
-BRPD cruisers on `IncidentRegistry`, 140 `MultiMesh` agents). Ready for Forward+
-visual/FPS review by Claude & Stan; PR #68 (`npc-recognition`) untouched.
+**NPC navigation (branch `npc-navigation`, on top of the 10 km world and
+recognition).** NPCs path round towers and people, across the ice and under the
+decks; `docs/architecture/npc_and_incidents.md`, Navigation. Measured headless on
+the live world: nobody enters a building (a third of the time before), every
+patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
+round a corner reads, and whether people brushing past each other look right.
+
+**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
+Phases 1-5 done: 320 towers along transit fingers, strata lighting and fog decks,
+`TubeNetworkSystem`, `HoverMetroSystem`, `CityTrafficAndPatrolSystem` (4 `HoverBus`,
+13 BRPD cruisers on `IncidentRegistry`). Phases 3-5 are static-checked only and
+await a Forward+ look; FPS on real hardware awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -32,6 +36,15 @@ visual/FPS review by Claude & Stan; PR #68 (`npc-recognition`) untouched.
 
 ## Found, not fixed
 
+- **Tube stations have no floor.** Getting off at 36 of 37 stations drops the
+  player: 31 m onto the ice along the fingers, up to 2900 m from the shafts. The
+  `TubeStation` platform is a mesh without a collider.
+- **The player walks through towers.** On foot the body collides with layer 1
+  only and buildings are layer 3 (`wall`); the hover and the drones do stop. NPCs
+  go round by navmesh, so it shows on the player alone now.
+- **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
+  3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
+  faster tier.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. Will bite Task 7.
@@ -55,7 +68,8 @@ visual/FPS review by Claude & Stan; PR #68 (`npc-recognition`) untouched.
 
 - **`core/map_source/map_data.gd` is an orphan** — whitelisted in the CI
   detector (`CLAUDE.md` do-not-refactor). Wire it or drop it?
-- **Recognition** — PR #68 (`npc-recognition`) is open; only the weapon lever
-  is playable until a second garment ships.
+- **Recognition with empty hands.** A witness at 6-11 m who saw a bare-handed
+  punch remembers "no weapon", so by the approved table DRAWING the carbine makes
+  you a stranger to them. Built literally. Keep, or treat bare hands as a face?
 - Grain: the "Fade In Animation" starts at full grain and opens the clear hole
   over 2 s. Is that the intent?

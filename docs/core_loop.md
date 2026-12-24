@@ -260,11 +260,10 @@ Named so they are not mistaken for oversights.
 - **Knowledge does not propagate.** A drone that notices an incident does
   not alert another. Memory is a single timer. Nothing outlives the
   encounter, so there is nothing to recalculate against.
-- **Navigation exists, but not for the ones who need it.**
-  `NavigationComponent` was written for the player and is not wired to NPCs.
-  Both the NPC and drone controllers substitute a forward raycast for a
-  navmesh: an obstacle means "pick another point," not "route around it."
-  Crowds cannot flow, patrols cannot pursue.
+- **People find their way, and have nowhere to go.** NPCs path round
+  buildings and each other, on the island and on the ice, but nobody follows a
+  street, keeps a schedule or pursues the player. Drones still steer by a
+  single forward raycast.
 - **The stance/weapon axis is incomplete.** Stance is boolean;
   weapon-in-hand as an orthogonal modifier does not exist. A drone cannot
   tell a raised stance from a drawn weapon, which is why intent-based

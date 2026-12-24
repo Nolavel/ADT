@@ -197,7 +197,7 @@ discussed and then dropped out of every subsequent conversation.
   rather than deleted, since it sits in the level-design tool set `CLAUDE.md`
   marks do-not-refactor. Wire it or drop it — Stan's call.
 
-- **NPC and AI (remaining).** Real navigation (navmesh, not single raycast),
+- **NPC and AI (remaining).** Pursuit, streets and schedules to walk by,
   memory beyond one ALERT timer, reaction that spreads beyond one drone's
   radius, full witness system. Design: `NPC_REACTIONS.md`, `core_loop.md` §7.
 - **Combat.** Health, damage numbers, death, a weapon beyond the punch,

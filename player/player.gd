@@ -644,6 +644,13 @@ func get_actor_id() -> StringName:
 	return ACTOR_ID
 
 
+## How the player looks to someone watching. Observers find the player by
+## group and ask, the same duck-typed way they ask get_actor_id() — nothing
+## outside reaches into EquipmentComponent.
+func get_appearance() -> AppearanceSignature:
+	return _equipment.get_appearance() if _equipment else AppearanceSignature.new()
+
+
 ## Character metric getters — callers (camera, future IK/effects) ask for a
 ## named landmark instead of hardcoding a height or knowing where origin is.
 func get_eye_height() -> float:

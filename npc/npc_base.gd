@@ -248,6 +248,10 @@ var _comic_effects: ComicEffectSystem = null
 func _ready() -> void:
 	super._ready()
 	add_to_group("lockable")
+	## Godot stops a body dead when it walks into something within 15 degrees of
+	## head-on. For a crowd that means standing nose to nose until one of them
+	## has somewhere else to be; at zero they brush past each other.
+	wall_min_slide_angle = 0.0
 	if _health == null:
 		push_warning("[NPCBase] HealthComponent not found - knockdowns will loop forever, no terminal DOWN phase")
 	else:

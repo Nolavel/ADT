@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - NPCs find their way round towers and each other
+
+A navmesh ring around the player (`WorldNavigationSystem`), baked from colliders on a
+thread: island, ice, the ground under towers on pilings. Every NPC walk goes through
+`NavigationComponent.steer_to()`, now in `core/components/` and shared with the player.
+Bodies are not on a navmesh, so whoever is stuck behind one slides past or takes a detour.
+Before: a third of a stroll spent inside buildings, half the patrols never arrived. Now none.
+
+> *NPC обходят здания и друг друга, ходят по льду и под сваями; патруль всегда доходит.*
+
 ## 2026-12-24 - HoverMetro, AIHoverController shuttles, and stratified BRPD patrols (`world-10km-strata` Phase 5)
 
 Added `AIHoverController` (drives `HoverBase.set_move_intent()` with dispatch
@@ -68,6 +78,16 @@ open-undercroft ice pilings, 3700 m landmark, test cluster excluded) into
 Claude Code input; parallel to PR #68 (`npc-recognition`). Static checks only.
 
 > *Мир расширен до 10 × 10 × 4 км со стратами, замёрзшим морем и 220 башнями (120 скальных / 100 на сваях во льду); `streaming_systems.gd` не трогался до ответа Claude.*
+
+## 2026-12-24 - NPCs flee only from a player they recognise
+
+`ActorMemory` now keeps an `AppearanceSignature` (item in hand, garments worn) and
+`_decide()` asks `recognises()`: a face always holds, a gun read at range is lost
+with the gun, a silhouette with any change. A Votive report no longer files a
+memory in bystanders - it is hearsay, and would have stored the wrong look. Old
+saves keep their old meaning. Checked headless in `world.tscn`, not by eye.
+
+> *NPC бежит, только если узнал игрока: спрятанный карабин сбивает того, кто запомнил оружие, но не лицо.*
 
 ## 2026-12-24 - Render probe can draw the shipping Forward+ renderer
 
