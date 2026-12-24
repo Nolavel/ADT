@@ -12,6 +12,31 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The street joins the city: ways in, one concrete, night windows behind it
+
+`codex/doggerland-crossing` merged with the night city. The feeder lane stood 0.8-2.2 m above
+the hill, so nobody could walk onto it: its ends run into the ground now, open edges have
+barriers, people pass under the crossing (`MIN_PASSAGE` 4 m). The station faces the street,
+tube pylons no longer stand in the platforms. Every tower wears one concrete, the green of
+loaded blocks is gone.
+
+> *Улица стала частью города: на неё можно зайти с обоих концов, за ней горят окна, зелёных башен больше нет.*
+
+## 2026-12-25 — Caldera sight lines (Codex)
+Move the braces behind the signs, light the near wall and group the debug
+readouts. Show the next ring stop on a gantry facing each bridge.
+*Открыл вывески, подсветил решётку и вынес указатели остановок к мостам.*
+
+## 2026-12-25 — Caldera feeder lane (Codex)
+An uphill street connects the lodging, hover and tube. The pump and room walls
+block sight. Start facing the route, toggle diagnostics with perception.
+*У станции появились улица, обход за насосной и работающая ночлежка с улицы.*
+
+## 2026-12-25 — Walkable Manifold transfers (Codex)
+Three guarded crossings open only towards their paired station. Reverse travel
+at intermediate stops uses sprint plus interact. Ring exits use segment crossing.
+*Сид проходит между платформами пешком и выбирает направление в шахте.*
+
 ## 2026-12-24 - The city lights up at night
 
 320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked

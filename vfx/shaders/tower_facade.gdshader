@@ -29,7 +29,7 @@ const vec2 PANE_TO = vec2(0.83, 0.80);
 /// 0 by day, 1 when most people are at home. EnvironmentLightingSystem sets it.
 global uniform float city_lights;
 
-uniform vec3 wall : source_color = vec3(0.205, 0.205, 0.215);
+uniform vec3 wall : source_color = vec3(0.36, 0.36, 0.38);
 
 group_uniforms windows;
 /// Share of lit windows on the ground and at the top of the city.

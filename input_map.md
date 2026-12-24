@@ -28,7 +28,7 @@ Active regardless of `PlayerState.mode`.
 |---|---|---|---|
 | `pause` | `Esc` | Open / close pause menu; owns `get_tree().paused` via `PlayerState` | Меню паузы |
 | `toggle_stream_debug` | `\` | Toggle the streaming debug panel (observer only) | Панель отладки стриминга |
-| `toggle_perception_debug` | `]` | Toggle the NPC perception debug panel (observer only) | Панель отладки восприятия NPC |
+| `toggle_perception_debug` | `]` | Toggle perception, crowd labels and diagnostic overlays (observer only) | Панель отладки восприятия NPC |
 | `debug_save` | `K` | Debug save to slot 0 (`SaveSystem`) — permanent developer tool, not the in-fiction save mechanism | Отладочное сохранение |
 | `debug_load` | `L` | Debug load from slot 0 (`SaveSystem`) | Отладочная загрузка |
 | `toggle_key_hints` | `H` | Show/hide the key-hints HUD panel (`InputSystems.key_hints_enabled`) | Показать/скрыть панель подсказок |
@@ -131,6 +131,12 @@ rifle, so out of `COMBAT` the lean is the camera sliding sideways and nothing
 else.
 
 ---
+
+### Tube stations
+
+Hold `interact` (F) to board. At an intermediate non-loop stop hold `sprint`
+(Shift) while confirming to go back. The two endpoints always depart inward.
+Press F during a ride to get off at the next stop. Ring service is one-way.
 
 ## 4. ON_FOOT — movement and combat
 

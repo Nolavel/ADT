@@ -1,8 +1,13 @@
 # NOW
 
-Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata`, `night-city`)
+Last updated: 2026-12-25 by Codex, Antigravity & Claude Code (`world-10km-strata`, `codex/doggerland-crossing`)
 
 ## Current task
+
+**Codex / doggerland-crossing.** Manifold F0/F2/F5 bridges have rails and overhead signs.
+F boards, Shift+F reverses from intermediate stops. Maruyama has no ring link.
+Caldera opens on the lodging and the tube. Walk behind the pump to break sight.
+Press ] for cast, active count and crowd diagnostics. Integration notes and retest points in `docs/feeder_lane.md`.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and
 recognition).** NPCs path round towers and people, across the ice and under the
@@ -20,9 +25,9 @@ viaducts/cars, BRPD searchlight cones, soft motes. **Real-GPU FPS awaits Stan**;
 it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
 frame on software Vulkan, while the LUTs and the sky cost next to nothing.
 
-**Night city** (branch `night-city`, on top of it): windows and beacons on 320
-towers, driven by the clock; `docs/world_10km_strata_plan.md`, The city at night.
-Stan's by eye: how dark the caldera should be, how the evening reads in motion.
+**Night city and one concrete**: windows and beacons on 320 towers, driven by the
+clock; `docs/world_10km_strata_plan.md`, The city at night. Stan's by eye: how dark the
+caldera should be, how the evening reads in motion.
 
 ## Decided this week, not yet in CLAUDE.md
 

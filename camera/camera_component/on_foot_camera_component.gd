@@ -334,6 +334,19 @@ func setup() -> void:
 	_framing_blend = _framing_target()
 
 
+## Set the first sightline once. Free look and subsequent mode changes keep their yaw.
+func face_street(yaw: float) -> void:
+	camera_target_yaw = yaw
+	camera_current_yaw = yaw
+	_tps_pitch_deg = 6.0
+	camera_current_pitch = _tps_pitch_deg
+	camera_current_pos = target.global_position + Vector3.UP * _target_metric_height(
+			&"get_shoulder_height", TPS_PIVOT_HEIGHT_FALLBACK)
+	camera_current_pos += Vector3(sin(yaw), 0, cos(yaw)) * TPS_DISTANCE
+	camera.global_position = camera_current_pos
+	camera.global_rotation = Vector3(deg_to_rad(_tps_pitch_deg), yaw, 0)
+
+
 ## Called by the host on entering ON_FOOT (including returning from MENU).
 func enter() -> void:
 	camera_current_pos = camera.global_position

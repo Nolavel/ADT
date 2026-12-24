@@ -60,8 +60,8 @@ const MERGE_CELL_SCALE: float = 0.25
 const TOP_Y: float = 520.0
 ## A building this close above the ground stands on it: what is left open is the
 ## slope falling away from its foot, not a passage. The 34 m under a tower on
-## pilings is one.
-const MIN_PASSAGE: float = 10.0
+## pilings is one, and so are the 5.7 m under a crossing over a street.
+const MIN_PASSAGE: float = 4.0
 
 var _player: Node3D = null
 var _stream_container: Node3D = null

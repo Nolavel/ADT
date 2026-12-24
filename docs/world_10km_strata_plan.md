@@ -57,10 +57,9 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 - **NPCs** go round station platforms. Ground they should walk on has to be a collider
   that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
 
-**Changing to the Manifold Sky Ring:** it runs on the circle of the finger shafts, and three
-of its stops stand 12 m beside one. `_face_the_change()` turns the two platforms to each
-other, opens the rail and lets the ring's stop build the walkway. A platform in the sky has
-a rail on every other side: whatever is joined to one needs a `bridge_side`.
+The Manifold Sky Ring serves three transfers (fingers 0, 2 and 5). Each has a
+guarded bridge aligned to local +Z on both platforms. Maruyama has no direct
+connection to the ring. The middle landing offers both ascent and descent.
 
 ### The city at night
 
@@ -76,11 +75,11 @@ a rail on every other side: whatever is joined to one needs a `bridge_side`.
   streets of Doggerland by the same number: the later, the darker.
 - **`RoofBeacons`** (`world/city_lights/`): one MultiMesh, a red light on every roof and a
   white one on Maruyama. The shader pulses them as a wave running out from it at 900 m/s.
-- **By day nothing changed.** The greybox colours that tell a loaded block from a
-  silhouette give way to one dark concrete between 16:30 and 17:30 and come back at dawn.
+- **One concrete for every tower**, day and night, one material for a block and its
+  silhouette (`assets/tres/tower_facade.tres`). The green of loaded blocks is gone; what
+  is loaded shows in the streaming debug panel.
 
-To tune: the curve, and the uniforms in `assets/tres/tower_facade_*.tres` (keep the two
-materials the same, or blocks pop when they load).
+To tune: the curve, and the uniforms of that material.
 
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 
