@@ -67,6 +67,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	SaveSystem,                  # ← walks the systems above and moves dictionaries to/from disk; last on purpose
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
+	StreetSystem,                # ← streets of the caldera; cuts the ground, so it stands before everyone who asks how high that is
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
 	CityTrafficAndPatrolSystem,  # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic

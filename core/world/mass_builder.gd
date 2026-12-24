@@ -107,6 +107,17 @@ func furnish(parent: Node3D, body: CollisionObject3D = null) -> MeshInstance3D:
 	return instance
 
 
+## The same thing in many places, for one draw call a surface.
+func multiply(places: Array[Transform3D]) -> MultiMesh:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = get_mesh()
+	multimesh.instance_count = places.size()
+	for i in places.size():
+		multimesh.set_instance_transform(i, places[i])
+	return multimesh
+
+
 func add_solids(body: CollisionObject3D) -> Array[CollisionShape3D]:
 	var colliders: Array[CollisionShape3D] = []
 	for entry: Dictionary in _solids:

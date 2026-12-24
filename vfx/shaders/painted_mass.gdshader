@@ -10,6 +10,11 @@ shader_type spatial;
 /// Brightness of a lamp at COLOR.a = 0.
 const float LAMP = 8.0;
 
+/// 0 by day, 1 when most people are at home. EnvironmentLightingSystem sets it.
+global uniform float city_lights;
+/// Lamps that burn when the city lights do: those of a street.
+uniform bool by_night = false;
+
 varying vec3 at;
 varying vec3 facing;
 
@@ -44,7 +49,7 @@ void fragment() {
 		// Rust and soot run down.
 		paint *= 1.0 - 0.18 * smoothstep(0.65, 0.80, wash(p * vec2(4.0, 0.35)));
 	}
-	float lamp = 1.0 - COLOR.a;
+	float lamp = (1.0 - COLOR.a) * (by_night ? city_lights : 1.0);
 	ALBEDO = paint;
 	EMISSION = COLOR.rgb * lamp * LAMP;
 	ROUGHNESS = 0.62 + 0.18 * brush;
