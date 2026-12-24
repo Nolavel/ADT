@@ -310,19 +310,21 @@ func _park_cars(street: StreetLine) -> void:
 		var side := 1.0 if random.randf() < 0.5 else -1.0
 		if street.parked_side != 0:
 			side = float(street.parked_side)
-		var place := street.place(along, side * (street.get_half_width() + 2.3), 0.4)
+		var place := street.place(along, side * (street.get_half_width() + 2.3))
 		var is_near_stop := Array(street.stops).any(func(stop: float) -> bool: return absf(stop - along) < 22.0)
 		var is_level := [-3.0, 0.0, 3.0].all(func(ahead: float) -> bool:
 			return [-1.2, 1.2].all(func(aside: float) -> bool:
 				var point := place * Vector3(aside, 0.0, ahead)
-				return absf(ground.at(Vector2(point.x, point.z)) - point.y + 0.9) < 0.45))
+				var drop := point.y - ground.at(Vector2(point.x, point.z))
+				return drop > 0.0 and drop < 0.95))
 		if is_level and not is_near_stop:
 			var car := HoverCar.new()
 			car.name = "%s_Parked%d" % [street.title.to_pascal_case(), parked]
 			car.livery = CarShapes.LIVERIES[random.randi() % CarShapes.LIVERIES.size()]
 			if random.randf() < 0.5:
 				place.basis = place.basis.rotated(place.basis.y, PI)
-			car.transform = Transform3D(Basis(Vector3.UP, place.basis.get_euler().y), place.origin)
+			car.transform = Transform3D(Basis(Vector3.UP, place.basis.get_euler().y),
+					place.origin + Vector3.UP * 0.4)
 			add_child(car)
 			parked += 1
 			along += street.get_length() / street.parked * random.randf_range(0.4, 1.0)

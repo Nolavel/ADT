@@ -9,7 +9,6 @@ const STREETS: Array[StreetLine] = [
 	preload("res://data/streets/caldera_ring.tres"),
 	preload("res://data/streets/metro_walk.tres"),
 	preload("res://data/streets/ice_boulevard.tres"),
-
 ]
 
 
