@@ -74,6 +74,7 @@ var aside: float = 0.0
 ## way. CrowdSystem sees to both.
 var haste: float = 1.0
 var sidestep: Vector3 = Vector3.ZERO
+var shove: Vector3 = Vector3.ZERO
 
 var _controller: IdleNPCController = null
 var _figures: Figures = null
@@ -329,6 +330,7 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	body.reset_physics_interpolation()
 	haste = 1.0
 	sidestep = Vector3.ZERO
+	shove = Vector3.ZERO
 	_controller = body.get_node(^"IdleNPCController")
 	_controller.start_over(self)
 	if frame is Carriage:
@@ -390,12 +392,16 @@ func _come_back(now: float) -> void:
 
 # -- What the body is told ------------------------------------------------
 
+## Whoever was pushed off their place goes back to it.
 func is_walking() -> bool:
-	return _step != null and _step.kind == Kind.GO
+	if _step == null:
+		return false
+	return _step.kind == Kind.GO or _step.kind == Kind.WAIT and _is_off_their_place()
 
 
 func get_goal() -> Vector3:
-	return frame.global_transform * _step.at if frame != null else _step.at
+	var to := _step.at if _step.kind == Kind.GO else _at
+	return frame.global_transform * to if frame != null else to
 
 
 func get_pace() -> float:
@@ -404,6 +410,10 @@ func get_pace() -> float:
 
 func get_sidestep() -> Vector3:
 	return sidestep
+
+
+func get_shove() -> Vector3:
+	return shove
 
 
 ## Which way they are walking, flat, or ZERO.
@@ -436,6 +446,13 @@ func get_idle_clip() -> StringName:
 
 func get_refuge(threat: Vector3) -> Vector3:
 	return venue.get_refuge(self, threat)
+
+
+func _is_off_their_place() -> bool:
+	if body == null or is_seated():
+		return false
+	var away := _into_frame(body.global_position) - _at
+	return Vector2(away.x, away.z).length() > NEAR
 
 
 # -- As a picture ---------------------------------------------------------

@@ -30,6 +30,12 @@ func get_sidestep() -> Vector3:
 	return Vector3.ZERO
 
 
+## Somebody pushes past: metres a second, flat, or ZERO. One moves without turning
+## round.
+func get_shove() -> Vector3:
+	return Vector3.ZERO
+
+
 ## Whether the navmesh knows the way. It knows the ground, not a platform or a room
 ## that moves; there the points of the errand lead round things by themselves.
 func is_on_ground() -> bool:

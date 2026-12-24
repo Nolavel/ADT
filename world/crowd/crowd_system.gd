@@ -34,6 +34,10 @@ const MANNERS_TICKS: int = 4
 ## that one waits.
 const ELBOW_ROOM: float = 1.05
 const TOO_CLOSE: float = 0.5
+## The player pushes people aside from that near, and that fast.
+const PUSH_RANGE: float = 1.0
+const PUSH_SPEED: float = 1.7
+const PUSH_PATIENCE: float = 1.0
 ## Nobody waits behind the same back longer than this, seconds.
 const MANNERS_LAST: float = 2.5
 ## Cars and buses nearer than this have people in them.
@@ -71,6 +75,8 @@ var _spare: Array[NPCBase] = []
 var _placed: Array[NPCBase] = []
 ## Seconds somebody has been kept waiting by whoever is in front of them.
 var _waited: Dictionary[Citizen, float] = {}
+## Seconds the player has been pushing against somebody.
+var _pressed: Dictionary[NPCBase, float] = {}
 var _bodies: Array[NPCBase] = []
 var _next_id: int = 1
 ## People some record names, gone from sight, the longest first.
@@ -118,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		_lend_bodies()
 	if tick % MANNERS_TICKS == 1:
 		_mind_each_other(MANNERS_TICKS * delta)
+		_make_way_for_the_player(MANNERS_TICKS * delta)
 	if tick % VENUE_TICKS == 3:
 		_look_who_rides()
 	if tick % VENUE_TICKS == 9:
@@ -414,6 +421,41 @@ func _mind_each_other(seconds: float) -> void:
 	for citizen: Citizen in _waited.keys():
 		if citizen.body == null:
 			_waited.erase(citizen)
+
+
+## Nobody of the crowd stands in the player's way for long: they step aside, and are
+## taken along where there is no aside. Whoever still cannot get out of the way, in
+## the aisle of a bus, is squeezed past.
+func _make_way_for_the_player(seconds: float) -> void:
+	var wish: Vector3 = player.get_wanted_direction()
+	var here := player.global_position
+	for body in _bodies:
+		if body.is_asleep():
+			continue
+		var to := body.global_position - here
+		var is_near := absf(to.y) < 1.2 and Vector2(to.x, to.z).length() < PUSH_RANGE
+		to.y = 0.0
+		var citizen := _get_owner(body)
+		if citizen == null or citizen.is_seated():
+			continue
+		if is_near and wish != Vector3.ZERO and to.dot(wish) > to.length() * 0.25:
+			var right := wish.cross(Vector3.UP)
+			var side := signf(to.dot(right)) if absf(to.dot(right)) > 0.05 else 1.0
+			citizen.shove = (right * side + wish * 0.6).normalized() * PUSH_SPEED
+			_pressed[body] = _pressed.get(body, 0.0) + seconds
+			if _pressed[body] > PUSH_PATIENCE:
+				player.add_collision_exception_with(body)
+				body.add_collision_exception_with(player)
+		else:
+			citizen.shove = Vector3.ZERO
+			if _pressed.has(body) and to.length() > PUSH_RANGE * 0.8:
+				_pressed.erase(body)
+				player.remove_collision_exception_with(body)
+				body.remove_collision_exception_with(player)
+
+
+func _get_owner(body: NPCBase) -> Citizen:
+	return (body.get_node(^"IdleNPCController") as IdleNPCController).errand as Citizen
 
 
 # -- Who is somebody ------------------------------------------------------

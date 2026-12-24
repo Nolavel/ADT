@@ -750,6 +750,10 @@ func _decide_wander(delta: float) -> void:
 
 
 func _step_errand() -> void:
+	var shove := errand.get_shove()
+	if shove != Vector3.ZERO:
+		_npc.set_move_intent(shove.normalized(), shove.length() / _npc.walk_speed, false)
+		return
 	if not errand.is_walking():
 		_npc.set_move_intent(Vector3.ZERO, 0.0)
 		_npc.set_idle_clip(errand.get_idle_clip())

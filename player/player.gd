@@ -707,6 +707,14 @@ func get_speed_ratio() -> float:
 	return clampf(speed / get_current_max_speed(), 0.0, 1.0)
 
 
+## Where one wants to go at the moment, flat, or ZERO: whoever is in the way there
+## makes room.
+func get_wanted_direction() -> Vector3:
+	if not movement_enabled or _direct_move_direction.length() < 0.01:
+		return Vector3.ZERO
+	return Vector3(_direct_move_direction.x, 0.0, _direct_move_direction.z).normalized()
+
+
 ## Horizontal movement direction, normalised, or ZERO when standing still.
 ## Lets the camera lead the character without reading its internals.
 func get_horizontal_direction() -> Vector3:
