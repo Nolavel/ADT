@@ -25,6 +25,11 @@ func get_pace() -> float:
 	return 1.3
 
 
+## Flat, less than a step: to get round somebody without leaving the way.
+func get_sidestep() -> Vector3:
+	return Vector3.ZERO
+
+
 ## Whether the navmesh knows the way. It knows the ground, not a platform or a room
 ## that moves; there the points of the errand lead round things by themselves.
 func is_on_ground() -> bool:

@@ -759,8 +759,10 @@ func _step_errand() -> void:
 		return
 	_npc.clear_facing_target()
 	_navigation.use_navigation = errand.is_on_ground()
-	_npc.set_move_intent(
-			_navigation.steer_to(errand.get_goal()), errand.get_pace() / _npc.walk_speed)
+	var way := _navigation.steer_to(errand.get_goal())
+	if way != Vector3.ZERO:
+		way = (way + errand.get_sidestep()).normalized()
+	_npc.set_move_intent(way, errand.get_pace() / _npc.walk_speed)
 
 
 ## Somebody else in this body: nothing that happened to the last one counts.

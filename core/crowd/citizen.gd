@@ -68,6 +68,11 @@ var along: float = 0.0
 var way: int = 1
 var aside: float = 0.0
 
+## How much of their pace whoever is in front leaves them, and to which side they give
+## way. CrowdSystem sees to both.
+var haste: float = 1.0
+var sidestep: Vector3 = Vector3.ZERO
+
 var _controller: IdleNPCController = null
 var _figures: Figures = null
 var _slot: int = -1
@@ -162,6 +167,8 @@ func place_at(at: Vector3, yaw: float, now: float) -> void:
 
 ## In the frame.
 func get_place(now: float) -> Vector3:
+	if body != null:
+		return _into_frame(body.global_position)
 	return _at + _velocity * (minf(now, _ends) - _since)
 
 
@@ -316,6 +323,8 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	body.global_position = frame.global_transform * _at if frame != null else _at
 	body.global_rotation = Vector3(0.0, _yaw + _get_frame_yaw(), 0.0)
 	body.reset_physics_interpolation()
+	haste = 1.0
+	sidestep = Vector3.ZERO
 	_controller = body.get_node(^"IdleNPCController")
 	_controller.start_over(self)
 	if frame is Carriage:
@@ -386,7 +395,24 @@ func get_goal() -> Vector3:
 
 
 func get_pace() -> float:
-	return pace
+	return pace * haste
+
+
+func get_sidestep() -> Vector3:
+	return sidestep
+
+
+## Which way they are walking, flat, or ZERO.
+func get_way() -> Vector3:
+	if not is_walking() or body == null:
+		return Vector3.ZERO
+	var to := get_goal() - body.global_position
+	return Vector3(to.x, 0.0, to.z).normalized()
+
+
+## Waiting for somebody is not being late.
+func excuse(seconds: float) -> void:
+	_ends += seconds
 
 
 func is_on_ground() -> bool:

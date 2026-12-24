@@ -29,6 +29,13 @@ const KEEP_RANGE: float = 60.0
 const LENT_AT_ONCE: int = 3
 const LEND_TICKS: int = 6
 const VENUE_TICKS: int = 15
+const MANNERS_TICKS: int = 4
+## Whoever is nearer than this in front is somebody to mind, metres, and nearer than
+## that one waits.
+const ELBOW_ROOM: float = 1.05
+const TOO_CLOSE: float = 0.5
+## Nobody waits behind the same back longer than this, seconds.
+const MANNERS_LAST: float = 2.5
 ## Cars and buses nearer than this have people in them.
 const RIDE_RANGE: float = 230.0
 const PICTURES: int = 260
@@ -56,6 +63,8 @@ var _rides: Dictionary[Carriage, Ride] = {}
 var _wayside: Wayside
 var _people: Array[Citizen] = []
 var _spare: Array[NPCBase] = []
+## Seconds somebody has been kept waiting by whoever is in front of them.
+var _waited: Dictionary[Citizen, float] = {}
 var _bodies: Array[NPCBase] = []
 var _next_id: int = 1
 ## People some record names, gone from sight.
@@ -98,6 +107,8 @@ func _physics_process(delta: float) -> void:
 		citizen.tick(_now)
 	if tick % LEND_TICKS == 0:
 		_lend_bodies()
+	if tick % MANNERS_TICKS == 1:
+		_mind_each_other(MANNERS_TICKS * delta)
 	if tick % VENUE_TICKS == 3:
 		_look_who_rides()
 
@@ -339,6 +350,48 @@ func _lend_bodies() -> void:
 		var body: NPCBase = _spare.pop_back()
 		_get_out(body)
 		(wanting[i][1] as Citizen).take_body(body, _now)
+
+
+## People with a body keep behind whoever walks in front of them, pass on the right
+## and go round whoever stands about. In a crush manners end and they squeeze past.
+func _mind_each_other(seconds: float) -> void:
+	var about: Array[Citizen] = _people.filter(func(citizen: Citizen) -> bool: return citizen.body != null)
+	for citizen in about:
+		citizen.haste = 1.0
+		citizen.sidestep = Vector3.ZERO
+		var way := citizen.get_way()
+		if way == Vector3.ZERO:
+			continue
+		var here := citizen.body.global_position
+		for other in about:
+			if other == citizen:
+				continue
+			var to := other.body.global_position - here
+			if absf(to.y) > 1.0:
+				continue
+			to.y = 0.0
+			var distance := to.length()
+			if distance > ELBOW_ROOM or distance > 0.02 and to.dot(way) < distance * 0.35:
+				continue
+			var theirs := other.get_way()
+			if theirs.dot(way) > 0.3:
+				## Of two on one spot the one who came later waits.
+				if distance > 0.2 or citizen.get_instance_id() > other.get_instance_id():
+					citizen.haste = minf(citizen.haste, clampf(
+							(distance - TOO_CLOSE) / (ELBOW_ROOM - TOO_CLOSE), 0.0, 1.0))
+			else:
+				var right := way.cross(Vector3.UP)
+				var side := 1.0 if theirs != Vector3.ZERO or to.dot(right) <= 0.0 else -1.0
+				citizen.sidestep = right * side * 0.7 * (1.0 - distance / ELBOW_ROOM + 0.3)
+		var waited: float = _waited.get(citizen, 0.0)
+		waited = waited + seconds if citizen.haste < 0.3 else maxf(waited - seconds, 0.0)
+		_waited[citizen] = waited
+		if waited > MANNERS_LAST:
+			citizen.haste = 1.0
+		citizen.excuse(seconds * (1.0 - citizen.haste))
+	for citizen: Citizen in _waited.keys():
+		if citizen.body == null:
+			_waited.erase(citizen)
 
 
 # -- Who is somebody ------------------------------------------------------

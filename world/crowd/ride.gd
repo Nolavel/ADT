@@ -46,6 +46,7 @@ func fill(share: float, mix: CrowdMix) -> void:
 			crowd.dismiss(citizen)
 			return
 		if found.has("on"):
+			(found["on"] as Seats).hold(found["place"], citizen)
 			citizen.sit(found["on"], found["place"])
 		else:
 			_stands[found["stand"]] = citizen

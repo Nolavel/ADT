@@ -117,8 +117,9 @@ func direct(citizen: Citizen, _now: float) -> void:
 			return
 	if stop < step + SHELTER_REACH and stop > SHELTER_REACH:
 		step = maxf(stop - SHELTER_REACH, 0.6)
-	elif absf(stop) <= SHELTER_REACH + 0.1:
-		step = stop + SHELTER_REACH + 0.4
+	elif stop <= SHELTER_REACH and stop > -SHELTER_REACH + 0.6:
+		## Past all of it before going back to the middle.
+		step = stop + SHELTER_REACH
 	citizen.along += citizen.way * step
 	citizen.go(_place(citizen))
 

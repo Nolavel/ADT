@@ -14,6 +14,7 @@ extends RefCounted
 class_name StepClimber
 
 const MAX_STEP: float = 0.5
+const LOW_STEP: float = 0.26
 ## A step ahead is looked for at least this far, metres.
 const LEAST_AHEAD: float = 0.04
 ## Beyond the edge the capsule touches: is there a floor to stand on, or only the
@@ -41,25 +42,33 @@ func move_and_slide() -> void:
 		_climb(wanted)
 
 
+## First as high as people step. If something hangs over the step, a door frame, then
+## only as high as most steps are.
 func _climb(wanted: Vector3) -> void:
 	var way := wanted.normalized()
 	var ahead := way * maxf(wanted.length() * _body.get_physics_process_delta_time(), LEAST_AHEAD)
+	for rise: float in [MAX_STEP, LOW_STEP]:
+		if _climb_by(rise, way, ahead):
+			_body.velocity = Vector3(wanted.x, 0.0, wanted.z)
+			_climbed_at = Engine.get_physics_frames()
+			return
+
+
+func _climb_by(rise: float, way: Vector3, ahead: Vector3) -> bool:
 	var from := _body.global_transform
-	var rise := MAX_STEP
-	if _body.test_move(from, Vector3.UP * MAX_STEP, _landing):
+	if _body.test_move(from, Vector3.UP * rise, _landing):
 		rise = _landing.get_travel().y
 	var raised := from.translated(Vector3.UP * rise)
 	if _body.test_move(raised, ahead):
-		return
+		return false
 	raised = raised.translated(ahead)
 	if not _body.test_move(raised, Vector3.DOWN * rise, _landing):
-		return
+		return false
 	var landed := raised.origin + _landing.get_travel()
 	if landed.y - from.origin.y < LEAST_GAIN or not _is_floor_at(_landing.get_position() + way * TREAD):
-		return
+		return false
 	_body.global_position = landed
-	_body.velocity = Vector3(wanted.x, 0.0, wanted.z)
-	_climbed_at = Engine.get_physics_frames()
+	return true
 
 
 func _is_floor_at(point: Vector3) -> bool:
