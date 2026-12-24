@@ -19,6 +19,7 @@ extends Area3D
 signal boarding_requested(station: TubeStation, rider: CharacterBody3D)
 
 const TRIGGER_HALF_SIZE: Vector3 = Vector3(2.8, 2.2, 2.8)
+const PLATFORM_SIZE: Vector3 = Vector3(5.6, 0.35, 5.6)
 
 @export var route_id: String = ""
 @export var station_index: int = 0
@@ -43,6 +44,7 @@ func _ready() -> void:
 	monitorable = false
 
 	_build_trigger_shape()
+	_build_platform_collider()
 	_build_kiosk_visuals()
 
 	body_entered.connect(_on_body_entered)
@@ -127,6 +129,23 @@ func _build_trigger_shape() -> void:
 	add_child(_anchor)
 
 
+func _build_platform_collider() -> void:
+	var body := StaticBody3D.new()
+	body.name = "PlatformBody"
+	body.collision_layer = CollisionLayers.CHARACTERS | CollisionLayers.FLOOR
+	body.collision_mask = 0
+	body.add_to_group("floor")
+
+	var shape_node := CollisionShape3D.new()
+	shape_node.name = "PlatformShape"
+	var box := BoxShape3D.new()
+	box.size = PLATFORM_SIZE
+	shape_node.shape = box
+	shape_node.position = Vector3(0.0, -PLATFORM_SIZE.y * 0.5, 0.0)
+	body.add_child(shape_node)
+	add_child(body)
+
+
 ## Minimal 3-mass industrial kiosk (docs/3D_ART_BIBLE.md) — zero extra lights.
 func _build_kiosk_visuals() -> void:
 	var mat_steel := StandardMaterial3D.new()
@@ -144,10 +163,10 @@ func _build_kiosk_visuals() -> void:
 	var platform := MeshInstance3D.new()
 	platform.name = "Platform"
 	var plat_mesh := BoxMesh.new()
-	plat_mesh.size = Vector3(5.6, 0.35, 5.6)
+	plat_mesh.size = PLATFORM_SIZE
 	platform.mesh = plat_mesh
 	platform.material_override = mat_steel
-	platform.position = Vector3(0.0, -0.175, 0.0)
+	platform.position = Vector3(0.0, -PLATFORM_SIZE.y * 0.5, 0.0)
 	platform.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(platform)
 

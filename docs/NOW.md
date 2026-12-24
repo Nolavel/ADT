@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-24 by Claude Code (branch `npc-navigation`)
+Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata` + `npc-navigation`)
 
 ## Current task
 
@@ -12,10 +12,12 @@ patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
-Phases 1-5 done: 320 towers along transit fingers, strata lighting and fog decks,
-`TubeNetworkSystem`, `HoverMetroSystem`, `CityTrafficAndPatrolSystem` (4 `HoverBus`,
-13 BRPD cruisers on `IncidentRegistry`). Phases 3-5 are static-checked only and
-await a Forward+ look; FPS on real hardware awaits Stan.
+Phases 1-5 verified on Godot 4.8 Forward+: 320 towers, strata lighting and fog
+decks, `TubeNetworkSystem` (with solid `PlatformBody` floors), `HoverMetroSystem`,
+`CityTrafficAndPatrolSystem` (4 `HoverBus`, 13 BRPD cruisers on `IncidentRegistry`).
+Double import, boot, playability probe, and Forward+ renders pass (`DRAW 238`
+spawn / `791` overview, 0 errors, 0 new warnings); real-GPU FPS and `grain_effect`
+density over aerial fog await Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -36,9 +38,6 @@ await a Forward+ look; FPS on real hardware awaits Stan.
 
 ## Found, not fixed
 
-- **Tube stations have no floor.** Getting off at 36 of 37 stations drops the
-  player: 31 m onto the ice along the fingers, up to 2900 m from the shafts. The
-  `TubeStation` platform is a mesh without a collider.
 - **The player walks through towers.** On foot the body collides with layer 1
   only and buildings are layer 3 (`wall`); the hover and the drones do stop. NPCs
   go round by navmesh, so it shows on the player alone now.

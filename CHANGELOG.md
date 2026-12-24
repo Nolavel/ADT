@@ -12,6 +12,21 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Godot 4.8 Forward+ fixes and `TubeStation` floor colliders (`world-10km-strata`)
+
+Verified Phases 1–5 on Godot 4.8-stable (double import, boot, live playability
+probe, and Forward+ software Vulkan renders) on top of PR #71 (`npc-navigation`).
+Fixed six defects: added `TubeStation` `PlatformBody` floor colliders
+(`CollisionLayers.CHARACTERS | CollisionLayers.FLOOR`, group `floor`) and
+tightened `exit_position` to `+(0, 0.25, 1.5)` so disembarking riders stay on
+elevated platforms; switched tube collars to hollow `TorusMesh` with
+`scaled_local`; raised `SPAWN_STATION_POS` to terrain `Y = 138.2`; switched
+`pneumatic_tube.gdshader` to `depth_draw_never`; set
+`physics_interpolation_mode = OFF` on dynamic `MultiMeshInstance3D` nodes; and
+widened cloud-deck gaps (`0.46/0.28`, `0.38/0.22`).
+
+> *Проверено на Godot 4.8 поверх PR #71 (`npc-navigation`): добавлены коллайдеры пола `PlatformBody` на всех станциях `TubeStation` (`exit_position` выровнен по платформе), полые кольца на трубах, станция спавна поднята на рельеф 138.2 м, `depth_draw_never` для стен труб, выключена физическая интерполяция у динамических `MultiMeshInstance3D`, расширены просветы в облачных слоях.*
+
 ## 2026-12-24 - NPCs find their way round towers and each other
 
 A navmesh ring around the player (`WorldNavigationSystem`), baked from colliders on a
