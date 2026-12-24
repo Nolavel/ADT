@@ -76,9 +76,11 @@ var haste: float = 1.0
 var sidestep: Vector3 = Vector3.ZERO
 var shove: Vector3 = Vector3.ZERO
 
+## In `_figures`, or -1. Figures sees to it.
+var slot: int = -1
+
 var _controller: IdleNPCController = null
 var _figures: Figures = null
-var _slot: int = -1
 var _steps: Array[Step] = []
 var _step: Step = null
 ## Where they were at `_since`, and how they have been going from there.
@@ -460,19 +462,18 @@ func _is_off_their_place() -> bool:
 func _show(now: float) -> void:
 	if body != null:
 		return
-	if _slot < 0:
+	if slot < 0:
 		_figures = venue.crowd.get_figures(frame)
-		_slot = _figures.take(archetype.get_suit_color(), (tone + 0.5) / NPCBase.FACES.size())
-		if _slot < 0:
+		if not _figures.take(self, archetype.get_suit_color(), (tone + 0.5) / NPCBase.FACES.size()):
 			return
 	var clip := _clip
 	if clip == FigureSheet.Clip.WALK and _velocity == Vector3.ZERO:
 		clip = FigureSheet.Clip.STAND
-	_figures.put(_slot, Transform3D(Basis(Vector3.UP, _yaw), _at), clip, _part,
+	_figures.put(slot, Transform3D(Basis(Vector3.UP, _yaw), _at), clip, _part,
 			Vector2(Vector2(_velocity.x, _velocity.z).length(), _velocity.y), now)
 
 
 func _hide() -> void:
-	if _slot >= 0 and is_instance_valid(_figures):
-		_figures.give_back(_slot)
-	_slot = -1
+	if slot >= 0 and is_instance_valid(_figures):
+		_figures.give_back(self)
+	slot = -1

@@ -17,7 +17,8 @@ const NOWHERE: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vecto
 
 static var _material: ShaderMaterial = null
 
-var _free: Array[int] = []
+## Who is drawn, by slot. No gaps: an empty slot costs as much as a full one.
+var _shown: Array[Citizen] = []
 
 
 func _init(capacity: int, seen_from: float) -> void:
@@ -28,10 +29,10 @@ func _init(capacity: int, seen_from: float) -> void:
 	multimesh.use_custom_data = true
 	multimesh.mesh = SHEET.mesh
 	multimesh.instance_count = capacity
-	for slot in range(capacity - 1, -1, -1):
-		multimesh.set_instance_transform(slot, NOWHERE)
-		_free.append(slot)
+	multimesh.visible_instance_count = 0
 	material_override = _get_material()
+	## Near enough for a shadow to be missed, people have bodies.
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visibility_range_end = seen_from
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
@@ -41,19 +42,30 @@ static func set_now(seconds: float) -> void:
 	_get_material().set_shader_parameter("now", seconds)
 
 
-## A slot for one more person, or -1.
-func take(suit: Color, face: float) -> int:
-	if _free.is_empty():
-		return -1
-	var slot: int = _free.pop_back()
+## False when there is no room for one more. Their slot is Citizen.slot, and changes
+## when others go.
+func take(citizen: Citizen, suit: Color, face: float) -> bool:
+	if _shown.size() >= multimesh.instance_count:
+		return false
+	citizen.slot = _shown.size()
+	_shown.append(citizen)
+	multimesh.visible_instance_count = _shown.size()
 	var linear := suit.srgb_to_linear()
-	multimesh.set_instance_color(slot, Color(linear.r, linear.g, linear.b, face))
-	return slot
+	multimesh.set_instance_color(citizen.slot, Color(linear.r, linear.g, linear.b, face))
+	return true
 
 
-func give_back(slot: int) -> void:
-	multimesh.set_instance_transform(slot, NOWHERE)
-	_free.append(slot)
+## The last one moves up into the gap.
+func give_back(citizen: Citizen) -> void:
+	var last: Citizen = _shown.pop_back()
+	if last != citizen:
+		multimesh.set_instance_transform(citizen.slot, multimesh.get_instance_transform(last.slot))
+		multimesh.set_instance_color(citizen.slot, multimesh.get_instance_color(last.slot))
+		multimesh.set_instance_custom_data(citizen.slot, multimesh.get_instance_custom_data(last.slot))
+		last.slot = citizen.slot
+		_shown[last.slot] = last
+	citizen.slot = -1
+	multimesh.visible_instance_count = _shown.size()
 
 
 ## `place` is at the feet and +Z is the way they face. `part` is where in the clip
