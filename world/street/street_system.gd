@@ -13,7 +13,6 @@ extends Node3D
 const STREET_SHADER: Shader = preload("res://vfx/shaders/street.gdshader")
 const NIGHT_PAINT: ShaderMaterial = preload("res://assets/tres/painted_mass_night.tres")
 
-const LAMP_STEP: float = 27.0
 const LAMP_HEIGHT: float = 7.0
 const LAMP_REACH: float = 2.3
 const LAMP_COLOR: Color = Color("ffc27a")
@@ -25,7 +24,7 @@ const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
 
 var _lights: Array[SpotLight3D] = []
-var _shelters: Array[BusShelter] = []
+var _shelters: Dictionary[StreetLine, Array] = {}
 
 
 func _ready() -> void:
@@ -40,7 +39,7 @@ func _ready() -> void:
 		_put_up_lamps(root, street)
 		_put_up_shelters(root, street)
 	print("[StreetSystem] Ready: %d streets, %d lamps, %d shelters" % [
-		StreetMap.STREETS.size(), _lights.size(), _shelters.size()])
+		StreetMap.STREETS.size(), _lights.size(), find_children("*", "BusShelter", true, false).size()])
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -50,8 +49,10 @@ func on_world_ready(context: WorldContext) -> void:
 
 
 ## The shelters of a street, in the order of its stops, right side first.
-func get_shelters() -> Array[BusShelter]:
-	return _shelters
+func get_shelters(street: StreetLine) -> Array[BusShelter]:
+	var shelters: Array[BusShelter] = []
+	shelters.assign(_shelters[street])
+	return shelters
 
 
 func _on_city_lights_changed(brightness: float) -> void:
@@ -80,7 +81,7 @@ func _put_up_lamps(root: Node3D, street: StreetLine) -> void:
 	post.box(Vector3(0.1, 0.9, 0.08), Vector3(-0.35, LAMP_HEIGHT - 0.4, 0.0), STEEL, Basis(Vector3.BACK, 0.75))
 	post.box(Vector3(0.95, 0.14, 0.34), Vector3(-LAMP_REACH, LAMP_HEIGHT, 0.0), DARK)
 	post.lamp(Vector3(0.8, 0.05, 0.26), Vector3(-LAMP_REACH, LAMP_HEIGHT - 0.09, 0.0), LAMP_COLOR, 7.5)
-	var count := roundi(street.get_length() / LAMP_STEP)
+	var count := roundi(street.get_length() / street.lamp_step)
 	var aside := street.road_half + 0.5 if street.road_half > 0.0 else street.walk - 0.4
 	var up := StreetBuilder.KERB if street.road_half > 0.0 else 0.0
 	var places: Array[Transform3D] = []
@@ -112,6 +113,7 @@ func _put_up_lamps(root: Node3D, street: StreetLine) -> void:
 
 ## Two for every stop, each on the right of the traffic it serves.
 func _put_up_shelters(root: Node3D, street: StreetLine) -> void:
+	_shelters[street] = []
 	for i in street.stops.size():
 		for side: float in [1.0, -1.0]:
 			var shelter := BusShelter.new()
@@ -121,4 +123,4 @@ func _put_up_shelters(root: Node3D, street: StreetLine) -> void:
 			shelter.transform = Transform3D(
 					Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI)), place.origin)
 			root.add_child(shelter)
-			_shelters.append(shelter)
+			_shelters[street].append(shelter)

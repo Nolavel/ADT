@@ -28,6 +28,12 @@ const ROOM: float = 20.0
 const STEEPEST: float = 0.085
 const SMOOTHING: float = 5.0
 const POINT_STEP: float = 6.0
+const ICE_POINT_STEP: float = 12.0
+## From the axis of the ring line to the edge of the walkway beside its columns.
+const BESIDE_COLUMNS: float = 2.0
+## The lift comes down at one end of a station, 43 m from its middle. The stop is a
+## few steps from it, under the platform.
+const STOP_FROM_STATION: float = 16.0
 
 ## Names of the stops by the angle they are nearest to, degrees from +X to +Z.
 const STOPS: Dictionary[int, String] = {
@@ -63,6 +69,33 @@ func plan() -> void:
 	var ring := _plan_ring()
 	_save(ring, "caldera_ring")
 	_save(_plan_metro_walk(ring), "metro_walk")
+	_save(_plan_ice_boulevard(), "ice_boulevard")
+
+
+## On the ice right under the ring line of the metro, on the inner side of its
+## columns: the lifts of the stations come down beside the walkway.
+func _plan_ice_boulevard() -> StreetLine:
+	var street := StreetLine.new()
+	street.title = "ICE BOULEVARD"
+	street.is_ring = true
+	street.bus_line = "B2  ICE BOULEVARD"
+	street.buses = 5
+	street.cars = 60
+	street.parked = 18
+	street.parked_side = 1
+	street.lamp_step = 40.0
+	var radius := HoverMetroSystem.BOULEVARD_RADIUS - street.get_half_width() - BESIDE_COLUMNS
+	var count := roundi(TAU * radius / ICE_POINT_STEP)
+	for i in count:
+		var point := _at(360.0 * i / count, radius)
+		street.points.append(Vector3(point.x, WorldSystems.SEA_LEVEL + 0.02, point.y))
+	for finger in HoverMetroSystem.SPOKE_COUNT:
+		var angle := 360.0 * finger / HoverMetroSystem.SPOKE_COUNT - rad_to_deg(STOP_FROM_STATION / radius)
+		var near := _at(angle, radius)
+		street.stops.append(street.find(Vector3(near.x, 0.0, near.y)))
+		street.stop_titles.append(HoverMetroSystem.FINGER_NAMES[finger])
+	print("[StreetPlanner] ice boulevard: %.0f m, radius %.1f" % [street.get_length(), radius])
+	return street
 
 
 func _plan_ring() -> StreetLine:
@@ -79,6 +112,7 @@ func _plan_ring() -> StreetLine:
 
 	var street := StreetLine.new()
 	street.title = "CALDERA RING"
+	street.bus_line = "B1  CALDERA RING"
 	street.is_ring = true
 	for i in flat.size():
 		street.points.append(Vector3(flat[i].x, heights[i], flat[i].y))
@@ -112,6 +146,9 @@ func _plan_metro_walk(ring: StreetLine) -> StreetLine:
 	var square := lerpf(LANE_FOOT.y, to.y, 0.5)
 	var street := StreetLine.new()
 	street.title = "METRO WALK"
+	street.buses = 0
+	street.cars = 0
+	street.parked = 0
 	street.road_half = 0.0
 	street.walk = 4.0
 	var count := roundi(length / 2.0)

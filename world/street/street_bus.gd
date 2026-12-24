@@ -44,6 +44,7 @@ var _wings: Array[MeshInstance3D] = []
 var _shutters: Array[CollisionShape3D] = []
 var _open: float = -1.0
 var _panel: Label3D
+var _front: Label3D
 var _desk: Label3D
 
 static var _built: Dictionary[String, MassBuilder] = {}
@@ -74,9 +75,8 @@ static func create() -> StreetBus:
 	bus.add_child(bus._panel)
 	bus._desk = _make_label(Vector3(-0.78, 1.0, -4.93), 0.0, 0.0010, 4.0)
 	bus.add_child(bus._desk)
-	var front := _make_label(Vector3(0.0, 2.5, -HALF_LENGTH - 0.03), PI, 0.0034, 90.0)
-	front.text = "B1  CALDERA RING"
-	bus.add_child(front)
+	bus._front = _make_label(Vector3(0.0, 2.5, -HALF_LENGTH - 0.03), PI, 0.0034, 90.0)
+	bus.add_child(bus._front)
 	bus.set_doors(0.0)
 	return bus
 
@@ -106,6 +106,10 @@ func set_doors(open: float) -> void:
 	for shutter in _shutters:
 		shutter.disabled = part > 0.7
 	is_open = part > 0.7
+
+
+func set_line(text: String) -> void:
+	_front.text = text
 
 
 func set_panel(text: String) -> void:

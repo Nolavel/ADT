@@ -30,10 +30,11 @@ static func lay(tree: SceneTree, streets: Array[StreetLine]) -> void:
 		return
 	var shape := terrain.shape as HeightMapShape3D
 	var heights := shape.map_data
-	for street in streets:
+	var on_land := streets.filter(func(street: StreetLine) -> bool: return not street.is_on_ice())
+	for street: StreetLine in on_land:
 		_cut(heights, shape, terrain.global_transform, street, true)
 	## Where two streets meet, the bank of the higher one would lie on the lower.
-	for street in streets:
+	for street: StreetLine in on_land:
 		_cut(heights, shape, terrain.global_transform, street, false)
 	shape.map_data = heights
 	_show(terrain, shape, heights)

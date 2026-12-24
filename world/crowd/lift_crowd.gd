@@ -24,6 +24,9 @@ var lift: Lift
 var upper: PlatformCrowd
 ## The platform the lift comes down to, or null for the ice.
 var lower: PlatformCrowd = null
+## The street the lift comes down beside, if it does.
+var pavement: Promenade = null
+
 var _cabin: Ride
 
 
@@ -59,6 +62,11 @@ func is_on_ground() -> bool:
 ## Somebody for the platform upstairs.
 func send_somebody_up() -> void:
 	if lower != null:
+		return
+	if pavement != null and pavement.is_open():
+		pavement.expect_turn_off(_at(0, Vector3(0.0, 0.0, LANDING)), func(who: Citizen) -> void:
+			welcome(who)
+			_queue(who, 0))
 		return
 	var angle := crowd.random.randf_range(-1.1, 1.1)
 	var way := Basis(Vector3.UP, angle) * Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
@@ -105,6 +113,8 @@ func _ride(citizen: Citizen, level: int) -> void:
 			upper.enter_from(who)
 		elif lower != null:
 			lower.enter_from(who)
+		elif pavement != null and pavement.is_open():
+			pavement.take_over(who)
 		else:
 			welcome(who)
 			var out := Basis(Vector3.UP, crowd.random.randf_range(-1.1, 1.1)) \

@@ -29,6 +29,8 @@ const KEEP_RANGE: float = 60.0
 const LENT_AT_ONCE: int = 3
 const LEND_TICKS: int = 6
 const VENUE_TICKS: int = 15
+## A lift that comes down no farther than this from a pavement belongs to it, metres.
+const BESIDE_THE_LIFT: float = 9.0
 const MANNERS_TICKS: int = 4
 ## Whoever is nearer than this in front is somebody to mind, metres, and nearer than
 ## that one waits.
@@ -106,7 +108,7 @@ func on_world_ready(context: WorldContext) -> void:
 			_placed.append(node)
 	_wayside = Wayside.new(self)
 	_venues.append(_wayside)
-	_open_streets((context.get_system(StreetSystem) as StreetSystem).get_shelters())
+	_open_streets(context.get_system(StreetSystem) as StreetSystem)
 	_open_metro()
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
 
@@ -141,10 +143,11 @@ func _process(_delta: float) -> void:
 
 # -- Where people are -----------------------------------------------------
 
-func _open_streets(shelters: Array[BusShelter]) -> void:
+func _open_streets(streets: StreetSystem) -> void:
 	for street in StreetMap.STREETS:
 		if street.road_half <= 0.0:
 			continue
+		var shelters := streets.get_shelters(street)
 		for side: int in [1, -1]:
 			var promenade := Promenade.new(self, street, side)
 			if side < 0:
@@ -171,6 +174,10 @@ func _open_metro() -> void:
 			for other in _platforms:
 				if other != platform and other.station.global_position.distance_to(lift.global_position) < MetroStation.HALF_LENGTH:
 					by_lift.lower = other
+			if by_lift.lower == null:
+				var beside := _get_promenade(lift.global_position)
+				if beside != null and beside.get_distance(lift.global_position) < BESIDE_THE_LIFT:
+					by_lift.pavement = beside
 			platform.way_out = by_lift
 		elif platform.station.stairs_foot != Vector3.INF:
 			var foot := platform.station.global_transform * platform.station.stairs_foot

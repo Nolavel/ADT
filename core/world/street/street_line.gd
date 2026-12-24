@@ -20,6 +20,17 @@ class_name StreetLine
 @export var stops: PackedFloat32Array = PackedFloat32Array()
 @export var stop_titles: PackedStringArray = PackedStringArray()
 
+@export_group("Life")
+## What the buses here have over the windscreen.
+@export var bus_line: String = ""
+## Each way: buses, and cars at the busiest hour.
+@export var buses: int = 2
+@export var cars: int = 20
+## Cars somebody left beside it, and on which side: 0 for both, 1 right, -1 left.
+@export var parked: int = 14
+@export var parked_side: int = 0
+@export var lamp_step: float = 27.0
+
 ## A zebra crossing lies this far before and behind every stop, so that a bus never
 ## stands on one.
 const CROSSING_FROM_STOP: float = 16.0
@@ -28,6 +39,11 @@ const CROSSING_FROM_STOP: float = 16.0
 var _way: PackedVector3Array = PackedVector3Array()
 var _length: float = 0.0
 var _metre: float = 1.0
+
+
+## Laid on the frozen sea: level, with nothing to cut and nothing to hold back.
+func is_on_ice() -> bool:
+	return points[0].y < WorldSystems.SEA_LEVEL + 1.0
 
 
 ## Metres along of every zebra crossing.
