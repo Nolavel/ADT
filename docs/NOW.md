@@ -36,6 +36,9 @@ await a Forward+ look; FPS on real hardware awaits Stan.
 
 ## Found, not fixed
 
+- **Tube stations have no floor.** Getting off at 36 of 37 stations drops the
+  player: 31 m onto the ice along the fingers, up to 2900 m from the shafts. The
+  `TubeStation` platform is a mesh without a collider.
 - **The player walks through towers.** On foot the body collides with layer 1
   only and buildings are layer 3 (`wall`); the hover and the drones do stop. NPCs
   go round by navmesh, so it shows on the player alone now.
