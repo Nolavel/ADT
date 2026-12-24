@@ -64,6 +64,11 @@ var state_start_transform: Transform3D
 var state_target_transform: Transform3D
 var state_duration: float = 0.6
 
+## The metro car, bus or lift the player is in, or null.
+var _carriage: Carriage = null
+## The camera as the last tick left it, without shake.
+var _in_tick: Transform3D
+
 
 func _ready() -> void:
 	projection = PROJECTION_PERSPECTIVE
@@ -106,6 +111,7 @@ func _process(delta: float) -> void:
 	# Меню-анимация и MENU_PAUSE — кадровые (визуальные твины), остаются здесь.
 	if state_animating:
 		_update_state_animation(delta)
+		_draw_in_carriage(global_transform)
 		_apply_shake_on_top(delta)
 		return
 
@@ -117,12 +123,18 @@ func _process(delta: float) -> void:
 
 	# GAME: следование камеры ушло в _physics_process (см. ниже).
 	# Здесь в GAME только shake поверх уже посчитанной физикой трансформации.
+	_draw_in_carriage(_in_tick)
 	_apply_shake_on_top(delta)
 
 
 func _physics_process(delta: float) -> void:
 	if not target:
 		return
+	_carriage = Carriage.carrying(target) if _active_component == _on_foot else null
+	if _carriage != null:
+		_on_foot.ride_along(_carriage)
+		state_start_transform = _carriage.carry(state_start_transform)
+		state_target_transform = _carriage.carry(state_target_transform)
 	if state_animating or current_state == CameraState.MENU_PAUSE:
 		return   # в эти состояния камера пишется из _process
 
@@ -131,6 +143,14 @@ func _physics_process(delta: float) -> void:
 	# dt плясал 0.022↔0.032 и колбасил камеру на дистанции при гладкой цели).
 	if _active_component and _active_component.has_method("update"):
 		_active_component.update(delta)
+	_in_tick = global_transform
+
+
+## A train covers a metre in a tick and is drawn in between. The camera on board
+## has to be drawn in the same place of it, or the walls shake around the player.
+func _draw_in_carriage(in_tick: Transform3D) -> void:
+	if is_instance_valid(_carriage):
+		global_transform = _carriage.to_drawn(in_tick)
 
 
 ## Shake считается ПОСЛЕ того как компонент/анимация уже посчитали базовую

@@ -252,6 +252,7 @@ var _comic_effects: ComicEffectSystem = null
 func _ready() -> void:
 	super._ready()
 	add_to_group("lockable")
+	add_to_group(Carriage.PASSENGERS)
 	collision_mask = CollisionLayers.ON_FOOT
 	## Godot stops a body dead when it walks into something within 15 degrees of
 	## head-on. For a crowd that means standing nose to nose until one of them

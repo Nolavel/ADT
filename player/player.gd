@@ -366,6 +366,7 @@ var _last_health_seen: float = -1.0
 ## --- Initialization ---
 func _ready() -> void:
 	add_to_group("player")
+	add_to_group(Carriage.PASSENGERS)
 	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
 	if navigation_component:

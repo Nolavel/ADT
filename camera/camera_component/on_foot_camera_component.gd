@@ -361,6 +361,15 @@ func exit() -> void:
 	pass
 
 
+## The room the character stands in has moved, and the view with it. Left to the
+## follow filter the camera would trail metres behind a train.
+func ride_along(carriage: Carriage) -> void:
+	camera_current_pos = carriage.carry(Transform3D(Basis.IDENTITY, camera_current_pos)).origin
+	var turn := carriage.get_turn()
+	camera_target_yaw = wrapf(camera_target_yaw + turn, -PI, PI)
+	camera_current_yaw = wrapf(camera_current_yaw + turn, -PI, PI)
+
+
 func update(delta: float) -> void:
 	if not target:
 		return
