@@ -122,6 +122,10 @@ const GROUP_ARCHETYPE_BODY_MESH: StringName = &"archetype_body_mesh"
 ## as before this field existed.
 @export var archetype: NPCArchetypeData = null
 
+@export_group("Street routine")
+## Optional ordered Marker3D children in the level. Only the idle controller reads them.
+@export var idle_route: Node3D
+
 @export_group("Patrol Pair")
 ## Stable actor id of this Patrolman's authored partner. Empty means ordinary
 ## solo behaviour. IdleNPCController validates the reciprocal HUMAN + ROBOT

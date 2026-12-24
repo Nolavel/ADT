@@ -1,8 +1,8 @@
 shader_type spatial;
 
-// Facade of a city tower: bare concrete by day. By night it lights the windows,
-// the ledges, the roof edges and the lamps under the decks, as emission: no light
-// sources and no extra draw calls.
+// Day and night share the same finish on streamed and silhouette meshes.
+// Inspection exposes the original streaming colours by day. At dusk the
+// clock takes over the lamps and windows, including in inspection mode.
 //
 // What a face is, the mesh says (tools/city_generator/city_layout.gd):
 //   UV       metres along the face and up from the foot of its box
@@ -29,7 +29,9 @@ const vec2 PANE_TO = vec2(0.83, 0.80);
 /// 0 by day, 1 when most people are at home. EnvironmentLightingSystem sets it.
 global uniform float city_lights;
 
-uniform vec3 wall : source_color = vec3(0.36, 0.36, 0.38);
+uniform bool show_streaming = false;
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 night_wall : source_color = vec3(0.17, 0.18, 0.21);
 
 group_uniforms windows;
 /// Share of lit windows on the ground and at the top of the city.
@@ -147,12 +149,26 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = wall;
+	// Lamps outside come on early and burn all night.
+	float dusk = smoothstep(0.0, 0.25, city_lights);
+	// Broad, cool concrete bays. Filter the glazing out before it aliases.
+	vec3 day = mix(vec3(0.085, 0.112, 0.142), vec3(0.186, 0.193, 0.181), tower);
+	if (show_streaming) {
+		day = texture(albedo_texture, UV).rgb;
+	} else if (face == FACE_WALL && dusk < 1.0) {
+		vec2 grid = vec2((UV.x - mod(extent.x, BAY) * 0.5) / BAY, UV.y / STOREY);
+		vec2 pixel = max(fwidth(grid), vec2(1e-4));
+		vec2 pane = covered(fract(grid), pixel, PANE_FROM, PANE_TO);
+		float visible = 1.0 - smoothstep(0.18, 0.52, max(pixel.x, pixel.y));
+		float inside = step(BAY, min(UV.x, extent.x - UV.x)) * step(2.0 * STOREY, extent.y - UV.y);
+		day *= 1.0 - 0.46 * pane.x * pane.y * visible * inside;
+	} else if (face == FACE_BAND || face == FACE_UNDERSIDE) {
+		day *= 0.54;
+	}
+	ALBEDO = mix(day, night_wall, dusk);
 	ROUGHNESS = 1.0;
 
 	if (city_lights > 0.001 && face > 0) {
-		// Lamps outside come on early and burn all night.
-		float dusk = smoothstep(0.0, 0.25, city_lights);
 		float high = highness(foot + UV.y);
 		float below_top = extent.y - UV.y;
 		vec3 lamp = mix(sodium, cold_white, high) * dusk * structure_energy;

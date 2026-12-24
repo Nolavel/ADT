@@ -23,9 +23,9 @@ signal boarding_requested(station: TubeStation, rider: CharacterBody3D)
 const PLATFORM_HALF: float = 2.8
 const TRIGGER_HALF_SIZE: Vector3 = Vector3(PLATFORM_HALF, 2.2, PLATFORM_HALF)
 const SLAB: float = 0.35
-const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
 ## Nobody reads a sign from further away, and each costs four draw calls.
 const SIGN_RANGE: float = 250.0
+const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
 ## Where a passenger gets off, from the station's origin.
 const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 

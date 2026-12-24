@@ -28,7 +28,7 @@ Active regardless of `PlayerState.mode`.
 |---|---|---|---|
 | `pause` | `Esc` | Open / close pause menu; owns `get_tree().paused` via `PlayerState` | Меню паузы |
 | `toggle_stream_debug` | `\` | Toggle the streaming debug panel (observer only) | Панель отладки стриминга |
-| `toggle_perception_debug` | `]` | Toggle perception, crowd labels and diagnostic overlays (observer only) | Панель отладки восприятия NPC |
+| `toggle_perception_debug` | `]` | Toggle perception, crowd labels, daytime tower streaming colours and diagnostics | Панель отладки восприятия NPC |
 | `debug_save` | `K` | Debug save to slot 0 (`SaveSystem`) — permanent developer tool, not the in-fiction save mechanism | Отладочное сохранение |
 | `debug_load` | `L` | Debug load from slot 0 (`SaveSystem`) | Отладочная загрузка |
 | `toggle_key_hints` | `H` | Show/hide the key-hints HUD panel (`InputSystems.key_hints_enabled`) | Показать/скрыть панель подсказок |

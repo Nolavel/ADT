@@ -57,7 +57,6 @@ const TUBE_CLEARANCE: float = 10.0
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
 const MANIFOLD_RING_Y: float = 1550.0
-## The shafts stand on this circle too, SHAFT_ASIDE_M beside a stop of the ring.
 const MANIFOLD_RING_RADIUS: float = STATION_FIRST_M + SHAFT_AHEAD_M
 const GLARE_SHAFT_TOP_Y: float = 2950.0
 const TRANSFER_FINGERS: Array[int] = [0, 2, 5]
@@ -95,6 +94,7 @@ func _ready() -> void:
 	_ground = GroundHeight.new(get_tree())
 	_define_routes()
 	_build_stations()
+	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
 	_build_manifold_bridges()
@@ -395,6 +395,8 @@ func _build_stations() -> void:
 			station.route_id = data.id
 			station.station_index = s_i
 			station.station_name = "%s #%d" % [data.display_name, s_i + 1]
+			if data.id == "manifold_ring":
+				station.station_name = "Sky Ring   /   F%d" % TRANSFER_FINGERS[s_i]
 			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
 			station.curve_offset = offset
 			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
@@ -419,7 +421,7 @@ func _build_stations() -> void:
 				## sign and the way out look down it.
 				var street: Vector3 = WorldSystems.spawn_point - station.position
 				station.rotation.y = atan2(street.x, street.z)
-			station.exit_position = station.position + station.basis * TubeStation.EXIT_OFFSET
+			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)

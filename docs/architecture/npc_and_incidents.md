@@ -47,6 +47,12 @@ way to go this frame.** Called every physics frame, it searches the path, follow
 it, notices that the point moved, and answers `ZERO` when there is nowhere closer
 to go. No controller walks straight at a point by itself.
 
+- **Authored errands.** An optional `NPCBase.idle_route` points to a world node.
+  The idle controller visits its Marker3D children in order, looks along each
+  marker's local −Z during the pause, and goes back to the first after the last.
+  Patrol pairs, knockdown, incidents and sight of the player take precedence.
+  Missing or empty routes leave the ordinary random walk in place. Caldera
+  uses three such routes. No stop grants recognition or initiates a call.
 - **`WorldNavigationSystem`** (`core/world/navigation/`, a `WORLD_SYSTEM_SCRIPTS`
   entry) keeps the navmesh: 64 m chunks around the same anchor `StreamingSystems`
   follows, at least 256 m each way, baked one at a time on a background thread.

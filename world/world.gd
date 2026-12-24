@@ -210,6 +210,11 @@ func _toggle_inspection() -> void:
 
 
 func _set_inspection(enabled: bool) -> void:
+	# The tower generator shares these two materials across all streaming cells.
+	const CONTENT := preload("res://assets/tres/tower_facade_content.tres")
+	const SILHOUETTE := preload("res://assets/tres/tower_facade_silhouette.tres")
+	CONTENT.set_shader_parameter("show_streaming", enabled)
+	SILHOUETTE.set_shader_parameter("show_streaming", enabled)
 	get_tree().set_group(&"inspection_readout", &"visible", enabled)
 	$StatsDisplay.visible = enabled
 	$InputDebugger.visible = enabled

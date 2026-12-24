@@ -142,8 +142,8 @@ const TERRAIN_BASE_Y: float = 0.55
 const CONTENT_DIR: String = "res://world/content/blocks/city"
 const SILHOUETTE_DIR: String = "res://world/silhouettes/blocks/city"
 
-## One for a block and its silhouette, or it would pop when it loads.
-const MAT_FACADE: String = "res://assets/tres/tower_facade.tres"
+const MAT_CONTENT: String = "res://assets/tres/tower_facade_content.tres"
+const MAT_SILHOUETTE: String = "res://assets/tres/tower_facade_silhouette.tres"
 
 const BLOCKBASE_SCRIPT_PATH: String = "res://core/map_source/blockbase.gd"
 
@@ -510,9 +510,10 @@ func _library_key(p: Dictionary) -> String:
 
 
 func build_library(placements: Array[Dictionary]) -> Dictionary:
-	var facade := load(MAT_FACADE) as Material
-	if facade == null:
-		push_error("[CityGenerator] failed to load %s" % MAT_FACADE)
+	var mat_content := load(MAT_CONTENT) as Material
+	var mat_silhouette := load(MAT_SILHOUETTE) as Material
+	if mat_content == null or mat_silhouette == null:
+		push_error("[CityGenerator] failed to load greybox materials")
 		return {}
 
 	DirAccess.make_dir_recursive_absolute(CONTENT_DIR)
@@ -528,9 +529,9 @@ func build_library(placements: Array[Dictionary]) -> Dictionary:
 		var foundation: String = p["foundation"]
 		var content_path: String = "%s/%s.tscn" % [CONTENT_DIR, key]
 		var sil_path: String = "%s/%s_silhouette.tscn" % [SILHOUETTE_DIR, key]
-		if not _save_content(content_path, key, size, foundation, facade):
+		if not _save_content(content_path, key, size, foundation, mat_content):
 			continue
-		if not _save_silhouette(sil_path, key, size, foundation, facade):
+		if not _save_silhouette(sil_path, key, size, foundation, mat_silhouette):
 			continue
 		library[key] = {"content": content_path, "silhouette": sil_path}
 

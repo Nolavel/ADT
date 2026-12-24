@@ -1,6 +1,6 @@
 [gd_scene format=4]
 
-[ext_resource type="Material" path="res://assets/tres/tower_facade.tres" id="1_txstx"]
+[ext_resource type="Material" path="res://assets/tres/tower_facade_silhouette.tres" id="1_txstx"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_567ns"]
 size = Vector3(54.08, 30, 54.08)

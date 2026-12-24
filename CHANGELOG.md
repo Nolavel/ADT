@@ -12,15 +12,21 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-25 - The street joins the city: ways in, one concrete, night windows behind it
+## 2026-12-25 - The street joins the city: ways in from both ends
 
-`codex/doggerland-crossing` merged with the night city. The feeder lane stood 0.8-2.2 m above
-the hill, so nobody could walk onto it: its ends run into the ground now, open edges have
-barriers, people pass under the crossing (`MIN_PASSAGE` 4 m). The station faces the street,
-tube pylons no longer stand in the platforms. Every tower wears one concrete, the green of
-loaded blocks is gone.
+The feeder lane stood 0.8-2.2 m above the hill, so neither the player nor a patrol called to
+it could walk onto it. Its ends run into the ground, open edges have barriers, and whatever
+hangs 4 m over the ground is a passage (`WorldNavigationSystem.MIN_PASSAGE`, was 10). Walls
+thinner than a navmesh cell no longer fall through it. The feeder station faces the street;
+tube pylons no longer stand in the middle of the platforms.
 
-> *Улица стала частью города: на неё можно зайти с обоих концов, за ней горят окна, зелёных башен больше нет.*
+> *На улицу можно зайти с обоих концов, патруль доходит до места, станция смотрит на улицу.*
+
+## 2026-12-25 — Caldera, day and night (Codex with night-city)
+Tie three everyday walks to the lodging, pump and feeder. Clear the navigation
+under the gallery. Add worn paving, a night desk, a shutter light and daylight
+facades. Keep one guarded bridge per pair, with the night-city sign range.
+*У ночлежки и станции появились прохожие со своими маршрутами. За насосной можно скрыться от служащего.*
 
 ## 2026-12-25 — Caldera sight lines (Codex)
 Move the braces behind the signs, light the near wall and group the debug

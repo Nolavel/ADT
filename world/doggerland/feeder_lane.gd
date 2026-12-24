@@ -5,6 +5,8 @@ extends Node3D
 # into a public approach and a narrow, sight-blocked path by the shutters.
 # Batch the masonry by finish. Keep the collision volumes independent of trim.
 
+const PAINT_SHADER := preload("res://vfx/shaders/caldera_paint.gdshader")
+const DECK := Color("56626b")
 const INK := Color("202d35")
 const IRON := Color("384856")
 const TEAL := Color("386064")
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_barrier(6.15, 30.4, 138.36, 32.0, PLATFORM)
 	_barrier(6.15, 32.0, PLATFORM, 39.5, PLATFORM)
 	_rooms()
+	_reception()
+	_service_lines()
 	_works()
 	_pump()
 	_crossing()
@@ -56,14 +60,20 @@ func _ready() -> void:
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Finish_" + color.to_html(false)
 		mesh.mesh = _batches[color].commit()
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 0.86 if color == CHALK else 0.65
 		if color == AMBER or color == ICE:
-			mat.emission_enabled = true
-			mat.emission = color
-			mat.emission_energy_multiplier = 2.3
-		mesh.material_override = mat
+			var light_strip := StandardMaterial3D.new()
+			light_strip.albedo_color = color
+			light_strip.emission_enabled = true
+			light_strip.emission = color
+			light_strip.emission_energy_multiplier = 2.3
+			mesh.material_override = light_strip
+		else:
+			var mat := ShaderMaterial.new()
+			mat.shader = PAINT_SHADER
+			mat.set_shader_parameter("tint", color)
+			mat.set_shader_parameter("pavement", color == DECK)
+			mat.set_shader_parameter("enamel", color == PAINT or color == RUST)
+			mesh.material_override = mat
 		mesh.visibility_range_end = 480.0
 		add_child(mesh)
 	_batches.clear()
@@ -74,14 +84,13 @@ func _grade(z0: float, y0: float, z1: float, y1: float) -> void:
 	var length := Vector2(y1 - y0, z1 - z0).length()
 	var centre := Vector3(0.0, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
 	var slab := Vector3(WIDTH, 0.6, length)
-	_box(centre - slope.y * 0.3, slab, IRON, slope, _floor)
+	_box(centre - slope.y * 0.3, slab, DECK, slope, _floor)
 	# Flush seams and a worn ochre boarding stripe follow the walking surface.
 	for x: float in [-4.8, -4.4, 3.8, 4.2]:
 		_box(centre + Vector3(x, 0, 0), Vector3(0.09, 0.025, length), INK, slope)
 	var count := maxi(1, roundi(length / 2.0))
 	for i: int in count:
 		var at := centre + slope.z * length * ((float(i) + 0.5) / count - 0.5)
-		_box(at, Vector3(WIDTH, 0.014, 0.035), INK, slope)
 		_box(at + Vector3(1.65, 0, 0), Vector3(0.13, 0.025, 1.3), PAINT, slope)
 		for x: float in [-4.6, 4.0]:
 			for j: int in 4:
@@ -146,6 +155,72 @@ func _rooms() -> void:
 	_box(Vector3(12.5, 134.7, 7.8), Vector3(0.89, 0.18, 0.46), CHALK)
 
 
+func _reception() -> void:
+	# The public face of the night desk. Leave the two-metre entry clear.
+	for z: float in [8.52, 13.48]:
+		_box(Vector3(5.84, 134.31, z), Vector3(0.15, 0.79, 2.56), TEAL)
+		_box(Vector3(5.75, 134.7, z), Vector3(0.18, 0.06, 2.58), RUST)
+	_box(Vector3(5.82, 135.38, 13.47), Vector3(0.24, 1.28, 2.12), INK)
+	_box(Vector3(5.68, 135.4, 13.46), Vector3(0.08, 0.92, 1.83), TEAL)
+	for i: int in 8:
+		var z := 12.7 + i * 0.214
+		_box(Vector3(5.62, 135.4, z), Vector3(0.08, 0.89, 0.028), IRON)
+	_box(Vector3(5.54, 134.92, 13.45), Vector3(0.67, 0.105, 2.15), RUST)
+	_box(Vector3(5.51, 135.93, 13.45), Vector3(0.12, 0.055, 1.87), AMBER)
+	# Paper notices layered under the house number.
+	_box(Vector3(5.76, 135.36, 8.52), Vector3(0.19, 1.28, 1.45), IRON)
+	for i: int in 5:
+		var h := 135.34 + 0.22 * sin(i * 1.9)
+		_box(Vector3(5.648 - 0.012 * i, h, 8.06 + 0.23 * i), Vector3(0.012, 0.47, 0.32),
+				CHALK if i % 3 != 1 else PAINT, Basis(Vector3.RIGHT, 0.2 * sin(i * 2.6)))
+	# The back of the room is visible all the way from the opposite shutter.
+	_box(Vector3(13.86, 134.44, 11), Vector3(0.11, 1.05, 7.75), TEAL)
+	_box(Vector3(13.77, 134.96, 11), Vector3(0.15, 0.08, 7.75), RUST)
+	_box(Vector3(13.76, 135.67, 10.96), Vector3(0.19, 1.02, 2.8), INK)
+	for i: int in 6:
+		_box(Vector3(13.6, 135.32 + i * 0.145, 10.96), Vector3(0.14, 0.08, 2.55),
+				IRON, Basis(Vector3.BACK, -0.42))
+	_box(Vector3(13.54, 136.23, 10.96), Vector3(0.13, 0.09, 2.55), AMBER)
+	_box(Vector3(12.5, 134.63, 9.08), Vector3(1.12, 0.13, 0.82), RUST)
+	_box(Vector3(12.5, 134.7, 8.77), Vector3(1.12, 0.045, 0.12), PAINT)
+
+
+func _service_lines() -> void:
+	# Feed and return risers fixed to the two gate piers.
+	for side: float in [-1.0, 1.0]:
+		var x := 5.12 * side
+		var z := 6.27 if side > 0 else 7.01
+		for j: int in 2:
+			var pipe_x := x - side * 0.29 * j
+			var r := 0.22 if j == 0 else 0.12
+			_box(Vector3(pipe_x, 140.3, z), Vector3(r, 16, r), RUST if j == 0 else IRON)
+		for h: float in [133.41, 133.69, 135.62, 138.2, 141.5, 144.9]:
+			_box(Vector3(x + 0.21 * side, h, z), Vector3(0.98, 0.14, 0.32), IRON)
+		_box(Vector3(x, 133.01, z), Vector3(0.29, 0.47, 0.3), PAINT)
+	# Worn safety band on the shutter, terminating above the ramp.
+	for i: int in 3:
+		_box(Vector3(-5.665, 133.11 + i * 0.29, 2.1), Vector3(0.045, 0.19, 8.4),
+				RUST if i == 0 else PAINT)
+	_box(Vector3(-5.49, 133.52, 5.31), Vector3(0.32, 1.6, 0.81), INK)
+	_box(Vector3(-5.28, 133.52, 5.31), Vector3(0.13, 1.44, 0.71), TEAL)
+	_box(Vector3(-5.2, 133.93, 5.31), Vector3(0.055, 0.1, 0.45), ICE)
+	# One oblique pool gives people crossing the street a moving ground shadow.
+	var lamp := SpotLight3D.new()
+	lamp.name = "ShutterLight"
+	add_child(lamp)
+	lamp.position = Vector3(-4.52, 134.37, 2.25)
+	lamp.look_at(to_global(Vector3(0.4, 130.5, 0.1)))
+	lamp.light_color = ICE
+	lamp.light_energy = 4.8
+	lamp.spot_range = 11.5
+	lamp.spot_angle = 51.0
+	lamp.shadow_enabled = true
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 26.0
+	lamp.distance_fade_shadow = 19.0
+	lamp.distance_fade_length = 6.0
+
+
 func _works() -> void:
 	for bay: int in 3:
 		var z := 0.0 if bay == 0 else 20.0 + 9.0 * (bay - 1)
@@ -186,6 +261,13 @@ func _works() -> void:
 
 
 func _pump() -> void:
+	# A lit notice case faces the open side opposite the pump.
+	_box(Vector3(5.89, 136.89, 18.2), Vector3(0.26, 1.86, 2.78), TEAL)
+	_box(Vector3(5.71, 136.89, 18.2), Vector3(0.13, 1.55, 2.46), INK)
+	for i: int in 4:
+		_box(Vector3(5.62, 137.26 - i * 0.25, 18.2), Vector3(0.04, 0.07, 1.9),
+				CHALK if i > 0 else PAINT)
+	_box(Vector3(5.6, 137.67, 18.2), Vector3(0.26, 0.1, 2.38), AMBER)
 	# This enclosure actually blocks sight rays. Both routes remain open.
 	_box(Vector3(-1.85, 135.43, 21.0), Vector3(2.3, 5, 6.3), TEAL, Basis.IDENTITY, _walls)
 	_box(Vector3(-1.85, 138, 21.0), Vector3(2.62, 0.25, 6.6), INK)
