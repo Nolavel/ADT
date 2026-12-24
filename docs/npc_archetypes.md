@@ -105,6 +105,11 @@ channels still carry the player-facing vocabulary:
 | Attention | Alert vs absorbed | Head direction, turn frequency, stance |
 | Density & mix | Which stratum's rules apply | Spawn composition |
 
+Posture is built: `NPCArchetypeData.postures`. A commuter waits with folded hands, a
+vagrant squats, a thug stands ready, a clerk stands straight. **A hand at the ear is
+not a posture. It means this one is reporting you**, and nobody does it for another
+reason.
+
 **Rule: an archetype must be identifiable from behind, at distance, in
 motion.** If two archetypes need a front-facing close-up to be told apart,
 they are the same archetype. The player reads the crowd while moving through

@@ -354,9 +354,9 @@ Shape to propose, from established practice, not invention:
 - `DoggerlandCrowdBlock` stays untouched until this works, then is deleted. Do not
   migrate it; it is a test diorama, not content.
 
-- [ ] Written proposal
-- [ ] Stan approves
-- [ ] Build
+**Built 2026-12-25** as `CrowdSystem` (`docs/architecture/crowd.md`), on streets,
+stops and platforms instead of `BlockData`: 24 bodies, made once, lent to the nearest.
+`DoggerlandCrowdBlock` stays, Caldera has made a staged lane of it.
 
 ---
 

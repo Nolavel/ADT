@@ -185,18 +185,12 @@ discussed and then dropped out of every subsequent conversation.
   Measured at the firing frame: 5.96 deg level, 30.61 up, 32.94 down, with the
   barrel locked to the body's horizontal axis. What is missing is pitch and
   only pitch — `docs/architecture/player_and_camera.md`.
-- **NPC spawn (work plan Task 7).** Deferred 2026-09-04 **for lack of content,
-  not lack of intent**: there is no block worth spawning into until level
-  design produces a tower block. The distinction matters — "postponed because
-  nothing to spawn into" and "postponed because we changed our minds" look
-  identical a month later.
 - **`core/map_source/map_data.gd`.** A `MapData` resource schema with no
   producer and no consumer, found by the new orphan detector and whitelisted
   rather than deleted, since it sits in the level-design tool set `CLAUDE.md`
   marks do-not-refactor. Wire it or drop it — Stan's call.
 
-- **NPC and AI (remaining).** Pursuit, streets and schedules to walk by,
-  memory beyond one ALERT timer, reaction that spreads beyond one drone's
+- **NPC and AI (remaining).** Pursuit, memory beyond one ALERT timer, reaction that spreads beyond one drone's
   radius, full witness system. Design: `NPC_REACTIONS.md`, `core_loop.md` §7.
 - **Combat.** Health, damage numbers, death, a weapon beyond the punch,
   lock-on that actually locks. Consequence system is currently ahead of the

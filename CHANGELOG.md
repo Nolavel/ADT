@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - People who live in the city
+
+`CrowdSystem`: 200 people on the pavements, at the stops, on the platforms, in trains, buses
+and lifts. Pictures far off (`FigureSheet`, a vertex animation texture baked from npc.tscn), 24
+pooled bodies near the player with everything an NPC has; ids are allocated when a record names
+somebody, as decided for Task 7. People and traffic follow the hour (`CityRhythm`). They wait,
+board, sit, cross at zebras, make way for the player, and ride with a player at the wheel.
+Physics is Jolt now, five times cheaper per person. `docs/architecture/crowd.md`.
+
+> *Город ожил: люди ждут, садятся, едут, выходят и живут по часам. Водишь автобус — у тебя пассажиры.*
+
 ## 2026-12-25 - A ring street, bus B1, cars to get into
 
 `StreetPlanner` lays a street round Maruyama between the towers and a walk down to it past the

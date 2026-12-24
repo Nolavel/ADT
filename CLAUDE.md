@@ -21,7 +21,7 @@ should be added. The empty `[dotnet]` block in `project.godot` is what the .NET
 editor writes for any project it opens; it is not a sign anyone intended C#.
 → `docs/postmortems/no_csharp_here.md`
 
-Startup scene: `res://world/world.tscn`.
+Startup scene: `res://world/world.tscn`. Physics is **Jolt** (`physics/3d/physics_engine`).
 
 ## Documents
 
@@ -29,7 +29,7 @@ Startup scene: `res://world/world.tscn`.
 |---|---|
 | `docs/NOW.md` | **Read first every session, update last.** The chat↔code handoff, capped at 80 lines. |
 | `ARCHITECTURE.md` | Architecture and the reasoning behind the contracts, with diagrams. Read before any structural change. |
-| `docs/architecture/*.md` | **The per-system contracts.** Seven files; each is authoritative for its own. See the Architecture section below. |
+| `docs/architecture/*.md` | **The per-system contracts.** One file per system; each is authoritative for its own. See the Architecture section below. |
 | `docs/postmortems/*.md` | Why something was hard, what was measured, what turned out false. Archives — on any contradiction, the invariant here wins. Read `docs/postmortems/README.md` before adding one. |
 | `docs/scope_horizon.md` | What is being built **now**, and in what order |
 | `docs/planned_scope.md` | Scope that is **not started**. Not a task list. |
@@ -251,11 +251,14 @@ one is how this file drifted four times.
   4.0 m break and resumes inside 2.5 m, and either member falls back to the
   existing solo behaviour while its partner is absent or knocked down. Police
   drones are separate units, not the robotic half of these pairs.
-- **The current hand-placed crowd is a 36-NPC stress diorama**, distributed
-  12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk / 4 Patrolman. Every NPC carries
-  an inspection-only `ActorInfoLabel` with nature, archetype and event-updated health;
-  this explicitly exceeds the future 24-live-agent streaming budget and does
-  not replace the planned silhouette/clothing/gait readability pass.
+- **The crowd is `Citizen`s**: a list of steps, walked by a picture far off and by one of
+  24 pooled bodies near the player. Nobody instantiates or frees a person at runtime. New
+  places for people are new `CrowdVenue`s. After changing npc.tscn or its clips bake
+  `data/crowd/passerby.res` again.
+  → `docs/architecture/crowd.md`
+- **The hand-placed 36 NPCs of the lane** (12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk /
+  4 Patrolman) are staged and come on top of the crowd; far from the player they sleep. Every
+  NPC carries an inspection-only `ActorInfoLabel`.
 - **FeederLane** is an authored part of the Doggerland test block.
   Local +Z climbs to Caldera. Keep the lodging door, bed, pump cover,
   pedestrian paths and boarding zone aligned. The perception toggle also

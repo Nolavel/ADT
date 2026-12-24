@@ -39,6 +39,8 @@ camera 2 mm against the walls at any frame rate.
 - `SeatComponent` gives the player the interact key at a seat. `SeatedCameraComponent` is
   the view: from the eyes, or (V) from across with the window behind the player, or from
   outside for whoever has the controls.
+- Somebody of the crowd without a body holds a seat too (`Seats.hold`), and a lift counts
+  them (`Lift.guests`). Who rides: `crowd.md`.
 - `is_locked` keeps the sitter down: too fast, or in the air. `leans` tilts the body with the
   seat. `other_side` is where one gets out when a wall stands at the door.
 
@@ -101,6 +103,10 @@ ramp counts as a wall.
   ring. On the road it is a car, Space takes it into the air. While the player drives,
   `PlayerState.mode` is `HOVER` and `current_hover` is the car: streaming, navigation, light
   and the world's edge follow it.
+- **A bus one drives has passengers.** Stand at a stop, open the doors, and people get off
+  and in (`StreetTraffic.get_bus_at`). Its body does not feel people, they walk in and out
+  of it; `RoadDrive.has_people_inside` looks for them before the bumper.
+- **How many cars drive goes by the hour** (`CityRhythm.traffic`); the rest stand in a garage.
 - **A bus one sits down in front of leaves its lane** (`_driven`). Left near a lane it goes on
   by itself, left anywhere else it stands there until nobody sees how it gets back.
 - Running somebody over is `take_hit()` for them and `Player.run_over` for the record.
