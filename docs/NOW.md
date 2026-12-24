@@ -1,13 +1,14 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`living-crowd` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`ice-boulevard` on `world-10km-strata`)
 
 ## Current task
 
 **A living city** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
-`crowd.md`). From the spawn down the lane: the metro M2, below it the ring street with bus B1
-and traffic. People everywhere, by the clock. F sits anywhere, at any wheel; drive the bus and
-they are your passengers. Next: streets on the ice. Stan's by eye: how dense, how it handles.
+`crowd.md`). From the spawn down the lane: metro M2, below it the ring street with bus B1. On
+the ice under M1 the boulevard with B2, above the clouds M3 (tube, bridge, lift). People
+everywhere, by the clock. F sits at any wheel; drive the bus and they are your passengers.
+Stan's by eye: how dense, how it handles. Next is Stan's call: money or sound.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
@@ -22,8 +23,7 @@ patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits
-Stan**; if it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
-frame on software Vulkan, while the LUTs and the sky cost next to nothing.
+Stan**; if it falls short, try without glow first (`EnvironmentLightingSystem`).
 
 **Night city and one concrete**: windows and beacons on 320 towers, driven by the
 clock; `docs/world_10km_strata_plan.md`, The city at night. Stan's by eye: how dark the

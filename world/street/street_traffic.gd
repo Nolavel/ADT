@@ -1,10 +1,11 @@
 # =============================================================================
 # street_traffic.gd — StreetTraffic
 #
-# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for what drives on the caldera
-# ring: line B1 with its stops, and everybody else.
+# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for what drives in the streets:
+# buses with their stops, and everybody else. How many is up to the StreetLine.
 #
-# WHERE A VEHICLE IS costs a formula (RoadUser), so all of them drive all the time.
+# WHERE A VEHICLE IS costs a formula (RoadUser), so all of them drive all the time,
+# far from the player with one long step for eight short ones.
 # WHAT ONE SEES is one MultiMesh per kind. WHAT ONE BUMPS INTO, or walks into, is
 # lent near the player: a box for a car, a whole StreetBus for a bus.
 #
@@ -13,9 +14,6 @@
 class_name StreetTraffic
 extends Node3D
 
-const BUSES_PER_LANE: int = 2
-## At the busiest hour. By night most of them stand in a garage (CityRhythm).
-const CARS_PER_LANE: int = 20
 const RHYTHM: CityRhythm = preload("res://data/city_rhythm.tres")
 ## Cars join and leave the traffic no nearer to the player than this, and where there
 ## is that much room in the lane.
@@ -25,8 +23,14 @@ const GARAGE_GAP: float = 26.0
 const CAR_RANGE: float = 60.0
 const BUS_RANGE: float = 170.0
 const RETURN_MARGIN: float = 30.0
+## Drawn in every frame up to here, beyond it in one of so many.
 const FAR: float = 450.0
-const FAR_FRAMES: int = 3
+const FAR_FRAMES: int = 6
+## Metres along a street within which everybody drives tick by tick, as long as the
+## street is nearer to the player than that itself.
+const NEAR_ON_STREET: float = 700.0
+## Who is near enough to be drawn or walked into is worked out this often, ticks.
+const NEAR_TICKS: int = 10
 const BOARD_TIME: float = 1.0
 ## Drivers look for people in the road this often, ticks.
 const LOOK_TICKS: int = 6
@@ -44,24 +48,25 @@ const ASKEW: float = 0.9
 const AFTER_DRIVER: float = 4.0
 ## A bus driven by hand serves a stop from this near, metres.
 const AT_THE_STOP: float = 5.0
-## Cars somebody left beside the ring.
-const PARKED: int = 14
 ## Kinds after those of CarShapes.
 const BUS_KIND: int = 3
 
 var _lanes: Array[TrafficLane] = []
 var _users: Array[RoadUser] = []
 var _shells: Array[MultiMesh] = []
-## Per user: which instance of the MultiMesh of its kind it is.
-var _instances: PackedInt32Array = PackedInt32Array()
 var _spare_buses: Array[StreetBus] = []
 var _spare_boxes: Array[StaticBody3D] = []
 ## Buses out of their lane, with somebody at the wheel or left standing: BusUser to
 ## RoadDrive, and to the seconds without a driver.
 var _driven: Dictionary = {}
 var _alone: Dictionary = {}
-var _shelters: Array[BusShelter] = []
+var _streets: StreetSystem
 var _player: CharacterBody3D = null
+## Users within FAR of the player, and per street where the player is along it, or
+## how little of it is near: 0 when the whole street is far.
+var _near_users: Array[RoadUser] = []
+var _eye: Dictionary[StreetLine, float] = {}
+var _reach: Dictionary[StreetLine, float] = {}
 ## People in the road who have no body to be seen by, see CrowdSystem.
 var walkers: PackedVector3Array = PackedVector3Array()
 var _board_wait: float = 0.0
@@ -78,7 +83,7 @@ func _ready() -> void:
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
-	_shelters = (context.get_system(StreetSystem) as StreetSystem).get_shelters()
+	_streets = context.get_system(StreetSystem) as StreetSystem
 	for street in StreetMap.STREETS:
 		if street.road_half <= 0.0:
 			continue
@@ -88,6 +93,7 @@ func on_world_ready(context: WorldContext) -> void:
 			_fill(lane)
 		_park_cars(street)
 	_build_shells()
+	_look_who_is_near()
 	for lane in _lanes:
 		while _put_away_a_car(lane, 0.0):
 			pass
@@ -97,11 +103,13 @@ func on_world_ready(context: WorldContext) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % LOOK_TICKS == 0:
 		_look_who_is_in_the_road()
+	if Engine.get_physics_frames() % NEAR_TICKS == 0:
+		_look_who_is_near()
 	for lane in _lanes:
-		lane.tick(delta)
+		lane.tick(delta, lane.get_at(_eye[lane.street]), _reach[lane.street])
 	for user: BusUser in _driven.keys():
 		_drive_bus(user, delta)
-	for user in _users:
+	for user in _near_users:
 		if not _driven.has(user):
 			_lend_or_return(user)
 	_board_wait -= delta
@@ -117,18 +125,39 @@ func _process(_delta: float) -> void:
 	if _shells.is_empty():
 		return
 	var left := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
-	var eye := _player.global_position
-	var frame := Engine.get_process_frames()
-	for i in _users.size():
-		var user := _users[i]
-		if user.body is StreetBus or _garage.has(user):
+	for user in _near_users:
+		_draw(user, user.speed * left)
+	## The rest, a part of them in every frame.
+	for i in range(Engine.get_process_frames() % FAR_FRAMES, _users.size(), FAR_FRAMES):
+		_draw(_users[i], 0.0)
+
+
+func _draw(user: RoadUser, behind: float) -> void:
+	if user.body is StreetBus or user.is_in_garage:
+		return
+	var place := user.place(behind)
+	if user.kind == BUS_KIND:
+		place.origin += place.basis.y * StreetBus.FLOOR_UP
+	_shells[user.kind].set_instance_transform(user.instance, place)
+
+
+func _look_who_is_near() -> void:
+	var here := _player.global_position
+	for street in StreetMap.STREETS:
+		_eye[street] = street.find(here)
+		_reach[street] = NEAR_ON_STREET if _is_near(street.get_point(_eye[street]), NEAR_ON_STREET) else 0.0
+	_near_users.clear()
+	for lane in _lanes:
+		if _reach[lane.street] <= 0.0:
 			continue
-		var place := user.place(user.speed * left)
-		if place.origin.distance_squared_to(eye) > FAR * FAR and (frame + i) % FAR_FRAMES != 0:
-			continue
-		if user.kind == BUS_KIND:
-			place.origin += place.basis.y * StreetBus.FLOOR_UP
-		_shells[user.kind].set_instance_transform(_instances[i], place)
+		var eye := lane.get_at(_eye[lane.street])
+		for user in lane.users:
+			if minf(lane.get_distance(eye, user.at), lane.get_distance(user.at, eye)) < FAR:
+				_near_users.append(user)
+	## Whatever has a body is somebody's business wherever it has got to.
+	for user in _users:
+		if user.body != null and not _near_users.has(user):
+			_near_users.append(user)
 
 
 ## Whether one gets to the other side there before anything comes: nobody is nearer
@@ -173,27 +202,28 @@ func get_bus_at(shelter: BusShelter) -> BusUser:
 
 # -- By the hour ----------------------------------------------------------
 
-func _get_wanted_cars() -> int:
-	return roundi(CARS_PER_LANE * RHYTHM.traffic.sample(_clock.get_hour_of_day()))
+func _get_wanted_cars(lane: TrafficLane) -> int:
+	return roundi(lane.street.cars * RHYTHM.traffic.sample(_clock.get_hour_of_day()))
 
 
 ## One car too many at this hour goes home, where nobody sees it.
 func _put_away_a_car(lane: TrafficLane, out_of_sight: float) -> bool:
 	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
-	if cars.size() <= _get_wanted_cars():
+	if cars.size() <= _get_wanted_cars(lane):
 		return false
 	for car: RoadUser in cars:
 		if car.body == null and not _is_near(car.place().origin, out_of_sight):
 			lane.users.erase(car)
 			_garage.append(car)
-			_shells[car.kind].set_instance_transform(_instances[_users.find(car)], Figures.NOWHERE)
+			car.is_in_garage = true
+			_shells[car.kind].set_instance_transform(car.instance, Figures.NOWHERE)
 			return true
 	return false
 
 
 func _take_out_a_car(lane: TrafficLane) -> void:
 	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
-	if cars.size() >= _get_wanted_cars():
+	if cars.size() >= _get_wanted_cars(lane):
 		return
 	for car in _garage:
 		if car.lane != lane:
@@ -204,6 +234,7 @@ func _take_out_a_car(lane: TrafficLane) -> void:
 				return minf(gap, lane.length - gap) < GARAGE_GAP):
 			return
 		_garage.erase(car)
+		car.is_in_garage = false
 		car.at = at
 		car.speed = car.wanted_speed * 0.7
 		lane.add(car)
@@ -217,12 +248,12 @@ func _is_near(point: Vector3, distance: float) -> bool:
 # -- Who drives -----------------------------------------------------------
 
 func _fill(lane: TrafficLane) -> void:
-	var count := BUSES_PER_LANE + CARS_PER_LANE
+	var count := lane.street.buses + lane.street.cars
 	var random := RandomNumberGenerator.new()
 	random.seed = 77 + lane.way
 	for i in count:
 		var user: RoadUser
-		var is_bus := i % ceili(float(count) / BUSES_PER_LANE) == 0
+		var is_bus := i % ceili(float(count) / lane.street.buses) == 0
 		if is_bus:
 			user = _make_bus(lane)
 		else:
@@ -234,6 +265,7 @@ func _fill(lane: TrafficLane) -> void:
 			user.acceleration = 1.1 if user.kind == CarShapes.Kind.TRUCK else random.randf_range(1.5, 2.3)
 			user.shift = random.randf_range(-0.25, 0.25)
 			user.livery = CarShapes.LIVERIES[random.randi() % CarShapes.LIVERIES.size()]
+		user.wanted_speed *= lane.street.pace
 		lane.add(user)
 		var at := lane.length * (i + 0.3 + 0.0 if is_bus else i + random.randf_range(0.15, 0.7)) / count
 		if user is BusUser:
@@ -257,10 +289,11 @@ func _make_bus(lane: TrafficLane) -> BusUser:
 
 func _get_stops(lane: TrafficLane) -> Array[Dictionary]:
 	var stops: Array[Dictionary] = []
+	var shelters := _streets.get_shelters(lane.street)
 	for i in lane.street.stops.size():
 		stops.append({
 			"at": lane.get_at(lane.street.stops[i]),
-			"shelter": _shelters[i * 2 + (0 if lane.way > 0 else 1)],
+			"shelter": shelters[i * 2 + (0 if lane.way > 0 else 1)],
 		})
 	stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
 	return stops
@@ -273,8 +306,10 @@ func _park_cars(street: StreetLine) -> void:
 	random.seed = 4107
 	var parked := 0
 	var along := 25.0
-	while along < street.get_length() and parked < PARKED:
+	while along < street.get_length() and parked < street.parked:
 		var side := 1.0 if random.randf() < 0.5 else -1.0
+		if street.parked_side != 0:
+			side = float(street.parked_side)
 		var place := street.place(along, side * (street.get_half_width() + 2.3), 0.4)
 		var is_near_stop := Array(street.stops).any(func(stop: float) -> bool: return absf(stop - along) < 22.0)
 		var is_level := [-3.0, 0.0, 3.0].all(func(ahead: float) -> bool:
@@ -283,14 +318,14 @@ func _park_cars(street: StreetLine) -> void:
 				return absf(ground.at(Vector2(point.x, point.z)) - point.y + 0.9) < 0.45))
 		if is_level and not is_near_stop:
 			var car := HoverCar.new()
-			car.name = "Parked%d" % parked
+			car.name = "%s_Parked%d" % [street.title.to_pascal_case(), parked]
 			car.livery = CarShapes.LIVERIES[random.randi() % CarShapes.LIVERIES.size()]
 			if random.randf() < 0.5:
 				place.basis = place.basis.rotated(place.basis.y, PI)
 			car.transform = Transform3D(Basis(Vector3.UP, place.basis.get_euler().y), place.origin)
 			add_child(car)
 			parked += 1
-			along += random.randf_range(60.0, 160.0)
+			along += street.get_length() / street.parked * random.randf_range(0.4, 1.0)
 		along += 9.0
 
 
@@ -406,7 +441,7 @@ func _forget_drive(user: BusUser) -> void:
 func _build_shells() -> void:
 	var counts := PackedInt32Array([0, 0, 0, 0])
 	for user in _users:
-		_instances.append(counts[user.kind])
+		user.instance = counts[user.kind]
 		counts[user.kind] += 1
 	for kind in counts.size():
 		var shape := _build_bus_shell() if kind == BUS_KIND else CarShapes.get_shape(kind)
@@ -421,11 +456,11 @@ func _build_shells() -> void:
 		instance.multimesh = multimesh
 		instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(instance)
-	for i in _users.size():
-		var livery := _users[i].livery.srgb_to_linear()
+	for user in _users:
+		var livery := user.livery.srgb_to_linear()
 		livery.a = 1.0
-		_shells[_users[i].kind].set_instance_custom_data(_instances[i], livery)
-		_shells[_users[i].kind].set_instance_transform(_instances[i], _users[i].place())
+		_shells[user.kind].set_instance_custom_data(user.instance, livery)
+		_shells[user.kind].set_instance_transform(user.instance, user.place())
 
 
 ## A bus from afar.
@@ -454,7 +489,8 @@ func _lend_or_return(user: RoadUser) -> void:
 		if is_bus:
 			place.origin += place.basis.y * StreetBus.FLOOR_UP
 			(user.body as StreetBus).place_at(place)
-			_shells[BUS_KIND].set_instance_transform(_instances[_users.find(user)],
+			(user.body as StreetBus).set_line(user.lane.street.bus_line)
+			_shells[BUS_KIND].set_instance_transform(user.instance,
 					Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
 	elif user.body != null and distance > near + RETURN_MARGIN \
 			and not (is_bus and not (user.body as StreetBus).is_empty()):
@@ -568,7 +604,8 @@ func _write_boards() -> void:
 			for bus in buses:
 				wait = minf(wait, bus.get_time_to(i))
 			var next: Dictionary = buses[0].stops[(i + 1) % buses[0].stops.size()]
-			(buses[0].stops[i]["shelter"] as BusShelter).set_board("B1   %s\n%s" % [
+			(buses[0].stops[i]["shelter"] as BusShelter).set_board("%s   %s\n%s" % [
+				lane.street.bus_line.get_slice(" ", 0),
 				"NOW" if wait < 1.0 else ("%d SEC" % (roundi(wait / 10.0) * 10) if wait < 55.0 else "%d MIN" % roundi(wait / 60.0)),
 				(next["shelter"] as BusShelter).title,
 			])

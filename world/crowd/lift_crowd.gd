@@ -24,6 +24,13 @@ var lift: Lift
 var upper: PlatformCrowd
 ## The platform the lift comes down to, or null for the ice.
 var lower: PlatformCrowd = null
+## The street the lift comes down beside, if it does.
+var pavement: Promenade = null
+## Where people come from and go to beside the lift, and the point they pass on the
+## way there, seen from the lift: the stops of the tube, up in the Manifold.
+var gates: PackedVector3Array = PackedVector3Array()
+var crossing: Vector3
+
 var _cabin: Ride
 
 
@@ -46,6 +53,12 @@ func look_after(_now: float) -> void:
 			lift.guests[citizen.way] += 1
 
 
+func set_gates(points: PackedVector3Array) -> void:
+	if not points.is_empty():
+		crossing = points[0]
+		gates = points.slice(1)
+
+
 ## Nobody walks on for ever: whoever is far enough and not looked at is gone.
 func direct(citizen: Citizen, _now: float) -> void:
 	citizen.along = GONE
@@ -53,12 +66,27 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 
 func is_on_ground() -> bool:
-	return lower == null
+	return lower == null and gates.is_empty()
 
 
 ## Somebody for the platform upstairs.
 func send_somebody_up() -> void:
 	if lower != null:
+		return
+	if pavement != null and pavement.is_open():
+		pavement.expect_turn_off(_at(0, Vector3(0.0, 0.0, LANDING)), func(who: Citizen) -> void:
+			welcome(who)
+			_queue(who, 0))
+		return
+	if not gates.is_empty():
+		var gate := _at(0, gates[crowd.random.randi() % gates.size()])
+		if crowd.is_seen(gate) and not crowd.is_far(gate, 60.0):
+			return
+		var arrived := crowd.make_citizen(PlatformCrowd.MIX_HIGH)
+		welcome(arrived)
+		arrived.place_at(gate, 0.0, crowd.get_now())
+		arrived.go(_at(0, crossing))
+		_queue(arrived, 0)
 		return
 	var angle := crowd.random.randf_range(-1.1, 1.1)
 	var way := Basis(Vector3.UP, angle) * Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
@@ -105,6 +133,12 @@ func _ride(citizen: Citizen, level: int) -> void:
 			upper.enter_from(who)
 		elif lower != null:
 			lower.enter_from(who)
+		elif pavement != null and pavement.is_open():
+			pavement.take_over(who)
+		elif not gates.is_empty():
+			welcome(who)
+			who.go(_at(0, Vector3(0.0, 0.0, LANDING))).go(_at(0, crossing))
+			who.go(_at(0, gates[crowd.random.randi() % gates.size()]))
 		else:
 			welcome(who)
 			var out := Basis(Vector3.UP, crowd.random.randf_range(-1.1, 1.1)) \

@@ -25,11 +25,15 @@ const STEEL: Color = Color("384856")
 const MARK: Color = Color("edac45")
 const STRIP: float = 72.0
 const SECTION: float = 3.0
+## On the ice nothing bends as sharply and there is far more of it.
+const ICE_STRIP: float = 216.0
+const ICE_SECTION: float = 8.0
 
 enum Zone { ROAD, KERB, WALKWAY, SIDE }
 
 var _street: StreetLine
 var _ground: GroundHeight
+var _section: float
 ## Bands across the street: { from: Vector2, to: Vector2, zone }, x aside and y up,
 ## each seen from above or from its open side from left to right.
 var _bands: Array[Dictionary] = []
@@ -38,6 +42,7 @@ var _bands: Array[Dictionary] = []
 func _init(street: StreetLine, ground: GroundHeight) -> void:
 	_street = street
 	_ground = ground
+	_section = ICE_SECTION if street.is_on_ice() else SECTION
 	var road := street.road_half
 	var out := street.get_half_width()
 	if road <= 0.0:
@@ -60,7 +65,7 @@ func _init(street: StreetLine, ground: GroundHeight) -> void:
 ## Puts the whole street into `parent`, strip by strip.
 func build(parent: Node3D, material: Material) -> void:
 	var length := _street.get_length()
-	var strips := maxi(roundi(length / STRIP), 1)
+	var strips := maxi(roundi(length / (ICE_STRIP if _street.is_on_ice() else STRIP)), 1)
 	for i in strips:
 		var mesh := _build_strip(length * i / strips, length * (i + 1) / strips)
 		var instance := MeshInstance3D.new()
@@ -77,7 +82,8 @@ func build(parent: Node3D, material: Material) -> void:
 		collider.shape = mesh.create_trimesh_shape()
 		body.add_child(collider)
 		parent.add_child(body)
-		_build_edges(parent, length * i / strips, length * (i + 1) / strips)
+		if not _street.is_on_ice():
+			_build_edges(parent, length * i / strips, length * (i + 1) / strips)
 
 
 ## What stands along the outer edges of a strip: a wall against the hill, a railing
@@ -131,7 +137,7 @@ func _is_another_street(point: Vector3) -> bool:
 func _build_strip(from: float, to: float) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sections := maxi(roundi((to - from) / SECTION), 1)
+	var sections := maxi(roundi((to - from) / _section), 1)
 	var places: Array[Transform3D] = []
 	for i in sections + 1:
 		places.append(_street.place(lerpf(from, to, float(i) / sections)))

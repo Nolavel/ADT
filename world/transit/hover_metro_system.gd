@@ -9,7 +9,9 @@
 #   M2 Axis Express  Y 121: from the Caldera, next to where the game starts,
 #                    through the rim in a tunnel and out along finger 5 to the
 #                    skyline on the sea.
-#   M3 Sky Ring      Y 1650, r 1150: between the towers above the lower clouds.
+#   M3 Sky Ring      Y 1578, r 1650: above the clouds, straight over the ring line,
+#                    where no tower stands. Its three stations have a lift down to the
+#                    transfer bridges of the pneumatic tube, the way up from the ice.
 #
 # WHERE A TRAIN IS (MetroTrain) costs next to nothing, so all of them run all the
 # time and keep their timetable. WHAT ONE CAN WALK INTO is lent: the cars
@@ -124,6 +126,16 @@ func get_stations() -> Dictionary[MetroStation, Lift]:
 	return stations
 
 
+## For the lift of a sky station: the way across to the tube, then its two stops, all
+## seen from the lift. Empty for any other.
+func get_sky_gates(lift: Lift) -> PackedVector3Array:
+	if not lift.has_node(^"SkyLanding"):
+		return PackedVector3Array()
+	var over := Vector3(-TO_THE_BRIDGE - TubeNetworkSystem.BRIDGE_WIDTH * 0.5, 0.0, LANDING_AT)
+	var half := TubeNetworkSystem.SHAFT_ASIDE_M * 0.5
+	return PackedVector3Array([over, over + Vector3(0.0, 0.0, half), over - Vector3(0.0, 0.0, half)])
+
+
 ## Trains one can walk into at the moment.
 func get_open_trains() -> Array[MetroTrain]:
 	var trains: Array[MetroTrain] = []
@@ -199,16 +211,71 @@ func _define_axis_express() -> void:
 
 
 func _define_sky_ring() -> void:
-	var axis := MetroAxis.ring(SUMMIT_XZ, 1150.0, 1650.0)
+	var bridge_y := TubeNetworkSystem.MANIFOLD_RING_Y - TubeNetworkSystem.TUBE_OVER_PLATFORM
+	var axis := MetroAxis.ring(SUMMIT_XZ, BOULEVARD_RADIUS, bridge_y + SKY_LIFT)
 	var line := _add_line("M3", "MANIFOLD", Color("3dc7e0"), axis)
 	for way: bool in [false, true]:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 58.0))
-	for quarter: int in 4:
-		_add_station(line, "SKY %d" % (quarter + 1), axis.length * quarter / 4.0)
-	for station: MetroStation in line["stations"]:
-		station.way_out = 0.0
+	for finger in TubeNetworkSystem.TRANSFER_FINGERS:
+		_add_station(line, "SKY %s" % FINGER_NAMES[finger],
+				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD)
 	_open_stations(line)
-	_add_trains(line, 3)
+	for station: MetroStation in line["stations"]:
+		_add_lift(station, SKY_LIFT)
+		_build_sky_landing(get_node("Lift_" + station.name) as Lift)
+	_add_trains(line, 4)
+
+
+## How far the platforms of the sky ring hang over the bridges of the tube.
+const SKY_LIFT: float = 30.0
+## The lift stands at the end of the platform. That much farther round the ring the
+## platform lets it come down right beside the middle of a bridge.
+const SKY_STATION_AHEAD: float = 33.5
+## From the axis of the ring line to the near edge of the bridge.
+const TO_THE_BRIDGE: float = 11.9
+const LANDING_AT: float = -3.6
+
+
+## A deck before the lift and a way across to the bridge of the tube, seen from the
+## lift: its door is at -Z, the tube at -X.
+func _build_sky_landing(lift: Lift) -> void:
+	const HALF: float = 2.2
+	const WAY: float = 1.5
+	const SLAB_UNDER: float = 0.4
+	var to := MassBuilder.new()
+	var long := TO_THE_BRIDGE - HALF
+	var middle := Vector3(-HALF - long * 0.5, 0.0, LANDING_AT)
+	to.block(Vector3(HALF * 2.0, SLAB_UNDER, HALF * 2.0), Vector3(0.0, -SLAB_UNDER * 0.5, LANDING_AT), STEEL)
+	to.block(Vector3(long + 0.1, SLAB_UNDER, WAY * 2.0), middle + Vector3.DOWN * SLAB_UNDER * 0.5, STEEL)
+	to.box(Vector3(long, 0.02, 0.12), middle + Vector3(0.0, 0.005, 0.0), GUIDE)
+	for side: float in [-1.0, 1.0]:
+		var edge := middle + Vector3(0.0, 0.0, side * (WAY - 0.06))
+		to.block(Vector3(long, 0.1, 0.1), edge + Vector3.UP * 1.05, WARM.darkened(0.3))
+		to.pane(Vector3(long, 0.9, 0.03), edge + Vector3.UP * 0.55)
+		to.solid(Vector3(long, 1.15, 0.12), edge + Vector3.UP * 0.57)
+		to.lamp(Vector3(long, 0.05, 0.05), edge + Vector3.UP * 0.06, GUIDE, 3.0)
+		## Beside the way across, and the far edges of the landing.
+		var beside := Vector3(-HALF + 0.06, 0.0, LANDING_AT + side * (HALF + WAY) * 0.5)
+		to.block(Vector3(0.12, 1.1, HALF - WAY), beside + Vector3.UP * 0.55, STEEL)
+	to.block(Vector3(0.12, 1.1, HALF * 2.0), Vector3(HALF - 0.06, 0.55, LANDING_AT), STEEL)
+	to.block(Vector3(HALF * 2.0, 1.1, 0.12), Vector3(0.0, 0.55, LANDING_AT - HALF + 0.06), STEEL)
+	var body := StaticBody3D.new()
+	body.name = "SkyLanding"
+	body.collision_layer = CollisionLayers.WALL | CollisionLayers.FLOOR
+	body.collision_mask = 0
+	lift.add_child(body)
+	to.furnish(body, body)
+	var way_up := Label3D.new()
+	way_up.text = "M3  MANIFOLD\nLIFT"
+	way_up.font_size = 72
+	way_up.outline_size = 0
+	way_up.pixel_size = 0.006
+	way_up.modulate = GUIDE
+	way_up.double_sided = false
+	way_up.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	way_up.visibility_range_end = 120.0
+	way_up.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-HALF - 0.1, 2.9, LANDING_AT))
+	lift.add_child(way_up)
 
 
 func _add_line(id: String, title: String, color: Color, axis: MetroAxis) -> Dictionary:
