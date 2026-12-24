@@ -3,7 +3,7 @@
 Noir open-world action prototype set in the vertical city of Blackrock.
 Solo project, in active development. Not a shipping game — a prototype.
 
-**Engine:** Godot 4.7 · Forward+ renderer · GDScript
+**Engine:** Godot 4.8 · Forward+ renderer · GDScript
 **Status:** prototype. World streaming, player movement, camera and hover
 transport are implemented. Melee combat and stances, ambient NPCs with
 perception and the witness/incident chain, and saving to a slot are in as

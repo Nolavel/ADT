@@ -12,7 +12,7 @@ replaying the log, and do not add archaeology here — see
 
 ## Project
 
-Godot 4.7, **Forward+**. Repository `ADT`; internal build name **"Vertical
+Godot 4.8, **Forward+**. Repository `ADT`; internal build name **"Vertical
 Trespass"** (`config/name`); public title **"Another Digital Thriller"** — use
 the public title only in store-facing material, never in code or docs.
 

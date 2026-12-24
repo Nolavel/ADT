@@ -20,7 +20,7 @@ they describe changes far more slowly.
 ## The shape of the thing
 
 Roughly 20,000 lines of GDScript across ~97 scripts and ~256 scenes. Engine
-is Godot 4.7, Forward+ renderer, targeting low-end integrated graphics at
+is Godot 4.8, Forward+ renderer, targeting low-end integrated graphics at
 ~55 FPS — that performance target is the reason behind a number of
 decisions that otherwise look overly frugal.
 

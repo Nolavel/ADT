@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Engine moves to Godot 4.8
+
+The pin in `ensure_godot.sh`, `config/features` and the docs go from 4.7.2 to 4.8;
+125 `.import` files gain only 4.8's new keys at their defaults, no UID changed.
+Compared on both engines: import and boot logs, 120 Compatibility and 60 Forward+
+frames, and `BlendSpace2D` weights - no game-side difference found. 4.8's built-in
+Alt+Enter fullscreen toggle is off, so `input_map.md` stays complete. FPS on real
+hardware was not measured.
+
+> *Движок обновлён до 4.8: логи, кадры и смешивание ходьбы совпали с 4.7.2; FPS на реальном железе не мерился.*
+
 ## 2026-09-05 - Crowd doubles and BRPD walks in mixed pairs
 
 The hand-placed stress crowd now has 36 unique NPCs in the 12 / 10 / 6 / 4 / 4
