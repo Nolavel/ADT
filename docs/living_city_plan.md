@@ -5,36 +5,31 @@ are to be entered, sat in and driven "as in life". Systems, not single fixes; pr
 solutions before own ones. Work goes on without waiting for confirmation, every stage is
 merged once CI is green.
 
-What was there: one car whose driver turns invisible, and trains and buses that are scenery.
+## The idea
 
-## One carriage for everything that moves
+**One room for everything that moves.** A metro car, a bus and a lift are the same thing:
+floor, walls, doors, seats. People walk in and out of it, stand, sit, look out of the window
+and drive it, while it moves. How that works: `docs/architecture/transit.md`.
 
-`Carriage` (`core/transport/carriage.gd`) is a cabin people walk about in while it moves:
-floor, walls, sliding doors, seats. A metro car, a bus and a lift are three settings of it.
+**As in life, and no key where life has none.** One walks in. The lift comes when somebody
+stands at its door. Doors wait for whoever stands in them. Trains keep a timetable whether
+anybody looks or not, and the board on the platform says when the next one comes.
 
-- **Its body is a StaticBody3D moved every physics tick**, and it carries whoever is inside
-  by its own displacement before they take their step. Godot's moving platforms are off for
-  passengers: at 60 m/s a platform is one metre further every tick, and a body that learns of
-  it a tick later stands in the rear wall.
-- **The camera is carried the same way**, in the interpolated transform of the carriage.
-  A camera that eases after its target would trail five metres behind.
-- **Walking in is boarding**, walking out is leaving; no key. `interact` (F) sits down on
-  the seat one stands at and gets up again. Doors open only at a stop.
-- **A seated body** has the pose of `SitPose` (a SkeletonModifier3D, there is no sitting
-  animation in the project) and stays visible.
-- **The driver's seat** hands the vehicle over: AI off, the player's input on, back again
-  when they get up.
+**What one drives is what others ride.** There is one train and one bus, with or without
+the player in the front seat.
 
 ## Stages
 
-1. **Metro.** Carriages on the three lines, platforms with lifts down to the ground at the
-   stops of M1 and M2, dwell with open doors, a cab one can drive from.
-2. **Bus.** The same cabin on `HoverBus`, stops at street level with a shelter, a line in the
-   Caldera from the feeder street to the M2 terminal, driver's seat.
-3. **Cars.** Parked cars of several makes, driver visible at the wheel, traffic that keeps its
-   distance (IDM, the Intelligent Driver Model used by SUMO) and can be taken over.
-4. **Life.** People wait at stops, board, sit and get off; crowd and traffic follow the clock
-   (`city_lights_curve` has the rhythm already). Parked vehicles enter the navmesh.
+- [x] **1. Metro** (2026-12-25). M1 round the island with six stops and lifts to the ice, M2 from
+  the Caldera, 100 m from the spawn, through the rim and out to the skyline on the sea. Seats,
+  a cab one can drive from. M3 above the clouds runs, but there is no way up to it on foot yet.
+- [ ] **2. Bus.** The same room on `HoverBus`: a street line in the Caldera past the lodging and the
+  metro, stops with a shelter, the driver's seat.
+- [ ] **3. Cars.** Parked cars, the driver visible at the wheel, traffic that keeps its distance (IDM,
+  the Intelligent Driver Model that SUMO uses) and can be taken over.
+- [ ] **4. Life.** People wait at stops, board, sit and get off; crowd and traffic follow the clock
+  (`city_lights_curve` has the rhythm already). Parked vehicles enter the navmesh. 36 people
+  cost 7.5 ms of the 10 ms of a tick on the build machine: more of them needs cheaper ones first.
 
 ## How it is checked
 

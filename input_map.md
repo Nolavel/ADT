@@ -75,7 +75,7 @@ view is embedded in the editor.
 
 | Action | Key | Description | RU |
 |---|---|---|---|
-| `interact` | `F` | Pick up / drop item, activate object; **hold** to board a hover | Взаимодействие |
+| `interact` | `F` | Pick up / drop item, activate object; **hold** to board a hover; **hold** at a seat to sit down, on it to get up | Взаимодействие |
 | `toggle_view` | `V` | Toggle framing `TPS` ⇄ `TPS_WIDE` | Смена кадра |
 | `inventory` | `I` | Inventory | Инвентарь |
 | `map` | `M` | Map | Карта |
@@ -189,6 +189,18 @@ Input reaches the vehicle through `InputHoverController`
 `HoverBase.set_move_intent()` and does no physics of its own.
 
 ---
+
+## 5a. ON_FOOT — on a seat
+
+Sitting down is `interact` at any free seat (`SeatComponent`). Walking into a metro car or
+a lift needs no key.
+
+| Action | Key | Description | RU |
+|---|---|---|---|
+| `toggle_view` | `V` | From the eyes ⇄ from across the aisle | Из глаз ⇄ со стороны |
+| `interact` | `F` | **Hold** to get up | Встать |
+| `move_forward` / `move_backward` | `W` / `S` | In the leading cab of a train: power / brake | Тяга / тормоз поезда |
+| `jump` | `Space` | In the leading cab, standing at a platform: doors | Двери поезда |
 
 ## 6. TUBE_TRANSIT
 

@@ -43,6 +43,7 @@ extends Camera3D
 var _on_foot: OnFootCameraComponent
 var _hover: HoverCameraComponent
 var _tube_transit: TubeTransitCameraComponent
+var _seated: SeatedCameraComponent
 var _active_component: Node
 
 var _shake: CameraShakeComponent
@@ -83,6 +84,11 @@ func _ready() -> void:
 	_hover = HoverCameraComponent.new()
 	_hover.camera = self
 	add_child(_hover)
+
+	_seated = SeatedCameraComponent.new()
+	_seated.camera = self
+	_seated.on_foot = _on_foot
+	add_child(_seated)
 
 	_tube_transit = TubeTransitCameraComponent.new()
 	_tube_transit.camera = self
@@ -130,7 +136,9 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not target:
 		return
-	_carriage = Carriage.carrying(target) if _active_component == _on_foot else null
+	_follow_sitting()
+	_carriage = Carriage.carrying(target) \
+			if _active_component == _on_foot or _active_component == _seated else null
 	if _carriage != null:
 		_on_foot.ride_along(_carriage)
 		state_start_transform = _carriage.carry(state_start_transform)
@@ -144,6 +152,15 @@ func _physics_process(delta: float) -> void:
 	if _active_component and _active_component.has_method("update"):
 		_active_component.update(delta)
 	_in_tick = global_transform
+
+
+## On foot there are two views: standing and on a seat.
+func _follow_sitting() -> void:
+	if PlayerState.mode != PlayerState.Mode.ON_FOOT:
+		return
+	var wanted: Node = _seated if Sitting.of(target).is_sitting() else _on_foot
+	if _active_component != wanted:
+		_switch_active_component(PlayerState.mode)
 
 
 ## A train covers a metre in a tick and is drawn in between. The camera on board
@@ -173,7 +190,7 @@ func _switch_active_component(mode) -> void:
 
 	match mode:
 		PlayerState.Mode.ON_FOOT:
-			_active_component = _on_foot
+			_active_component = _seated if target != null and Sitting.of(target).is_sitting() else _on_foot
 		PlayerState.Mode.HOVER:
 			_hover.target = PlayerState.current_hover
 			_active_component = _hover
@@ -302,4 +319,5 @@ func set_target_reference(p: Node3D) -> void:
 		_hover.target = p
 	if _tube_transit:
 		_tube_transit.target = p
+	_seated.target = p
 	print("✅ SystemCamera: target назначен")

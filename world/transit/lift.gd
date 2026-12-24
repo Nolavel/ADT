@@ -232,7 +232,8 @@ func _build_shaft() -> void:
 		to.box(Vector3(out * 2.0, 0.2, 0.14), Vector3(0.0, y, out), STEEL)
 		if y > DOOR_HEIGHT + 0.4 and absf(y - rise) > 1.0:
 			to.box(Vector3(out * 2.0, 0.2, 0.14), Vector3(0.0, y, -out), STEEL)
-		to.lamp(Vector3(0.1, 0.5, 0.1), Vector3(out, y + 0.4, out), MARK, 3.0)
+		for x: float in [-out, out]:
+			to.lamp(Vector3(0.3, 0.7, 0.3), Vector3(x, y - 0.6, out), MARK, 5.0)
 	to.box(Vector3(out * 2.0 + 0.3, 0.5, out * 2.0 + 0.3), Vector3(0.0, top + 0.25, 0.0), DARK)
 	to.box(Vector3(1.4, 0.8, 1.4), Vector3(0.0, top + 0.9, 0.0), STEEL)
 

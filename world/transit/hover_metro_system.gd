@@ -84,12 +84,16 @@ func _physics_process(delta: float) -> void:
 	for line in _lines:
 		for train: MetroTrain in line["trains"]:
 			_lend_or_return(line, train)
+			if train.driver != null:
+				_read_controls(train)
 			train.tick(delta)
 			if train.phase != MetroTrain.Phase.RUNNING:
 				var station: MetroStation = train.get_stop()["station"]
 				station.set_doors(train.get_platform_side(), train.doors)
 		if _board_wait <= 0.0:
 			_write_boards(line)
+			for train: MetroTrain in line["trains"]:
+				_write_panels(train)
 	if _board_wait <= 0.0:
 		_board_wait = BOARD_TIME
 
@@ -273,6 +277,11 @@ func _make_cars(line: Dictionary) -> Array[MetroCar]:
 	for i in MetroTrain.CARS:
 		var car := MetroCar.create(line["color"], i == 0 or i == MetroTrain.CARS - 1)
 		car.name = "%s_Car%d" % [line["id"], i]
+		if car.driver_seat != null:
+			car.driver_seat.taken.connect(func(_place: int, body: CharacterBody3D) -> void:
+				_change_driver(car, body))
+			car.driver_seat.left.connect(func(_place: int, _body: CharacterBody3D) -> void:
+				_change_driver(car, null))
 		add_child(car)
 		cars.append(car)
 	return cars
@@ -284,7 +293,43 @@ func _hide_shell(line: Dictionary, train: MetroTrain, car: int) -> void:
 			Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
 
 
+# -- Driving --------------------------------------------------------------
+
+## The seat in the cab of whichever end leads now has the controls.
+func _change_driver(car: MetroCar, body: CharacterBody3D) -> void:
+	for line in _lines:
+		for train: MetroTrain in line["trains"]:
+			var i := train.cars.find(car)
+			if i >= 0 and (body == null or train.is_leading(i) and body.is_in_group(&"player")):
+				train.driver = body
+				car.set_desk("")
+
+
+## W and S are the lever, the jump key is the doors.
+func _read_controls(train: MetroTrain) -> void:
+	train.lever = -InputSystems.get_move_axis().y
+	if InputSystems.is_jump_just_pressed():
+		train.toggle_doors()
+	if Engine.get_physics_frames() % 6 != 0:
+		return
+	var distance := train.get_distance_to_stop()
+	var car := train.cars[MetroTrain.CARS - 1 if train.is_turned else 0]
+	car.set_desk("%d KM/H   MAX %d\n%s   %s" % [
+		roundi(train.speed * 3.6), roundi(train.get_allowed_speed() * 3.6),
+		(train.get_stop()["station"] as MetroStation).title,
+		"%d M" % roundi(distance) if absf(distance) >= 10.0 else "%.1f M" % distance,
+	])
+
+
 # -- What the boards say --------------------------------------------------
+
+func _write_panels(train: MetroTrain) -> void:
+	if train.cars.is_empty():
+		return
+	var title := (train.get_stop()["station"] as MetroStation).title
+	for car in train.cars:
+		car.set_panels("NEXT   " + title if train.phase == MetroTrain.Phase.RUNNING else title)
+
 
 func _write_boards(line: Dictionary) -> void:
 	for run: MetroRun in line["runs"]:
@@ -327,7 +372,8 @@ func _build_guide_beams(line: Dictionary) -> void:
 	piece.box(Vector3(1.5, 0.34, long + 0.05), Vector3(0.0, BEAM_TOP - 0.17, 0.0), STEEL)
 	piece.box(Vector3(0.8, 0.5, long + 0.05), Vector3(0.0, BEAM_TOP - 0.55, 0.0), DARK)
 	for side: float in [-1.0, 1.0]:
-		piece.lamp(Vector3(0.12, 0.12, 0.8), Vector3(side * 0.78, BEAM_TOP - 0.2, 0.0), GUIDE, 5.0)
+		for z: float in [-0.25, 0.25]:
+			piece.lamp(Vector3(0.14, 0.16, 1.4), Vector3(side * 0.78, BEAM_TOP - 0.2, z * long), GUIDE, 5.0)
 	var places: Array[Transform3D] = []
 	for run: MetroRun in line["runs"]:
 		for i in count:
@@ -456,8 +502,9 @@ func _build_bore(to: MassBuilder, long: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		to.box(Vector3(0.4, height, long), Vector3(side * (BORE_HALF_WIDTH + 0.2), middle, 0.0), CONCRETE.darkened(0.35))
 		to.box(Vector3(0.12, 0.5, long), Vector3(side * (BORE_HALF_WIDTH - 0.04), 0.2, 0.0), STEEL)
-		to.box(Vector3(0.24, height, 0.5), Vector3(side * (BORE_HALF_WIDTH - 0.06), middle, long * 0.5), CONCRETE.darkened(0.2))
-	to.lamp(Vector3(0.1, 0.2, 1.8), Vector3(BORE_HALF_WIDTH - 0.06, 2.3, 0.0), WARM, 7.0)
+		to.box(Vector3(0.3, height, 0.7), Vector3(side * (BORE_HALF_WIDTH - 0.06), middle, long * 0.5), CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		to.lamp(Vector3(0.1, 0.16, 1.6), Vector3(side * (BORE_HALF_WIDTH - 0.06), 2.6, 0.0), WARM, 7.0)
 	to.box(Vector3(BORE_HALF_WIDTH * 2.0 + 0.8, 0.4, long), Vector3(0.0, BORE_TOP + 0.2, 0.0), CONCRETE.darkened(0.35))
 	to.box(Vector3(BORE_HALF_WIDTH * 2.0 + 0.8, 0.4, long), Vector3(0.0, BORE_FLOOR - 0.2, 0.0), DARK)
 
@@ -483,7 +530,7 @@ func _build_shells(line: Dictionary) -> void:
 	var long := MetroCar.HALF_LENGTH * 2.0
 	shell.box(Vector3(4.6, 3.4, long), Vector3(0.0, 0.95, 0.0), MetroCar.HULL)
 	shell.box(Vector3(3.5, 0.6, long - 0.4), Vector3(0.0, 2.9, 0.0), MetroCar.HULL.darkened(0.15))
-	shell.lamp(Vector3(4.64, 1.1, long - 0.6), Vector3(0.0, 1.5, 0.0), WARM.darkened(0.35), 0.9)
+	shell.lamp(Vector3(4.64, 1.1, long - 0.6), Vector3(0.0, 1.5, 0.0), WARM.darkened(0.25), 1.7)
 	shell.lamp(Vector3(4.7, 0.24, long), Vector3(0.0, 0.68, 0.0), line["color"], 0.6)
 	shell.lamp(Vector3(3.0, 0.1, long - 3.0), Vector3(0.0, -0.8, 0.0), GUIDE, 2.2)
 	var places: Array[Transform3D] = []

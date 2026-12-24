@@ -1,0 +1,67 @@
+# Riding, sitting, driving
+
+What carries people, how they sit in it, and the metro built from it. The plan and
+what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`, Transport.
+
+## A room that moves: `Carriage` (`core/transport/carriage.gd`)
+
+A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a `room`
+(an `AABB` from the middle of the floor, -Z ahead).
+
+- **Whoever moves it calls `move_to()` once every physics tick**, at
+  `process_physics_priority = Carriage.BEFORE_PASSENGERS`, also while it stands still.
+  Everyone inside is moved by where they stand in it, in the same tick, before their own
+  `move_and_slide()`. `place_at()` is for putting it somewhere without a journey.
+- **Walking in is boarding.** Nothing has to be pressed or told. A body takes part by
+  being in the group `Carriage.PASSENGERS`: the player and `NPCBase` are.
+- **`is_open`** says that people can get in and out. While it is false a passenger's
+  `collision_mask` is `WALL` alone. The terrain is a surface that a train in a tunnel goes
+  through, and the server knows other people only where they were a tick ago, which at
+  40 m/s is two thirds of a metre off. So a carriage is on the `WALL` layer, floor included.
+- **The camera**: `camera_follow.gd` carries the state of the active component with
+  `carry()` / `get_turn()` and draws it with `to_drawn()`, because the renderer shows the
+  carriage between its last two ticks. Anything else that is placed every frame over
+  something moving reads `get_global_transform_interpolated()`, like `HoldPrompt`.
+
+Measured on the live world: at 46 m/s the player standing still strays 0.3 mm in the car, the
+camera 2 mm against the walls at any frame rate.
+
+## Sitting: `Seats`, `Sitting`, `SitPose`
+
+- `Seats` is one node with all places of a room: transforms with -Z along the look, who
+  sits where, `has_controls` for a driver's seat. `taken` and `left` tell whoever cares.
+- `Sitting.of(body).sit(seats, place)` / `.stand()` is the only way onto a seat and off
+  it, for the player and for people. It keeps the body on the seat every tick. The body
+  implements `set_seated(bool)` and keeps still.
+- `SitPose` bends the skeleton; there is no sitting clip in the project. It lives on
+  `OriginalSkeleton`, see `player_and_camera.md`.
+- `SeatComponent` gives the player the interact key at a seat. `SeatedCameraComponent` is
+  the view: from the eyes, or from across with the window behind the player (V).
+
+## Steps: `StepClimber` (`core/characters/step_climber.gd`)
+
+The player and people move with `StepClimber.move_and_slide()`: blocked by something up
+to `MAX_STEP` they go up it. `MAX_STEP` equals the navmesh's `AGENT_MAX_CLIMB`. **What
+must not be walked upon is solid higher than that** (`MetroStation.BENCH_SOLID`). A slope
+that ends in an edge needs it too: with the player's 3 cm margin an edge above a 24 degree
+ramp counts as a wall.
+
+## The metro (`world/transit/hover_metro_system.gd`, `world/transit/metro/`)
+
+| Class | Is |
+|---|---|
+| `MetroAxis` | The middle line, exact straights and arcs at one height. Everything is placed by metres along it and aside of it |
+| `MetroRun` | The way trains take along an axis: right-hand side, stops, speed profile. A ring has two that never meet, a line with ends two that lead into each other |
+| `MetroTrain` | Where a train is, its doors, who drives. No nodes: all of them run all the time, 16 us a tick each |
+| `MetroCar` | A `Carriage` with doors, benches, a cab at the ends. Lent to trains within 380 m of the player |
+| `MetroStation` | A platform on the axis, its glass doors open with those of the train |
+| `Lift` | A `Carriage` in a shaft. Comes to whoever stands at its door, goes when they are in |
+
+- Trains keep `HEADWAY` and a terminal takes one at a time (`_get_room_ahead()`), whoever
+  drives. A driver can overrun a stop, not a train, a bend or the end of the track.
+- Doors wait for somebody in the doorway, `PATIENCE` seconds at most.
+- **M2 goes through the caldera rim in a tunnel.** `HoverMetroSystem` finds where the
+  ground rises over the rails, builds the bores and tells `aogashima_terrain.gdshader`
+  what not to draw. The heightmap still collides there: on foot the portal is shut.
+- Everything built in code out of plain masses goes through `MassBuilder`: one painted
+  surface (`painted_mass.gdshader`), glass, and shapes shared between the copies.

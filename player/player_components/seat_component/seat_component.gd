@@ -1,0 +1,134 @@
+# =============================================================================
+# seat_component.gd — SeatComponent: the player and the interact key at a seat.
+#
+# In front of a free seat, looking at it, F is "sit down"; on the seat it is "get
+# up". It takes the key through InputSystems.claim_interact() like a hover door
+# does, and only when nobody else has it and nothing lies there to be picked up.
+#
+# Sitting itself is not here: Sitting does it for everybody.
+# =============================================================================
+extends Node
+class_name SeatComponent
+
+const HOLD_TIME: float = 0.28
+## The prompt stands this far over the seat.
+const PROMPT_UP: float = 0.55
+
+var _player: CharacterBody3D
+var _interact: InteractComponent
+var _sitting: Sitting
+var _seats: Seats = null
+var _place: int = -1
+var _anchor := Marker3D.new()
+var _is_done: bool = false
+var _has_key_to_get_up: bool = false
+var _prompt: HoldPrompt = null
+
+
+func _ready() -> void:
+	_player = get_parent() as CharacterBody3D
+	_interact = _player.get_node_or_null(^"InteractComponent") as InteractComponent
+	_sitting = Sitting.of(_player)
+
+
+func _exit_tree() -> void:
+	InputSystems.release_interact(self)
+	if _anchor != null and is_instance_valid(_anchor):
+		_anchor.queue_free()
+
+
+func _physics_process(_delta: float) -> void:
+	if _sitting.is_sitting():
+		if not InputSystems.is_interact_claimed():
+			InputSystems.claim_interact(self)
+			_has_key_to_get_up = true
+		return
+	if _has_key_to_get_up:
+		_has_key_to_get_up = false
+		InputSystems.release_interact(self)
+	_look_for_a_seat()
+
+
+# -- The interact key, see InputSystems -----------------------------------
+
+func on_interact_claimed() -> void:
+	_is_done = false
+	if _seats != null:
+		_get_prompt().set_holding(true)
+
+
+func on_interact_held(duration: float) -> void:
+	if _is_done:
+		return
+	if _seats != null:
+		_get_prompt().set_progress(clampf(duration / HOLD_TIME, 0.0, 1.0))
+	if duration < HOLD_TIME:
+		return
+	_is_done = true
+	if _sitting.is_sitting():
+		_sitting.stand()
+	elif _seats != null:
+		var seats := _seats
+		var place := _place
+		_let_go()
+		_sitting.sit(seats, place)
+
+
+func on_interact_released(_duration: float) -> void:
+	if _seats != null and not _is_done:
+		_get_prompt().set_holding(false)
+		_get_prompt().set_progress(0.0)
+
+
+# -- What is in front of one ----------------------------------------------
+
+func _look_for_a_seat() -> void:
+	var seats: Seats = null
+	var place := -1
+	if _can_sit():
+		var yaw: float = _player.get_camera_yaw()
+		var look := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		for node in get_tree().get_nodes_in_group(Seats.GROUP):
+			var candidate := node as Seats
+			if candidate.is_far_from(_player.global_position):
+				continue
+			place = candidate.find(_player.global_position, look)
+			if place >= 0:
+				seats = candidate
+				break
+	if seats == _seats and place == _place:
+		return
+	_let_go()
+	if seats == null:
+		return
+	_seats = seats
+	_place = place
+	seats.add_child(_anchor)
+	_anchor.position = seats.places[place].origin + Vector3.UP * PROMPT_UP
+	InputSystems.claim_interact(self)
+	_get_prompt().show_prompt(_anchor)
+
+
+func _can_sit() -> bool:
+	if PlayerState.mode != PlayerState.Mode.ON_FOOT or not _player.is_movement_enabled():
+		return false
+	if InputSystems.is_interact_claimed() and _seats == null:
+		return false
+	return _interact == null or not _interact.is_target_in_prompt_range()
+
+
+func _let_go() -> void:
+	if _seats == null:
+		return
+	_seats = null
+	_place = -1
+	if _anchor.get_parent() != null:
+		_anchor.get_parent().remove_child(_anchor)
+	_get_prompt().hide_prompt()
+	InputSystems.release_interact(self)
+
+
+func _get_prompt() -> HoldPrompt:
+	if not is_instance_valid(_prompt):
+		_prompt = get_tree().get_first_node_in_group(HoldPrompt.GROUP_HOLD_PROMPT) as HoldPrompt
+	return _prompt

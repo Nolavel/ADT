@@ -48,8 +48,7 @@ var way_out: float = Lift.HALF + 0.3
 ## the axis from the middle. NAN for none.
 var shaft_at: float = NAN
 
-## Where people sit, from the origin.
-var seats: Array[Transform3D] = []
+var benches: Seats
 ## Per side, -1 left and 1 right of the axis.
 var _leaves: Dictionary[int, Array] = {-1: [], 1: []}
 var _shutters: Dictionary[int, Array] = {-1: [], 1: []}
@@ -79,6 +78,8 @@ func _ready() -> void:
 			leaf.visibility_range_end = 250.0
 			_leaves[side].append(leaf)
 		_shutters[side].assign(_get_part("shutter %d" % side, _build_shutters.bind(side)).add_solids(walls))
+	benches = Seats.new(_get_seats())
+	add_child(benches)
 	_add_signs()
 	_add_lights()
 
@@ -193,6 +194,9 @@ func _build_walls(to: MassBuilder) -> void:
 		var shaft := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING - shaft_at
 		_build_roof(to, MetroTrain.SPACING + 0.02, shaft)
 		_build_furniture(to, shaft))
+	for side: float in [-1.0, 1.0]:
+		to.frame = _slice(-HALF_LENGTH - 0.05)
+		to.lamp(Vector3(0.14, 5.0, 0.14), Vector3(side * (HALF_WIDTH + 0.2), 2.4, 0.0), color, 3.0)
 	var tail := HALF_LENGTH - MetroTrain.LENGTH * 0.5
 	for i in 2:
 		var way := -1.0 if i == 0 else 1.0
@@ -252,20 +256,41 @@ func _build_roof(to: MassBuilder, long: float, shaft: float) -> void:
 		to.prism(profile, -long * 0.5, long * 0.5, paint)
 	for side: float in [-1.0, 1.0]:
 		to.lamp(Vector3(0.22, 0.05, long), Vector3(side * 1.9, ROOF - 0.02, 0.0), WARM, 3.4)
-		to.lamp(Vector3(0.05, 0.16, long), Vector3(side * (half + 0.01), ROOF + 0.12, 0.0), color, 1.6)
+		to.lamp(Vector3(0.06, 0.2, long), Vector3(side * (half + 0.03), ROOF + 0.12, 0.0), color, 3.2)
+		to.lamp(Vector3(1.5, 0.03, long), Vector3(side * (GAUGE + 0.9), ROOF - 0.03, 0.0), WARM.darkened(0.3), 0.7)
 		to.box(Vector3(0.3, 0.3, long), Vector3(side * 3.1, ROOF - 0.14, 0.0), DARK)
 
 
-## Columns with benches between them, back to back. Nothing stands within
-## CLEARING of a lift.
+## Where benches stand in the stretch of a car, back to back between the columns.
+## Not within CLEARING of a lift.
+func _get_benches(shaft: float) -> Array[float]:
+	var places: Array[float] = []
+	for z: float in [-3.9, 3.9]:
+		if not absf(shaft - z) < CLEARING:
+			places.append(z)
+	return places
+
+
+func _get_seats() -> Array[Transform3D]:
+	var places: Array[Transform3D] = []
+	for car in MetroTrain.CARS:
+		var ahead := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING
+		for bench in _get_benches(ahead - shaft_at):
+			for i in 4:
+				for side: float in [-1.0, 1.0]:
+					places.append(_slice(ahead) * Transform3D(
+							Basis(Vector3.UP, -PI * 0.5 * side),
+							Vector3(side * 0.34, 0.46, bench + (i - 1.5) * 0.58)))
+	return places
+
+
+## Columns with benches between them. Nothing stands within CLEARING of a lift.
 func _build_furniture(to: MassBuilder, shaft: float) -> void:
 	for z: float in [-6.0, 6.0]:
 		if not absf(shaft - z) < CLEARING * 0.6:
 			to.block(Vector3(0.5, ROOF, 0.7), Vector3(0.0, ROOF * 0.5, z), STEEL)
 			to.box(Vector3(0.54, 0.5, 0.74), Vector3(0.0, 1.6, z), color.darkened(0.2))
-		var bench := z - signf(z) * 2.1
-		if absf(shaft - bench) < CLEARING:
-			continue
+	for bench in _get_benches(shaft):
 		to.box(Vector3(0.12, 0.62, 2.5), Vector3(0.0, 0.72, bench), RUST)
 		to.box(Vector3(1.1, 0.08, 2.5), Vector3(0.0, 0.42, bench), RUST)
 		to.box(Vector3(0.5, 0.38, 2.3), Vector3(0.0, 0.19, bench), DARK)
@@ -314,8 +339,8 @@ func _add_lights() -> void:
 		light.transform = _slice((0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING)
 		light.position.y = ROOF - 0.6
 		light.light_color = WARM
-		light.light_energy = 1.7
-		light.omni_range = 13.0
+		light.light_energy = 2.8
+		light.omni_range = 14.0
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = 70.0
 		light.distance_fade_length = 20.0
@@ -333,6 +358,12 @@ func _add_signs() -> void:
 		board.transform = _slice(0.0) * Transform3D(
 				Basis(Vector3.UP, -PI * 0.5 * side), Vector3(side * (SCREEN - 0.3), 3.0, 0.0))
 		_boards[side] = board
+
+
+	## Over the way out, for whoever looks for the station from below.
+	var front := _add_label("%s\n%s" % [line_title, title], 0.016, WARM)
+	front.visibility_range_end = SIGN_RANGE * 4.0
+	front.transform = _slice(-HALF_LENGTH - 0.12) * Transform3D(Basis.IDENTITY, Vector3(0.0, ROOF + 2.0, 0.0))
 
 
 func _add_label(text: String, pixel: float, tint: Color) -> Label3D:

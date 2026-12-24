@@ -39,11 +39,15 @@ const HEAD: Color = Color("fff2d0")
 const TAIL: Color = Color("ff3a30")
 
 var has_cab: bool = false
-## Where people sit, in the room: -Z is where they look.
-var seats: Array[Transform3D] = []
+var benches: Seats
+## Null without a cab.
+var driver_seat: Seats = null
 
 var _leaves: Dictionary[int, Array] = {-1: [], 1: []}
 var _shutters: Dictionary[int, Array] = {-1: [], 1: []}
+## What the panels at both ends of the car say, and the one on the driver's desk.
+var _panels: Array[Label3D] = []
+var _desk: Label3D = null
 var _head_lamps: MeshInstance3D = null
 var _tail_lamps: MeshInstance3D = null
 var _open: Dictionary[int, float] = {-1: 0.0, 1: 0.0}
@@ -58,8 +62,10 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 	car.room = AABB(
 			Vector3(-HALF_WIDTH, 0.0, front),
 			Vector3(HALF_WIDTH * 2.0, CEILING, HALF_LENGTH - front))
-	car.seats = _get_seats(with_cab)
 	car.is_open = false
+	car.benches = Seats.new(_get_seats(with_cab))
+	car.benches.height = SEAT_HEIGHT
+	car.add_child(car.benches)
 	_get_part("body %s %s" % [color.to_html(), with_cab], _build_body.bind(color, with_cab)) \
 			.furnish(car, car).visibility_range_end = INSIDE_RANGE * 1.2
 	for side: int in [-1, 1]:
@@ -72,7 +78,25 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 			car._shutters[side].append(shutter)
 	for z: float in [-4.6, 4.6]:
 		car.add_child(_make_light(Vector3(0.0, CEILING - 0.3, z)))
+	for way: float in [-1.0, 1.0]:
+		var z := (CAB_WALL + 0.1 if way > 0.0 else HALF_LENGTH - 0.22) if with_cab else -way * (HALF_LENGTH - 0.22)
+		car._panels.append(_make_label(Vector3(0.0, 2.42, z), 0.0 if way > 0.0 else PI, 0.0034, 26.0))
+	for panel in car._panels:
+		car.add_child(panel)
 	if with_cab:
+		car.driver_seat = Seats.new([Transform3D(Basis.IDENTITY, DRIVER_SEAT + Vector3.UP * SEAT_HEIGHT)])
+		car.driver_seat.name = "DriverSeat"
+		car.driver_seat.has_controls = true
+		car.driver_seat.beside = Vector3(0.85, 0.0, 0.3)
+		car.driver_seat.reach = 1.2
+		car.add_child(car.driver_seat)
+		car._desk = _make_label(Vector3(0.0, 1.01, -10.16), 0.0, 0.0014, 5.0)
+		car.add_child(car._desk)
+		var legend := _make_label(Vector3(0.0, 0.812, -9.72), 0.0, 0.0007, 3.0)
+		legend.text = "W  POWER      S  BRAKE      SPACE  DOORS      F  LEAVE"
+		legend.rotate_object_local(Vector3.RIGHT, -PI * 0.5 + 0.2)
+		legend.modulate = CHALK
+		car.add_child(legend)
 		car._head_lamps = _get_part("head", _build_lamps.bind(HEAD, 6.0)).furnish(car)
 		car._tail_lamps = _get_part("tail", _build_lamps.bind(TAIL, 4.0)).furnish(car)
 		car.set_leading(true)
@@ -99,6 +123,17 @@ func set_leading(is_leading: bool) -> void:
 		_tail_lamps.visible = not is_leading
 
 
+func set_panels(text: String) -> void:
+	for panel in _panels:
+		if panel.text != text:
+			panel.text = text
+
+
+func set_desk(text: String) -> void:
+	if _desk != null and _desk.text != text:
+		_desk.text = text
+
+
 ## Somebody stands where a door of this side is about to shut.
 func is_doorway_taken(side: int) -> bool:
 	var into := global_transform.affine_inverse()
@@ -109,6 +144,19 @@ func is_doorway_taken(side: int) -> bool:
 					return absf(at.z - door) < DOOR_WIDTH * 0.5 + 0.2):
 			return true
 	return false
+
+
+static func _make_label(at: Vector3, yaw: float, pixel: float, seen_from: float) -> Label3D:
+	var label := Label3D.new()
+	label.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	label.font_size = 64
+	label.outline_size = 0
+	label.pixel_size = pixel
+	label.modulate = PAINT
+	label.double_sided = false
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.visibility_range_end = seen_from
+	return label
 
 
 ## The strips in the ceiling only shine; this is what falls on people.
@@ -188,7 +236,7 @@ static func _build_body(to: MassBuilder, color: Color, with_cab: bool) -> void:
 	for z: float in [-4.6, 3.8]:
 		to.box(Vector3(2.2, 0.34, 3.4), Vector3(0.0, 3.3, z), IRON)
 		to.box(Vector3(1.6, 0.06, 2.6), Vector3(0.0, 3.5, z), DARK)
-	to.box(Vector3(4.36, 0.03, length - 0.2), Vector3(0.0, CEILING + 0.02, 0.0), CHALK)
+	to.lamp(Vector3(4.36, 0.03, length - 0.2), Vector3(0.0, CEILING + 0.02, 0.0), CHALK, 0.35)
 	for side: float in [-1.0, 1.0]:
 		to.lamp(Vector3(0.2, 0.05, length - 1.6), Vector3(side * 0.95, CEILING - 0.02, 0.0), WARM, 3.2)
 	to.box(Vector3(0.9, 0.09, length - 1.0), Vector3(0.0, CEILING - 0.03, 0.0), IRON)
@@ -213,7 +261,8 @@ static func _build_side(to: MassBuilder, side: int, color: Color, with_cab: bool
 		to.box(Vector3(WALL * 0.4, 0.9, long), Vector3(side * (HALF_WIDTH - 0.096), 0.45, z), TEAL)
 		to.lamp(Vector3(0.05, 0.22, long), Vector3(side * (HALF_WIDTH + 0.01), 0.68, z), color, 0.5)
 		to.box(Vector3(WALL, 0.62, long), Vector3(x, 2.39, z), HULL)
-		to.box(Vector3(0.03, 0.56, long), Vector3(side * (HALF_WIDTH - WALL - 0.01), 2.38, z), CHALK)
+		# Lit from below by nothing but itself, or the windows are black from outside.
+		to.lamp(Vector3(0.03, 0.56, long), Vector3(side * (HALF_WIDTH - WALL - 0.01), 2.38, z), CHALK, 0.45)
 		to.pane(Vector3(0.02, 1.2, long), Vector3(x, 1.49, z))
 		var posts := maxi(roundi(long / 2.2), 1)
 		for i in posts + 1:
@@ -274,14 +323,17 @@ static func _build_cab(to: MassBuilder, color: Color) -> void:
 	to.lamp(Vector3(4.2, 0.16, 0.06), Vector3(0.0, 0.74, -11.16), color, 0.8)
 	var lean := Basis(Vector3.RIGHT, 0.36)
 	to.pane(Vector3(4.3, 1.95, 0.02), Vector3(0.0, 1.76, -10.72), lean)
-	for x: float in [-2.12, 0.0, 2.12]:
+	for x: float in [-2.12, 2.12]:
 		to.box(Vector3(0.12, 1.98, 0.1), Vector3(x, 1.76, -10.72), HULL, lean)
 	to.solid(Vector3(4.6, CEILING, 0.3), Vector3(0.0, CEILING * 0.5, -10.72))
 	# The desk with its lights.
 	to.block(Vector3(3.4, 0.72, 0.6), Vector3(0.0, 0.36, -10.1), IRON)
 	to.box(Vector3(3.5, 0.06, 0.85), Vector3(0.0, 0.78, -9.98), DARK, Basis(Vector3.RIGHT, 0.2))
-	for x: float in [-0.55, 0.0, 0.55]:
-		to.lamp(Vector3(0.42, 0.02, 0.26), Vector3(x, 0.84, -9.98), ICE if x != 0.0 else PAINT, 1.2, Basis(Vector3.RIGHT, 0.2))
+	for i in 7:
+		var x := (i - 3) * 0.36 - 0.1
+		to.lamp(Vector3(0.24 if i % 3 != 1 else 0.1, 0.02, 0.1), Vector3(x, 0.845, -10.08), ICE if i % 3 == 0 else PAINT, 0.7, Basis(Vector3.RIGHT, 0.2))
+		to.box(Vector3(0.2, 0.03, 0.12), Vector3(x, 0.82, -9.84), IRON, Basis(Vector3.RIGHT, 0.2))
+	to.box(Vector3(1.5, 0.3, 0.05), Vector3(0.0, 1.0, -10.2), DARK, Basis(Vector3.RIGHT, -0.2))
 	to.box(Vector3(0.07, 0.26, 0.07), Vector3(0.95, 0.9, -9.85), PAINT, Basis(Vector3.RIGHT, -0.3))
 	# The driver's seat.
 	to.box(Vector3(0.56, 0.1, 0.52), DRIVER_SEAT + Vector3(0.0, SEAT_HEIGHT - 0.05, 0.0), RUST)

@@ -61,7 +61,9 @@ so `COMBAT` with empty hands still shows the ring.
 
 - Tubes use `TubeStation` and `TubeNetworkSystem` for boarding and the ride.
   See `input_map.md` for direction selection. A transfer stays in ON_FOOT
-  between platforms. Metro and buses are ambient traffic without player boarding.
+  between platforms.
+- The metro, lifts, seats and what it takes to walk about in something that moves:
+  `transit.md`. A passenger stays in ON_FOOT, standing, seated or driving a train.
 
 
 - **Character physical size** is per-character data (`player/player.gd`'s `body_height` export; `npc/npc_base.gd`'s own) with shared eye/shoulder/chest ratios in `core/characters/body_metrics.gd` (`BodyMetrics`), not duplicated per character. The `Player` `CharacterBody3D` origin sits at the feet. Any value that depends on the character's height (camera framing, raycast origins, attachment points) must go through the `get_eye_height()`/`get_shoulder_height()`/`get_chest_height()` getters — never hardcode a height or assume where origin sits.

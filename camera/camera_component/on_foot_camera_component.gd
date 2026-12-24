@@ -347,6 +347,12 @@ func face_street(yaw: float) -> void:
 	camera.global_rotation = Vector3(deg_to_rad(_tps_pitch_deg), yaw, 0)
 
 
+## Look this way at once: coming back from a view that was not this component's.
+func look_along(yaw: float) -> void:
+	camera_target_yaw = yaw
+	camera_current_yaw = yaw
+
+
 ## Called by the host on entering ON_FOOT (including returning from MENU).
 func enter() -> void:
 	camera_current_pos = camera.global_position

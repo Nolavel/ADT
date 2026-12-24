@@ -1,0 +1,105 @@
+# =============================================================================
+# seated_camera_component.gd — SeatedCameraComponent
+#
+# The player on a seat. EYES is what he sees from there: the car, the window, the
+# city going by. ACROSS is he himself from the other side of the aisle, with the
+# window behind him. V changes over, as it does everywhere else.
+#
+# Worked out in the seat's own space every tick, so the view turns with a train
+# and trails behind nothing. camera_follow.gd draws it between the ticks.
+# =============================================================================
+extends Node
+class_name SeatedCameraComponent
+
+enum View { EYES, ACROSS }
+
+@export_group("Eyes")
+## From the seat: up to the eyes and out of the face.
+@export var eyes: Vector3 = Vector3(0.0, 0.74, -0.17)
+@export var eyes_yaw_limit_deg: float = 115.0
+@export var eyes_pitch_limit_deg: float = 62.0
+@export var eyes_fov: float = 74.0
+
+@export_group("Across")
+@export var across_distance: float = 1.7
+@export var across_height: float = 0.62
+@export var across_yaw_limit_deg: float = 55.0
+@export var across_fov: float = 58.0
+
+@export_group("Going over")
+@export var blend_time: float = 0.55
+
+var camera: Camera3D
+var target: Node3D
+## Its sensitivity is the player's setting for the mouse, on foot and seated.
+var on_foot: OnFootCameraComponent
+
+var _view: View = View.EYES
+var _yaw: float = 0.0
+var _pitch: float = 0.0
+## Where the view came from, in the seat's space, and how far it still is.
+var _from: Transform3D
+var _left: float = 0.0
+var _fov_before: float = 0.0
+
+
+func enter() -> void:
+	_yaw = 0.0
+	_pitch = 0.0
+	_fov_before = camera.fov
+	_start_from_here()
+
+
+func exit() -> void:
+	camera.fov = _fov_before
+	on_foot.look_along(camera.global_rotation.y)
+
+
+func update(delta: float) -> void:
+	var sitting := Sitting.of(target)
+	if not sitting.is_sitting():
+		return
+	if InputSystems.is_toggle_view_just_pressed():
+		_view = View.ACROSS if _view == View.EYES else View.EYES
+		_yaw = 0.0
+		_pitch = 0.0
+		_start_from_here()
+
+	var look := InputSystems.get_look_delta()
+	var is_across := _view == View.ACROSS
+	var yaw_limit := deg_to_rad(across_yaw_limit_deg if is_across else eyes_yaw_limit_deg)
+	_yaw = clampf(_yaw - look.x * on_foot.look_sensitivity_x
+			* (-1.0 if on_foot.invert_look_x else 1.0), -yaw_limit, yaw_limit)
+	var pitch_limit := deg_to_rad(25.0 if is_across else eyes_pitch_limit_deg)
+	_pitch = clampf(_pitch - look.y * on_foot.look_sensitivity_y
+			* (-1.0 if on_foot.invert_look_y else 1.0), -pitch_limit, pitch_limit)
+
+	_left = maxf(_left - delta / blend_time, 0.0)
+	var part := smoothstep(0.0, 1.0, 1.0 - _left)
+	var view := _from.interpolate_with(_get_view(), part)
+	camera.global_transform = _get_seat(sitting) * view
+	camera.fov = lerpf(camera.fov, across_fov if is_across else eyes_fov, part)
+	camera.h_offset = lerpf(camera.h_offset, 0.0, part)
+	camera.v_offset = lerpf(camera.v_offset, 0.0, part)
+
+
+## The camera in the seat's space, -Z along the look of whoever sits.
+func _get_view() -> Transform3D:
+	if _view == View.EYES:
+		return Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
+	var out := Basis.from_euler(Vector3(_pitch, _yaw - 0.32, 0.0))
+	var face := Vector3(0.0, across_height, -0.1)
+	var at := face + out * Vector3(0.0, 0.0, -across_distance)
+	return Transform3D(Basis.looking_at(face - at, Vector3.UP), at)
+
+
+func _start_from_here() -> void:
+	var sitting := Sitting.of(target)
+	_from = _get_seat(sitting).affine_inverse() * camera.global_transform
+	_left = 1.0
+
+
+## Without the lean of a sloping floor.
+func _get_seat(sitting: Sitting) -> Transform3D:
+	var seat := sitting.seats.get_place(sitting.place)
+	return Transform3D(Basis(Vector3.UP, seat.basis.get_euler().y), seat.origin)

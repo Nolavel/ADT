@@ -32,6 +32,8 @@ const TERMINAL_DWELL: float = 26.0
 const PATIENCE: float = 12.0
 ## The doors of the platform are wider than those of a car by this much each way.
 const PRECISION: float = 0.35
+## Slow enough to open the doors, m/s.
+const CRAWL: float = 0.25
 
 var run: MetroRun
 ## The middle of the train, along the run.
@@ -160,8 +162,17 @@ func toggle_doors() -> void:
 		phase = Phase.CLOSING
 	elif phase == Phase.CLOSING:
 		phase = Phase.OPENING
-	elif is_zero_approx(speed) and absf(get_distance_to_stop()) <= PRECISION:
+	elif speed < CRAWL and absf(get_distance_to_stop()) <= PRECISION:
+		speed = 0.0
 		_arrive()
+
+
+## What the bends, the train in front and the end of the track leave.
+func get_allowed_speed() -> float:
+	var allowed := minf(run.get_speed_limit(at + LENGTH * 0.5), _safe(_get_room_ahead()))
+	if driver == null or _is_terminal():
+		allowed = minf(allowed, _safe(get_distance_to_stop()))
+	return allowed
 
 
 func _drive(delta: float) -> void:
@@ -170,9 +181,7 @@ func _drive(delta: float) -> void:
 		_next_stop = (_next_stop + 1) % run.stops.size()
 		to_stop = get_distance_to_stop()
 
-	var allowed := minf(run.get_speed_limit(at + LENGTH * 0.5), _safe(_get_room_ahead()))
-	if driver == null or _is_terminal():
-		allowed = minf(allowed, _safe(to_stop))
+	var allowed := get_allowed_speed()
 	var push := ACCELERATION
 	if driver != null:
 		push = lever * (ACCELERATION if lever > 0.0 else DRIVER_BRAKING) - ROLLING

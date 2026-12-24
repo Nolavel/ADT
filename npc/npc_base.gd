@@ -249,6 +249,7 @@ var _comic_effects: ComicEffectSystem = null
 @onready var _votive: VotiveProjector = get_node_or_null("%VotiveProjector")
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
+var _is_seated: bool = false
 
 
 func _ready() -> void:
@@ -289,6 +290,12 @@ func set_inspection(enabled: bool) -> void:
 	debug_show_action = enabled
 
 
+## Called by Sitting: from now on it keeps the body where it is, or no longer.
+func set_seated(is_seated: bool) -> void:
+	_is_seated = is_seated
+	velocity = Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	if _knocked_down:
 		velocity.x = 0.0
@@ -298,7 +305,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _move_direction.z * walk_speed * _move_speed_ratio
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	_legs.move_and_slide()
+	if _is_seated:
+		velocity = Vector3.ZERO
+	else:
+		_legs.move_and_slide()
 	if _knocked_down:
 		_update_knockdown(delta)
 	else:
