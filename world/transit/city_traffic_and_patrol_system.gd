@@ -29,6 +29,8 @@ const DIRECT_DISPATCH_RADIUS: float = 450.0
 const DISPATCH_DURATION_SEC: float = 25.0
 const DISPATCH_HOVER_ALTITUDE: float = 28.0
 const TRAFFIC_AGENT_COUNT: int = 140
+## Beyond this a craft is its hull and its lights; every part is a draw call.
+const DETAIL_RANGE: float = 500.0
 
 ## The ring boulevard tools/city_generator/city_layout.gd leaves open: the only
 ## circle round the island with no tower on it below the clouds.
@@ -46,9 +48,6 @@ var _traffic_head_mm: MultiMesh = null
 var _traffic_tail_mm: MultiMesh = null
 var _traffic_agents: Array[Dictionary] = []
 
-var _beacon_mm: MultiMesh = null
-var _beacon_positions: Array[Vector3] = []
-var _beacon_phases: PackedFloat32Array = PackedFloat32Array()
 
 var _motes: GPUParticles3D = null
 var _anim_time: float = 0.0
@@ -90,7 +89,6 @@ func _process(delta: float) -> void:
 	_anim_time += delta
 	_update_distant_traffic(delta)
 	_update_patrol_searchlights()
-	_update_aviation_beacons()
 	_update_atmosphere_motes()
 
 
@@ -235,14 +233,14 @@ func _create_ai_hover(node_name: String, start_pos: Vector3, waypoints: PackedVe
 
 	var cockpit: MeshInstance3D = _add_craft_part(body_mesh,
 			Vector3(hull_size.x * 0.78, hull_size.y * 0.45, hull_size.z * 0.36),
-			Vector3(0.0, hull_size.y * 0.48, -hull_size.z * 0.22), mat_dark)
+			Vector3(0.0, hull_size.y * 0.48, -hull_size.z * 0.22), mat_dark, DETAIL_RANGE)
 	cockpit.rotation_degrees.x = -12.0
 
 	var nac_size := Vector3(hull_size.x * 0.30, hull_size.y * 0.42, hull_size.z * 0.56)
 	_add_craft_part(body_mesh, nac_size,
-			Vector3(-hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark)
+			Vector3(-hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark, DETAIL_RANGE)
 	_add_craft_part(body_mesh, nac_size,
-			Vector3(hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark)
+			Vector3(hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark, DETAIL_RANGE)
 
 	_add_craft_part(body_mesh, Vector3(hull_size.x * 0.76, 0.24, 0.22),
 			Vector3(0.0, -0.15, -hull_size.z * 0.51), mat_head)
@@ -303,9 +301,11 @@ func _create_ai_hover(node_name: String, start_pos: Vector3, waypoints: PackedVe
 	return {"hover": hover, "controller": ctrl, "cone": cone_pivot}
 
 
+## `seen_from` is how far away the part is still drawn, 0 for always.
 func _add_craft_part(parent: Node3D, size: Vector3, pos: Vector3,
-		mat: Material) -> MeshInstance3D:
+		mat: Material, seen_from: float = 0.0) -> MeshInstance3D:
 	var inst := MeshInstance3D.new()
+	inst.visibility_range_end = seen_from
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	inst.mesh = mesh
@@ -333,7 +333,6 @@ func _update_patrol_searchlights() -> void:
 
 func _on_ring0_spawned(_cell_count: int) -> void:
 	_air = AirRoutes.new(get_tree())
-	_try_build_beacons_from_towers()
 
 
 ## Every stratum answers its own calls: a cruiser from above the clouds would take
@@ -456,74 +455,6 @@ func _update_distant_traffic(delta: float) -> void:
 		_traffic_tail_mm.set_instance_transform(i, Transform3D(basis, pos - tangent * 3.2))
 
 
-# ── Skyline Aviation Warning Strobes (1 MultiMesh call, snapped to real towers)
-
-func _try_build_beacons_from_towers() -> void:
-	if _beacon_mm != null:
-		return
-	var walls: Array[Node] = get_tree().get_nodes_in_group("wall")
-	var tower_tops: Dictionary = {}
-	for w: Node in walls:
-		if not w is StaticBody3D:
-			continue
-		var owner_block: Node = w.get_parent()
-		if owner_block == null:
-			continue
-		var best_y: float = -INF
-		var best_pos := Vector3.ZERO
-		for c: Node in w.get_children():
-			if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
-				var cs := c as CollisionShape3D
-				var box := cs.shape as BoxShape3D
-				var top_y: float = cs.global_position.y + box.size.y * 0.5
-				if top_y > best_y:
-					best_y = top_y
-					best_pos = Vector3(cs.global_position.x, top_y + 4.0, cs.global_position.z)
-		if best_y > 400.0:
-			var bid: int = owner_block.get_instance_id()
-			if not tower_tops.has(bid) or best_pos.y > (tower_tops[bid] as Vector3).y:
-				tower_tops[bid] = best_pos
-
-	if tower_tops.is_empty():
-		return
-
-	var candidates: Array[Vector3] = []
-	for p: Variant in tower_tops.values():
-		candidates.append(p as Vector3)
-	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y > b.y)
-
-	_beacon_positions.clear()
-	_beacon_phases = PackedFloat32Array()
-	var limit: int = mini(72, candidates.size())
-	for i: int in limit:
-		_beacon_positions.append(candidates[i])
-		_beacon_phases.append(float(i) * 0.53)
-
-	var sphere := SphereMesh.new()
-	sphere.radius = 5.5
-	sphere.height = 11.0
-	sphere.radial_segments = 6
-	sphere.rings = 3
-
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.22, 0.16, 1.0)
-
-	_beacon_mm = _create_dynamic_multimesh("SkylineAviationBeacons", sphere, mat, _beacon_positions.size())
-	_update_aviation_beacons()
-	print("[CityTrafficAndPatrolSystem] Snapped %d aviation beacons to real tower crowns" % _beacon_positions.size())
-
-
-func _update_aviation_beacons() -> void:
-	if _beacon_mm == null:
-		return
-	for i: int in _beacon_positions.size():
-		var pulse: float = 0.5 + 0.5 * sin(_anim_time * 2.1 + _beacon_phases[i])
-		var scale_f: float = 0.40 + 1.30 * pow(pulse, 4.0)
-		_beacon_mm.set_instance_transform(i,
-				Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale_f), _beacon_positions[i]))
-
-
 # ── Player-Following Soft Frost / Inversion Motes (1 GPUParticles3D) ─────────
 
 func _build_atmosphere_motes() -> void:
@@ -557,6 +488,10 @@ func _build_atmosphere_motes() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = soft_tex
 	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.55)
+	## Right in front of the lens a mote is a white blot across the picture.
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 2.0
+	mat.distance_fade_max_distance = 5.0
 
 	_motes = GPUParticles3D.new()
 	_motes.name = "AtmosphereMotes"

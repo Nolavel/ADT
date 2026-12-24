@@ -24,6 +24,10 @@ const PLATFORM_HALF: float = 2.8
 const TRIGGER_HALF_SIZE: Vector3 = Vector3(PLATFORM_HALF, 2.2, PLATFORM_HALF)
 const SLAB: float = 0.35
 const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
+## Width of the walkway to the next platform.
+const BRIDGE_WIDTH: float = 4.2
+## Nobody reads a sign from further away, and each costs four draw calls.
+const SIGN_RANGE: float = 250.0
 ## Where a passenger gets off, from the station's origin.
 const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 
@@ -41,6 +45,11 @@ const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 @export var foundation_depth: float = SLAB
 ## Rail on all four sides, for a platform with nothing under it.
 @export var has_parapet: bool = false
+## A walkway leaves the platform on its +X side (1), arrives on its -X side (-1),
+## or there is none (0). The rail is open there.
+@export var bridge_side: int = 0
+## Built by the platform it leaves from.
+@export var bridge_length: float = 0.0
 
 var _player: CharacterBody3D = null
 var _hold_committed: bool = false
@@ -171,10 +180,25 @@ func _build_kiosk_visuals() -> void:
 	_add_box(steel, null, Vector3(0.6, 3.8, 3.6),
 			Transform3D(Basis.IDENTITY, Vector3(0.0, 1.9, -2.5)))
 	if has_parapet:
-		var edge := Vector3(0.0, PARAPET.y, PLATFORM_HALF * 2.0 - PARAPET.z) * 0.5
+		var edge := Vector3(0.0, PARAPET.y, side - PARAPET.z) * 0.5
+		var post := Vector3((side - BRIDGE_WIDTH) * 0.5, PARAPET.y, PARAPET.z)
 		for quarter: int in 4:
-			var turned := Transform3D(Basis(Vector3.UP, TAU * float(quarter) / 4.0), Vector3.ZERO)
-			_add_box(steel, body, PARAPET, turned * Transform3D(Basis.IDENTITY, edge))
+			## Quarter 1 looks down +X, quarter 3 down -X.
+			var turned := Basis(Vector3.UP, TAU * float(quarter) / 4.0)
+			if bridge_side == 0 or quarter != 2 - bridge_side:
+				_add_box(steel, body, PARAPET, Transform3D(turned, turned * edge))
+				continue
+			for end: float in [-0.5, 0.5]:
+				var beside: Vector3 = Vector3.RIGHT * (side - post.x) * end
+				_add_box(steel, body, post, Transform3D(turned, turned * (edge + beside)))
+	if bridge_length > 0.0:
+		var middle: Vector3 = Vector3.RIGHT * (side + bridge_length) * 0.5
+		_add_box(steel, body, Vector3(bridge_length, SLAB, BRIDGE_WIDTH),
+				Transform3D(Basis.IDENTITY, middle + Vector3.DOWN * SLAB * 0.5))
+		for end: float in [-0.5, 0.5]:
+			_add_box(steel, body, Vector3(bridge_length, PARAPET.y, PARAPET.z),
+					Transform3D(Basis.IDENTITY, middle + Vector3(
+							0.0, PARAPET.y * 0.5, (BRIDGE_WIDTH - PARAPET.z) * end)))
 
 	var structure := MeshInstance3D.new()
 	structure.name = "Structure"
@@ -204,6 +228,8 @@ func _build_kiosk_visuals() -> void:
 	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	sign_label.position = Vector3(0.0, 4.45, -2.0)
 	sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_label.visibility_range_end = SIGN_RANGE
+	sign_label.double_sided = false
 	add_child(sign_label)
 
 

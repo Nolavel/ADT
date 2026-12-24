@@ -57,7 +57,12 @@ const TUBE_CLEARANCE: float = 10.0
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
 const MANIFOLD_RING_Y: float = 1550.0
-const MANIFOLD_RING_RADIUS: float = 1664.0
+## The shafts stand on this circle too, SHAFT_ASIDE_M beside a stop of the ring.
+const MANIFOLD_RING_RADIUS: float = STATION_FIRST_M + SHAFT_AHEAD_M
+## Which finger a shaft that one can change to from the ring belongs to.
+const RING_SHAFTS: Dictionary[String, int] = {
+	"shaft_finger_0": 0, "shaft_finger_2": 2, "shaft_axis_5": 5,
+}
 const GLARE_SHAFT_TOP_Y: float = 2950.0
 const PYLON_SPACING: float = 110.0
 
@@ -90,7 +95,6 @@ func _ready() -> void:
 	_ground = GroundHeight.new(get_tree())
 	_define_routes()
 	_build_stations()
-	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
 	_build_support_pylons()
@@ -400,15 +404,35 @@ func _build_stations() -> void:
 				station.position.y = pt.y - TUBE_OVER_PLATFORM
 				station.foundation_depth = TubeStation.SLAB
 				station.has_parapet = true
+				if is_equal_approx(pt.y, MANIFOLD_RING_Y):
+					_face_the_change(station)
 			elif pt.y - ground.y > TUBE_OVER_PLATFORM + 1.0:
 				var riser := Curve3D.new()
 				riser.add_point(station.position)
 				riser.add_point(pt)
 				_risers.append(riser)
-			station.exit_position = station.position + TubeStation.EXIT_OFFSET
+			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)
+
+
+## Turns a stop of the ring and the shaft beside it to each other and lets the ring
+## build the walkway between them.
+func _face_the_change(station: TubeStation) -> void:
+	var is_ring: bool = station.route_id == "manifold_ring"
+	var finger: int = RING_SHAFTS.get(station.route_id, -1)
+	if is_ring:
+		var from_summit := Vector2(station.position.x, station.position.z) - SUMMIT_XZ
+		finger = posmod(roundi(from_summit.angle() / TAU * float(SPOKE_COUNT)), SPOKE_COUNT)
+	if not RING_SHAFTS.values().has(finger):
+		return
+	## Its +X side looks along `along.orthogonal()`, see _shaft_xz().
+	var along: Vector2 = Vector2.from_angle(TAU * float(finger) / float(SPOKE_COUNT))
+	station.rotation.y = atan2(along.x, along.y)
+	station.bridge_side = 1 if is_ring else -1
+	if is_ring:
+		station.bridge_length = SHAFT_ASIDE_M - TubeStation.PLATFORM_HALF * 2.0
 
 
 func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> String:
@@ -425,47 +449,6 @@ func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> Stri
 	if route_id == "finger_5":
 		return "↔ Axis Express · Tange Spine"
 	return "↔ Radial Ice Transit · %dm" % int(round(y_pos))
-
-
-func _build_manifold_bridges() -> void:
-	var mat_deck := StandardMaterial3D.new()
-	mat_deck.albedo_color = Color(0.21, 0.24, 0.27, 1.0)
-	mat_deck.metallic = 0.42
-	mat_deck.roughness = 0.62
-
-	var bridge_y: float = MANIFOLD_RING_Y - TUBE_OVER_PLATFORM
-	var finger_indices: Array[int] = [0, 2, 5]
-	for finger_i: int in finger_indices:
-		var a: float = TAU * float(finger_i) / float(SPOKE_COUNT)
-		var ring_xz := SUMMIT_XZ + Vector2(cos(a), sin(a)) * MANIFOLD_RING_RADIUS
-		var shaft_xz := _shaft_xz(finger_i)
-		var delta: Vector2 = shaft_xz - ring_xz
-		var span: float = delta.length() + TubeStation.PLATFORM_HALF
-		var mid: Vector2 = (ring_xz + shaft_xz) * 0.5
-		var yaw: float = atan2(delta.x, delta.y)
-
-		var body := StaticBody3D.new()
-		body.name = "ManifoldBridge_F%d" % finger_i
-		body.collision_layer = CollisionLayers.FLOOR
-		body.collision_mask = 0
-		body.add_to_group("floor")
-		body.transform = Transform3D(Basis.IDENTITY.rotated(Vector3.UP, yaw),
-				Vector3(mid.x, bridge_y - TubeStation.SLAB * 0.5, mid.y))
-
-		var col := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(4.2, TubeStation.SLAB, span)
-		col.shape = box
-		body.add_child(col)
-
-		var mesh_inst := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = box.size
-		mesh_inst.mesh = bm
-		mesh_inst.material_override = mat_deck
-		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		body.add_child(mesh_inst)
-		add_child(body)
 
 
 func _build_support_pylons() -> void:
