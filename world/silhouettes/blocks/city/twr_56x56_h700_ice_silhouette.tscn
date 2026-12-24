@@ -1,147 +1,91 @@
-[gd_scene format=3]
+[gd_scene format=4]
 
-[ext_resource type="Material" uid="uid://diipkfp4sa5us" path="res://assets/tres/greybox_mat_silhouette.tres" id="1_mat"]
+[ext_resource type="Material" path="res://assets/tres/greybox_mat_silhouette.tres" id="1_nw2hc"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_PilingCorner1"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_5klde"]
 size = Vector3(8, 60, 8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_PilingCorner2"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_vdg87"]
 size = Vector3(8, 60, 8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_PilingCorner3"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_8ayqg"]
 size = Vector3(8, 60, 8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_PilingCorner4"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_ph7ui"]
 size = Vector3(8, 60, 8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_PilingCenter"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_e6x5i"]
 size = Vector3(12, 60, 12)
 
-[sub_resource type="BoxMesh" id="BoxMesh_TransferDeck"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_ev3lu"]
 size = Vector3(56, 10, 56)
 
-[sub_resource type="BoxMesh" id="BoxMesh_MainMass"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_03lri"]
 size = Vector3(56, 360.8, 56)
 
-[sub_resource type="BoxMesh" id="BoxMesh_TechBand"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_7l4ih"]
 size = Vector3(49.28, 52.48, 49.28)
 
-[sub_resource type="BoxMesh" id="BoxMesh_UpperMass"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_7rn0s"]
 size = Vector3(43.68, 242.72, 43.68)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_PilingCorner1"]
-size = Vector3(8, 60, 8)
+[sub_resource type="ArrayMesh" id="ArrayMesh_l8xv2"]
+_surfaces = [{
+"aabb": AABB(-28, -20, -28, 56, 720, 56),
+"format": 34359742471,
+"index_count": 324,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUAGAAaABwAGgAeABwAGQAbAB0AGwAfAB0AIAAiACQAIgAmACQAIQAjACUAIwAnACUAKAAqACwAKgAuACwAKQArAC0AKwAvAC0AMAAyADQAMgA2ADQAMQAzADUAMwA3ADUAOAA6ADwAOgA+ADwAOQA7AD0AOwA/AD0AQABCAEQAQgBGAEQAQQBDAEUAQwBHAEUASABKAEwASgBOAEwASQBLAE0ASwBPAE0AUABSAFQAUgBWAFQAUQBTAFUAUwBXAFUAWABaAFwAWgBeAFwAWQBbAF0AWwBfAF0AYABiAGQAYgBmAGQAYQBjAGUAYwBnAGUAaABqAGwAagBuAGwAaQBrAG0AawBvAG0AcAByAHQAcgB2AHQAcQBzAHUAcwB3AHUAeAB6AHwAegB+AHwAeQB7AH0AewB/AH0AgACCAIQAggCGAIQAgQCDAIUAgwCHAIUAiACKAIwAigCOAIwAiQCLAI0AiwCPAI0AkACSAJQAkgCWAJQAkQCTAJUAkwCXAJUAmACaAJwAmgCeAJwAmQCbAJ0AmwCfAJ0AoACiAKQAogCmAKQAoQCjAKUAowCnAKUAqACqAKwAqgCuAKwAqQCrAK0AqwCvAK0AsACyALQAsgC2ALQAsQCzALUAswC3ALUAuAC6ALwAugC+ALwAuQC7AL0AuwC/AL0AwADCAMQAwgDGAMQAwQDDAMUAwwDHAMUAyADKAMwAygDOAMwAyQDLAM0AywDPAM0A0ADSANQA0gDWANQA0QDTANUA0wDXANUA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 216,
+"vertex_data": PackedByteArray("AADYwQAAIEIAAJjBAACYwQAAIEIAANjBAACYwQAAIEIAAJjBAADYwQAAIEIAANjBAADYwQAAoMEAAJjBAACYwQAAoMEAANjBAACYwQAAoMEAAJjBAADYwQAAoMEAANjBAACYwQAAIEIAAJjBAADYwQAAIEIAANjBAACYwQAAIEIAANjBAADYwQAAIEIAAJjBAACYwQAAoMEAAJjBAADYwQAAoMEAANjBAACYwQAAoMEAANjBAADYwQAAoMEAAJjBAACYwQAAIEIAAJjBAADYwQAAoMEAAJjBAADYwQAAIEIAAJjBAACYwQAAoMEAAJjBAACYwQAAIEIAANjBAADYwQAAoMEAANjBAADYwQAAIEIAANjBAACYwQAAoMEAANjBAACYQQAAIEIAAJjBAADYQQAAIEIAANjBAADYQQAAIEIAAJjBAACYQQAAIEIAANjBAACYQQAAoMEAAJjBAADYQQAAoMEAANjBAADYQQAAoMEAAJjBAACYQQAAoMEAANjBAADYQQAAIEIAAJjBAACYQQAAIEIAANjBAADYQQAAIEIAANjBAACYQQAAIEIAAJjBAADYQQAAoMEAAJjBAACYQQAAoMEAANjBAADYQQAAoMEAANjBAACYQQAAoMEAAJjBAADYQQAAIEIAAJjBAACYQQAAoMEAAJjBAACYQQAAIEIAAJjBAADYQQAAoMEAAJjBAADYQQAAIEIAANjBAACYQQAAoMEAANjBAACYQQAAIEIAANjBAADYQQAAoMEAANjBAACYQQAAIEIAANhBAADYQQAAIEIAAJhBAADYQQAAIEIAANhBAACYQQAAIEIAAJhBAACYQQAAoMEAANhBAADYQQAAoMEAAJhBAADYQQAAoMEAANhBAACYQQAAoMEAAJhBAADYQQAAIEIAANhBAACYQQAAIEIAAJhBAADYQQAAIEIAAJhBAACYQQAAIEIAANhBAADYQQAAoMEAANhBAACYQQAAoMEAAJhBAADYQQAAoMEAAJhBAACYQQAAoMEAANhBAADYQQAAIEIAANhBAACYQQAAoMEAANhBAACYQQAAIEIAANhBAADYQQAAoMEAANhBAADYQQAAIEIAAJhBAACYQQAAoMEAAJhBAACYQQAAIEIAAJhBAADYQQAAoMEAAJhBAADYwQAAIEIAANhBAACYwQAAIEIAAJhBAACYwQAAIEIAANhBAADYwQAAIEIAAJhBAADYwQAAoMEAANhBAACYwQAAoMEAAJhBAACYwQAAoMEAANhBAADYwQAAoMEAAJhBAACYwQAAIEIAANhBAADYwQAAIEIAAJhBAACYwQAAIEIAAJhBAADYwQAAIEIAANhBAACYwQAAoMEAANhBAADYwQAAoMEAAJhBAACYwQAAoMEAAJhBAADYwQAAoMEAANhBAACYwQAAIEIAANhBAADYwQAAoMEAANhBAADYwQAAIEIAANhBAACYwQAAoMEAANhBAACYwQAAIEIAAJhBAADYwQAAoMEAAJhBAADYwQAAIEIAAJhBAACYwQAAoMEAAJhBAADAwAAAIEIAAMBAAADAQAAAIEIAAMDAAADAQAAAIEIAAMBAAADAwAAAIEIAAMDAAADAwAAAoMEAAMBAAADAQAAAoMEAAMDAAADAQAAAoMEAAMBAAADAwAAAoMEAAMDAAADAQAAAIEIAAMBAAADAwAAAIEIAAMDAAADAQAAAIEIAAMDAAADAwAAAIEIAAMBAAADAQAAAoMEAAMBAAADAwAAAoMEAAMDAAADAQAAAoMEAAMDAAADAwAAAoMEAAMBAAADAQAAAIEIAAMBAAADAwAAAoMEAAMBAAADAwAAAIEIAAMBAAADAQAAAoMEAAMBAAADAQAAAIEIAAMDAAADAwAAAoMEAAMDAAADAwAAAIEIAAMDAAADAQAAAoMEAAMDAAADgwQAAMEIAAOBBAADgQQAAMEIAAODBAADgQQAAMEIAAOBBAADgwQAAMEIAAODBAADgwQAACEIAAOBBAADgQQAACEIAAODBAADgQQAACEIAAOBBAADgwQAACEIAAODBAADgQQAAMEIAAOBBAADgwQAAMEIAAODBAADgQQAAMEIAAODBAADgwQAAMEIAAOBBAADgQQAACEIAAOBBAADgwQAACEIAAODBAADgQQAACEIAAODBAADgwQAACEIAAOBBAADgQQAAMEIAAOBBAADgwQAACEIAAOBBAADgwQAAMEIAAOBBAADgQQAACEIAAOBBAADgQQAAMEIAAODBAADgwQAACEIAAODBAADgwQAAMEIAAODBAADgQQAACEIAAODBAADgwWZmykMAAOBBAADgQWZmykMAAODBAADgQWZmykMAAOBBAADgwWZmykMAAODBAADgwQAAMEIAAOBBAADgQQAAMEIAAODBAADgQQAAMEIAAOBBAADgwQAAMEIAAODBAADgQWZmykMAAOBBAADgwWZmykMAAODBAADgQWZmykMAAODBAADgwWZmykMAAOBBAADgQQAAMEIAAOBBAADgwQAAMEIAAODBAADgQQAAMEIAAODBAADgwQAAMEIAAOBBAADgQWZmykMAAOBBAADgwQAAMEIAAOBBAADgwWZmykMAAOBBAADgQQAAMEIAAOBBAADgQWZmykMAAODBAADgwQAAMEIAAODBAADgwWZmykMAAODBAADgQQAAMEIAAODBuB7Fwdej5EO4HsVBuB7FQdej5EO4HsXBuB7FQdej5EO4HsVBuB7Fwdej5EO4HsXBuB7FwWdmykO4HsVBuB7FQWdmykO4HsXBuB7FQWdmykO4HsVBuB7FwWdmykO4HsXBuB7FQdej5EO4HsVBuB7Fwdej5EO4HsXBuB7FQdej5EO4HsXBuB7Fwdej5EO4HsVBuB7FQWdmykO4HsVBuB7FwWdmykO4HsXBuB7FQWdmykO4HsXBuB7FwWdmykO4HsVBuB7FQdej5EO4HsVBuB7FwWdmykO4HsVBuB7Fwdej5EO4HsVBuB7FQWdmykO4HsVBuB7FQdej5EO4HsXBuB7FwWdmykO4HsXBuB7Fwdej5EO4HsXBuB7FQWdmykO4HsXBUriuwQAAL0RSuK5BUriuQQAAL0RSuK7BUriuQQAAL0RSuK5BUriuwQAAL0RSuK7BUriuwdij5ENSuK5BUriuQdij5ENSuK7BUriuQdij5ENSuK5BUriuwdij5ENSuK7BUriuQQAAL0RSuK5BUriuwQAAL0RSuK7BUriuQQAAL0RSuK7BUriuwQAAL0RSuK5BUriuQdij5ENSuK5BUriuwdij5ENSuK7BUriuQdij5ENSuK7BUriuwdij5ENSuK5BUriuQQAAL0RSuK5BUriuwdij5ENSuK5BUriuwQAAL0RSuK5BUriuQdij5ENSuK5BUriuQQAAL0RSuK7BUriuwdij5ENSuK7BUriuwQAAL0RSuK7BUriuQdij5ENSuK7B/3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+/")
+}]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_PilingCorner2"]
-size = Vector3(8, 60, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_PilingCorner3"]
-size = Vector3(8, 60, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_PilingCorner4"]
-size = Vector3(8, 60, 8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_PilingCenter"]
-size = Vector3(12, 60, 12)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_TransferDeck"]
-size = Vector3(56, 10, 56)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_MainMass"]
-size = Vector3(56, 360.8, 56)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_TechBand"]
-size = Vector3(49.28, 52.48, 49.28)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_UpperMass"]
-size = Vector3(43.68, 242.72, 43.68)
-
-[node name="Twr56x56H700IceSilhouette" type="Node3D"]
+[node name="Twr56x56H700IceSilhouette" type="Node3D" unique_id=1948405429]
 metadata/gbx_size = Vector3(56, 700, 56)
 metadata/gbx_kind = "silhouette"
 metadata/gbx_foundation = "ice"
 
-[node name="Mesh_PilingCorner1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, -23)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_PilingCorner1")
-
-[node name="Mesh_PilingCorner2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 10, -23)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_PilingCorner2")
-
-[node name="Mesh_PilingCorner3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 10, 23)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_PilingCorner3")
-
-[node name="Mesh_PilingCorner4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, 23)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_PilingCorner4")
-
-[node name="Mesh_PilingCenter" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_PilingCenter")
-
-[node name="Mesh_TransferDeck" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_TransferDeck")
-
-[node name="Mesh_MainMass" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 224.4, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_MainMass")
-
-[node name="Mesh_TechBand" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 431.04, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_TechBand")
-
-[node name="Mesh_UpperMass" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 578.64, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_UpperMass")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="." groups=["wall"]]
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=316029750 groups=["wall"]]
 collision_layer = 4
 collision_mask = 0
 
-[node name="Col_PilingCorner1" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_PilingCorner1" type="CollisionShape3D" parent="StaticBody3D" unique_id=1544972867]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, -23)
-shape = SubResource("BoxShape3D_PilingCorner1")
+shape = SubResource("BoxShape3D_5klde")
 
-[node name="Col_PilingCorner2" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_PilingCorner2" type="CollisionShape3D" parent="StaticBody3D" unique_id=526829146]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 10, -23)
-shape = SubResource("BoxShape3D_PilingCorner2")
+shape = SubResource("BoxShape3D_vdg87")
 
-[node name="Col_PilingCorner3" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_PilingCorner3" type="CollisionShape3D" parent="StaticBody3D" unique_id=942553503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 10, 23)
-shape = SubResource("BoxShape3D_PilingCorner3")
+shape = SubResource("BoxShape3D_8ayqg")
 
-[node name="Col_PilingCorner4" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_PilingCorner4" type="CollisionShape3D" parent="StaticBody3D" unique_id=1420364573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, 23)
-shape = SubResource("BoxShape3D_PilingCorner4")
+shape = SubResource("BoxShape3D_ph7ui")
 
-[node name="Col_PilingCenter" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_PilingCenter" type="CollisionShape3D" parent="StaticBody3D" unique_id=1570546264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
-shape = SubResource("BoxShape3D_PilingCenter")
+shape = SubResource("BoxShape3D_e6x5i")
 
-[node name="Col_TransferDeck" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_TransferDeck" type="CollisionShape3D" parent="StaticBody3D" unique_id=498815565]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39, 0)
-shape = SubResource("BoxShape3D_TransferDeck")
+shape = SubResource("BoxShape3D_ev3lu")
 
-[node name="Col_MainMass" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_MainMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=2078868751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 224.4, 0)
-shape = SubResource("BoxShape3D_MainMass")
+shape = SubResource("BoxShape3D_03lri")
 
-[node name="Col_TechBand" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_TechBand" type="CollisionShape3D" parent="StaticBody3D" unique_id=1188207892]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 431.04, 0)
-shape = SubResource("BoxShape3D_TechBand")
+shape = SubResource("BoxShape3D_7l4ih")
 
-[node name="Col_UpperMass" type="CollisionShape3D" parent="StaticBody3D"]
+[node name="Col_UpperMass" type="CollisionShape3D" parent="StaticBody3D" unique_id=734888723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 578.64, 0)
-shape = SubResource("BoxShape3D_UpperMass")
+shape = SubResource("BoxShape3D_7rn0s")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=736288102]
+material_override = ExtResource("1_nw2hc")
+mesh = SubResource("ArrayMesh_l8xv2")

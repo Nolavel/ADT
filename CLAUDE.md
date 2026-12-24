@@ -45,7 +45,7 @@ Startup scene: `res://world/world.tscn`.
 | `docs/MORPHS_INTEGRATION.md` | Morph icons — what a `MorphIcon` is, and writing the next one |
 | `docs/ENTIRE_SETUP.md` | Entire CLI wiring, and how to check capture is alive |
 | `docs/island_rescope_brief.md` | Island transition (Aogashima) — ordered steps, numbers, constraints |
-| `docs/world_10km_strata_plan.md` | Approved 10 × 10 × 4 km expansion — frozen sea, 220 towers with ice pilings, strata fog, transit, Claude boundary |
+| `docs/world_10km_strata_plan.md` | Approved 10 × 10 × 4 km expansion — frozen sea, 320 towers with ice pilings, strata fog, transit, Claude boundary |
 | `docs/CREDITS.md` / `LICENSE.md` | Third-party attributions incl. the Godot MIT notice / proprietary, all rights reserved |
 
 ## Tooling

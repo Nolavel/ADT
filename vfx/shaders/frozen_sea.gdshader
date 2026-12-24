@@ -91,9 +91,10 @@ void fragment() {
 	float water_mask = clamp(breakup_t * (1.0 - floe_survive * 0.65), 0.0, 1.0);
 	col = mix(col, open_water_color.rgb, water_mask);
 
-	// Controlled painterly roughness: semi-slick flats, matte ridges, glossy seams/water.
-	float rough = mix(0.34, 0.75, ridge_mask);
-	rough = mix(rough, 0.14, max(total_crack * 0.75, water_mask));
+	// Matte on purpose. Seen at a grazing angle across kilometres, anything
+	// glossier turns the sun into a blown-out white patch the size of a district.
+	float rough = mix(0.72, 0.85, ridge_mask);
+	rough = mix(rough, 0.45, max(total_crack * 0.75, water_mask));
 
 	ALBEDO = col;
 	ROUGHNESS = rough;

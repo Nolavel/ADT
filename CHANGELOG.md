@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Review of the 10 km world: solid ice, 320 towers along transit fingers
+
+Players and NPCs fell through the frozen sea: its body sat on layer 2, they collide with
+layer 1; it is `3` now. 220 ringed towers became 320 growing along transit fingers, with
+an axis out to sea and a walled quarter (Stan; sources in `docs/world_10km_strata_plan.md`).
+One mesh per tower, not nine: 1545 draw calls to 617. Landmark back under the ceiling, no sun
+glare, three drones out of walls, `map_source.tscn` holds the markers. No FPS on real hardware.
+
+> *Лёд стал твёрдым, башен 320, растут вдоль линий транспорта, отрисовка вдвое дешевле, Export больше не стирает город.*
+
 ## 2026-12-24 - World expands to 10 × 10 × 4 km with frozen sea and 220 towers (`world-10km-strata` Phases 1–2)
 
 Expanded `WorldSystems` to `10000 × 10000 × 4000 m` with `SEA_LEVEL = 45.0` and
