@@ -25,9 +25,9 @@ viaducts/cars, BRPD searchlight cones, soft motes. **Real-GPU FPS awaits Stan**;
 it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
 frame on software Vulkan, while the LUTs and the sky cost next to nothing.
 
-**Night city** (branch `night-city`, on top of it): windows and beacons on 320
-towers, driven by the clock; `docs/world_10km_strata_plan.md`, The city at night.
-Stan's by eye: how dark the caldera should be, how the evening reads in motion.
+**Night city and one concrete**: windows and beacons on 320 towers, driven by the
+clock; `docs/world_10km_strata_plan.md`, The city at night. Stan's by eye: how dark the
+caldera should be, how the evening reads in motion.
 
 ## Decided this week, not yet in CLAUDE.md
 

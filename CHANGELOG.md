@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The street joins the city: ways in from both ends
+
+The feeder lane stood 0.8-2.2 m above the hill, so neither the player nor a patrol called to
+it could walk onto it. Its ends run into the ground, open edges have barriers, and whatever
+hangs 4 m over the ground is a passage (`WorldNavigationSystem.MIN_PASSAGE`, was 10). Walls
+thinner than a navmesh cell no longer fall through it. The feeder station faces the street;
+tube pylons no longer stand in the middle of the platforms.
+
+> *На улицу можно зайти с обоих концов, патруль доходит до места, станция смотрит на улицу.*
+
 ## 2026-12-25 — Caldera, day and night (Codex with night-city)
 Tie three everyday walks to the lodging, pump and feeder. Clear the navigation
 under the gallery. Add worn paving, a night desk, a shutter light and daylight

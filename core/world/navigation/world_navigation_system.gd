@@ -41,6 +41,9 @@ const RING_CHUNKS: int = 4
 
 const CELL_SIZE: float = 0.5
 const CELL_HEIGHT: float = 0.25
+## A wall thinner than this falls between the cells, turned to the grid at an
+## angle, and the navmesh leads straight at it.
+const THINNEST_WALL: float = CELL_SIZE * 1.5
 ## Distance the navmesh keeps from walls. Wider than a body (0.39 m) on purpose:
 ## it is also how far a path may cut a corner without touching the building.
 const AGENT_RADIUS: float = 1.0
@@ -60,8 +63,8 @@ const MERGE_CELL_SCALE: float = 0.25
 const TOP_Y: float = 520.0
 ## A building this close above the ground stands on it: what is left open is the
 ## slope falling away from its foot, not a passage. The 34 m under a tower on
-## pilings is one.
-const MIN_PASSAGE: float = 10.0
+## pilings is one, and so are the 5.7 m under a crossing over a street.
+const MIN_PASSAGE: float = 4.0
 
 var _player: Node3D = null
 var _stream_container: Node3D = null
@@ -208,7 +211,7 @@ func _collect_obstacles() -> void:
 			if box == null:
 				push_warning("[WorldNavigationSystem] %s: only box walls are avoided" % body.get_path())
 				continue
-			var half := box.size * 0.5
+			var half := box.size.max(Vector3(THINNEST_WALL, 0.0, THINNEST_WALL)) * 0.5
 			var outline := PackedVector3Array([
 				Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z),
 				Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z),

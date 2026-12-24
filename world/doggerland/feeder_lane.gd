@@ -35,10 +35,21 @@ func _ready() -> void:
 	_floor.collision_mask = 0
 	_floor.add_to_group(&"floor")
 	add_child(_floor)
-	_grade(-7.0, 127.5, 9.0, LANDING)
+	# Both ends run into the hill. Short of it the slab is a ledge: one can step
+	# off it but not back on, and neither can a patrol called to the street.
+	_grade(-17.5, 123.3, 9.0, LANDING)
 	_grade(9.0, LANDING, 13.0, LANDING)
 	_grade(13.0, LANDING, 32.0, PLATFORM)
-	_grade(32.0, PLATFORM, 36.0, PLATFORM)
+	# A little under the station's platform, or the two tops flicker.
+	_grade(32.0, PLATFORM - 0.03, 40.5, PLATFORM - 0.03)
+	# Where no building closes the side. A navmesh takes a kerb of half a metre
+	# for a step, and whoever follows it walks against the slab for good. Outside
+	# the slab: beside the station there is just room to pass.
+	_barrier(-6.15, -17.5, 123.3, -7.5, 127.3)
+	_barrier(6.15, -17.5, 123.3, -6.5, 127.7)
+	_barrier(-6.15, 33.4, PLATFORM, 39.5, PLATFORM)
+	_barrier(6.15, 30.4, 138.36, 32.0, PLATFORM)
+	_barrier(6.15, 32.0, PLATFORM, 39.5, PLATFORM)
 	_rooms()
 	_reception()
 	_service_lines()
@@ -85,6 +96,14 @@ func _grade(z0: float, y0: float, z1: float, y1: float) -> void:
 			for j: int in 4:
 				_box(at + Vector3(x, 0, 0) + slope.z * (j * 0.14),
 						Vector3(0.36, 0.02, 0.065), INK, slope)
+
+
+func _barrier(x: float, z0: float, y0: float, z1: float, y1: float) -> void:
+	var slope := Basis(Vector3.RIGHT, -atan2(y1 - y0, z1 - z0))
+	var length := Vector2(y1 - y0, z1 - z0).length()
+	var foot := Vector3(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+	_box(foot + slope.y * 0.45, Vector3(0.3, 1.0, length), IRON, slope, _walls)
+	_box(foot + slope.y * 0.98, Vector3(0.38, 0.07, length), PAINT, slope)
 
 
 func _rooms() -> void:
@@ -262,14 +281,7 @@ func _pump() -> void:
 
 
 func _crossing() -> void:
-	# This span is high enough to walk under. Group "wall" projects boxes ten
-	# metres down for tower foundations and would close the street to NPCs.
-	var span := StaticBody3D.new()
-	span.name = "OverheadGallery"
-	span.collision_layer = CollisionLayers.WALL
-	span.collision_mask = 0
-	add_child(span)
-	_box(Vector3(0, 144.1, 25), Vector3(14.0, 2.8, 3.8), TEAL, Basis.IDENTITY, span)
+	_box(Vector3(0, 144.1, 25), Vector3(14.0, 2.8, 3.8), TEAL, Basis.IDENTITY, _walls)
 	_box(Vector3(0, 144.2, 23), Vector3(12.4, 1.53, 0.2), INK)
 	for pane: int in 14:
 		_box(Vector3(-5.52 + 0.85 * pane, 144.22, 22.87),

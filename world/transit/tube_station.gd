@@ -23,6 +23,7 @@ signal boarding_requested(station: TubeStation, rider: CharacterBody3D)
 const PLATFORM_HALF: float = 2.8
 const TRIGGER_HALF_SIZE: Vector3 = Vector3(PLATFORM_HALF, 2.2, PLATFORM_HALF)
 const SLAB: float = 0.35
+## Nobody reads a sign from further away, and each costs four draw calls.
 const SIGN_RANGE: float = 250.0
 const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
 ## Where a passenger gets off, from the station's origin.
@@ -173,7 +174,7 @@ func _build_kiosk_visuals() -> void:
 	_add_box(steel, null, Vector3(0.6, 3.8, 3.6),
 			Transform3D(Basis.IDENTITY, Vector3(0.0, 1.9, -2.5)))
 	if has_parapet:
-		var edge := Vector3(0.0, PARAPET.y, PLATFORM_HALF * 2.0 - PARAPET.z) * 0.5
+		var edge := Vector3(0.0, PARAPET.y, side - PARAPET.z) * 0.5
 		for quarter: int in 4:
 			var turned := Transform3D(Basis(Vector3.UP, TAU * float(quarter) / 4.0), Vector3.ZERO)
 			if quarter == 0 and bridge_width > 0.0:
@@ -222,7 +223,8 @@ func _build_kiosk_visuals() -> void:
 	sign_label.modulate = Color(0.96, 0.94, 0.88, 1.0)
 	sign_label.outline_modulate = Color(0.06, 0.08, 0.11, 1.0)
 	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	sign_label.position = Vector3(0.0, 4.45, -2.0)
+	## Before the lamp on the arch and above it, or that covers the second line.
+	sign_label.position = Vector3(0.0, 4.65, -0.55)
 	if bridge_width > 0.0:
 		sign_label.position = Vector3(0, 3.32, PLATFORM_HALF + 0.01)
 		sign_label.pixel_size = 0.009

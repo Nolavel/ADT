@@ -62,6 +62,8 @@ const GLARE_SHAFT_TOP_Y: float = 2950.0
 const TRANSFER_FINGERS: Array[int] = [0, 2, 5]
 const BRIDGE_WIDTH: float = 4.2
 const PYLON_SPACING: float = 110.0
+## A station's riser carries the tube there; a pylon would stand in its platform.
+const PYLON_STATION_GAP: float = 12.0
 
 const TUBE_SIDES: int = 10
 const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
@@ -95,6 +97,7 @@ func _ready() -> void:
 	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
+	_build_manifold_bridges()
 	_build_support_pylons()
 	_build_ambient_capsules()
 	_build_player_pod()
@@ -413,6 +416,11 @@ func _build_stations() -> void:
 				riser.add_point(station.position)
 				riser.add_point(pt)
 				_risers.append(riser)
+			if data.id == "spawn_feeder" and s_i == 0:
+				## The street comes up from the spawn point (world/doggerland/): the
+				## sign and the way out look down it.
+				var street: Vector3 = WorldSystems.spawn_point - station.position
+				station.rotation.y = atan2(street.x, street.z)
 			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
@@ -529,6 +537,10 @@ func _build_support_pylons() -> void:
 		var count: int = maxi(1, int(floor(length / PYLON_SPACING)))
 		for i: int in count + 1:
 			var d: float = minf(float(i) * PYLON_SPACING, length)
+			var is_at_station: bool = entry["stations"].any(func(station: TubeStation) -> bool:
+				return absf(station.curve_offset - d) < PYLON_STATION_GAP)
+			if is_at_station:
+				continue
 			var pos: Vector3 = curve.sample_baked(d)
 			if pos.y > 420.0:
 				continue

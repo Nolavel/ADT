@@ -30,13 +30,17 @@ The clerk sees Sid, loses sight and sees him again. Neither position is out of
 range. The observation alone does not trigger a call. Check the separate memory
 and reporting tests before changing the witness rules.
 
-The gallery above the road collides on WALL. It must stay outside the wall
-group because the navigation bake extends tower foundations 10 m below them.
-Commuter3 must be able to walk through to the Timetable marker at z 30.7.
+The gallery above the road hangs 5.7 m over it, and the navigation bake takes
+everything from 4 m up for a passage. Commuter3 must be able to walk through to the Timetable marker at z 30.7.
 
 ## Integration
 
 **Claude** — the lane's +Z axis runs from spawn to the feeder in 35.78 m.
+Both ends run into the hill (local z −17.5 and 40.5), open edges carry a barrier.
+Before that the slab was a ledge of 0.8 to 2.2 m: neither the player nor a patrol
+called to the street could get onto it. Nothing may hang lower than 4 m over the
+asphalt (`WorldNavigationSystem.MIN_PASSAGE`), or people take the street for closed.
+The feeder station looks down the street, sign and way out.
 The landing occupies local z 9–13. The pump occupies x −3 to −0.7, z 17.85
 to 24.15. Test witness vision across the pump and through the room door.
 The walls are in place before the first navmesh bake. Preserve the 36 IDs.
