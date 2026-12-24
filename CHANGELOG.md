@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 — Caldera feeder lane (Codex)
+An uphill street connects the lodging, hover and tube. The pump and room walls
+block sight. Start facing the route, toggle diagnostics with perception.
+*У станции появились улица, обход за насосной и работающая ночлежка с улицы.*
+
 ## 2026-12-25 — Walkable Manifold transfers (Codex)
 Three guarded crossings open only towards their paired station. Reverse travel
 at intermediate stops uses sprint plus interact. Ring exits use segment crossing.

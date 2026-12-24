@@ -6,6 +6,8 @@ Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata` + `np
 
 **Codex / doggerland-crossing.** Manifold F0/F2/F5 bridges have openings and rails.
 F boards, Shift+F reverses from intermediate stops. Maruyama has no ring link.
+Caldera opens on the lodging and the tube. Walk behind the pump to break sight.
+Press ] to inspect. Integration notes and retest points in `docs/feeder_lane.md`.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and
 recognition).** NPCs path round towers and people, across the ice and under the

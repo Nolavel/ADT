@@ -248,9 +248,13 @@ one is how this file drifted four times.
   drones are separate units, not the robotic half of these pairs.
 - **The current hand-placed crowd is a 36-NPC stress diorama**, distributed
   12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk / 4 Patrolman. Every NPC carries
-  a permanent `ActorInfoLabel` with nature, archetype and event-updated health;
+  an inspection-only `ActorInfoLabel` with nature, archetype and event-updated health;
   this explicitly exceeds the future 24-live-agent streaming budget and does
   not replace the planned silhouette/clothing/gait readability pass.
+- **FeederLane** is an authored part of the Doggerland test block.
+  Local +Z climbs to Caldera. Keep the lodging door, bed, pump cover,
+  pedestrian paths and boarding zone aligned. The perception toggle also
+  exposes the diagnostic HUD and crowd labels. See `docs/feeder_lane.md`.
 - **Firearm targets opt in through `ActorBase`.** Membership in
   `GROUP_PERCEIVED_ACTOR` supplies discovery only; `can_receive_shot()` gates
   selection, `get_shot_target_point()` supplies one landmark to selection,
