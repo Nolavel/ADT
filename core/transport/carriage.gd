@@ -77,6 +77,41 @@ static func carrying(body: Node3D) -> Carriage:
 	return _ridden.get(body.get_instance_id()) if body != null else null
 
 
+## Benches passengers of the crowd may sit on: not the seat at the controls.
+func get_benches() -> Array[Seats]:
+	return []
+
+
+## Where they stand when they do not sit, on the floor of the room, clear of the doors
+## and of the way along it.
+func get_standing_places() -> PackedVector3Array:
+	return PackedVector3Array()
+
+
+## The way along the room, that far from its middle.
+func get_aisle(z: float) -> Vector3:
+	return Vector3(0.0, 0.0, z)
+
+
+## Somebody who has been on board all along gets a body in here, doors shut or not.
+func admit(body: CharacterBody3D) -> void:
+	var was_in := carrying(body)
+	if was_in == self:
+		return
+	if was_in != null:
+		was_in._let_go(body.get_instance_id())
+	_aboard[body.get_instance_id()] = global_transform.affine_inverse() * body.global_position
+	_ridden[body.get_instance_id()] = self
+	_set_grounded(body, is_open)
+	boarded.emit(body)
+
+
+## The body goes back to where bodies wait, the person stays on board.
+func release(body: CharacterBody3D) -> void:
+	if carrying(body) == self:
+		_let_go(body.get_instance_id())
+
+
 ## Takes the room and everyone in it to a new place.
 func move_to(to: Transform3D) -> void:
 	_look_who_is_in()

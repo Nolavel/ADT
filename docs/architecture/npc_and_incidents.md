@@ -53,6 +53,9 @@ to go. No controller walks straight at a point by itself.
   Patrol pairs, knockdown, incidents and sight of the player take precedence.
   Missing or empty routes leave the ordinary random walk in place. Caldera
   uses three such routes. No stop grants recognition or initiates a call.
+- **An `Errand`** (`npc/controllers/errand.gd`) takes the place of strolling: somebody
+  else says where to go, how fast and what to do there. The crowd hands them out
+  (`crowd.md`). Reactions come first, exactly as with a route.
 - **`WorldNavigationSystem`** (`core/world/navigation/`, a `WORLD_SYSTEM_SCRIPTS`
   entry) keeps the navmesh: 64 m chunks around the same anchor `StreamingSystems`
   follows, at least 256 m each way, baked one at a time on a background thread.
@@ -147,13 +150,13 @@ decrement, and it needs no coordination between the systems that hold records â€
 which matters because those systems (`IncidentRegistry`, 6b's memory, later H7)
 are deliberately unaware of each other.
 
-### What this touches in code, when it is built
+### In code
 
-One line, and it is the only one: `ActorBase._ready()` currently warns when
-`actor_id` is empty. Ephemeral is now a legitimate state, so that warning needs
-either a condition or an explicit sentinel to distinguish "ephemeral on purpose"
-from "someone forgot to author an id". Everything else in this section is a
-system that does not exist yet.
+Built 2026-12-25 with the crowd (`crowd.md`). `ActorBase.identity_source` is set on
+a pooled body and says "without an id on purpose". `ensure_actor_id()` is the
+promotion, called by `take_hit()` and by a committed report. The counter is in
+`CrowdSystem` and in the save. The sweep: `CrowdSystem` keeps a citizen who is out
+of sight only while `ActorMemoryRegistry` still names them.
 
 ### What this does not decide
 
@@ -264,10 +267,8 @@ own comment already draws that line; this keeps it drawn.
 - **No propagation between actors.** A query is always about the caller's own
   `holder_id`. One actor remembering is the whole slice â€” an actor learning what
   another remembers is a later, separate decision.
-- **No promotion machinery.** All 36 hand-placed NPCs carry authored ids, so
-  this works on the existing diorama with no pooling. Promotion arrives with
-  Task 7, and the identity contract permits the gap because authored and
-  allocated identities are indistinguishable to a consumer.
+- **No promotion machinery of its own.** Hand-placed NPCs carry authored ids, the
+  crowd gets allocated ones (above); neither makes a difference here.
 - **No Attribution.** `subject_id` is resolved at the call site from the player
   node, the way `_call_it_in()` already does. Nothing is inferred from reports.
 

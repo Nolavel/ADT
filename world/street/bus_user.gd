@@ -40,12 +40,21 @@ func start(from: float) -> void:
 			_next = i
 
 
-## By hand, one way or the other. Nobody gets squeezed.
+## By hand, one way or the other. Whoever is in the doorway has a while to get out of
+## it, as with any other driver.
 func move_doors(delta: float, is_doorway_taken: bool) -> void:
-	if wants_doors or is_doorway_taken and doors > 0.0:
+	if wants_doors or doors <= 0.0:
+		_held = 0.0
+	if wants_doors or is_doorway_taken and doors > 0.0 and _held < PATIENCE:
 		doors = minf(doors + delta / DOOR_TIME, 1.0)
+		_held += delta
 	else:
 		doors = maxf(doors - delta / DOOR_TIME, 0.0)
+
+
+## People are still getting in or out: not off before that many seconds.
+func hold(seconds: float) -> void:
+	_wait = maxf(_wait, seconds)
 
 
 func get_stop() -> Dictionary:

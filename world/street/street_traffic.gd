@@ -14,7 +14,13 @@ class_name StreetTraffic
 extends Node3D
 
 const BUSES_PER_LANE: int = 2
-const CARS_PER_LANE: int = 15
+## At the busiest hour. By night most of them stand in a garage (CityRhythm).
+const CARS_PER_LANE: int = 20
+const RHYTHM: CityRhythm = preload("res://data/city_rhythm.tres")
+## Cars join and leave the traffic no nearer to the player than this, and where there
+## is that much room in the lane.
+const GARAGE_RANGE: float = 260.0
+const GARAGE_GAP: float = 26.0
 ## Cars nearer than this to the player are solid, and buses can be walked into.
 const CAR_RANGE: float = 60.0
 const BUS_RANGE: float = 170.0
@@ -36,6 +42,8 @@ const OBSTACLE_HALF_LENGTH: float = 2.0
 const NEAR_LANE: float = 3.6
 const ASKEW: float = 0.9
 const AFTER_DRIVER: float = 4.0
+## A bus driven by hand serves a stop from this near, metres.
+const AT_THE_STOP: float = 5.0
 ## Cars somebody left beside the ring.
 const PARKED: int = 14
 ## Kinds after those of CarShapes.
@@ -54,7 +62,12 @@ var _driven: Dictionary = {}
 var _alone: Dictionary = {}
 var _shelters: Array[BusShelter] = []
 var _player: CharacterBody3D = null
+## People in the road who have no body to be seen by, see CrowdSystem.
+var walkers: PackedVector3Array = PackedVector3Array()
 var _board_wait: float = 0.0
+var _clock: GameClockSystem
+## Cars nobody drives at this hour, with the lane they belong to.
+var _garage: Array[RoadUser] = []
 
 
 func _ready() -> void:
@@ -64,6 +77,7 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
+	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_shelters = (context.get_system(StreetSystem) as StreetSystem).get_shelters()
 	for street in StreetMap.STREETS:
 		if street.road_half <= 0.0:
@@ -74,6 +88,9 @@ func on_world_ready(context: WorldContext) -> void:
 			_fill(lane)
 		_park_cars(street)
 	_build_shells()
+	for lane in _lanes:
+		while _put_away_a_car(lane, 0.0):
+			pass
 	print("[StreetTraffic] Ready: %d lanes, %d vehicles" % [_lanes.size(), _users.size()])
 
 
@@ -91,6 +108,9 @@ func _physics_process(delta: float) -> void:
 	if _board_wait <= 0.0:
 		_board_wait = BOARD_TIME
 		_write_boards()
+		for lane in _lanes:
+			if not _put_away_a_car(lane, GARAGE_RANGE):
+				_take_out_a_car(lane)
 
 
 func _process(_delta: float) -> void:
@@ -101,7 +121,7 @@ func _process(_delta: float) -> void:
 	var frame := Engine.get_process_frames()
 	for i in _users.size():
 		var user := _users[i]
-		if user.body is StreetBus:
+		if user.body is StreetBus or _garage.has(user):
 			continue
 		var place := user.place(user.speed * left)
 		if place.origin.distance_squared_to(eye) > FAR * FAR and (frame + i) % FAR_FRAMES != 0:
@@ -109,6 +129,89 @@ func _process(_delta: float) -> void:
 		if user.kind == BUS_KIND:
 			place.origin += place.basis.y * StreetBus.FLOOR_UP
 		_shells[user.kind].set_instance_transform(_instances[i], place)
+
+
+## Whether one gets to the other side there before anything comes: nobody is nearer
+## than they go in `seconds`.
+func is_clear(street: StreetLine, along: float, seconds: float) -> bool:
+	for lane in _lanes:
+		if lane.street != street:
+			continue
+		var at := lane.get_at(along)
+		for user in lane.users:
+			var ahead := lane.get_distance(user.at, at)
+			if ahead < user.length * 0.5 + 3.0 + user.speed * seconds \
+					or lane.length - ahead < user.length * 0.5 + 1.5:
+				return false
+	return true
+
+
+## Buses somebody can walk into at the moment.
+func get_open_buses() -> Array[BusUser]:
+	var buses: Array[BusUser] = []
+	for user in _users:
+		if user.body is StreetBus:
+			buses.append(user as BusUser)
+	return buses
+
+
+## The bus that stands open at a stop, or null: a driver may have brought it there as
+## well as the timetable.
+func get_bus_at(shelter: BusShelter) -> BusUser:
+	for user in get_open_buses():
+		var bus := user.body as StreetBus
+		if not _driven.has(user):
+			if user.phase == BusUser.Phase.OPEN and user.get_stop()["shelter"] == shelter:
+				return user
+			continue
+		var at := shelter.global_transform.affine_inverse() * bus.global_transform
+		if bus.is_open and at.basis.z.z > 0.85 and absf(at.origin.z) < AT_THE_STOP \
+				and at.origin.x < 0.0 and at.origin.x > -AT_THE_STOP - 1.0:
+			return user
+	return null
+
+
+# -- By the hour ----------------------------------------------------------
+
+func _get_wanted_cars() -> int:
+	return roundi(CARS_PER_LANE * RHYTHM.traffic.sample(_clock.get_hour_of_day()))
+
+
+## One car too many at this hour goes home, where nobody sees it.
+func _put_away_a_car(lane: TrafficLane, out_of_sight: float) -> bool:
+	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
+	if cars.size() <= _get_wanted_cars():
+		return false
+	for car: RoadUser in cars:
+		if car.body == null and not _is_near(car.place().origin, out_of_sight):
+			lane.users.erase(car)
+			_garage.append(car)
+			_shells[car.kind].set_instance_transform(_instances[_users.find(car)], Figures.NOWHERE)
+			return true
+	return false
+
+
+func _take_out_a_car(lane: TrafficLane) -> void:
+	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
+	if cars.size() >= _get_wanted_cars():
+		return
+	for car in _garage:
+		if car.lane != lane:
+			continue
+		var at := randf() * lane.length
+		if _is_near(lane.place(at).origin, GARAGE_RANGE) or lane.users.any(func(user: RoadUser) -> bool:
+				var gap := lane.get_distance(user.at, at)
+				return minf(gap, lane.length - gap) < GARAGE_GAP):
+			return
+		_garage.erase(car)
+		car.at = at
+		car.speed = car.wanted_speed * 0.7
+		lane.add(car)
+		return
+
+
+func _is_near(point: Vector3, distance: float) -> bool:
+	return point.distance_squared_to(_player.global_position) < distance * distance
 
 
 # -- Who drives -----------------------------------------------------------
@@ -211,7 +314,7 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 		chassis.name = "Chassis"
 		chassis.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 		chassis.collision_layer = 0
-		chassis.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR | CollisionLayers.CHARACTERS
+		chassis.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
 		var collider := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = Vector3(StreetBus.HALF_WIDTH * 2.0, 1.9, StreetBus.LENGTH)
@@ -223,6 +326,7 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 		chassis.add_collision_exception_with(bus)
 		var drive := RoadDrive.new(chassis, [bus.get_rid()])
 		drive.half = Vector2(StreetBus.HALF_WIDTH, StreetBus.HALF_LENGTH)
+		drive.has_people_inside = true
 		drive.ride_height = StreetBus.FLOOR_UP
 		drive.top_speed = 18.0
 		drive.reverse_speed = 4.0
@@ -236,8 +340,6 @@ func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
 				_player.report_run_over(victim, at_speed))
 		_driven[user] = drive
 	_alone.erase(user)
-	for passenger in bus.get_passengers():
-		(_driven[user] as RoadDrive).body.add_collision_exception_with(passenger)
 
 
 func _drive_bus(user: BusUser, delta: float) -> void:
@@ -413,7 +515,8 @@ func _look_who_is_in_the_road() -> void:
 	for node in get_tree().get_nodes_in_group(Carriage.PASSENGERS):
 		var body := node as CharacterBody3D
 		if body.global_position.distance_to(_player.global_position) > LOOK_RANGE \
-				or Carriage.carrying(body) != null:
+				or Carriage.carrying(body) != null \
+				or body is NPCBase and (body as NPCBase).is_kept_off_the_road:
 			continue
 		var street: StreetLine = null
 		var along := 0.0
@@ -424,6 +527,12 @@ func _look_who_is_in_the_road() -> void:
 				along = street.find(body.global_position)
 				on_street = street.place(along).affine_inverse() * body.global_position
 			if absf(on_street.y) < 1.5 and absf(on_street.x - lane.way * lane.aside) < IN_THE_WAY:
+				lane.obstacles.append(lane.get_at(along))
+	for at in walkers:
+		for lane in _lanes:
+			var along := lane.street.find(at)
+			var aside := (lane.street.place(along).affine_inverse() * at).x
+			if absf(aside - lane.way * lane.aside) < IN_THE_WAY:
 				lane.obstacles.append(lane.get_at(along))
 	for node in get_tree().get_nodes_in_group(ROAD_OBSTACLES):
 		_add_vehicle(node as Node3D, OBSTACLE_HALF_LENGTH, 1.0)

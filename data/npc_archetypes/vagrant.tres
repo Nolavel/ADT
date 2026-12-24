@@ -9,6 +9,7 @@ worth_taking = false
 alert = false
 placeholder_color = Color(0.4, 0.26, 0.15, 1)
 walk_speed_multiplier = 0.7
+postures = Array[int]([7, 7, 2])
 vision_range = 6.0
 vision_angle_deg = 40.0
 flee_probability = 0.75

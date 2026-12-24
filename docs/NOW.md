@@ -1,13 +1,13 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`caldera-street` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`living-crowd` on `world-10km-strata`)
 
 ## Current task
 
-**A living city** (`docs/living_city_plan.md`, contracts in `docs/architecture/transit.md`).
-From the spawn down the lane: the metro M2, below it the ring street with bus B1 and traffic.
-The taxi in the lane and the parked cars drive (F, W/S/A/D, Space takes off). F sits anywhere,
-V changes the view. Next: streets on the ice, people. Stan's by eye: how the cars handle.
+**A living city** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
+`crowd.md`). From the spawn down the lane: the metro M2, below it the ring street with bus B1
+and traffic. People everywhere, by the clock. F sits anywhere, at any wheel; drive the bus and
+they are your passengers. Next: streets on the ice. Stan's by eye: how dense, how it handles.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
@@ -53,7 +53,7 @@ caldera should be, how the evening reads in motion.
   faster tier.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
-  frees it. Will bite Task 7.
+  frees it. It sleeps when the player is far away.
 - **`queue_free()` on a live NPC mid-reaction segfaults the engine** — three
   runs, no stack. Nothing in the game does it; streaming frees whole cells.
 - `StreamingSystems` is an autoload with a default `process_mode`, so its

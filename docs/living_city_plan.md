@@ -31,9 +31,14 @@ the player in the front seat.
   the road a car, in the air a hover.
 - [ ] **3a. Streets on the ice.** The boulevard under M1 and the avenues, with lines and traffic of
   their own. The system takes any `StreetLine`.
-- [ ] **4. Life.** People wait at stops, board, sit and get off; crowd and traffic follow the clock
-  (`city_lights_curve` has the rhythm already). Parked vehicles enter the navmesh. 36 people
-  cost 7.5 ms of the 10 ms of a tick on the build machine: more of them needs cheaper ones first.
+- [x] **4. Life** (2026-12-25, contracts in `docs/architecture/crowd.md`). People walk the pavements,
+  cross at the zebras, wait at stops and on platforms, get in, sit, get off, take the stairs and
+  the lift. Hit one and it is an ordinary witness and victim, in a car at 140 km/h too. Drive the
+  bus and they are your passengers. Crowd and traffic follow the clock. All of it together with
+  Jolt costs less than the 36 people of the lane did before.
+- [ ] **5. What a ride costs.** Money, `IrisAccess` at the gates of the metro, who gets thrown off.
+  Stan's call: the wallet is not designed yet.
+- [ ] **6. Sound.** Stan's call, see `NOW.md`.
 
 ## How it is checked
 

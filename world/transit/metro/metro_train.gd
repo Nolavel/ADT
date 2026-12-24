@@ -88,6 +88,11 @@ func tick(delta: float) -> void:
 		cars[i].set_leading(is_leading(i))
 
 
+## People are still getting in or out: not off before that many seconds.
+func hold(seconds: float) -> void:
+	_wait = maxf(_wait, seconds)
+
+
 func get_stop() -> Dictionary:
 	return run.stops[_next_stop]
 
