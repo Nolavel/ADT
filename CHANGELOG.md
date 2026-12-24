@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - The city lights up at night
+
+320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked
+into the meshes, no light sources, no extra draw calls. Few warm windows at the bottom, cold
+white at the top; after midnight they thin out and the streets darken with them. `RoofBeacons`
+(every roof, one wave from Maruyama, no CPU) replace the 72 spheres. The walkways to the
+Manifold ring ran into the platforms' parapets; they have a gap and rails now. Signs and small
+parts of crafts are drawn from nearby only: 908 draw calls on the ice instead of 1137.
+
+> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. На кольцо Манифолда можно перейти пешком.*
+
 ## 2026-12-24 - Panorama clarity, astronomical Sun/Moon, 6 cinematic LUTs, and living city (`world-10km-strata`)
 
 Layered visual and atmosphere upgrades cleanly onto PR #72 (`AirRoutes`,

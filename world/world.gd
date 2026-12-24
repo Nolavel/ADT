@@ -69,7 +69,8 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
-	CityTrafficAndPatrolSystem   # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
+	CityTrafficAndPatrolSystem,  # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
+	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 ]
 
 ## 2) Самостоятельные 3D-сцены — instantiate(), родитель = stream_container.

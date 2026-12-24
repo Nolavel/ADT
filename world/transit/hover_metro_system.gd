@@ -28,6 +28,8 @@ const CAR_SPACING: float = 19.5
 const STATION_DWELL_SEC: float = 4.0
 ## Least height of a track over the ground: above the tubes, which keep 10 m.
 const TRACK_CLEARANCE: float = 30.0
+## Beyond this a car is its hull, windows and lamps; every part is a draw call.
+const DETAIL_RANGE: float = 500.0
 const STATION_STOP_WINDOW: float = 14.0
 
 var _lines: Array[Dictionary] = []
@@ -266,14 +268,14 @@ func _build_trains() -> void:
 				car.name = "Metro_%s_%d_Car%d" % [line_id, t_i, c_i]
 
 				_add_car_part(car, car_mesh, mat_hull, Vector3.ZERO)
-				_add_car_part(car, roof_mesh, mat_hull, Vector3(0.0, 2.25, 0.0))
+				_add_car_part(car, roof_mesh, mat_hull, Vector3(0.0, 2.25, 0.0), DETAIL_RANGE)
 				_add_car_part(car, window_mesh, mat_window, Vector3(0.0, 0.55, 0.0))
 				_add_car_part(car, stripe_mesh, mat_stripe, Vector3(0.0, -0.45, 0.0))
-				_add_car_part(car, rail_mesh, mat_glow, Vector3(-1.85, -2.05, 0.0))
-				_add_car_part(car, rail_mesh, mat_glow, Vector3(1.85, -2.05, 0.0))
+				_add_car_part(car, rail_mesh, mat_glow, Vector3(-1.85, -2.05, 0.0), DETAIL_RANGE)
+				_add_car_part(car, rail_mesh, mat_glow, Vector3(1.85, -2.05, 0.0), DETAIL_RANGE)
 
 				if c_i == 0:
-					var nose: MeshInstance3D = _add_car_part(car, nose_mesh, mat_hull, Vector3(0.0, -0.35, -9.1))
+					var nose: MeshInstance3D = _add_car_part(car, nose_mesh, mat_hull, Vector3(0.0, -0.35, -9.1), DETAIL_RANGE)
 					nose.rotation_degrees.x = 16.0
 					_add_car_part(car, lamp_mesh, mat_head, Vector3(0.0, -0.65, -10.55))
 					var label := Label3D.new()
@@ -284,6 +286,8 @@ func _build_trains() -> void:
 					label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 					label.position = Vector3(0.0, 3.1, -6.5)
 					label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					label.visibility_range_end = TubeStation.SIGN_RANGE
+					label.double_sided = false
 					car.add_child(label)
 				elif c_i == CARS_PER_TRAIN - 1:
 					_add_car_part(car, lamp_mesh, mat_tail, Vector3(0.0, -0.3, 8.4))
@@ -303,8 +307,11 @@ func _build_trains() -> void:
 			})
 
 
-func _add_car_part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+## `seen_from` is how far away the part is still drawn, 0 for always.
+func _add_car_part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3,
+		seen_from: float = 0.0) -> MeshInstance3D:
 	var inst := MeshInstance3D.new()
+	inst.visibility_range_end = seen_from
 	inst.mesh = mesh
 	inst.material_override = mat
 	inst.position = pos
