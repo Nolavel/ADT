@@ -1,0 +1,365 @@
+# =============================================================================
+# crowd_system.gd — CrowdSystem: the people of the city beside those placed by hand.
+#
+# Scene-scoped (WORLD_SYSTEM_SCRIPTS). Two things:
+#
+# WHO IS WHERE. Venues (CrowdVenue) near the player fill up and empty by the clock
+# (CityRhythm) and give people something to do: walk on, wait, get in, get off.
+#
+# WHO HAS A BODY. A fixed number of them is made once and lent to whoever is nearest
+# to the player; everybody else is a picture (Citizen, Figures). Nothing is made or
+# freed while the game runs.
+#
+# Identity: docs/architecture/npc_and_incidents.md. Nobody here has an id until a
+# record names them; whoever is still named by one may be met again.
+# =============================================================================
+class_name CrowdSystem
+extends Node3D
+
+const NPC: PackedScene = preload("res://npc/npc.tscn")
+const RHYTHM: CityRhythm = preload("res://data/city_rhythm.tres")
+
+const BODIES: int = 24
+## Nearer than this somebody gets a body, farther than that it is taken back.
+const LEND_RANGE: float = 20.0
+const RETURN_RANGE: float = 27.0
+## Whoever runs or lies there keeps the body longer: a picture can do neither.
+const KEEP_RANGE: float = 60.0
+## Bodies changing hands in one go.
+const LENT_AT_ONCE: int = 3
+const LEND_TICKS: int = 6
+const VENUE_TICKS: int = 15
+## Cars and buses nearer than this have people in them.
+const RIDE_RANGE: float = 230.0
+const PICTURES: int = 260
+## Where bodies wait. Nothing is there.
+const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
+## Farther than this nobody sees whether somebody is there or not.
+const OUT_OF_SIGHT: float = 150.0
+## One in so many newcomers is somebody the player has had to do with, if there is one.
+const ACQUAINTANCE: float = 0.12
+
+var player: CharacterBody3D
+var traffic: StreetTraffic
+var metro: HoverMetroSystem
+var random := RandomNumberGenerator.new()
+
+var _now: float = 0.0
+var _clock: GameClockSystem
+var _incidents: IncidentRegistry
+var _memories: ActorMemoryRegistry
+var _figures: Figures
+var _venues: Array[CrowdVenue] = []
+var _promenades: Array[Promenade] = []
+var _platforms: Array[PlatformCrowd] = []
+var _rides: Dictionary[Carriage, Ride] = {}
+var _wayside: Wayside
+var _people: Array[Citizen] = []
+var _spare: Array[NPCBase] = []
+var _bodies: Array[NPCBase] = []
+var _next_id: int = 1
+## People some record names, gone from sight.
+var _known: Array[Citizen] = []
+
+
+func _ready() -> void:
+	name = "CrowdSystem"
+	## After the carriages have moved, before anybody sits or walks.
+	process_physics_priority = Carriage.BEFORE_PASSENGERS + 10
+	random.randomize()
+	_figures = Figures.new(PICTURES, 0.0)
+	_figures.custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
+	add_child(_figures)
+
+
+func on_world_ready(context: WorldContext) -> void:
+	player = context.player
+	_clock = context.get_system(GameClockSystem) as GameClockSystem
+	_incidents = context.get_system(IncidentRegistry) as IncidentRegistry
+	_memories = context.get_system(ActorMemoryRegistry) as ActorMemoryRegistry
+	traffic = context.get_system(StreetTraffic) as StreetTraffic
+	metro = context.get_system(HoverMetroSystem) as HoverMetroSystem
+	_wayside = Wayside.new(self)
+	_venues.append(_wayside)
+	_open_streets((context.get_system(StreetSystem) as StreetSystem).get_shelters())
+	_open_metro()
+	print("[CrowdSystem] Ready: %d venues" % _venues.size())
+
+
+func _physics_process(delta: float) -> void:
+	_now += delta
+	var tick := Engine.get_physics_frames()
+	if _bodies.size() < BODIES:
+		_make_body()
+	for i in _venues.size():
+		if (tick + i) % VENUE_TICKS == 0:
+			_venues[i].look_after(_now)
+	for citizen in _people:
+		citizen.tick(_now)
+	if tick % LEND_TICKS == 0:
+		_lend_bodies()
+	if tick % VENUE_TICKS == 3:
+		_look_who_rides()
+
+
+func _process(_delta: float) -> void:
+	Figures.set_now(_now - (1.0 - Engine.get_physics_interpolation_fraction())
+			/ Engine.physics_ticks_per_second)
+
+
+# -- Where people are -----------------------------------------------------
+
+func _open_streets(shelters: Array[BusShelter]) -> void:
+	for street in StreetMap.STREETS:
+		if street.road_half <= 0.0:
+			continue
+		for side: int in [1, -1]:
+			var promenade := Promenade.new(self, street, side)
+			_promenades.append(promenade)
+			_venues.append(promenade)
+			for i in street.stops.size():
+				var stop := StopCrowd.new(self, shelters[i * 2 + (0 if side > 0 else 1)], promenade)
+				promenade.add_stop(stop)
+				_venues.append(stop)
+
+
+func _open_metro() -> void:
+	var stations := metro.get_stations()
+	for station in stations:
+		var platform := PlatformCrowd.new(self, station)
+		_platforms.append(platform)
+		_venues.append(platform)
+	for platform in _platforms:
+		var lift := stations[platform.station]
+		if lift != null:
+			var by_lift := LiftCrowd.new(self, lift, platform)
+			for other in _platforms:
+				if other != platform and other.station.global_position.distance_to(lift.global_position) < MetroStation.HALF_LENGTH:
+					by_lift.lower = other
+			platform.way_out = by_lift
+		elif platform.station.stairs_foot != Vector3.INF:
+			var foot := platform.station.global_transform * platform.station.stairs_foot
+			for street in StreetMap.STREETS:
+				if street.road_half <= 0.0 and StreetMap.get_room_beside(street, foot) < 6.0:
+					platform.way_out = StairsCrowd.new(self, platform, street, _get_promenade(street.get_point(INF)))
+		if platform.way_out != null:
+			_venues.append(platform.way_out)
+
+
+## Everything one can ride in near the player has people in it.
+func _look_who_rides() -> void:
+	var here: Dictionary[Carriage, bool] = {}
+	for bus in traffic.get_open_buses():
+		here[bus.body as Carriage] = true
+	for train in metro.get_open_trains():
+		for car in train.cars:
+			if not is_far(car.global_position, RIDE_RANGE):
+				here[car] = true
+	for room: Carriage in _rides.keys():
+		if not here.has(room) and (is_far(room.global_position, RIDE_RANGE + 40.0) or not room.visible):
+			remove_venue(_rides[room])
+			_rides.erase(room)
+	for room: Carriage in here:
+		if not _rides.has(room):
+			var ride := Ride.new(self, room)
+			_rides[room] = ride
+			_venues.append(ride)
+			var is_high := room.global_position.y > WorldSystems.STRATUM_DOGGERLAND_TOP
+			ride.fill(get_share(RHYTHM.travellers) * random.randf_range(0.45, 0.8),
+					PlatformCrowd.MIX_HIGH if is_high else PlatformCrowd.MIX)
+			return
+
+
+func _get_promenade(at: Vector3) -> Promenade:
+	var best: Promenade = null
+	var nearest := INF
+	for promenade in _promenades:
+		var away := promenade.get_distance(at)
+		if away < nearest:
+			nearest = away
+			best = promenade
+	return best
+
+
+# -- For the venues -------------------------------------------------------
+
+func get_ride(room: Carriage) -> Ride:
+	return _rides.get(room)
+
+
+## Somebody on their feet where they did not mean to be: back to the nearest place
+## where people are.
+func take_in_stray(citizen: Citizen, now: float) -> void:
+	var at := citizen.get_position(now)
+	if citizen.frame != null:
+		citizen.enter(null)
+	for platform in _platforms:
+		if platform.has_point(at):
+			platform.go_and_wait(citizen, 1 if random.randf() < 0.5 else -1)
+			return
+	var promenade := _get_promenade(at)
+	if promenade != null and promenade.is_open() and promenade.get_distance(at) < 25.0:
+		promenade.take_over(citizen)
+	else:
+		_wayside.welcome(citizen)
+
+
+## The clock everybody goes by, seconds.
+func get_now() -> float:
+	return _now
+
+
+## 0 to 1 of what fits, now. `curve` is one of CityRhythm.
+func get_share(curve: Curve) -> float:
+	return curve.sample(_clock.get_hour_of_day())
+
+
+func add_venue(venue: CrowdVenue) -> void:
+	_venues.append(venue)
+
+
+func remove_venue(venue: CrowdVenue) -> void:
+	venue.dismiss_all()
+	_venues.erase(venue)
+
+
+## Somebody new, or an old acquaintance.
+func make_citizen(mix: CrowdMix) -> Citizen:
+	var citizen: Citizen = null
+	if not _known.is_empty() and random.randf() < ACQUAINTANCE:
+		citizen = _known.pop_at(random.randi() % _known.size())
+	else:
+		citizen = Citizen.new()
+		citizen.archetype = mix.pick(random)
+		citizen.tone = random.randi() % NPCBase.FACES.size()
+		citizen.pace = random.randf_range(1.15, 1.45) * lerpf(1.0, citizen.archetype.walk_speed_multiplier, 0.6)
+	_people.append(citizen)
+	return citizen
+
+
+func dismiss(citizen: Citizen) -> void:
+	if citizen.body != null:
+		_take_back(citizen)
+	citizen.vanish()
+	citizen.venue.people.erase(citizen)
+	citizen.venue = null
+	_people.erase(citizen)
+	if citizen.actor_id != &"" and citizen.health > 0.0 and _is_named(citizen.actor_id):
+		_known.append(citizen)
+
+
+## What draws people who are in there. A carriage has its own, they move with it.
+func get_figures(frame: Node3D) -> Figures:
+	if frame is Carriage:
+		var figures := frame.get_node_or_null(^"Figures") as Figures
+		if figures != null:
+			return figures
+	return _figures
+
+
+func is_far(point: Vector3, distance: float) -> bool:
+	return player.global_position.distance_squared_to(point) > distance * distance
+
+
+## Whether somebody who appears or vanishes there would be noticed.
+func is_seen(point: Vector3) -> bool:
+	if is_far(point, OUT_OF_SIGHT):
+		return false
+	var camera := get_viewport().get_camera_3d()
+	return camera == null or camera.is_position_in_frustum(point + Vector3.UP)
+
+
+# -- Bodies ---------------------------------------------------------------
+
+func _make_body() -> void:
+	var body: NPCBase = NPC.instantiate()
+	body.name = "Passerby%d" % _bodies.size()
+	body.identity_source = _allocate_id
+	add_child(body)
+	body.set_inspection(false)
+	body.get_node(^"ActorInfoLabel").add_to_group(&"inspection_readout")
+	## Among themselves they do not get stuck, two in one door would. Who walks where
+	## is arranged; the player, cars and everybody else are solid to them.
+	for other in _bodies:
+		body.add_collision_exception_with(other)
+	_bodies.append(body)
+	_put_away(body)
+
+
+func _put_away(body: NPCBase) -> void:
+	body.process_mode = Node.PROCESS_MODE_DISABLED
+	body.visible = false
+	body.global_position = POOL + Vector3.RIGHT * 3.0 * _spare.size()
+	for group: StringName in [&"lockable", Carriage.PASSENGERS, ActorBase.GROUP_PERCEIVED_ACTOR]:
+		body.remove_from_group(group)
+	_spare.append(body)
+
+
+func _get_out(body: NPCBase) -> void:
+	body.process_mode = Node.PROCESS_MODE_INHERIT
+	body.visible = true
+	for group: StringName in [&"lockable", Carriage.PASSENGERS, ActorBase.GROUP_PERCEIVED_ACTOR]:
+		body.add_to_group(group)
+
+
+func _take_back(citizen: Citizen) -> void:
+	_put_away(citizen.give_body_back(_now))
+
+
+## The nearest get one. Whoever has one keeps it until it is wanted more elsewhere.
+func _lend_bodies() -> void:
+	var here := player.global_position
+	var wanting: Array[Array] = []
+	var having: Array[Array] = []
+	for citizen: Citizen in _people.duplicate():
+		var distance := citizen.get_position(_now).distance_to(here)
+		if citizen.body == null:
+			if distance < LEND_RANGE:
+				wanting.append([distance, citizen])
+			continue
+		var is_busy := citizen.body.is_knocked_down() or (citizen._controller as IdleNPCController).is_reacting()
+		if distance > (KEEP_RANGE if is_busy else RETURN_RANGE):
+			if is_busy:
+				dismiss(citizen)
+			else:
+				_take_back(citizen)
+		elif not is_busy:
+			having.append([distance, citizen])
+	if wanting.is_empty():
+		return
+	var by_distance := func(a: Array, b: Array) -> bool: return a[0] < b[0]
+	wanting.sort_custom(by_distance)
+	having.sort_custom(by_distance)
+	for i in mini(wanting.size(), LENT_AT_ONCE):
+		if _spare.is_empty():
+			## Somebody clearly farther off can do without.
+			if having.is_empty() or having[-1][0] < wanting[i][0] + 4.0:
+				return
+			_take_back(having.pop_back()[1])
+		var body: NPCBase = _spare.pop_back()
+		_get_out(body)
+		(wanting[i][1] as Citizen).take_body(body, _now)
+
+
+# -- Who is somebody ------------------------------------------------------
+
+func _allocate_id() -> StringName:
+	_next_id += 1
+	return StringName("citizen_%d" % (_next_id - 1))
+
+
+func _is_named(id: StringName) -> bool:
+	return _memories.remembers(id, player.get_actor_id())
+
+
+func get_save_key() -> StringName:
+	return &"crowd"
+
+
+## Only the counter: an id is never given to a second person, not even after loading.
+func get_save_data() -> Dictionary:
+	return {"next_id": _next_id}
+
+
+func load_save_data(data: Dictionary) -> void:
+	_next_id = maxi(_next_id, int(data.get("next_id", 1)))

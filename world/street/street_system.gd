@@ -122,7 +122,7 @@ func _put_up_shelters(root: Node3D, street: StreetLine) -> void:
 			var shelter := BusShelter.new()
 			shelter.name = "%s_%s" % [street.stop_titles[i].to_pascal_case(), "R" if side > 0.0 else "L"]
 			shelter.title = street.stop_titles[i]
-			var place := street.place(street.stops[i], side * (street.get_half_width() - 0.75), StreetBuilder.KERB)
+			var place := street.place(street.stops[i], side * (street.get_half_width() - 0.2), StreetBuilder.KERB)
 			shelter.transform = Transform3D(
 					Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI)), place.origin)
 			root.add_child(shelter)

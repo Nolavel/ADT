@@ -1,0 +1,25 @@
+# =============================================================================
+# figure_sheet.gd — FigureSheet: a person as a picture that walks.
+#
+# One light mesh and two textures: where every vertex is, and which way it looks,
+# in every frame of a few clips. A MultiMesh of these is a crowd in one draw call,
+# with no skeleton, no AnimationTree and nothing for the CPU to do between two
+# decisions (the technique is known as a vertex animation texture).
+#
+# Baked from npc.tscn by tools/figure_baker/, so a picture and the body that takes
+# its place near the player are the same person in the same pose. Bake it again
+# when the look of npc.tscn or one of the clips changes.
+# =============================================================================
+extends Resource
+class_name FigureSheet
+
+enum Clip { WALK, RUN, STAND, HANDS_FOLDED, ON_THE_LINE, SIT }
+
+@export var mesh: ArrayMesh
+## RGBA half floats: a vertex per column, a frame per row, metres from the feet.
+@export var positions: ImageTexture
+## RGBA8, the same layout, packed from -1..1 to 0..1.
+@export var normals: ImageTexture
+## By Clip: first row, frames, seconds of one cycle, metres of ground one cycle
+## covers (0 for whoever stands).
+@export var clips: Array[Vector4] = []

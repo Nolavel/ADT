@@ -103,6 +103,20 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 	return car
 
 
+func get_benches() -> Array[Seats]:
+	return [benches]
+
+
+## At the poles beside the doors.
+func get_standing_places() -> PackedVector3Array:
+	var places := PackedVector3Array()
+	for door in DOORS:
+		for side: float in [-1.0, 1.0]:
+			for way: float in [-1.0, 1.0]:
+				places.append(Vector3(side * 0.95, 0.0, door + way * 1.15))
+	return places
+
+
 ## Opens the doors of one side to a part of their width, 0 to 1, and shuts the other.
 func set_doors(side: int, open: float) -> void:
 	for each: int in [-1, 1]:

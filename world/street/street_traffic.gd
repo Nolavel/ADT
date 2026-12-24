@@ -111,6 +111,15 @@ func _process(_delta: float) -> void:
 		_shells[user.kind].set_instance_transform(_instances[i], place)
 
 
+## Buses somebody can walk into at the moment.
+func get_open_buses() -> Array[BusUser]:
+	var buses: Array[BusUser] = []
+	for user in _users:
+		if user.body is StreetBus:
+			buses.append(user as BusUser)
+	return buses
+
+
 # -- Who drives -----------------------------------------------------------
 
 func _fill(lane: TrafficLane) -> void:

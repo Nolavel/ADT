@@ -35,6 +35,9 @@ const WARM: Color = Color("ffe2b8")
 
 ## How far up the other floor is.
 var rise: float
+## People of the crowd without a body: waiting on each floor, and just walked in.
+var guests: Array[int] = [0, 0]
+var new_guests: int = 0
 
 var _cabin: Carriage
 var _phase: Phase = Phase.WAITING
@@ -80,6 +83,15 @@ func _ready() -> void:
 	_set_doors(1.0)
 
 
+func get_cabin() -> Carriage:
+	return _cabin
+
+
+## Whether one can walk in there, or out: 0 downstairs, 1 upstairs.
+func is_open_at(level: int) -> bool:
+	return _floor == level and _phase == Phase.WAITING
+
+
 func _physics_process(delta: float) -> void:
 	match _phase:
 		Phase.WAITING:
@@ -103,7 +115,7 @@ func _physics_process(delta: float) -> void:
 
 func _wait(delta: float) -> void:
 	var wants_to_go := _is_anyone_new()
-	if _cabin.is_empty():
+	if _cabin.is_empty() and new_guests == 0:
 		_came = {}
 		wants_to_go = _is_anyone_waiting(1 - _floor) and not _is_anyone_waiting(_floor)
 	if not wants_to_go or _is_doorway_taken():
@@ -115,7 +127,7 @@ func _wait(delta: float) -> void:
 
 
 func _is_anyone_new() -> bool:
-	return _cabin.get_passengers().any(func(body: CharacterBody3D) -> bool:
+	return new_guests > 0 or _cabin.get_passengers().any(func(body: CharacterBody3D) -> bool:
 			return not _came.has(body.get_instance_id()))
 
 
@@ -128,6 +140,7 @@ func _travel(delta: float) -> void:
 		_speed = 0.0
 		_phase = Phase.OPENING
 		_came = {}
+		new_guests = 0
 		for body in _cabin.get_passengers():
 			_came[body.get_instance_id()] = true
 	else:
@@ -135,6 +148,8 @@ func _travel(delta: float) -> void:
 
 
 func _is_anyone_waiting(level: int) -> bool:
+	if guests[level] > 0:
+		return true
 	var into := global_transform.affine_inverse()
 	for node in get_tree().get_nodes_in_group(Carriage.PASSENGERS):
 		var at := into * (node as Node3D).global_position

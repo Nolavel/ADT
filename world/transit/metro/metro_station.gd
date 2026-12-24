@@ -96,6 +96,32 @@ func set_doors(side: int, open: float) -> void:
 		shutter.disabled = part > 0.7
 
 
+## A place on the platform: metres right of its middle and ahead of it along the
+## axis, which it follows round the bend.
+func get_place(aside: float, ahead: float) -> Transform3D:
+	return _slice(ahead) * Transform3D(Basis.IDENTITY, Vector3(aside, 0.0, 0.0))
+
+
+## Where people wait on one side, looking at the track: beside every door, out of the
+## way of whoever gets off. Not at a lift.
+func get_waiting_places(side: int) -> Array[Transform3D]:
+	var places: Array[Transform3D] = []
+	for car in MetroTrain.CARS:
+		var middle := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING
+		for door in MetroCar.DOORS:
+			for beside: float in [-1.0, 1.0]:
+				var ahead := middle - door + beside * (DOOR_WIDTH * 0.5 + 0.5)
+				if absf(ahead - shaft_at) < CLEARING:
+					continue
+				var at := get_place(side * 2.62, ahead)
+				places.append(Transform3D(at.basis * Basis(Vector3.UP, -PI * 0.5 * side), at.origin))
+	return places
+
+
+## The foot of the stairs in the platform's own terms, INF without any.
+var stairs_foot: Vector3 = Vector3.INF
+
+
 ## Stairs from the end of the platform down to the ground.
 func add_stairs(ground: GroundHeight) -> void:
 	const RISE: float = 0.17
@@ -108,6 +134,7 @@ func add_stairs(ground: GroundHeight) -> void:
 		var on_map := transform * foot
 		if on_map.y <= ground.at(Vector2(on_map.x, on_map.z)):
 			break
+	stairs_foot = foot
 	var to := MassBuilder.new()
 	var wide := way_out * 2.0
 	for i in steps:

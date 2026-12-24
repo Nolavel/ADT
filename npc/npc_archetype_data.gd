@@ -94,3 +94,8 @@ class_name NPCArchetypeData
 ## for Patrolman (see that field's own comment) — the two are mutually
 ## exclusive in practice, not because either checks the other.
 @export var is_witness_caller: bool = false
+
+
+## What they wear: the placeholder colour, taken towards the dust of the streets.
+func get_suit_color() -> Color:
+	return placeholder_color.lerp(Color("726657"), 0.16)

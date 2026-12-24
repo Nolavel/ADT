@@ -72,6 +72,7 @@ class_name NPCBase
 ## interface offset, not a body measurement, so it lives here rather than as
 ## another BodyMetrics ratio.
 const ACTOR_INFO_LABEL_CLEARANCE: float = 0.25
+const FACES: Array[Color] = [Color("a77155"), Color("d59c76"), Color("835a47")]
 ## Additional clearance stacking DebugActionLabel above ActorInfoLabel's own
 ## position, not another independent offset from head-top — keeps the two
 ## labels from overlapping when DebugActionLabel is enabled. The action label
@@ -250,10 +251,18 @@ var _comic_effects: ComicEffectSystem = null
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
 var _is_seated: bool = false
+## Index in FACES, or -1 to go by the id.
+var _face_tone: int = -1
+## walk_speed as the scene has it, before any archetype.
+var _own_walk_speed: float = 0.0
+
+## Paint is shared: the pool changes people all the time.
+static var _paints: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _ready() -> void:
 	super._ready()
+	_own_walk_speed = walk_speed
 	add_to_group("lockable")
 	add_to_group(Carriage.PASSENGERS)
 	collision_mask = CollisionLayers.ON_FOOT
@@ -290,6 +299,42 @@ func set_inspection(enabled: bool) -> void:
 	debug_show_action = enabled
 
 
+## This body is somebody else from now on: a pooled one, lent to the next person of
+## the crowd. `tone` is 0 to 2, see FACES.
+func become(who: NPCArchetypeData, tone: int, id: StringName, health: float) -> void:
+	archetype = who
+	actor_id = id
+	_face_tone = tone
+	_apply_archetype()
+	_knocked_down = false
+	_knockdown_phase = KnockdownPhase.FALLING
+	_knockdown_phase_timer = 0.0
+	velocity = Vector3.ZERO
+	if _animation:
+		_animation.start_over()
+	if _health:
+		_health.reset()
+		_health.apply_damage(_health.max_health - health)
+	if _votive:
+		_votive.go_idle()
+	_update_actor_info_label()
+
+
+func get_health() -> float:
+	return _health.current_health if _health else 100.0
+
+
+## Down for good.
+func is_dead() -> bool:
+	return _knocked_down and _knockdown_phase == KnockdownPhase.DOWN
+
+
+## How this body stands about, a clip of the animation library.
+func set_idle_clip(clip: StringName) -> void:
+	if _animation:
+		_animation.set_idle_clip(clip)
+
+
 ## Called by Sitting: from now on it keeps the body where it is, or no longer.
 func set_seated(is_seated: bool) -> void:
 	_is_seated = is_seated
@@ -311,7 +356,7 @@ func _physics_process(delta: float) -> void:
 		_legs.move_and_slide()
 	if _knocked_down:
 		_update_knockdown(delta)
-	else:
+	elif not _is_seated:
 		_face_move_direction(delta)
 	if _animation:
 		_animation.update_animation_blend(delta)
@@ -367,6 +412,9 @@ func get_shot_target_point() -> Vector3:
 ## is handled by _update_knockdown(), which locks the body into the
 ## terminal DOWN phase instead of ever letting it get back up.
 func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
+	ensure_actor_id()
+	if _is_seated:
+		Sitting.of(self).fall_off()
 	if _health:
 		_health.apply_damage(damage)
 
@@ -645,19 +693,11 @@ func _apply_archetype() -> void:
 
 	# Keep the prototype colour on the suit only. The observer should
 	# be able to read a head turning, even on the darkest uniform.
-	var suit := StandardMaterial3D.new()
-	suit.albedo_color = archetype.placeholder_color.lerp(Color("726657"), 0.16)
-	suit.roughness = 0.84
-	var face := StandardMaterial3D.new()
-	if nature == ActorBase.Nature.HUMAN:
-		var tones: Array[Color] = [Color("a77155"), Color("d59c76"), Color("835a47")]
-		face.albedo_color = tones[hash(actor_id) % tones.size()]
-	else:
-		face.albedo_color = Color("a1b6ae")
-		face.metallic = 0.6
-	var gear := StandardMaterial3D.new()
-	gear.albedo_color = Color("262e37")
-	gear.roughness = 0.54
+	var suit := _get_paint(archetype.get_suit_color(), 0.84)
+	var tone := _face_tone if _face_tone >= 0 else hash(actor_id) % FACES.size()
+	var face := _get_paint(FACES[tone], 1.0) if nature == ActorBase.Nature.HUMAN \
+			else _get_paint(Color("a1b6ae"), 1.0, 0.6)
+	var gear := _get_paint(Color("262e37"), 0.54)
 	for mesh in _find_archetype_body_meshes(self):
 		match mesh.name:
 			&"Genesis8Male_Shape":
@@ -670,7 +710,7 @@ func _apply_archetype() -> void:
 	# Gait: speed only. Posture/animation-set variation (also named by §3)
 	# is future, delegated work (§6) — NPCAnimationComponent has one
 	# idle<->walk blend and no per-archetype variants to select between.
-	walk_speed *= archetype.walk_speed_multiplier
+	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
 
 	# Attention: configures the sibling PerceptionComponent's own exports —
 	# does not modify PerceptionComponent.gd itself.
@@ -678,6 +718,16 @@ func _apply_archetype() -> void:
 	if perception:
 		perception.vision_range = archetype.vision_range
 		perception.vision_angle_deg = archetype.vision_angle_deg
+
+
+static func _get_paint(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	if not _paints.has(color):
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = color
+		paint.roughness = roughness
+		paint.metallic = metallic
+		_paints[color] = paint
+	return _paints[color]
 
 
 ## Recursively collects only body MeshInstance3Ds tagged with

@@ -295,6 +295,10 @@ static var _telemetry_entries: Array[IncidentTelemetryEntry] = []
 ## PatrolDroneController/DroneBase); this controller only ever drives an
 ## NPCBase and uses NPC-only facing-target methods ActorBase doesn't
 ## declare, hence its own narrower reference, cast once in _ready().
+## What this body is out to do instead of strolling about, or null. Given by
+## whoever lent it to somebody (CrowdSystem).
+var errand: Errand = null
+
 var _npc: NPCBase = null
 
 ## Resolved once in _ready(), alongside _npc — sibling node, child of the
@@ -588,6 +592,13 @@ func _decide(delta: float) -> void:
 		_start_flee(observation.position, false)
 		return
 
+	if errand != null and observation.stance != PlayerState.Stance.COMBAT:
+		## Somebody with somewhere to be has seen people before: a glance, and on.
+		_visible_time += delta
+		_npc.set_look_target(observation.position)
+		_step_errand()
+		return
+
 	## Stops in place the instant it notices someone — see the file header.
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 	_notify_patrol_partner_player_seen()
@@ -707,6 +718,9 @@ func get_witness_observation_level_name() -> String:
 
 
 func _decide_wander(delta: float) -> void:
+	if errand != null:
+		_step_errand()
+		return
 	if _is_patrol_pair_operational():
 		if _is_patrol_pair_follower():
 			_step_patrol_pair_follower(patrol_pair_catchup_speed_ratio)
@@ -733,6 +747,42 @@ func _decide_wander(delta: float) -> void:
 				_wander_state = State.WALKING
 		State.WALKING:
 			_step_wander()
+
+
+func _step_errand() -> void:
+	if not errand.is_walking():
+		_npc.set_move_intent(Vector3.ZERO, 0.0)
+		_npc.set_idle_clip(errand.get_idle_clip())
+		var focus := errand.get_focus()
+		if focus != Vector3.INF:
+			_npc.set_facing_target(focus)
+		return
+	_npc.clear_facing_target()
+	_navigation.use_navigation = errand.is_on_ground()
+	_npc.set_move_intent(
+			_navigation.steer_to(errand.get_goal()), errand.get_pace() / _npc.walk_speed)
+
+
+## Somebody else in this body: nothing that happened to the last one counts.
+func start_over(with: Errand) -> void:
+	errand = with
+	_cancel_active_witness_report("the body went back")
+	_reaction_state = ReactionState.NONE
+	_reaction_timer = 0.0
+	_was_knocked_down = false
+	_visible_time = 0.0
+	_flee_phase = FleePhase.RUNNING
+	_wander_state = State.IDLE
+	_wander_origin = _npc.global_position
+	_navigation.use_navigation = true
+	_npc.clear_look_target()
+	_npc.clear_facing_target()
+	_npc.set_move_intent(Vector3.ZERO, 0.0)
+
+
+## Busy with something that happened, not with what it set out to do.
+func is_reacting() -> bool:
+	return _reaction_state != ReactionState.NONE
 
 
 func _step_wander() -> void:
@@ -1560,7 +1610,12 @@ func _step_flee_running(delta: float) -> void:
 		_end_reaction()
 		return
 	var direction := _navigation.steer_to(_flee_target)
-	if _is_blocked_ahead():
+	if _is_cornered_by_errand():
+		if direction == Vector3.ZERO:
+			## The far end of the car, or of the platform. There is no more to run to.
+			_start_freeze(_flee_threat_position)
+			return
+	elif _is_blocked_ahead():
 		_flee_direction = _flee_direction.rotated(Vector3.UP, randf_range(0.5, 1.5))
 		_flee_target = _npc.global_position + _flee_direction * flee_leg_length
 		direction = _flee_direction
@@ -1578,6 +1633,10 @@ func _step_flee_running(delta: float) -> void:
 ## False when there is none and the NPC is cornered.
 func _pick_flee_target() -> bool:
 	var here := _npc.global_position
+	_navigation.use_navigation = not _is_cornered_by_errand()
+	if not _navigation.use_navigation:
+		_flee_target = errand.get_refuge(_flee_threat_position)
+		return true
 	if not _navigation.has_navmesh():
 		_flee_target = here + _flee_direction * flee_leg_length
 		return true
@@ -1593,6 +1652,11 @@ func _pick_flee_target() -> bool:
 			_flee_target = point
 			return true
 	return false
+
+
+## On a platform and in anything that moves there is only so far one can run.
+func _is_cornered_by_errand() -> bool:
+	return errand != null and errand.get_refuge(_flee_threat_position) != Vector3.INF
 
 
 func _step_freeze(delta: float) -> void:
@@ -1691,6 +1755,7 @@ func _step_calling(delta: float) -> void:
 func _commit_witness_report() -> void:
 	if _current_witness_report:
 		_current_witness_report.status = WitnessReport.Status.COMMITTED
+		_current_witness_report.witness_id = _npc.ensure_actor_id()
 		if _pending_incident:
 			_call_it_in(_pending_incident)
 			_try_spawn_comic_effect(&"npc_transmit")

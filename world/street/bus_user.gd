@@ -48,6 +48,11 @@ func move_doors(delta: float, is_doorway_taken: bool) -> void:
 		doors = maxf(doors - delta / DOOR_TIME, 0.0)
 
 
+## People are still getting in or out: not off before that many seconds.
+func hold(seconds: float) -> void:
+	_wait = maxf(_wait, seconds)
+
+
 func get_stop() -> Dictionary:
 	return stops[_next]
 
