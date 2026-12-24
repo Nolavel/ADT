@@ -9,9 +9,9 @@
 # session while every headless check stayed silent and green. Reported by
 # Stan, 2026-08-28.
 #
-# WHAT IT PROVES AND WHAT IT DOES NOT. This runs the COMPATIBILITY renderer on
-# software OpenGL (no GPU in an agent container, and no software Vulkan
-# either — /usr/share/vulkan/icd.d is empty). The project ships Forward+, so:
+# WHAT IT PROVES AND WHAT IT DOES NOT. By default this runs the COMPATIBILITY
+# renderer on software OpenGL: no GPU in an agent container, and nothing to
+# install. The project ships Forward+, so:
 #
 #   trustworthy   geometry, silhouette, placement, orientation, UI layout,
 #                 whether a widget draws at all, whether text fits
@@ -25,6 +25,14 @@
 # Frames come from Godot's own --write-movie, which writes a PNG sequence.
 # No ffmpeg, xwd or ImageMagick in the container, and none needed.
 #
+# PROBE_RENDERER=forward runs the shipping Forward+ renderer on software
+# Vulkan instead. It needs lavapipe, which a container does not carry:
+#   apt-get update && apt-get install -y mesa-vulkan-drivers
+# That compiles the real Forward+ shaders and draws real fog, shadows and
+# post, so it answers "does it break" and "did it change between two runs".
+# It still says nothing about FPS, and the final word on the look is a
+# human's in front of a real GPU.
+#
 # Usage:  sh tools/render_probe/render_probe.sh [frames] [out_dir]
 # Default: 120 frames into a temp directory, path printed at the end.
 set -e
@@ -32,6 +40,19 @@ set -e
 FRAMES="${1:-120}"
 OUT_DIR="${2:-$(mktemp -d)}"
 FPS=20
+
+case "${PROBE_RENDERER:-compatibility}" in
+	compatibility) DRIVER=opengl3 ;;
+	forward) DRIVER=vulkan ;;
+	*) echo "render_probe: PROBE_RENDERER is 'compatibility' or 'forward'" >&2; exit 1 ;;
+esac
+
+# Without this check Godot falls back to OpenGL with one line in the log, and
+# the frames would be taken for Forward+ ones.
+if [ "$DRIVER" = vulkan ] && ! ls /usr/share/vulkan/icd.d/lvp_icd*.json >/dev/null 2>&1; then
+	echo "render_probe: no software Vulkan; apt-get install -y mesa-vulkan-drivers" >&2
+	exit 1
+fi
 
 if ! command -v xvfb-run >/dev/null 2>&1; then
 	echo "render_probe: xvfb-run is not installed; cannot open a display" >&2
@@ -45,7 +66,7 @@ mkdir -p "$OUT_DIR"
 # the machine took to get there. That is what makes two screenshots
 # comparable across runs.
 xvfb-run -a -s "-screen 0 1280x720x24" \
-	godot --display-driver x11 --rendering-driver opengl3 \
+	godot --display-driver x11 --rendering-driver "$DRIVER" \
 	--resolution 1280x720 \
 	--fixed-fps "$FPS" \
 	--write-movie "$OUT_DIR/frame.png" \

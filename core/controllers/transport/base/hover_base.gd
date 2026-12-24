@@ -84,6 +84,7 @@ var _body_mesh: Node3D = null
 ## set_direct_move_input(): HoverBase остаётся единственным писателем velocity.
 var _border_bias_dir:      Vector3 = Vector3.ZERO
 var _border_bias_strength: float   = 0.0
+var _border_vertical_bias: float   = 0.0
 
 
 func _ready() -> void:
@@ -112,6 +113,12 @@ func set_controlled(controlled: bool) -> void:
 func set_border_steering_bias(world_dir: Vector3, strength: float) -> void:
 	_border_bias_dir      = world_dir
 	_border_bias_strength = clampf(strength, 0.0, 1.0)
+
+
+## Soft downward push near the world ceiling (WorldBorderGuardSystem).
+## Blended into vertical intent so HoverBase remains the sole writer of velocity.
+func set_border_vertical_bias(vertical_bias: float) -> void:
+	_border_vertical_bias = clampf(vertical_bias, -1.0, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -175,16 +182,21 @@ func _process_horizontal(delta: float) -> void:
 # ── Вертикаль: полуавтомат ───────────────────────────────────────────────────
 
 func _process_vertical(delta: float) -> void:
-	if absf(_intent_vertical) > 0.01:
+	var effective_vertical: float = clampf(_intent_vertical + _border_vertical_bias, -1.0, 1.0)
+	if absf(effective_vertical) > 0.01:
 		# Активный набор/снижение высоты по вводу.
-		velocity.y = _intent_vertical * vertical_speed
+		velocity.y = effective_vertical * vertical_speed
 		_hold_altitude = global_position.y + velocity.y * delta
+		if _border_vertical_bias < -0.01:
+			_hold_altitude = minf(_hold_altitude, WorldSystems.GAMEPLAY_HEIGHT)
 	elif is_on_floor():
 		# Стоим на опоре (палуба/земля): не боремся с ней, оседаем в покой.
 		velocity.y = 0.0
 		_hold_altitude = global_position.y
 	else:
 		# Удержание высоты в воздухе: демпфированный возврат к _hold_altitude, без дрейфа.
+		if _border_vertical_bias < -0.01:
+			_hold_altitude = minf(_hold_altitude, WorldSystems.GAMEPLAY_HEIGHT)
 		var error := _hold_altitude - global_position.y
 		velocity.y = error * altitude_hold_stiffness
 

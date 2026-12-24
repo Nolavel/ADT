@@ -62,10 +62,15 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	IncidentRegistry,            # ← what the city has on record; actors report, don't remember
 	ActorMemoryRegistry,         # ← what one actor personally remembers; NOT the city's record, different lifetime
 	LodgingSystem,                # ← durable per-room record; survives block unloading like IncidentRegistry
+	WorldNavigationSystem,       # ← navmesh chunks around the player; what NPCs walk by
 	PlayerPersistenceSystem,     # ← the route the player's own components take into a save; SaveSystem never walks the scene tree
 	SaveSystem,                  # ← walks the systems above and moves dictionaries to/from disk; last on purpose
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
-	ShotEffectSystem             # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
+	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
+	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
+	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
+	CityTrafficAndPatrolSystem,  # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
+	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 ]
 
 ## 2) Самостоятельные 3D-сцены — instantiate(), родитель = stream_container.
@@ -76,6 +81,7 @@ var WORLD_3D_ENTITY_SCENES: Array[PackedScene] = [
 	## Control drawing into a SubViewport carried by a billboard. See
 	## ui/widgets/hold_prompt/hold_prompt.gd.
 	preload("res://ui/widgets/hold_prompt/hold_prompt.tscn"),
+	preload("res://world/strata_fog/strata_fog_decks.tscn"),
 ]
 
 ## 3) Screen-space UI сцены — instantiate(), родитель = общий CanvasLayer.
@@ -141,6 +147,12 @@ func _init_world() -> void:
 	if camera and player:
 		camera.set_target_reference(player)
 		camera.make_current()
+		var lane := stream_container.get_node_or_null("FeederLane") as Node3D
+		if lane != null and player.global_position.distance_to(lane.to_global(Vector3(0, 131, 0))) < 3:
+			player.rotation.y = lane.rotation.y
+			camera.get_on_foot_component().face_street(lane.rotation.y + PI)
+		_set_inspection(false)
+		InputSystems.perception_debug_toggled.connect(_toggle_inspection)
 
 	# --- Контекст, общий для всех трёх категорий ---
 	var context := WorldContext.new()
@@ -191,3 +203,25 @@ func _load_world_data() -> WorldData:
 		push_error("[World] WorldData not found: " + path)
 		return null
 	return load(path) as WorldData
+
+
+func _toggle_inspection() -> void:
+	_set_inspection(not $StatsDisplay.visible)
+
+
+func _set_inspection(enabled: bool) -> void:
+	# The tower generator shares these two materials across all streaming cells.
+	const CONTENT := preload("res://assets/tres/tower_facade_content.tres")
+	const SILHOUETTE := preload("res://assets/tres/tower_facade_silhouette.tres")
+	CONTENT.set_shader_parameter("show_streaming", enabled)
+	SILHOUETTE.set_shader_parameter("show_streaming", enabled)
+	get_tree().set_group(&"inspection_readout", &"visible", enabled)
+	$StatsDisplay.visible = enabled
+	$InputDebugger.visible = enabled
+	$ProjectStats_AND_ExitTrigger.visible = enabled
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and camera.has_node("CameraSettings"):
+		camera.get_node("CameraSettings").visible = enabled
+	for actor in $StreamContainer/DoggerlandCrowdBlock.get_children():
+		if actor is NPCBase:
+			actor.set_inspection(enabled)

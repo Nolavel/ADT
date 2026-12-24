@@ -117,8 +117,9 @@ vocabulary, not decoration on individual NPCs.
 
 ## 4. Placeholder colours — prototype stage only
 
-Until meshes exist, archetypes are distinguished by flat material colour so
-the loop can be tested now:
+The temporary suit colours below identify the role. Faces use a stable
+per-actor tone for humans and a separate finish for machines. Boots and
+headsets share the same dark finish across roles.
 
 | Archetype | Colour |
 |---|---|

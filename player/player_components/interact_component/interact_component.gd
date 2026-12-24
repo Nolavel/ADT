@@ -73,10 +73,9 @@ signal interact_target_changed(object: InteractableObject, in_reach: bool)
 ## pickup_distance for both, which put the swap at 0.9 m and made the badge
 ## appear far too late.
 @export var prompt_distance: float = 2.0
-## Seconds before an approach gives up. Not optional: this project has no
-## NavigationRegion3D (NavigationComponent logs it at every boot and falls
-## back to a straight line), so a walk into geometry would otherwise never
-## end.
+## Seconds before an approach gives up. Not optional: the approach is a
+## straight line (the player's NavigationComponent has use_navigation off), so
+## a walk into geometry would otherwise never end.
 @export var approach_timeout: float = 4.0
 
 var current_interactable: InteractableObject = null
@@ -133,8 +132,8 @@ func _ready() -> void:
 	
 	## Проверка debug_label
 	if debug_label:
-		debug_label.visible = true
-		debug_label.text = "🔍 Поиск объектов..."
+		debug_label.hide()
+		debug_label.add_to_group(&"inspection_readout")
 	else:
 		print("❌ ОШИБКА: debug_label не найден!")
 
@@ -342,7 +341,7 @@ func _resolve_hold_prompt() -> HoldPrompt:
 	return _hold_prompt
 
 func update_debug_label() -> void:
-	if not debug_label:
+	if not debug_label or not debug_label.visible:
 		return
 	
 	## Статус работы ShapeCast
@@ -394,11 +393,9 @@ func update_debug_label() -> void:
 		info_text += "⚙️ Действия:\n   • " + "\n   • ".join(abilities)
 		
 		debug_label.text = info_text
-		debug_label.visible = true
 	else:
 		## Показываем только статус работы кастов
 		debug_label.text = status_line
-		debug_label.visible = true
 		
 		
 ## Nearest interactable inside intent_radius and inside the forward cone, or
@@ -606,9 +603,9 @@ func _update_approach(delta: float) -> void:
 
 	_approach_elapsed += delta
 	if _approach_elapsed >= approach_timeout:
-		## Walked into something and stopped making progress. There is no
-		## navmesh in this project, so this is a real outcome rather than a
-		## defensive branch — see approach_timeout.
+		## Walked into something and stopped making progress. The approach goes
+		## round nothing, so this is a real outcome rather than a defensive
+		## branch — see approach_timeout.
 		_cancel_approach()
 		player.stop_moving(true)
 

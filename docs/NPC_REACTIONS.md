@@ -27,12 +27,13 @@ Built:
   `alert_incident_radius`, with OBSERVE a rung below, spotlights the player
   while alerted, and reverts after a memory timer.
 - NPCs — the player's rig, idle/walk animation, head turn via
-  `LookAtModifier3D`, wandering, damage/knockdown, durable personal memory,
-  permanent actor labels, and two walking HUMAN + ROBOT Patrolman pairs.
+  `LookAtModifier3D`, wandering, paths round buildings and people,
+  damage/knockdown, durable personal memory, permanent actor labels, and two
+  walking HUMAN + ROBOT Patrolman pairs.
 - The player's punch (`COMBAT` stance, `mouse_left_button`).
 
-Not built: navigation (both controllers substitute a single forward raycast
-for a navmesh), a general witness flag beyond the current Clerk caller role,
+Not built: pursuit (a Patrolman walks to where it happened, not after the
+player), a general witness flag beyond the current Clerk caller role,
 and the finished player-facing systems in sections 2, 3, 5, 6, 7.
 
 Design rule: `mouse_left_button` splits by `PlayerState.Stance`, not by

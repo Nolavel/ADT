@@ -1,6 +1,6 @@
 # InputMap
 
-> Verified against `project.godot` on **2026-08-12** · Godot 4.7 · GDScript
+> Verified against `project.godot` on **2026-08-12** · Godot 4.8 · GDScript
 
 **This document is the single source of truth for input bindings.** Update it
 in the same commit as any action added, removed or rebound in
@@ -28,10 +28,13 @@ Active regardless of `PlayerState.mode`.
 |---|---|---|---|
 | `pause` | `Esc` | Open / close pause menu; owns `get_tree().paused` via `PlayerState` | Меню паузы |
 | `toggle_stream_debug` | `\` | Toggle the streaming debug panel (observer only) | Панель отладки стриминга |
-| `toggle_perception_debug` | `]` | Toggle the NPC perception debug panel (observer only) | Панель отладки восприятия NPC |
+| `toggle_perception_debug` | `]` | Toggle perception, crowd labels, daytime tower streaming colours and diagnostics | Панель отладки восприятия NPC |
 | `debug_save` | `K` | Debug save to slot 0 (`SaveSystem`) — permanent developer tool, not the in-fiction save mechanism | Отладочное сохранение |
 | `debug_load` | `L` | Debug load from slot 0 (`SaveSystem`) | Отладочная загрузка |
 | `toggle_key_hints` | `H` | Show/hide the key-hints HUD panel (`InputSystems.key_hints_enabled`) | Показать/скрыть панель подсказок |
+
+Godot 4.8's built-in `ui_toggle_fullscreen` (`Alt+Enter`) is switched off through
+`display/window/size/enable_toggle_fullscreen_shortcut`; it is not a game binding.
 
 `draw_holster` is its own action rather than a side effect of `toggle_stance`:
 hanging the draw off the stance key would mean entering COMBAT auto-draws, and
@@ -128,6 +131,12 @@ rifle, so out of `COMBAT` the lean is the camera sliding sideways and nothing
 else.
 
 ---
+
+### Tube stations
+
+Hold `interact` (F) to board. At an intermediate non-loop stop hold `sprint`
+(Shift) while confirming to go back. The two endpoints always depart inward.
+Press F during a ride to get off at the next stop. Ring service is one-way.
 
 ## 4. ON_FOOT — movement and combat
 

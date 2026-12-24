@@ -12,7 +12,7 @@ replaying the log, and do not add archaeology here — see
 
 ## Project
 
-Godot 4.7, **Forward+**. Repository `ADT`; internal build name **"Vertical
+Godot 4.8, **Forward+**. Repository `ADT`; internal build name **"Vertical
 Trespass"** (`config/name`); public title **"Another Digital Thriller"** — use
 the public title only in store-facing material, never in code or docs.
 
@@ -45,6 +45,7 @@ Startup scene: `res://world/world.tscn`.
 | `docs/MORPHS_INTEGRATION.md` | Morph icons — what a `MorphIcon` is, and writing the next one |
 | `docs/ENTIRE_SETUP.md` | Entire CLI wiring, and how to check capture is alive |
 | `docs/island_rescope_brief.md` | Island transition (Aogashima) — ordered steps, numbers, constraints |
+| `docs/world_10km_strata_plan.md` | Approved 10 × 10 × 4 km expansion — frozen sea, 320 towers with ice pilings, strata fog, transit, Claude boundary |
 | `docs/CREDITS.md` / `LICENSE.md` | Third-party attributions incl. the Godot MIT notice / proprietary, all rights reserved |
 
 ## Tooling
@@ -93,10 +94,12 @@ found` for a third of the project; use the import pass.
 **Headless cannot see drawing at all.** The dummy driver never compiles a shader
 and never calls `_draw()`. "The ladder is clean" says nothing whatsoever about
 anything on screen. `sh tools/render_probe/render_probe.sh [frames] [out_dir]`
-closes part of that — read its header before trusting a frame: it is
+closes part of that — read its header before trusting a frame: by default it is
 **Compatibility** and the project ships **Forward+**, so geometry, placement,
 orientation, silhouette and UI layout are trustworthy; lighting, shadows, fog
-and post are not.
+and post are not. `PROBE_RENDERER=forward` draws the real Forward+ on software
+Vulkan (needs `mesa-vulkan-drivers`): it shows shader errors and regressions
+between two runs, never FPS.
 
 **CI runs the same ladder** (`.github/workflows/godot.yml`) on every pull
 request and on a push to `main`, plus a `Render` job that uploads the last frame
@@ -182,7 +185,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/autoloads_and_bootstrap.md` | The four autoloads, `world.gd`'s three declarative lists, `on_world_ready()`, node groups |
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
-| `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
+| `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
 
@@ -232,6 +235,11 @@ one is how this file drifted four times.
   capability. Do not put this axis on `NPCArchetypeData`: role and physical
   nature vary independently.
   → `docs/architecture/npc_and_incidents.md`
+- **An NPC goes nowhere except through `NavigationComponent.steer_to()`.** The
+  controller picks the point; the component finds the way round buildings and
+  people. The navmesh is baked from colliders when Ring 0 spawns, so new ground
+  or walls have to be colliders that stand there by then.
+  → `docs/architecture/npc_and_incidents.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**
   `NPCBase.patrol_partner_id` links exactly one human leader to one robot
   follower; the follower holds a 1.5 m side slot, the leader waits across a
@@ -240,14 +248,25 @@ one is how this file drifted four times.
   drones are separate units, not the robotic half of these pairs.
 - **The current hand-placed crowd is a 36-NPC stress diorama**, distributed
   12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk / 4 Patrolman. Every NPC carries
-  a permanent `ActorInfoLabel` with nature, archetype and event-updated health;
+  an inspection-only `ActorInfoLabel` with nature, archetype and event-updated health;
   this explicitly exceeds the future 24-live-agent streaming budget and does
   not replace the planned silhouette/clothing/gait readability pass.
+- **FeederLane** is an authored part of the Doggerland test block.
+  Local +Z climbs to Caldera. Keep the lodging door, bed, pump cover,
+  pedestrian paths and boarding zone aligned. The perception toggle also
+  exposes the diagnostic HUD, crowd labels and daytime tower streaming colours.
+  The overhead gallery collides on WALL but is outside the nav obstacle group.
+  Optional `NPCBase.idle_route` markers only guide ordinary wandering. Perception,
+  incidents and patrols keep priority. See `docs/feeder_lane.md`.
 - **Firearm targets opt in through `ActorBase`.** Membership in
   `GROUP_PERCEIVED_ACTOR` supplies discovery only; `can_receive_shot()` gates
   selection, `get_shot_target_point()` supplies one landmark to selection,
   occlusion and the tracer, and `take_hit()` lets each body own its response.
   This does not imply membership in the camera's separate `lockable` group.
+- Manifold transfers on fingers 0, 2 and 5 must be walkable in both
+  directions from the actual disembark positions. Keep the other rails solid.
+  Ring signs give the next finger in route order.
+  Maruyama is a separate shaft. See `input_map.md` for direction selection.
 - `PlayerState` is the single source of truth for `Mode` and `ViewMode`. Do not
   create parallel state enums.
 - **`ViewMode` is a FRAMING, and only the camera may read it.** There is one

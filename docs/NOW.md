@@ -1,16 +1,33 @@
 # NOW
 
-Last updated: 2026-09-05 by Codex
+Last updated: 2026-12-25 by Codex, Claude and Antigravity (`world-10km-strata`)
 
 ## Current task
 
-**The hand-placed crowd is now a 36-NPC stress diorama.** Its exact mix is
-12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk / 4 Patrolman. Every NPC permanently
-labels nature, archetype and event-updated health. All Clerks are HUMAN Votive
-callers capped at FACE; Votive visuals allocate only for humans. Patrolmen form
-the reciprocal walking pairs `1 ↔ 3` and `2 ↔ 4`, each HUMAN leader plus ROBOT
-follower; drones stay separate. Static verification is complete without Godot;
-Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
+**Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
+across the pump, the night desk, Commuter3 passing under the gallery and the
+three Manifold transfers. Hold F to board, Shift+F to descend at a middle stop.
+Press ] for diagnostics and daytime streaming colours.
+
+**NPC navigation (branch `npc-navigation`, on top of the 10 km world and
+recognition).** NPCs path round towers and people, across the ice and under the
+decks; `docs/architecture/npc_and_incidents.md`, Navigation. Measured headless on
+the live world: nobody enters a building (a third of the time before), every
+patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
+round a corner reads, and whether people brushing past each other look right.
+
+**World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity + PR #72):
+Transit follows avenues/ring boulevard with grounded stations, `AirRoutes` BRPD
+routing, and solid towers. Visual/atmosphere pass on top: Sun/Moon sky
+(`strata_sky.gdshader`, single shadow caster), 6 blended `.cube` LUTs
+(`CinematicLUTBank`), grain vignette, volcanic moss, tube pylons, metro
+viaducts/cars, BRPD searchlight cones, soft motes. **Real-GPU FPS awaits Stan**; if
+it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
+frame on software Vulkan, while the LUTs and the sky cost next to nothing.
+
+**Night city and one concrete**: windows and beacons on 320 towers, driven by the
+clock; `docs/world_10km_strata_plan.md`, The city at night. Stan's by eye: how dark the
+caldera should be, how the evening reads in motion.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -22,8 +39,7 @@ Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
 - Key hints hold clear for 1.0 s on scene startup, then their randomised blobs
   grow from zero to 80% during the ink entrance; later reopens remain immediate.
 - Readability by rig (work plan 6a, archetype distinguishability at 30/10/5 m)
-  is deferred as a separate art task, probably outside September. Consequence
-  recorded in the plan: OBSERVE closes only half this month.
+  is deferred as a separate art task, probably outside September.
 - 6b (memory surviving an encounter) is therefore the month's main substantive
   work, not a second half of 6.
 - **Sound is reinforcement, not duplication** (Stan, 2026-09-04). The comic word
@@ -32,6 +48,9 @@ Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
 
 ## Found, not fixed
 
+- **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
+  3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
+  faster tier.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. Will bite Task 7.
@@ -39,40 +58,23 @@ Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
   runs, no stack. Nothing in the game does it; streaming frees whole cells.
 - `StreamingSystems` is an autoload with a default `process_mode`, so its
   polling halts under menu pause. Correct today; wrong once an inventory has to
-  run over a live world. Design question, not a bug — see the plan, Out of plan.
-- `grain_effect.gdshader`'s look is unreviewed: cyan `grain_color` at 0.3 mix,
-  and the render probe is Compatibility, where colour is not trustworthy. Needs
-  Stan's eye on Forward+ before any number moves.
-- Task 3b's warnings are editor-only, never CLI, so they buy a standard rather
-  than a CI gate. All 20 untyped returns are typed now; **zero left** in game
-  code. The warnings-as-errors flip is still Stan's call, unasked.
-- `ShotEffectSystem.flash_light_energy` ships at 0.0 — a live `OmniLight3D` at
-  the muzzle is a real cost at the FPS target and Compatibility cannot judge it.
-  Unreviewed on Forward+.
+  run over a live world. Design question, not a bug.
+- Task 3b warnings are editor-only; all 20 untyped returns are typed now.
+- `ShotEffectSystem.flash_light_energy` ships at 0.0 — unreviewed on Forward+.
 - The tick is only visible in a 0.5 m band between `intent_radius` (2.5 m) and
-  `prompt_distance` (2.0 m), and the knock waits 5 s. It will almost never be
-  seen. Raising `intent_radius` also lengthens F's auto-approach — a gameplay
-  call, unanswered since 2026-09-03.
+  `prompt_distance` (2.0 m), and the knock waits 5 s.
 - `target_indicator.gd`'s move-destination half is unused since click-to-move
   went, but **the file is live** — `hud_component.tscn` runs it.
-- Task 4 misses both numeric targets and both need a decision, not more
-  cutting: `CLAUDE.md` is ~17 KB against 8–10 KB, and the two controllers are
-  55% / 44% comment against <30%. Closing either means relocating or deleting
-  present-tense invariants.
-- The key-hints panel no longer matches its own header ("a working tool, not
-  final UI"), which is what justified `SystemFont`. A bundled font is a separate
-  decision.
+- Task 4 misses both numeric targets (`CLAUDE.md` ~17 KB vs 8–10 KB; the two
+  controllers 55% / 44% comment vs <30%).
+- The key-hints panel header ("working tool") no longer matches its visuals.
 
-## Open question for Stan
+## Open questions (Stan & Claude)
 
-- **`core/map_source/map_data.gd` is an orphan** — a `MapData` resource schema
-  with no producer and no consumer, found by the new CI detector. It sits in the
-  level-design tool set `CLAUDE.md` marks do-not-refactor, so it is whitelisted
-  rather than deleted. Wire it or drop it?
-- **Recognition** — proposal written into `docs/architecture/npc_and_incidents.md`,
-  awaiting Stan. Note before approving: **only the weapon lever is playable**;
-  there is no second garment to change into, so the garment half of the
-  signature is inert until one ships.
-- Grain: the "Fade In Animation" is a fade-OUT — it starts at full-screen grain
-  and opens the clear hole over the character in 2 s. Authored that way, left
-  alone. Is that the intent?
+- **`core/map_source/map_data.gd` is an orphan** — whitelisted in the CI
+  detector (`CLAUDE.md` do-not-refactor). Wire it or drop it?
+- **Recognition with empty hands.** A witness at 6-11 m who saw a bare-handed
+  punch remembers "no weapon", so by the approved table DRAWING the carbine makes
+  you a stranger to them. Built literally. Keep, or treat bare hands as a face?
+- Grain: the "Fade In Animation" starts at full grain and opens the clear hole
+  over 2 s. Is that the intent?

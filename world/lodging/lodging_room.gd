@@ -135,6 +135,12 @@ var _selected_hours: int = DEFAULT_SLEEP_HOURS
 
 
 func _ready() -> void:
+	# The physical doorway is the only line of sight through the front wall.
+	# Retain the floor bit for the existing navigation bake and camera probe.
+	for part in $Geometry.get_children():
+		if part is StaticBody3D and part.name.begins_with("Wall"):
+			part.collision_layer |= CollisionLayers.WALL
+
 	if room_id == &"":
 		push_warning("[LodgingRoom] %s: room_id is unset — LodgingSystem will never find this room's record again after a reload" % name)
 

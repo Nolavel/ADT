@@ -31,10 +31,16 @@ class_name WorldBorderGuardSystem
 ## и играбельной оставалась едва половина площади карты. Остров целиком лежит
 ## в пределах 1300 от центра, так что 500 отжимали игрока от собственного
 ## берега. 120 оставляет всю карту, но не даёт вылететь в пустой океан.
-@export var margin: float = 120.0
+@export var margin: float = 350.0
 
 ## Доля направления, доворачиваемая к центру у самой границы (0..1).
 @export var max_turn_strength: float = 0.6
+
+## Soft ceiling push zone below WorldSystems.GAMEPLAY_HEIGHT (metres).
+@export var ceiling_margin: float = 200.0
+
+## Maximum downward intent bias applied at or above GAMEPLAY_HEIGHT (0..1).
+@export var max_ceiling_push: float = 1.0
 
 var _player: CharacterBody3D
 
@@ -51,7 +57,9 @@ func _physics_process(_delta: float) -> void:
 	if anchor == null:
 		return
 
+	WorldSystems.update_anchor_altitude(anchor.global_position.y)
 	_apply_xz_bias(anchor)
+	_apply_y_ceiling_bias(anchor)
 
 
 ## Тот же anchor-паттерн, что в StreamingSystems._process() — пешком игрок,
@@ -71,7 +79,7 @@ func _apply_xz_bias(anchor: CharacterBody3D) -> void:
 		return
 
 	var pos := anchor.global_position
-	var half := WorldSystems.WORLD_ZONE_SIZE * 0.5   # (1750, 1750) — край карты острова
+	var half := WorldSystems.WORLD_ZONE_SIZE * 0.5   # (5000, 5000) — outer ice shelf edge
 
 	var turn := maxf(
 			_edge_turn_strength(absf(pos.x), half.x),
@@ -79,6 +87,22 @@ func _apply_xz_bias(anchor: CharacterBody3D) -> void:
 
 	var to_center := Vector3(-pos.x, 0.0, -pos.z).normalized()
 	anchor.set_border_steering_bias(to_center, turn)
+
+
+## Blends a downward vertical intent bias when approaching GAMEPLAY_HEIGHT so
+## HoverBase remains the sole writer of velocity.
+func _apply_y_ceiling_bias(anchor: CharacterBody3D) -> void:
+	if not anchor.has_method("set_border_vertical_bias"):
+		return
+
+	var ceiling_start: float = WorldSystems.GAMEPLAY_HEIGHT - ceiling_margin
+	var y: float = anchor.global_position.y
+	if y <= ceiling_start or ceiling_margin <= 0.0:
+		anchor.set_border_vertical_bias(0.0)
+		return
+
+	var t: float = clampf((y - ceiling_start) / ceiling_margin, 0.0, 1.0)
+	anchor.set_border_vertical_bias(-t * max_ceiling_push)
 
 
 ## 0.0 вне margin, растёт линейно до max_turn_strength у самой границы extent.

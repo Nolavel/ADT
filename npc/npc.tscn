@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://ck368mdcknxol" path="res://npc/npc_components/animation_component/npc_animation_component.gd" id="10_animation"]
 [ext_resource type="Script" uid="uid://dwl3tpwar2sjn" path="res://core/components/health_component/health_component.gd" id="11_health"]
 [ext_resource type="Script" path="res://core/components/votive_projector/votive_projector.gd" id="12_votive"]
+[ext_resource type="Script" uid="uid://ckvtfkxoa2uy1" path="res://core/components/navigation_component/navigation_component.gd" id="13_navigation"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_npc"]
 radius = 0.388
@@ -1335,6 +1336,10 @@ script = ExtResource("2_idle")
 
 [node name="PerceptionComponent" type="Node3D" parent="." unique_id=920512426]
 script = ExtResource("3_perception")
+
+[node name="NavigationComponent" type="Node" parent="." unique_id=1900000006]
+script = ExtResource("13_navigation")
+waypoint_threshold = 0.4
 
 [node name="AnimationComponent" type="Node" parent="." unique_id=1282459396]
 script = ExtResource("10_animation")

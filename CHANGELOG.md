@@ -12,6 +12,195 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The street joins the city: ways in from both ends
+
+The feeder lane stood 0.8-2.2 m above the hill, so neither the player nor a patrol called to
+it could walk onto it. Its ends run into the ground, open edges have barriers, and whatever
+hangs 4 m over the ground is a passage (`WorldNavigationSystem.MIN_PASSAGE`, was 10). Walls
+thinner than a navmesh cell no longer fall through it. The feeder station faces the street;
+tube pylons no longer stand in the middle of the platforms.
+
+> *На улицу можно зайти с обоих концов, патруль доходит до места, станция смотрит на улицу.*
+
+## 2026-12-25 — Caldera, day and night (Codex with night-city)
+Tie three everyday walks to the lodging, pump and feeder. Clear the navigation
+under the gallery. Add worn paving, a night desk, a shutter light and daylight
+facades. Keep one guarded bridge per pair, with the night-city sign range.
+*У ночлежки и станции появились прохожие со своими маршрутами. За насосной можно скрыться от служащего.*
+
+## 2026-12-25 — Caldera sight lines (Codex)
+Move the braces behind the signs, light the near wall and group the debug
+readouts. Show the next ring stop on a gantry facing each bridge.
+*Открыл вывески, подсветил решётку и вынес указатели остановок к мостам.*
+
+## 2026-12-25 — Caldera feeder lane (Codex)
+An uphill street connects the lodging, hover and tube. The pump and room walls
+block sight. Start facing the route, toggle diagnostics with perception.
+*У станции появились улица, обход за насосной и работающая ночлежка с улицы.*
+
+## 2026-12-25 — Walkable Manifold transfers (Codex)
+Three guarded crossings open only towards their paired station. Reverse travel
+at intermediate stops uses sprint plus interact. Ring exits use segment crossing.
+*Сид проходит между платформами пешком и выбирает направление в шахте.*
+
+## 2026-12-24 - The city lights up at night
+
+320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked
+into the meshes, no light sources, no extra draw calls. Few warm windows at the bottom, cold
+white at the top; after midnight they thin out and the streets darken with them. `RoofBeacons`
+(every roof, one wave from Maruyama, no CPU) replace the 72 spheres. The walkways to the
+Manifold ring ran into the platforms' parapets; they have a gap and rails now. Signs and small
+parts of crafts are drawn from nearby only: 908 draw calls on the ice instead of 1137.
+
+> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. На кольцо Манифолда можно перейти пешком.*
+
+## 2026-12-24 - Panorama clarity, astronomical Sun/Moon, 6 cinematic LUTs, and living city (`world-10km-strata`)
+
+Layered visual and atmosphere upgrades cleanly onto PR #72 (`AirRoutes`,
+`GroundHeight`, grounded stations, solid towers):
+- **Transit visuals & Manifold alignment:** `MANIFOLD_RING_RADIUS` aligned to
+  `1664 m` (stops `[0, 8, 16, 20]`) with `ManifoldBridge_F{0,2,5}` sky links;
+  `TubeSupportPylons` `MultiMesh` and `StationSign` destination labels;
+  `HoverMetro` viaduct piers, station canopies, detailed cars, and `M1/M2/M3`
+  badges.
+- **Panorama, sky & Sun/Moon cycle:** zero-mean photographic film grain in
+  `grain_effect.gdshader` + softer defaults; procedural moss/cliff breakup in
+  `aogashima_terrain.gdshader`; new `strata_sky.gdshader` (sun disc, lunar-maria
+  moon, stars, Rayleigh/Mie glow); `EnvironmentLightingSystem` upgraded with
+  opposing Sun/Moon arcs, strict single shadow caster handoff, AgX tonemapping,
+  restrained bloom, and clearer stratum fog curves.
+- **Cinematic 3D LUTs:** 6 standard 16×16×16 `.cube` LUTs in `assets/luts/`
+  blended via `CinematicLUTBank` across stratum, golden hour, moonlit night,
+  and combat/incident tension.
+- **Living city:** multi-part `HoverBus`/BRPD silhouettes, additive Fresnel
+  searchlight cones (`searchlight_cone.gdshader`), dual-color sky-lane traffic
+  streams, 72 aviation beacons snapped to real tower crowns, and soft radial
+  `AtmosphereMotes`. Verified on Godot 4.8 Forward+ software Vulkan.
+
+> *Поверх PR #72: убран «шум» на панораме, добавлен вулканический мох на рельефе, астрономические дуги солнца/луны со строгим одним источником теней, небо `strata_sky.gdshader`, 6 рабочих `.cube` LUT (`CinematicLUTBank`), стык `Manifold Sky Ring` с шахтами (`1664 м`) и мосты, опоры труб, виадуки и детализированные поезда метро, прожекторы BRPD, 72 авиамаяка на реальных крышах башен и мягкие частицы вокруг игрока.*
+
+## 2026-12-24 - Review of the transit: stations with ground under them, solid towers
+
+Tubes, metro and buses ran over 5 km underground and through dozens of towers; 36 of 37
+stations dropped the player. The city keeps its avenues and a new ring boulevard 36 m clear
+(320 towers, re-baked), `GroundHeight` lays lines over the hills, stations stand on the
+ground with a riser. `AirRoutes` takes BRPD round the towers: 49 s to a call at the spawn.
+`CollisionLayers.ON_FOOT`: the player and NPCs no longer walk through buildings. Phases 3-5
+looked at in Forward+; no FPS on hardware.
+
+> *У станций есть пол, башни твёрдые, трубы идут над горами, а не сквозь них, BRPD долетает.*
+
+## 2026-12-24 - Godot 4.8 Forward+ fixes and `TubeStation` floor colliders (`world-10km-strata`)
+
+Verified Phases 1–5 on Godot 4.8-stable (double import, boot, live playability
+probe, and Forward+ software Vulkan renders) on top of PR #71 (`npc-navigation`).
+Fixed six defects: added `TubeStation` `PlatformBody` floor colliders
+(`CollisionLayers.CHARACTERS | CollisionLayers.FLOOR`, group `floor`) and
+tightened `exit_position` to `+(0, 0.25, 1.5)` so disembarking riders stay on
+elevated platforms; switched tube collars to hollow `TorusMesh` with
+`scaled_local`; raised `SPAWN_STATION_POS` to terrain `Y = 138.2`; switched
+`pneumatic_tube.gdshader` to `depth_draw_never`; set
+`physics_interpolation_mode = OFF` on dynamic `MultiMeshInstance3D` nodes; and
+widened cloud-deck gaps (`0.46/0.28`, `0.38/0.22`).
+
+> *Проверено на Godot 4.8 поверх PR #71 (`npc-navigation`): добавлены коллайдеры пола `PlatformBody` на всех станциях `TubeStation` (`exit_position` выровнен по платформе), полые кольца на трубах, станция спавна поднята на рельеф 138.2 м, `depth_draw_never` для стен труб, выключена физическая интерполяция у динамических `MultiMeshInstance3D`, расширены просветы в облачных слоях.*
+
+## 2026-12-24 - NPCs find their way round towers and each other
+
+A navmesh ring around the player (`WorldNavigationSystem`), baked from colliders on a
+thread: island, ice, the ground under towers on pilings. Every NPC walk goes through
+`NavigationComponent.steer_to()`, now in `core/components/` and shared with the player.
+Bodies are not on a navmesh, so whoever is stuck behind one slides past or takes a detour.
+Before: a third of a stroll spent inside buildings, half the patrols never arrived. Now none.
+
+> *NPC обходят здания и друг друга, ходят по льду и под сваями; патруль всегда доходит.*
+
+## 2026-12-24 - HoverMetro, AIHoverController shuttles, and stratified BRPD patrols (`world-10km-strata` Phase 5)
+
+Added `AIHoverController` (drives `HoverBase.set_move_intent()` with dispatch
+override and distance sleep), `HoverMetroSystem` (3 lines, 6 articulated 4-car
+trains, guideway `MultiMesh`), and `CityTrafficAndPatrolSystem` (4 `HoverBus`
+shuttles, 13 stratified BRPD air cruisers dispatching on `IncidentRegistry` —
+2 Doggerland / 5 Manifold / 6 Glare, 140 `MultiMesh` sky-lane agents). All
+orchestrators live in `WORLD_SYSTEM_SCRIPTS`; zero new autoloads. Static checks only.
+
+> *Добавлены `HoverMetro` (3 линии, 6 поездов), `AIHoverController` (4 `HoverBus` и 13 стратифицированных воздушных патрулей BRPD с реакцией на `IncidentRegistry`) и дальний трафик `MultiMesh`.*
+
+## 2026-12-24 - Futurama-style pneumatic tube network (`world-10km-strata` Phase 4)
+
+Added `TubeNetworkSystem` (`WORLD_SYSTEM_SCRIPTS`), `TubeStation`,
+`TubeRouteData`, and `pneumatic_tube.gdshader`: spawn feeder, 5 finger lines
+aligned to `city_layout.gd` stations, 4 vertical express shafts piercing both
+fog decks, and the Manifold sky ring in 3 batched draw calls (merged shells,
+clamp `MultiMesh`, 48 ambient capsules). Upgraded `TubeTransitCameraComponent`
+to follow the pod via `InputSystems.get_look_delta()`. Static checks only.
+
+> *Добавлена сеть пневмотруб («как в Футураме»): 5 лучей по станциям города, 4 вертикальные шахты, кольцо Манифолда и камера `TUBE_TRANSIT` через `InputSystems`.*
+
+## 2026-12-24 - Inter-stratum shader fog decks and altitude-blended lighting (`world-10km-strata` Phase 3)
+
+Added `data/environment/lighting_{doggerland,manifold,glare}.tres` tuned for the
+10 km skyline (day fog `0.00018–0.00055`, fallback lowered from `0.005` scale)
+and upgraded `EnvironmentLightingSystem` to blend profiles by anchor altitude
+(2 m deadband) with peak fog boosts (`0.0038/0.0028`) inside the 1000 / 2500 m
+bands. Added `StrataFogDecks` paired painterly cloud/inversion planes with
+`DEPTH_TEXTURE` soft fade and camera-altitude fade. Static checks only.
+
+> *Добавлены 3 высотных профиля освещения (базовый туман снижен под видимость 4+ км) и парные шейдерные облачные прослойки между стратами на 1000 и 2500 м.*
+
+## 2026-12-24 - Review of the 10 km world: solid ice, 320 towers along transit fingers
+
+Players and NPCs fell through the frozen sea: its body sat on layer 2, they collide with
+layer 1; it is `3` now. 220 ringed towers became 320 growing along transit fingers, with
+an axis out to sea and a walled quarter (Stan; sources in `docs/world_10km_strata_plan.md`).
+One mesh per tower, not nine: 1545 draw calls to 617. Landmark back under the ceiling, no sun
+glare, three drones out of walls, `map_source.tscn` holds the markers. No FPS on real hardware.
+
+> *Лёд стал твёрдым, башен 320, растут вдоль линий транспорта, отрисовка вдвое дешевле, Export больше не стирает город.*
+
+## 2026-12-24 - World expands to 10 × 10 × 4 km with frozen sea and 220 towers (`world-10km-strata` Phases 1–2)
+
+Expanded `WorldSystems` to `10000 × 10000 × 4000 m` with `SEA_LEVEL = 45.0` and
+lightweight `Stratum` math (`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m,
+hysteresis 45 m), added `HoverBase.set_border_vertical_bias()` ceiling push,
+strata wireframe rings, and `CameraFollow.far = 11000.0`. Added `FrozenSea`
+(10 km floor shelf at `Y = 45`, legacy ocean/zone disabled outside
+`aogashima_island.tscn`) and baked 220 stepped towers (120 rock plinth / 100
+open-undercroft ice pilings, 3700 m landmark, test cluster excluded) into
+`data/world_data.tres`. `streaming_systems.gd` radii stay untouched pending
+Claude Code input; parallel to PR #68 (`npc-recognition`). Static checks only.
+
+> *Мир расширен до 10 × 10 × 4 км со стратами, замёрзшим морем и 220 башнями (120 скальных / 100 на сваях во льду); `streaming_systems.gd` не трогался до ответа Claude.*
+
+## 2026-12-24 - NPCs flee only from a player they recognise
+
+`ActorMemory` now keeps an `AppearanceSignature` (item in hand, garments worn) and
+`_decide()` asks `recognises()`: a face always holds, a gun read at range is lost
+with the gun, a silhouette with any change. A Votive report no longer files a
+memory in bystanders - it is hearsay, and would have stored the wrong look. Old
+saves keep their old meaning. Checked headless in `world.tscn`, not by eye.
+
+> *NPC бежит, только если узнал игрока: спрятанный карабин сбивает того, кто запомнил оружие, но не лицо.*
+
+## 2026-12-24 - Render probe can draw the shipping Forward+ renderer
+
+`PROBE_RENDERER=forward` runs `render_probe.sh` on software Vulkan, so shader
+errors and before/after regressions in fog, shadows and post are visible without
+a GPU. Default and CI stay on Compatibility. It does not measure FPS.
+
+> *Проба рендера умеет рисовать настоящий Forward+ программным Vulkan; FPS она не меряет.*
+
+## 2026-12-24 - Engine moves to Godot 4.8
+
+The pin in `ensure_godot.sh`, `config/features` and the docs go from 4.7.2 to 4.8;
+125 `.import` files gain only 4.8's new keys at their defaults, no UID changed.
+Compared on both engines: import and boot logs, 120 Compatibility and 60 Forward+
+frames, and `BlendSpace2D` weights - no game-side difference found. 4.8's built-in
+Alt+Enter fullscreen toggle is off, so `input_map.md` stays complete. FPS on real
+hardware was not measured.
+
+> *Движок обновлён до 4.8: логи, кадры и смешивание ходьбы совпали с 4.7.2; FPS на реальном железе не мерился.*
+
 ## 2026-09-05 - Crowd doubles and BRPD walks in mixed pairs
 
 The hand-placed stress crowd now has 36 unique NPCs in the 12 / 10 / 6 / 4 / 4

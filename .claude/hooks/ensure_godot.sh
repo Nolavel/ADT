@@ -19,7 +19,7 @@ if command -v godot >/dev/null 2>&1; then
 	exit 0
 fi
 
-VERSION="4.7.2"
+VERSION="4.8"
 BIN="/opt/godot/Godot_v${VERSION}-stable_linux.x86_64"
 
 if [ ! -x "$BIN" ]; then

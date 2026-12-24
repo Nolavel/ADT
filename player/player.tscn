@@ -1499,6 +1499,7 @@ grow_vertical = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5770347, 0.77526814)
 
 [node name="NavComponent" parent="." unique_id=875864907 instance=ExtResource("36_ge24q")]
+use_navigation = false
 
 [node name="InventoryComponent" type="Node3D" parent="." unique_id=1888358445]
 script = ExtResource("35_q28gw")
