@@ -43,6 +43,16 @@ const LOWER_BAND_FOG_COLOR_NIGHT: Color = Color(0.06, 0.09, 0.14, 1.0)
 const UPPER_BAND_FOG_COLOR_DAY: Color = Color(0.76, 0.74, 0.68, 1.0)
 const UPPER_BAND_FOG_COLOR_NIGHT: Color = Color(0.14, 0.13, 0.20, 1.0)
 
+## Global uniform of vfx/shaders/tower_facade.gdshader (project.godot).
+const CITY_LIGHTS_UNIFORM: StringName = &"city_lights"
+## What the lit city throws back onto the ground, and it does not reach above the
+## first cloud deck. The later the hour, the fewer windows, the darker the street.
+const CITY_GLOW: Color = Color(0.36, 0.31, 0.25, 1.0)
+## The sun or the moon this low has no light left, degrees.
+const HORIZON_FADE_DEG: float = 6.0
+## From this height of the sun on the fog decks have their day colour, degrees.
+const FULL_DAY_DEG: float = 22.0
+
 var _settings: EnvironmentLightingSettings
 var _doggerland_settings: EnvironmentLightingSettings
 var _manifold_settings: EnvironmentLightingSettings
@@ -203,6 +213,15 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 					_manifold_settings.sun_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.sun_energy_curve.sample(t), w_to_glare)
 
+	## Below the horizon the sun hands over to the moon on the other side of the
+	## sky, or the light would shine up through the ground. Neither has any light
+	## left on the horizon itself, where the direction turns round.
+	var day_factor: float = _smoothstep01(0.0, FULL_DAY_DEG, sun_alt)
+	if sun_alt < 0.0:
+		sun_alt = -sun_alt
+		sun_azi += 180.0
+	sun_energy *= _smoothstep01(0.0, HORIZON_FADE_DEG, sun_alt)
+
 	_sun.rotation_degrees.x = -sun_alt
 	_sun.rotation_degrees.y = sun_azi
 	_sun.light_color = sun_col
@@ -227,13 +246,21 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 
 	# — Ambient —
 	var env: Environment = _world_env.environment
-	env.ambient_light_color = _doggerland_settings.ambient_color_gradient.sample(t) \
+	var city_lights: float = _settings.city_lights_curve.sample(t)
+	RenderingServer.global_shader_parameter_set(CITY_LIGHTS_UNIFORM, city_lights)
+	var ambient_color: Color = _doggerland_settings.ambient_color_gradient.sample(t) \
 			.lerp(_manifold_settings.ambient_color_gradient.sample(t), w_to_manifold) \
 			.lerp(_glare_settings.ambient_color_gradient.sample(t), w_to_glare)
-	env.ambient_light_energy = lerpf(
+	var ambient_energy: float = lerpf(
 			lerpf(_doggerland_settings.ambient_energy_curve.sample(t),
 					_manifold_settings.ambient_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.ambient_energy_curve.sample(t), w_to_glare)
+
+	## Light adds up in linear space, and the environment takes one colour.
+	var ambient: Color = ambient_color.srgb_to_linear() * ambient_energy \
+			+ CITY_GLOW.srgb_to_linear() * city_lights * (1.0 - w_to_manifold)
+	env.ambient_light_color = ambient.linear_to_srgb()
+	env.ambient_light_energy = 1.0
 
 	# — Туман + плотный пояс при пролёте через границу страт —
 	if _settings.fog_enabled:
@@ -253,7 +280,6 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 		if band_factor > 0.001:
 			var is_lower: bool = absf(anchor_y - WorldSystems.STRATUM_DOGGERLAND_TOP) \
 					<= absf(anchor_y - WorldSystems.STRATUM_MANIFOLD_TOP)
-			var day_factor: float = clampf((sun_energy - 0.12) / 0.85, 0.0, 1.0)
 			var band_col: Color = LOWER_BAND_FOG_COLOR_NIGHT.lerp(LOWER_BAND_FOG_COLOR_DAY, day_factor) \
 					if is_lower else UPPER_BAND_FOG_COLOR_NIGHT.lerp(UPPER_BAND_FOG_COLOR_DAY, day_factor)
 			var band_density: float = LOWER_BAND_FOG_DENSITY if is_lower else UPPER_BAND_FOG_DENSITY
