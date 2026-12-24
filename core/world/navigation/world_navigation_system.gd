@@ -107,7 +107,7 @@ func _process(_delta: float) -> void:
 
 
 func _on_ring0_spawned(_cell_count: int) -> void:
-	_terrain = _find_terrain()
+	_terrain = GroundHeight.find_terrain(get_tree())
 	if _terrain == null:
 		push_warning("[WorldNavigationSystem] no HeightMapShape3D in group 'floor' - no navmesh")
 		return
@@ -191,15 +191,6 @@ func _make_navigation_mesh(area: Rect2) -> NavigationMesh:
 		Vector3(area.size.x, TOP_Y - bottom, area.size.y)
 	)
 	return navigation_mesh
-
-
-func _find_terrain() -> CollisionShape3D:
-	for body in get_tree().get_nodes_in_group(&"floor"):
-		for child in body.get_children():
-			var collider := child as CollisionShape3D
-			if collider != null and collider.shape is HeightMapShape3D:
-				return collider
-	return null
 
 
 func _collect_obstacles() -> void:

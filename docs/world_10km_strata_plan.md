@@ -36,13 +36,27 @@ Active GitHub PRs at branch creation:
 - **This branch owns:** `core/world/` (excluding `streaming_systems.gd` radii/budgets), `world/frozen_sea/`, `world/world.tscn` (`FrozenSea` wiring only), `camera/camera_follow.tscn` (`far` clip), `core/controllers/transport/base/hover_base.gd` (`set_border_vertical_bias`), `vfx/shaders/`, `tools/city_generator/`, generated `world/{content,silhouettes}/blocks/city/*_{rock,ice}*.tscn`, and `data/world_data.tres`.
 - **Untouched by design:** `world/aogashima/aogashima_island.tscn` (41 MB static asset), legacy `twr_48x48_h*.tscn` scenes referenced by `core/map_source/map_source.tscn`, and `core/world/streaming_systems.gd`.
 
-### For Phases 4 and 5: what NPCs can walk on
+### Where transit runs, and what it may not touch
 
-NPCs path over a navmesh baked from colliders when Ring 0 spawns. A station platform
-or a ramp they should use is a static body on the floor layer under `StreamContainer`,
-a wall they should go round is a box in group `wall`, and both have to stand there
-before `StreamingSystems.initialize()`. Openings need about 2.5 m. Details:
-`docs/architecture/npc_and_incidents.md`, Navigation.
+`tools/city_generator/city_layout.gd` leaves **six avenues and one ring boulevard
+(radius 1650 m) open, 36 m between facades**, corners included. Anything that flies or
+hangs below the clouds keeps to them; every other circle or straight line through the
+city goes through towers. `core/world/ground/ground_height.gd` gives the height of the
+ground before physics can answer, and `lay_over()` lifts a line over the hills.
+
+- **Tubes** climb the caldera rim. A station stands on the ground under its line and is
+  joined to it by a riser; in the sky it is a platform with a parapet. The Maruyama hub
+  stands beside the landmark, the finger shafts beside their first station.
+- **The metro** takes the boulevard and the Axis avenue, **buses** the avenues from the
+  shore out, **BRPD** the boulevard.
+- **A BRPD call** goes round the boulevard to the nearest avenue, over the rim and down
+  onto the scene: 20 s on the ice, 1.5 to 2.5 minutes in the caldera, then back the same
+  way. Every stratum answers its own calls.
+- **NPCs** go round station platforms. Ground they should walk on has to be a collider
+  that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
+
+**Not solved:** the Manifold Sky Ring meets no shaft, so nobody can change to it. Its
+stations are about 480 m from the nearest one.
 
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 

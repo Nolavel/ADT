@@ -12,10 +12,10 @@ patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
 round a corner reads, and whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity):
-Phases 1-5 done: 320 towers along transit fingers, strata lighting and fog decks,
-`TubeNetworkSystem`, `HoverMetroSystem`, `CityTrafficAndPatrolSystem` (4 `HoverBus`,
-13 BRPD cruisers on `IncidentRegistry`). Phases 3-5 are static-checked only and
-await a Forward+ look; FPS on real hardware awaits Stan.
+Phases 1-5 done and reviewed in Forward+. Transit was laid out blind, through hills
+and towers; it now keeps to the avenues and the ring boulevard, stations have ground
+under them, BRPD reaches its calls, and towers stop people on foot. How it fits
+together: `docs/world_10km_strata_plan.md`. FPS on real hardware awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -36,12 +36,9 @@ await a Forward+ look; FPS on real hardware awaits Stan.
 
 ## Found, not fixed
 
-- **Tube stations have no floor.** Getting off at 36 of 37 stations drops the
-  player: 31 m onto the ice along the fingers, up to 2900 m from the shafts. The
-  `TubeStation` platform is a mesh without a collider.
-- **The player walks through towers.** On foot the body collides with layer 1
-  only and buildings are layer 3 (`wall`); the hover and the drones do stop. NPCs
-  go round by navmesh, so it shows on the player alone now.
+- **At night the city is black.** No windows, no street lights: at 22:00 only the
+  tubes glow. Older than the strata lighting, which changed nothing here.
+- **The Manifold Sky Ring meets no shaft**, so nobody can change to it.
 - **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
   3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
   faster tier.

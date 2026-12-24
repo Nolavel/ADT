@@ -36,6 +36,11 @@ happen to be set — the same bit pattern can mean different things in
 different places, and a name that only restates the bits (`FLOOR_AND_WALL`)
 would tell a reader nothing they couldn't get from the mask itself.
 
+- **`ON_FOOT = CHARACTERS | FLOOR | WALL`** — What stops a body on foot, the
+  player's and every NPC's: each other, the ground, buildings. It is their own
+  `collision_mask`, set in `_ready()`, not a query. Until 2026-12-24 both kept
+  Godot's default of layer 1 and walked through every tower.
+
 - **`SIGHT = WALL`** — What blocks one character's view of another. Walls
   only: a floor between two actors means they are on different decks, and
   the geometry of the city already makes that unreachable — including the

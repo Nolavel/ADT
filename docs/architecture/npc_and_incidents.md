@@ -56,8 +56,9 @@ to go. No controller walks straight at a point by itself.
   What people walk on is the terrain or the ice, whichever is higher, plus static
   bodies on the floor layer under `StreamContainer`. What they walk round is every
   box in group `wall`, box by box: under a tower on pilings the way is open.
-  **New ground to walk on (a tube station, a ramp) has to be one of these and has
-  to stand there before Ring 0**, or NPCs do not know it exists.
+  **New ground to walk on (a ramp, a bridge) has to be one of these and has to
+  stand there before Ring 0**, or NPCs do not know it exists. Tube stations are in
+  group `wall`: nobody can climb the edge of a platform, so NPCs walk round it.
 - **It keeps 1 m from walls, so a door narrower than about 2.5 m is closed to
   NPCs.** `LodgingRoom`'s is 2 m: a Patrolman called there waits outside.
 - **Bodies are not on the navmesh.** Two people who meet brush past each other

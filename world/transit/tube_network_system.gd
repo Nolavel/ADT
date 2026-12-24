@@ -23,6 +23,14 @@
 #     TubeTransitCameraComponent automatically track the ride.
 #   - Pressing F during travel schedules exit at the next station; non-loop
 #     routes exit cleanly at the terminus.
+#
+# Where everything stands:
+#   - Lines keep to the avenues and are laid over the ground (GroundHeight), so
+#     they climb the caldera rim instead of running through it.
+#   - A station stands on the ground under its line, joined to it by a riser.
+#     In the sky it is a platform with a parapet.
+#   - The Maruyama hub stands beside the landmark, whose walls are 36 m from
+#     the summit.
 # =============================================================================
 class_name TubeNetworkSystem
 extends Node3D
@@ -36,19 +44,31 @@ const FINGER_REACH: Array[float] = [2700.0, 2000.0, 3400.0, 0.0, 2300.0, 4450.0]
 const STATION_FIRST_M: float = 1650.0
 const STATION_STEP_M: float = 560.0
 
-const SPAWN_STATION_POS: Vector3 = Vector3(204.0, 134.0, -108.0)
+const SPAWN_STATION_XZ: Vector2 = Vector2(204.0, -108.0)
+const HUB_XZ: Vector2 = SUMMIT_XZ + Vector2(56.0, 0.0)
+const HUB_SHAFT_XZ: Vector2 = SUMMIT_XZ + Vector2(56.0, 18.0)
+## Where a finger's shaft stands against its first station: beyond the ring
+## boulevard, which the metro runs along, and beside the finger's own line.
+const SHAFT_AHEAD_M: float = 14.0
+const SHAFT_ASIDE_M: float = 12.0
+## Least height of a line's axis over the ground.
+const TUBE_CLEARANCE: float = 10.0
+## Height of a tube's axis over a platform it stops at directly.
+const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
 const MANIFOLD_RING_Y: float = 1550.0
 const MANIFOLD_RING_RADIUS: float = 1180.0
 const GLARE_SHAFT_TOP_Y: float = 2950.0
 
 const TUBE_SIDES: int = 10
-const TUBE_SAMPLE_STEP: float = 48.0
+const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
 const CLAMP_SPACING: float = 28.0
 const AMBIENT_CAPSULE_COUNT: int = 48
 
 var _routes: Dictionary = {}          # id -> Dictionary {data, curve, length, stations}
 var _route_ids: Array[String] = []
+var _ground: GroundHeight = null
+var _risers: Array[Curve3D] = []
 var _ambient_state: Array[Dictionary] = []
 var _ambient_multimesh: MultiMesh = null
 
@@ -66,10 +86,11 @@ var _ride_elapsed: float = 0.0
 
 func _ready() -> void:
 	name = "TubeNetworkSystem"
+	_ground = GroundHeight.new(get_tree())
 	_define_routes()
+	_build_stations()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
-	_build_stations()
 	_build_ambient_capsules()
 	_build_player_pod()
 	print("[TubeNetworkSystem] Ready: %d routes, %d ambient capsules"
@@ -100,10 +121,10 @@ func on_interact_claimed() -> void:
 func _define_routes() -> void:
 	# 1. Spawn feeder connecting player spawn directly up to the Maruyama Hub.
 	var feeder_pts := PackedVector3Array([
-		SPAWN_STATION_POS + Vector3(0.0, 2.5, 0.0),
-		Vector3(145.0, 175.0, -52.0),
-		Vector3(78.0, 212.0, -4.0),
-		Vector3(SUMMIT_XZ.x + 28.0, 224.0, SUMMIT_XZ.y + 8.0),
+		_on_map(SPAWN_STATION_XZ, 0.0),
+		Vector3(145.0, 0.0, -52.0),
+		Vector3(78.0, 0.0, -4.0),
+		_on_map(HUB_XZ, 0.0),
 	])
 	_register_route(_make_route("spawn_feeder", "Caldera Feeder", 85.0, 2.0, false,
 			feeder_pts, PackedInt32Array([0, 3]), Color(0.24, 0.82, 0.90, 1.0)))
@@ -142,25 +163,21 @@ func _define_routes() -> void:
 
 	# 3. Four vertical express shafts piercing both fog decks (1000 m & 2500 m).
 	var shaft_defs: Array[Dictionary] = [
-		{"id": "shaft_maruyama", "name": "Maruyama Express Shaft",
-				"xz": SUMMIT_XZ + Vector2(36.0, 12.0), "base_y": 224.0},
-		{"id": "shaft_finger_0", "name": "East Ice Express Shaft",
-				"xz": SUMMIT_XZ + Vector2.from_angle(0.0) * STATION_FIRST_M, "base_y": FINGER_TUBE_Y},
-		{"id": "shaft_finger_2", "name": "South-West Express Shaft",
-				"xz": SUMMIT_XZ + Vector2.from_angle(TAU * 2.0 / 6.0) * STATION_FIRST_M, "base_y": FINGER_TUBE_Y},
-		{"id": "shaft_axis_5", "name": "Axis Spine Express Shaft",
-				"xz": SUMMIT_XZ + Vector2.from_angle(TAU * 5.0 / 6.0) * STATION_FIRST_M, "base_y": FINGER_TUBE_Y},
+		{"id": "shaft_maruyama", "name": "Maruyama Express Shaft", "xz": HUB_SHAFT_XZ},
+		{"id": "shaft_finger_0", "name": "East Ice Express Shaft", "xz": _shaft_xz(0)},
+		{"id": "shaft_finger_2", "name": "South-West Express Shaft", "xz": _shaft_xz(2)},
+		{"id": "shaft_axis_5", "name": "Axis Spine Express Shaft", "xz": _shaft_xz(5)},
 	]
 	for sd: Dictionary in shaft_defs:
 		var xz: Vector2 = sd["xz"]
-		var base_y: float = sd["base_y"]
+		var foot: float = _ground.under(xz, TubeStation.PLATFORM_HALF).y
 		var pts := PackedVector3Array([
-			Vector3(xz.x, base_y, xz.y),
-			Vector3(xz.x, MANIFOLD_RING_Y, xz.y),
-			Vector3(xz.x, GLARE_SHAFT_TOP_Y, xz.y),
+			_on_map(xz, foot + TUBE_OVER_PLATFORM),
+			_on_map(xz, MANIFOLD_RING_Y),
+			_on_map(xz, GLARE_SHAFT_TOP_Y),
 		])
 		_register_route(_make_route(sd["id"], sd["name"], 135.0, 2.2, false,
-				pts, PackedInt32Array([0, 1, 2]), Color(0.95, 0.44, 0.24, 1.0)))
+				pts, PackedInt32Array([0, 1, 2]), Color(0.95, 0.44, 0.24, 1.0), false))
 
 	# 4. Closed Manifold Sky Ring (Y = 1550 m, above Fog Deck I).
 	var ring_pts := PackedVector3Array()
@@ -176,12 +193,27 @@ func _define_routes() -> void:
 		if i % 6 == 0:
 			ring_stations.append(i)
 	_register_route(_make_route("manifold_ring", "Manifold Sky Ring", 115.0, 2.2, true,
-			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0)))
+			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0), false))
+
+
+func _on_map(xz: Vector2, height: float) -> Vector3:
+	return Vector3(xz.x, height, xz.y)
+
+
+func _shaft_xz(finger: int) -> Vector2:
+	var along: Vector2 = Vector2.from_angle(TAU * float(finger) / float(SPOKE_COUNT))
+	return SUMMIT_XZ + along * (STATION_FIRST_M + SHAFT_AHEAD_M) \
+			+ along.orthogonal() * SHAFT_ASIDE_M
 
 
 func _make_route(id: String, display_name: String, speed: float, radius: float,
 		is_loop: bool, points: PackedVector3Array, station_indices: PackedInt32Array,
-		accent: Color) -> TubeRouteData:
+		accent: Color, follows_ground: bool = true) -> TubeRouteData:
+	if follows_ground:
+		var kept := PackedInt32Array()
+		points = _ground.lay_over(points, TUBE_CLEARANCE, kept)
+		for i: int in station_indices.size():
+			station_indices[i] = kept[station_indices[i]]
 	var data := TubeRouteData.new()
 	data.id = id
 	data.display_name = display_name
@@ -219,57 +251,9 @@ func _build_tube_shell_mesh() -> void:
 
 	for r_id: String in _route_ids:
 		var entry: Dictionary = _routes[r_id]
-		var data: TubeRouteData = entry["data"]
-		var curve: Curve3D = entry["curve"]
-		var length: float = entry["length"]
-		var steps: int = maxi(2, int(ceil(length / TUBE_SAMPLE_STEP)))
-		var radius: float = data.tube_radius
-
-		var rings: Array[PackedVector3Array] = []
-		var dists: Array[float] = []
-		for i: int in steps + 1:
-			var d: float = length * (float(i) / float(steps))
-			var pos: Vector3 = curve.sample_baked(d)
-			var tangent: Vector3 = _sample_tangent(curve, d, length)
-			var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
-			var side: Vector3 = tangent.cross(ref_up).normalized()
-			var up_vec: Vector3 = side.cross(tangent).normalized()
-
-			var ring := PackedVector3Array()
-			ring.resize(TUBE_SIDES)
-			for s: int in TUBE_SIDES:
-				var a: float = TAU * float(s) / float(TUBE_SIDES)
-				ring[s] = pos + (side * cos(a) + up_vec * sin(a)) * radius
-			rings.append(ring)
-			dists.append(d)
-
-		for i: int in steps:
-			var r0: PackedVector3Array = rings[i]
-			var r1: PackedVector3Array = rings[i + 1]
-			var v0: float = dists[i]
-			var v1: float = dists[i + 1]
-			for s: int in TUBE_SIDES:
-				var s_next: int = (s + 1) % TUBE_SIDES
-				var u0: float = float(s) / float(TUBE_SIDES)
-				var u1: float = float(s + 1) / float(TUBE_SIDES)
-				var p00: Vector3 = r0[s]
-				var p01: Vector3 = r0[s_next]
-				var p10: Vector3 = r1[s]
-				var p11: Vector3 = r1[s_next]
-
-				st.set_uv(Vector2(u0, v0))
-				st.add_vertex(p00)
-				st.set_uv(Vector2(u0, v1))
-				st.add_vertex(p10)
-				st.set_uv(Vector2(u1, v1))
-				st.add_vertex(p11)
-
-				st.set_uv(Vector2(u0, v0))
-				st.add_vertex(p00)
-				st.set_uv(Vector2(u1, v1))
-				st.add_vertex(p11)
-				st.set_uv(Vector2(u1, v0))
-				st.add_vertex(p01)
+		_append_tube(st, entry["curve"], entry["length"], entry["data"].tube_radius)
+	for riser: Curve3D in _risers:
+		_append_tube(st, riser, riser.get_baked_length(), 1.8)
 
 	st.generate_normals()
 	var mesh_inst := MeshInstance3D.new()
@@ -283,6 +267,56 @@ func _build_tube_shell_mesh() -> void:
 		mat.shader = shader
 		mesh_inst.material_override = mat
 	add_child(mesh_inst)
+
+
+func _append_tube(st: SurfaceTool, curve: Curve3D, length: float, radius: float) -> void:
+	var steps: int = maxi(2, int(ceil(length / TUBE_SAMPLE_STEP)))
+
+	var rings: Array[PackedVector3Array] = []
+	var dists: Array[float] = []
+	for i: int in steps + 1:
+		var d: float = length * (float(i) / float(steps))
+		var pos: Vector3 = curve.sample_baked(d)
+		var tangent: Vector3 = _sample_tangent(curve, d, length)
+		var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
+		var side: Vector3 = tangent.cross(ref_up).normalized()
+		var up_vec: Vector3 = side.cross(tangent).normalized()
+
+		var ring := PackedVector3Array()
+		ring.resize(TUBE_SIDES)
+		for s: int in TUBE_SIDES:
+			var a: float = TAU * float(s) / float(TUBE_SIDES)
+			ring[s] = pos + (side * cos(a) + up_vec * sin(a)) * radius
+		rings.append(ring)
+		dists.append(d)
+
+	for i: int in steps:
+		var r0: PackedVector3Array = rings[i]
+		var r1: PackedVector3Array = rings[i + 1]
+		var v0: float = dists[i]
+		var v1: float = dists[i + 1]
+		for s: int in TUBE_SIDES:
+			var s_next: int = (s + 1) % TUBE_SIDES
+			var u0: float = float(s) / float(TUBE_SIDES)
+			var u1: float = float(s + 1) / float(TUBE_SIDES)
+			var p00: Vector3 = r0[s]
+			var p01: Vector3 = r0[s_next]
+			var p10: Vector3 = r1[s]
+			var p11: Vector3 = r1[s_next]
+
+			st.set_uv(Vector2(u0, v0))
+			st.add_vertex(p00)
+			st.set_uv(Vector2(u0, v1))
+			st.add_vertex(p10)
+			st.set_uv(Vector2(u1, v1))
+			st.add_vertex(p11)
+
+			st.set_uv(Vector2(u0, v0))
+			st.add_vertex(p00)
+			st.set_uv(Vector2(u1, v1))
+			st.add_vertex(p11)
+			st.set_uv(Vector2(u1, v0))
+			st.add_vertex(p01)
 
 
 func _build_collar_clamps() -> void:
@@ -356,11 +390,19 @@ func _build_stations() -> void:
 			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
 			station.accent_color = data.accent_color
 
-			var kiosk_pos: Vector3 = pt + Vector3(0.0, -2.5, 0.0)
-			if r_id == "spawn_feeder" and s_i == 0:
-				kiosk_pos = SPAWN_STATION_POS
-			station.position = kiosk_pos
-			station.exit_position = kiosk_pos + Vector3(0.0, 1.2, 2.2)
+			var ground: Vector2 = _ground.under(Vector2(pt.x, pt.z), TubeStation.PLATFORM_HALF)
+			station.position = Vector3(pt.x, ground.y, pt.z)
+			station.foundation_depth += ground.y - ground.x
+			if pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP:
+				station.position.y = pt.y - TUBE_OVER_PLATFORM
+				station.foundation_depth = TubeStation.SLAB
+				station.has_parapet = true
+			elif pt.y - ground.y > TUBE_OVER_PLATFORM + 1.0:
+				var riser := Curve3D.new()
+				riser.add_point(station.position)
+				riser.add_point(pt)
+				_risers.append(riser)
+			station.exit_position = station.position + TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)

@@ -23,11 +23,23 @@ const SPOKE_COUNT: int = 6
 const FINGER_REACH: Array[float] = [2700.0, 2000.0, 3400.0, 0.0, 2300.0, 4450.0]
 
 const DIRECT_DISPATCH_RADIUS: float = 450.0
+## Seconds a cruiser spends at the scene; the way there and back comes on top.
 const DISPATCH_DURATION_SEC: float = 25.0
 const DISPATCH_HOVER_ALTITUDE: float = 28.0
+## Least height over the ground on the way to a scene, metres.
+const DISPATCH_CLEARANCE: float = 60.0
+## Half the width a cruiser needs between towers.
+const DISPATCH_HALF_WIDTH: float = 4.0
 const TRAFFIC_AGENT_COUNT: int = 140
 
+## The ring boulevard tools/city_generator/city_layout.gd leaves open: the only
+## circle round the island with no tower on it below the clouds.
+const BOULEVARD_RADIUS: float = 1650.0
+## Past the island's shore on every finger.
+const SHORE_RADIUS: float = 1500.0
+
 var _player: Node3D = null
+var _ground: GroundHeight = null
 var _patrol_units: Array[Dictionary] = []   # { hover, controller, stratum }
 var _bus_controllers: Array[AIHoverController] = []
 
@@ -37,6 +49,7 @@ var _traffic_agents: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "CityTrafficAndPatrolSystem"
+	_ground = GroundHeight.new(get_tree())
 	_spawn_hover_buses()
 	_spawn_brpd_patrols()
 	_build_distant_traffic()
@@ -67,10 +80,10 @@ func _process(delta: float) -> void:
 
 func _spawn_hover_buses() -> void:
 	var bus_routes: Array[PackedVector3Array] = [
-		_make_spoke_shuttle_route(0, 680.0, 2550.0, 96.0),
-		_make_spoke_shuttle_route(2, 680.0, 3200.0, 108.0),
-		_make_spoke_shuttle_route(4, 680.0, 2150.0, 98.0),
-		_make_spoke_shuttle_route(5, 720.0, 4200.0, 132.0),
+		_make_spoke_shuttle_route(0, SHORE_RADIUS, 2550.0, 96.0),
+		_make_spoke_shuttle_route(2, SHORE_RADIUS, 3200.0, 108.0),
+		_make_spoke_shuttle_route(4, SHORE_RADIUS, 2150.0, 98.0),
+		_make_spoke_shuttle_route(5, SHORE_RADIUS, 4200.0, 132.0),
 	]
 
 	for i: int in bus_routes.size():
@@ -97,16 +110,16 @@ func _spawn_hover_buses() -> void:
 func _spawn_brpd_patrols() -> void:
 	# Doggerland: 2 sparse peripheral cruisers (keeping spawn/crowd low-surveillance).
 	_add_patrol_ring_unit("BRPD_Doggerland_0", WorldSystems.Stratum.DOGGERLAND,
-			2100.0, 195.0, 0.0, 0.9, 1)
+			BOULEVARD_RADIUS, 195.0, 0.0, 1.0, 1)
 	_add_patrol_ring_unit("BRPD_Doggerland_1", WorldSystems.Stratum.DOGGERLAND,
-			2450.0, 240.0, PI, 0.85, -1)
+			BOULEVARD_RADIUS, 240.0, PI, 1.0, -1)
 
 	# Manifold: 5 regular cruisers across the mid-city sky ring.
 	for i: int in 5:
 		var phase: float = TAU * float(i) / 5.0
 		var alt: float = 1350.0 + float(i) * 140.0
 		_add_patrol_ring_unit("BRPD_Manifold_%d" % i, WorldSystems.Stratum.MANIFOLD,
-				1260.0 + float(i % 2) * 320.0, alt, phase, 0.95, 1 if (i % 2 == 0) else -1)
+				BOULEVARD_RADIUS if i % 2 == 1 else 1260.0, alt, phase, 0.95, 1 if (i % 2 == 0) else -1)
 
 	# Glare: 6 dense cruisers guarding the upper spires and landmark approaches.
 	for i: int in 6:
@@ -119,7 +132,9 @@ func _spawn_brpd_patrols() -> void:
 func _add_patrol_ring_unit(unit_name: String, stratum: WorldSystems.Stratum,
 		radius: float, altitude: float, phase: float, arc_span: float, dir: int) -> void:
 	var pts := PackedVector3Array()
-	var steps: int = 8
+	## Enough corners for the chords to keep within 5 m of the circle: the
+	## boulevard is 36 m wide.
+	var steps: int = ceili(PI / acos(1.0 - 5.0 / radius))
 	for i: int in steps:
 		var a: float = phase + float(dir) * (TAU * float(i) / float(steps)) * arc_span
 		pts.append(Vector3(
@@ -138,7 +153,7 @@ func _add_patrol_ring_unit(unit_name: String, stratum: WorldSystems.Stratum,
 		true,
 		58.0,
 		0.75,
-		1.0,
+		0.0,
 		true,
 	)
 	_patrol_units.append({
@@ -223,6 +238,8 @@ func _create_ai_hover(node_name: String, start_pos: Vector3, waypoints: PackedVe
 	return {"hover": hover, "controller": ctrl}
 
 
+## Every stratum answers its own calls: a cruiser from above the clouds would take
+## a minute just to come down.
 func _on_incident_reported(incident: Incident) -> void:
 	if incident == null:
 		return
@@ -231,29 +248,82 @@ func _on_incident_reported(incident: Incident) -> void:
 	var is_witness_report: bool = incident.source == Incident.Source.WITNESS_REPORT
 
 	var best_ctrl: AIHoverController = null
-	var best_dist: float = INF
+	var best_hover: HoverBase = null
+	var best_dist: float = INF if is_witness_report else DIRECT_DISPATCH_RADIUS
 	for unit: Dictionary in _patrol_units:
 		var ctrl: AIHoverController = unit["controller"]
 		var hover: HoverBase = unit["hover"]
 		if not is_instance_valid(ctrl) or not is_instance_valid(hover):
 			continue
-		if ctrl.is_dispatched():
+		if ctrl.is_dispatched() or unit["stratum"] != inc_stratum:
 			continue
 		var dist: float = hover.global_position.distance_to(inc_pos)
-		if is_witness_report:
-			if dist < best_dist:
-				best_dist = dist
-				best_ctrl = ctrl
-		elif unit["stratum"] == inc_stratum and dist <= DIRECT_DISPATCH_RADIUS and dist < best_dist:
+		if dist < best_dist:
 			best_dist = dist
 			best_ctrl = ctrl
+			best_hover = hover
 
 	if best_ctrl != null:
-		best_ctrl.set_dispatch_target(
-				inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0),
-				DISPATCH_DURATION_SEC)
+		var scene: Vector3 = inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0)
+		var route := PackedVector3Array([scene])
+		if inc_stratum == WorldSystems.Stratum.DOGGERLAND:
+			route = _route_through_city(best_hover.global_position, scene)
+		best_ctrl.set_dispatch_route(route, DISPATCH_DURATION_SEC)
 		print("[CityTrafficAndPatrolSystem] Dispatched BRPD cruiser to %s (witness=%s)"
 				% [inc_pos, str(is_witness_report)])
+
+
+## Along the ring boulevard to the avenue nearest the scene, up over the highest
+## ground on that avenue, along it to where the scene is in plain view, across,
+## and straight down: above open ground there is never a tower.
+func _route_through_city(from: Vector3, scene: Vector3) -> PackedVector3Array:
+	var start := Vector2(from.x, from.z) - SUMMIT_XZ
+	var goal := Vector2(scene.x, scene.z) - SUMMIT_XZ
+	var sector: float = TAU / float(SPOKE_COUNT)
+	var avenue: Vector2 = Vector2.from_angle(roundf(goal.angle() / sector) * sector)
+
+	var route := PackedVector3Array()
+	var sweep: float = start.angle_to(avenue)
+	var arcs: int = maxi(ceili(absf(sweep) / deg_to_rad(10.0)), 1)
+	for i: int in range(1, arcs + 1):
+		var on_ring: Vector2 = start.normalized().rotated(sweep * float(i) / float(arcs)) * BOULEVARD_RADIUS
+		route.append(_over_city(on_ring, from.y))
+
+	var abreast: float = maxf(goal.dot(avenue), 0.0)
+	var altitude: float = maxf(from.y, scene.y)
+	for i: int in 41:
+		var along: float = lerpf(BOULEVARD_RADIUS, abreast, float(i) / 40.0)
+		altitude = maxf(altitude, _ground.at(SUMMIT_XZ + avenue * along) + DISPATCH_CLEARANCE)
+
+	var turn: float = abreast
+	for i: int in 25:
+		@warning_ignore("integer_division")
+		var candidate: float = abreast + 20.0 * float((i + 1) / 2) * (1.0 if i % 2 == 0 else -1.0)
+		if candidate >= 0.0 and _is_clear(
+				_over_city(avenue * candidate, altitude), _over_city(goal, altitude)):
+			turn = candidate
+			break
+
+	route.append(_over_city(avenue * BOULEVARD_RADIUS, altitude))
+	route.append(_over_city(avenue * turn, altitude))
+	route.append(_over_city(goal, altitude))
+	route.append(scene)
+	return route
+
+
+func _over_city(from_summit: Vector2, altitude: float) -> Vector3:
+	return Vector3(SUMMIT_XZ.x + from_summit.x, altitude, SUMMIT_XZ.y + from_summit.y)
+
+
+func _is_clear(from: Vector3, to: Vector3) -> bool:
+	var body := SphereShape3D.new()
+	body.radius = DISPATCH_HALF_WIDTH
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.transform.origin = from
+	query.motion = to - from
+	query.collision_mask = CollisionLayers.WALL
+	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
 func _make_spoke_shuttle_route(finger_idx: int, r_start: float, r_end: float,
@@ -296,7 +366,7 @@ func _build_distant_traffic() -> void:
 	_traffic_agents.clear()
 	for i: int in TRAFFIC_AGENT_COUNT:
 		var lane_y: float = lanes[i % lanes.size()]
-		var radius: float = 820.0 + float((i * 173) % 3100)
+		var radius: float = SHORE_RADIUS + float((i * 173) % 2400)
 		if lane_y >= 2500.0:
 			radius = 480.0 + float((i * 131) % 1400)
 		elif lane_y >= 1000.0:

@@ -26,6 +26,8 @@ const AXIS_FINGER: int = 5
 const CARS_PER_TRAIN: int = 4
 const CAR_SPACING: float = 19.5
 const STATION_DWELL_SEC: float = 4.0
+## Least height of a track over the ground: above the tubes, which keep 10 m.
+const TRACK_CLEARANCE: float = 30.0
 const STATION_STOP_WINDOW: float = 14.0
 
 var _lines: Array[Dictionary] = []
@@ -48,7 +50,8 @@ func _process(delta: float) -> void:
 # ── Line & Visual Builders ────────────────────────────────────────────────────
 
 func _define_lines() -> void:
-	# Line 1: Ice Ring at Y = 92 m, radius 1650 m (6 stops around the island edge).
+	# Line 1: Ice Ring at Y = 92 m, radius 1650 m (6 stops around the island edge):
+	# the ring boulevard tools/city_generator/city_layout.gd leaves open.
 	var ice_curve := Curve3D.new()
 	var ice_stops := PackedFloat32Array()
 	var ring_pts: int = 36
@@ -70,17 +73,22 @@ func _define_lines() -> void:
 		"pylon_step": 140.0,
 	})
 
-	# Line 2: Axis Express shuttle along NE Finger 5 (r = 650..4350 m, Y = 115 m).
+	# Line 2: Axis Express shuttle along NE Finger 5 (r = 650..4350 m, Y = 115 m,
+	# higher where it crosses the caldera rim).
 	var axis_dir := Vector2.from_angle(TAU * float(AXIS_FINGER) / float(SPOKE_COUNT))
 	var axis_curve := Curve3D.new()
 	var axis_radii: Array[float] = [650.0, 1650.0, 2210.0, 2770.0, 3330.0, 3890.0, 4350.0]
+	var axis_line := PackedVector3Array()
 	for r: float in axis_radii:
-		axis_curve.add_point(Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r))
+		axis_line.append(Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r))
+	var stop_points := PackedInt32Array()
+	axis_line = GroundHeight.new(get_tree()).lay_over(axis_line, TRACK_CLEARANCE, stop_points)
+	for point: Vector3 in axis_line:
+		axis_curve.add_point(point)
 	var axis_len: float = axis_curve.get_baked_length()
 	var axis_stops := PackedFloat32Array()
-	for r: float in axis_radii:
-		var pt := Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r)
-		axis_stops.append(axis_curve.get_closest_offset(pt))
+	for i: int in stop_points:
+		axis_stops.append(axis_curve.get_closest_offset(axis_line[i]))
 	_lines.append({
 		"id": "axis_express",
 		"curve": axis_curve,
