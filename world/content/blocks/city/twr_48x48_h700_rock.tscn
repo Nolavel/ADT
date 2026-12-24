@@ -1,6 +1,6 @@
 [gd_scene format=4]
 
-[ext_resource type="Material" path="res://assets/tres/tower_facade_content.tres" id="1_fogev"]
+[ext_resource type="Material" path="res://assets/tres/tower_facade.tres" id="1_fogev"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_8th5f"]
 _surfaces = [{
