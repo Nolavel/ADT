@@ -9,8 +9,9 @@
 #   - 320 towers: a landmark, a core on the island, and a city that grows from
 #     it along transit fingers (see "Everything Outside the Core").
 #   - Belt 0: 1 landmark (3700 m) on Maruyama summit (peak ~3920 m < 4000 m).
-#   - Belt 1: 55 inner core towers (rings 1-4, r=170..560 m, rock plinth),
-#     each standing off its ring slot by up to CORE_JITTER.
+#   - Belt 1: 44 inner core towers (rings 1-4, r=170..560 m, rock plinth): the
+#     BELT1_TARGET slots less those on an avenue, each standing off its slot by
+#     up to CORE_JITTER.
 #   - The rest, r=600..4550 m: rock plinth on dry ground, ice pilings on the
 #     frozen sea (Y=45.0). Six avenues and a ring boulevard stay open for transit.
 #
