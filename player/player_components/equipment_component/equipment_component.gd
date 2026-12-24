@@ -268,6 +268,17 @@ func get_drawn() -> StringName:
 	return _drawn_item_id
 
 
+## How this character looks right now: what is in the hands and what is worn.
+## A snapshot — the caller may keep it.
+func get_appearance() -> AppearanceSignature:
+	var signature := AppearanceSignature.new()
+	signature.drawn = _drawn_item_id
+	for slot_id: StringName in _body:
+		if _body[slot_id] != &"":
+			signature.worn[slot_id] = _body[slot_id]
+	return signature
+
+
 ## Which slot the drawn item came from, or &"" when the hands are empty.
 ##
 ## Exists because the DRAW GESTURE has to start where the item actually was —

@@ -33,6 +33,10 @@ const INTERACTABLES: int = 1 << 9
 const TRANSPORT_TRIGGERS: int = 1 << 10
 const GUI_3D: int = 1 << 19
 
+## What stops a body on foot: other people, the ground, buildings. This is the
+## body's own collision_mask, not a query.
+const ON_FOOT: int = CHARACTERS | FLOOR | WALL
+
 ## What blocks one character's view of another. Walls only: a floor between
 ## two actors means they are on different decks, and the geometry of the
 ## city already makes that unreachable — including the floor here made the

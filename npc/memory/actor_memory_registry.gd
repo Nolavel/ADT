@@ -104,12 +104,17 @@ func on_world_ready(context: WorldContext) -> void:
 ## the best of the two and the timestamp becomes now. A clear look is not
 ## un-seen by a later glimpse from across the street, and seeing someone again
 ## is a reason to keep remembering them, not to start over at a worse grade.
+## The appearance goes with the level: a look at least as good replaces it, a
+## worse one does not.
 ##
 ## NONE is refused. An actor that saw nothing has nothing to remember, and a
 ## row that expires the instant it is written is worse than no row: it makes
 ## the record look like it holds something it does not.
 func remember(
-	holder_id: StringName, subject_id: StringName, level: WitnessReport.ObservationLevel
+	holder_id: StringName,
+	subject_id: StringName,
+	level: WitnessReport.ObservationLevel,
+	appearance: AppearanceSignature = null
 ) -> void:
 	if holder_id == &"" or subject_id == &"":
 		## An actor with no id is EPHEMERAL under the identity contract, and
@@ -121,8 +126,9 @@ func remember(
 
 	var existing := _find(holder_id, subject_id)
 	if existing != null:
-		existing.observation_level = maxi(existing.observation_level, level) \
-				as WitnessReport.ObservationLevel
+		if level >= existing.observation_level:
+			existing.observation_level = level
+			existing.appearance = appearance
 		existing.timestamp = _now()
 		_prune()
 		memory_recorded.emit(existing)
@@ -132,6 +138,7 @@ func remember(
 	memory.holder_id = holder_id
 	memory.subject_id = subject_id
 	memory.observation_level = level
+	memory.appearance = appearance
 	memory.timestamp = _now()
 	_memories.append(memory)
 	_prune()
@@ -148,6 +155,17 @@ func remember(
 func remembers(holder_id: StringName, subject_id: StringName) -> bool:
 	_prune()
 	return _find(holder_id, subject_id) != null
+
+
+## Does holder remember subject AND know them as they look now. The question
+## behaviour asks; remembers() answers only whether a live memory exists. See
+## ActorMemory.recognises() for what breaks it.
+func recognises(
+	holder_id: StringName, subject_id: StringName, now: AppearanceSignature
+) -> bool:
+	_prune()
+	var memory := _find(holder_id, subject_id)
+	return memory != null and memory.recognises(now)
 
 
 ## The level holder remembers subject at, or NONE when it does not. Separate
@@ -189,12 +207,15 @@ func get_save_key() -> StringName:
 func get_save_data() -> Dictionary:
 	var saved: Array = []
 	for memory in _memories:
-		saved.append({
+		var row: Dictionary = {
 			"holder_id": String(memory.holder_id),
 			"subject_id": String(memory.subject_id),
 			"observation_level": int(memory.observation_level),
 			"timestamp": memory.timestamp,
-		})
+		}
+		if memory.appearance != null:
+			row["appearance"] = memory.appearance.to_save_data()
+		saved.append(row)
 	return {"memories": saved}
 
 
@@ -212,6 +233,10 @@ func load_save_data(data: Dictionary) -> void:
 		memory.observation_level = int(
 			entry.get("observation_level", WitnessReport.ObservationLevel.NONE)
 		) as WitnessReport.ObservationLevel
+		if entry.has("appearance"):
+			memory.appearance = AppearanceSignature.from_save_data(
+				entry["appearance"] as Dictionary
+			)
 		memory.timestamp = float(entry.get("timestamp", 0.0))
 		_memories.append(memory)
 	_prune()

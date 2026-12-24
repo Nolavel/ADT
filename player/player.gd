@@ -366,6 +366,7 @@ var _last_health_seen: float = -1.0
 ## --- Initialization ---
 func _ready() -> void:
 	add_to_group("player")
+	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
 	if navigation_component:
 		navigation_component.path_updated.connect(_on_path_updated)
@@ -642,6 +643,13 @@ func is_wanting_to_run() -> bool:
 ## of this Node — see ACTOR_ID's own comment.
 func get_actor_id() -> StringName:
 	return ACTOR_ID
+
+
+## How the player looks to someone watching. Observers find the player by
+## group and ask, the same duck-typed way they ask get_actor_id() — nothing
+## outside reaches into EquipmentComponent.
+func get_appearance() -> AppearanceSignature:
+	return _equipment.get_appearance() if _equipment else AppearanceSignature.new()
 
 
 ## Character metric getters — callers (camera, future IK/effects) ask for a
