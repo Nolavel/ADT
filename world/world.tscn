@@ -28,6 +28,44 @@ script = ExtResource("1_tcf2h")
 transform = Transform3D(0.8944272, 0, -0.4472136, 0, 1, 0, 0.4472136, 0, 0.8944272, 220, 0, -140)
 script = ExtResource("14_lane")
 
+[node name="FeederQueue" type="Node3D" parent="StreamContainer/FeederLane"]
+
+[node name="Timetable" type="Marker3D" parent="StreamContainer/FeederLane/FeederQueue"]
+position = Vector3(1.5, 138.44, 30.7)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Shelter" type="Marker3D" parent="StreamContainer/FeederLane/FeederQueue"]
+position = Vector3(3.55, 136.6, 23.5)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Pump" type="Marker3D" parent="StreamContainer/FeederLane/FeederQueue"]
+position = Vector3(0.54, 135.08, 17.6)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="RoomCircuit" type="Node3D" parent="StreamContainer/FeederLane"]
+
+[node name="Window" type="Marker3D" parent="StreamContainer/FeederLane/RoomCircuit"]
+position = Vector3(4.45, 133.9, 12.95)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Vent" type="Marker3D" parent="StreamContainer/FeederLane/RoomCircuit"]
+position = Vector3(4.35, 131.54, 3.1)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Awning" type="Marker3D" parent="StreamContainer/FeederLane/RoomCircuit"]
+position = Vector3(3.1, 133.9, 9.35)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="ClerkStops" type="Node3D" parent="StreamContainer/FeederLane"]
+
+[node name="Street" type="Marker3D" parent="StreamContainer/FeederLane/ClerkStops"]
+position = Vector3(4, 135.95, 21)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Board" type="Marker3D" parent="StreamContainer/FeederLane/ClerkStops"]
+position = Vector3(4.14, 135.24, 18.2)
+rotation_degrees = Vector3(0, -90, 0)
+
 [node name="HoverTest" parent="StreamContainer" unique_id=17550472 instance=ExtResource("5_mmdvd")]
 transform = Transform3D(0.89442719, 0.00000000, -0.44721360, 0.00000000, 1.00000000, 0.00000000, 0.44721360, 0.00000000, 0.89442719, 211.10044945, 135.70000000, -130.69795721)
 
@@ -64,7 +102,8 @@ archetype = ExtResource("7_vagrant")
 debug_show_action = true
 actor_id = &"vagrant_5"
 
-[node name="Vagrant6" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000006 instance=ExtResource("6_npc")]
+[node name="Vagrant6" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000006 instance=ExtResource("6_npc") node_paths=PackedStringArray("idle_route")]
+idle_route = NodePath("../../FeederLane/RoomCircuit")
 transform = Transform3D(-0.55098987, 0.00000000, 0.83451193, 0.00000000, 1.00000000, 0.00000000, -0.83451193, 0.00000000, -0.55098987, 215.30425725, 136.90000000, -123.34129357)
 archetype = ExtResource("7_vagrant")
 debug_show_action = true
@@ -112,7 +151,8 @@ archetype = ExtResource("9_commuter")
 debug_show_action = true
 actor_id = &"commuter_2"
 
-[node name="Commuter3" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000014 instance=ExtResource("6_npc")]
+[node name="Commuter3" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000014 instance=ExtResource("6_npc") node_paths=PackedStringArray("idle_route")]
+idle_route = NodePath("../../FeederLane/FeederQueue")
 transform = Transform3D(-0.89442719, 0.00000000, 0.44721360, 0.00000000, 1.00000000, 0.00000000, -0.44721360, 0.00000000, -0.89442719, 210.11657954, 137.70000000, -119.22692849)
 archetype = ExtResource("9_commuter")
 debug_show_action = true
@@ -124,8 +164,9 @@ archetype = ExtResource("10_clerk")
 debug_show_action = true
 actor_id = &"clerk_1"
 
-[node name="Clerk2" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000016 instance=ExtResource("6_npc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 203, 141.866, -100)
+[node name="Clerk2" parent="StreamContainer/DoggerlandCrowdBlock" unique_id=900000016 instance=ExtResource("6_npc") node_paths=PackedStringArray("idle_route")]
+idle_route = NodePath("../../FeederLane/ClerkStops")
+transform = Transform3D(-0.4472136, 0, -0.8944272, 0, 1, 0, 0.8944272, 0, -0.4472136, 214.18622, 136.22, -119.42714)
 archetype = ExtResource("10_clerk")
 debug_show_action = true
 actor_id = &"clerk_2"

@@ -58,6 +58,11 @@ extends Resource
 ## Насколько туман «съедает» небо у горизонта (0..1).
 @export var fog_sky_affect: float = 1.0
 
+@export_group("City")
+## How much of the city is awake: 0 by day, 1 when most windows are lit. Only the
+## base profile's curve counts, a window does not care how high the camera is.
+@export var city_lights_curve: Curve
+
 
 func _init() -> void:
 	if sun_altitude_curve == null:
@@ -160,6 +165,19 @@ func _init() -> void:
 			Vector2(0.35, 0.0004), # Day haze keeps landmark readable past 4 km
 			Vector2(0.65, 0.0004),
 			Vector2(1.0, 0.0007),
+		])
+	if city_lights_curve == null:
+		city_lights_curve = _make_curve(0.0, 1.0, [
+			Vector2(0.0, 0.6),
+			Vector2(0.1, 0.3),     # 02:30, the city sleeps
+			Vector2(0.19, 0.3),
+			Vector2(0.23, 0.45),   # 05:30, the early shift
+			Vector2(0.31, 0.0),
+			Vector2(0.69, 0.0),
+			Vector2(0.79, 0.85),   # 19:00, home from work
+			Vector2(0.85, 1.0),
+			Vector2(0.93, 0.9),
+			Vector2(1.0, 0.6),
 		])
 
 # ── Фабрики дефолтов ─────────────────────────────────────────────────────────

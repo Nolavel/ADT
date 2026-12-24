@@ -142,8 +142,8 @@ const TERRAIN_BASE_Y: float = 0.55
 const CONTENT_DIR: String = "res://world/content/blocks/city"
 const SILHOUETTE_DIR: String = "res://world/silhouettes/blocks/city"
 
-const MAT_CONTENT: String = "res://assets/tres/greybox_mat_content.tres"
-const MAT_SILHOUETTE: String = "res://assets/tres/greybox_mat_silhouette.tres"
+const MAT_CONTENT: String = "res://assets/tres/tower_facade_content.tres"
+const MAT_SILHOUETTE: String = "res://assets/tres/tower_facade_silhouette.tres"
 
 const BLOCKBASE_SCRIPT_PATH: String = "res://core/map_source/blockbase.gd"
 
@@ -616,11 +616,24 @@ func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
 	return parts
 
 
+## What the facade shader builds on a side of a part, FACE_* in
+## vfx/shaders/tower_facade.gdshader. Everything else stays blank.
+const SIDE_FACES: Dictionary[String, int] = {
+	"MainMass": 1, "UpperMass": 1, "TechBand": 2, "CrownSpire": 2, "PilingCenter": 3,
+	"PilingCorner1": 3, "PilingCorner2": 3, "PilingCorner3": 3, "PilingCorner4": 3,
+}
+const FACE_UNDERSIDE: int = 4
+
+
 ## All parts as ONE mesh, because a mesh is a draw call: with a MeshInstance3D
-## per part the skyline cost 1500 of them, against 500 for the old city.
+## per part the skyline cost 1500 of them, against 500 for the old city. UV, UV2
+## and COLOR tell the facade shader where on which face it is.
 func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var places := PackedVector2Array()
+	var extents := PackedVector2Array()
+	var faces := PackedColorArray()
 	var indices := PackedInt32Array()
 	for part: Dictionary in parts:
 		var box := BoxMesh.new()
@@ -628,9 +641,24 @@ func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
 		var arrays: Array = box.get_mesh_arrays()
 		var first: int = vertices.size()
 		var offset: Vector3 = part["pos"]
-		for vertex: Vector3 in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			vertices.append(vertex + offset)
-		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+		var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var directions: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i: int in corners.size():
+			vertices.append(corners[i] + offset)
+			var from_foot: Vector3 = corners[i] + box.size * 0.5
+			var face: int = SIDE_FACES.get(part["name"], 0)
+			if absf(directions[i].y) > 0.5:
+				places.append(Vector2(from_foot.x, from_foot.z))
+				extents.append(Vector2(box.size.x, box.size.z))
+				face = FACE_UNDERSIDE if part["name"] == "TransferDeck" and directions[i].y < 0.0 else 0
+			elif absf(directions[i].x) > 0.5:
+				places.append(Vector2(from_foot.z, from_foot.y))
+				extents.append(Vector2(box.size.z, box.size.y))
+			else:
+				places.append(Vector2(from_foot.x, from_foot.y))
+				extents.append(Vector2(box.size.x, box.size.y))
+			faces.append(Color8(face, 0, 0))
+		normals.append_array(directions)
 		for index: int in (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array):
 			indices.append(first + index)
 
@@ -638,6 +666,9 @@ func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
 	surface.resize(Mesh.ARRAY_MAX)
 	surface[Mesh.ARRAY_VERTEX] = vertices
 	surface[Mesh.ARRAY_NORMAL] = normals
+	surface[Mesh.ARRAY_TEX_UV] = places
+	surface[Mesh.ARRAY_TEX_UV2] = extents
+	surface[Mesh.ARRAY_COLOR] = faces
 	surface[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)

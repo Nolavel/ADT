@@ -1,13 +1,13 @@
 # NOW
 
-Last updated: 2026-12-25 by Codex, Antigravity & Claude Code (`codex/doggerland-crossing` + `world-10km-strata` + `npc-navigation`)
+Last updated: 2026-12-25 by Codex, Claude and Antigravity (`world-10km-strata`)
 
 ## Current task
 
-**Codex / doggerland-crossing.** Manifold F0/F2/F5 bridges have rails and overhead signs.
-F boards, Shift+F reverses from intermediate stops. Maruyama has no ring link.
-Caldera opens on the lodging and the tube. Walk behind the pump to break sight.
-Press ] for cast, active count and crowd diagnostics. Integration notes and retest points in `docs/feeder_lane.md`.
+**Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
+across the pump, the night desk, Commuter3 passing under the gallery and the
+three Manifold transfers. Hold F to board, Shift+F to descend at a middle stop.
+Press ] for diagnostics and daytime streaming colours.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and
 recognition).** NPCs path round towers and people, across the ice and under the
@@ -18,12 +18,16 @@ round a corner reads, and whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`** (branch `world-10km-strata`, Antigravity + PR #72):
 Transit follows avenues/ring boulevard with grounded stations, `AirRoutes` BRPD
-routing, and solid towers (`PR #72`). Visual/atmosphere pass added on top:
-astronomical Sun/Moon sky (`strata_sky.gdshader`, single shadow caster), 6
-blended `.cube` LUTs (`CinematicLUTBank`), zero-mean grain vignette, volcanic
-moss terrain breakup, `ManifoldBridge` sky links (`r = 1664 m`), tube pylons,
-metro viaducts/cars, BRPD searchlight cones, 72 snapped tower beacons, and soft
-motes. Verified on Godot 4.8 Forward+; real-GPU FPS awaits Stan.
+routing, and solid towers. Visual/atmosphere pass on top: Sun/Moon sky
+(`strata_sky.gdshader`, single shadow caster), 6 blended `.cube` LUTs
+(`CinematicLUTBank`), grain vignette, volcanic moss, tube pylons, metro
+viaducts/cars, BRPD searchlight cones, soft motes. **Real-GPU FPS awaits Stan**; if
+it falls short, try without glow first (`EnvironmentLightingSystem`): 17 % of a
+frame on software Vulkan, while the LUTs and the sky cost next to nothing.
+
+**Night city** (branch `night-city`, on top of it): windows and beacons on 320
+towers, driven by the clock; `docs/world_10km_strata_plan.md`, The city at night.
+Stan's by eye: how dark the caldera should be, how the evening reads in motion.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -44,8 +48,6 @@ motes. Verified on Godot 4.8 Forward+; real-GPU FPS awaits Stan.
 
 ## Found, not fixed
 
-- **At night the city is black.** No windows, no street lights: at 22:00 only the
-  tubes, beacons, and searchlights glow. Older than the strata lighting.
 - **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
   3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
   faster tier.

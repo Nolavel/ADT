@@ -356,6 +356,8 @@ var _wander_state: State = State.IDLE
 ## where it started" convention as PatrolDroneController's patrol square.
 var _wander_origin: Vector3 = Vector3.ZERO
 var _wander_target: Vector3 = Vector3.ZERO
+var _next_idle_stop: int = 0
+var _idle_stop: Marker3D
 var _pause_timer: float = 0.0
 ## Created in code, parented to the NPC body (not this controller — a
 ## RayCast3D needs a Node3D ancestor for its transform to mean anything).
@@ -719,6 +721,12 @@ func _decide_wander(delta: float) -> void:
 	match _wander_state:
 		State.IDLE:
 			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			if is_instance_valid(_idle_stop):
+				# Face the counter or the departure board during a stop. The next
+				# perception tick can immediately take control of the head and body.
+				var focus := _idle_stop.global_position - _idle_stop.global_basis.z * 2.0
+				_npc.set_facing_target(focus)
+				_npc.set_look_target(focus + Vector3.UP * 1.55)
 			_pause_timer -= delta
 			if _pause_timer <= 0.0:
 				_pick_new_wander_point()
@@ -755,14 +763,28 @@ func _start_pause() -> void:
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 	_wander_state = State.IDLE
 	_pause_timer = wander_pause_time
+	if is_instance_valid(_idle_stop):
+		_pause_timer *= randf_range(1.4, 3.2)
 
 
-## Random point in a radius around a captured origin — a disk, not a
+## A level may supply everyday destinations instead of a random walk.
+## Fallback is a random point in a radius around a captured origin — a disk, not a
 ## square: unlike PatrolDroneController's local patrol square (rotated to
 ## a start yaw, which a circular area has no equivalent of), the spec here
 ## says "radius," so sqrt(randf()) keeps the distribution uniform over the
 ## disk's area instead of bunching toward the centre.
 func _pick_new_wander_point() -> void:
+	_idle_stop = null
+	var route := _npc.idle_route
+	if is_instance_valid(route) and not _is_patrol_pair_operational():
+		var count := route.get_child_count()
+		for i: int in count:
+			_idle_stop = route.get_child(_next_idle_stop % count) as Marker3D
+			_next_idle_stop = (_next_idle_stop + 1) % count
+			if _idle_stop != null:
+				_wander_target = _idle_stop.global_position
+				return
+
 	var angle := randf_range(0.0, TAU)
 	var r := wander_radius * sqrt(randf())
 	var offset := Vector3(cos(angle) * r, 0.0, sin(angle) * r)

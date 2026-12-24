@@ -23,6 +23,7 @@ signal boarding_requested(station: TubeStation, rider: CharacterBody3D)
 const PLATFORM_HALF: float = 2.8
 const TRIGGER_HALF_SIZE: Vector3 = Vector3(PLATFORM_HALF, 2.2, PLATFORM_HALF)
 const SLAB: float = 0.35
+const SIGN_RANGE: float = 250.0
 const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
 ## Where a passenger gets off, from the station's origin.
 const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
@@ -227,6 +228,8 @@ func _build_kiosk_visuals() -> void:
 		sign_label.pixel_size = 0.009
 		sign_label.outline_size = 3
 	sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_label.visibility_range_end = SIGN_RANGE
+	sign_label.double_sided = false
 	add_child(sign_label)
 
 

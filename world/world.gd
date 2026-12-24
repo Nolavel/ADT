@@ -69,7 +69,8 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
-	CityTrafficAndPatrolSystem   # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
+	CityTrafficAndPatrolSystem,  # ← HoverBus shuttles, stratified BRPD air patrols, and MultiMesh sky-lane traffic
+	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 ]
 
 ## 2) Самостоятельные 3D-сцены — instantiate(), родитель = stream_container.
@@ -209,6 +210,11 @@ func _toggle_inspection() -> void:
 
 
 func _set_inspection(enabled: bool) -> void:
+	# The tower generator shares these two materials across all streaming cells.
+	const CONTENT := preload("res://assets/tres/tower_facade_content.tres")
+	const SILHOUETTE := preload("res://assets/tres/tower_facade_silhouette.tres")
+	CONTENT.set_shader_parameter("show_streaming", enabled)
+	SILHOUETTE.set_shader_parameter("show_streaming", enabled)
 	get_tree().set_group(&"inspection_readout", &"visible", enabled)
 	$StatsDisplay.visible = enabled
 	$InputDebugger.visible = enabled

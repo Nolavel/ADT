@@ -37,6 +37,12 @@ const UPPER_BAND_FOG_COLOR_NIGHT: Color = Color(0.14, 0.13, 0.20, 1.0)
 const MOON_COLOR: Color = Color(0.66, 0.78, 0.98, 1.0)
 const INCIDENT_TENSION_DURATION: float = 30.0
 
+## Global uniform of vfx/shaders/tower_facade.gdshader (project.godot).
+const CITY_LIGHTS_UNIFORM: StringName = &"city_lights"
+## What the lit city throws back onto the ground, and it does not reach above the
+## first cloud deck. The later the hour, the fewer windows, the darker the street.
+const CITY_GLOW: Color = Color(0.48, 0.41, 0.33, 1.0)
+
 var _settings: EnvironmentLightingSettings
 var _doggerland_settings: EnvironmentLightingSettings
 var _manifold_settings: EnvironmentLightingSettings
@@ -406,8 +412,14 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 	amb_col = amb_col.lerp(Color(0.56, 0.39, 0.42, 1.0), golden_w * 0.45)
 	amb_col = amb_col.lerp(Color(0.24, 0.32, 0.50, 1.0), night_factor * 0.65)
 	amb_energy = maxf(amb_energy, lerpf(0.58, 0.48, night_factor) * (0.65 + 0.35 * maxf(golden_w, night_factor)))
-	env.ambient_light_color = amb_col
-	env.ambient_light_energy = amb_energy
+
+	var city_lights: float = _settings.city_lights_curve.sample(t)
+	RenderingServer.global_shader_parameter_set(CITY_LIGHTS_UNIFORM, city_lights)
+	## Light adds up in linear space, and the environment takes one colour.
+	var ambient: Color = amb_col.srgb_to_linear() * amb_energy \
+			+ CITY_GLOW.srgb_to_linear() * city_lights * (1.0 - w_to_manifold)
+	env.ambient_light_color = ambient.linear_to_srgb()
+	env.ambient_light_energy = 1.0
 
 	# — Depth Fog + Inter-Stratum Fog Bands —
 	if _settings.fog_enabled:

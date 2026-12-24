@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 — Caldera, day and night (Codex with night-city)
+Tie three everyday walks to the lodging, pump and feeder. Clear the navigation
+under the gallery. Add worn paving, a night desk, a shutter light and daylight
+facades. Keep one guarded bridge per pair, with the night-city sign range.
+*У ночлежки и станции появились прохожие со своими маршрутами. За насосной можно скрыться от служащего.*
+
 ## 2026-12-25 — Caldera sight lines (Codex)
 Move the braces behind the signs, light the near wall and group the debug
 readouts. Show the next ring stop on a gantry facing each bridge.
@@ -26,6 +32,17 @@ block sight. Start facing the route, toggle diagnostics with perception.
 Three guarded crossings open only towards their paired station. Reverse travel
 at intermediate stops uses sprint plus interact. Ring exits use segment crossing.
 *Сид проходит между платформами пешком и выбирает направление в шахте.*
+
+## 2026-12-24 - The city lights up at night
+
+320 towers light their windows by the clock: `tower_facade.gdshader` on coordinates baked
+into the meshes, no light sources, no extra draw calls. Few warm windows at the bottom, cold
+white at the top; after midnight they thin out and the streets darken with them. `RoofBeacons`
+(every roof, one wave from Maruyama, no CPU) replace the 72 spheres. The walkways to the
+Manifold ring ran into the platforms' parapets; they have a gap and rails now. Signs and small
+parts of crafts are drawn from nearby only: 908 draw calls on the ice instead of 1137.
+
+> *Ночью город светится: внизу редкие тёплые окна, наверху холодный свет, на крышах маяки. На кольцо Манифолда можно перейти пешком.*
 
 ## 2026-12-24 - Panorama clarity, astronomical Sun/Moon, 6 cinematic LUTs, and living city (`world-10km-strata`)
 
