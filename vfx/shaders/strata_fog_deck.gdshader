@@ -56,8 +56,8 @@ void fragment() {
 	vec2 uv_b = v_world_pos.xz * cloud_scale * 1.6 - drift_speed * TIME * 0.65;
 	float raw_cloud = cloud_fbm(uv_a) * 0.65 + cloud_fbm(uv_b) * 0.35;
 
-	// Softly step into broad graphic cloud shelves rather than wispy noise.
-	float shelf = smoothstep(0.28, 0.72, raw_cloud);
+	// Softly step into broad graphic cloud shelves with clear windows below.
+	float shelf = smoothstep(0.36, 0.78, raw_cloud);
 	float painted_band = mix(shelf, floor(shelf * 3.0 + 0.35) / 3.0, 0.35);
 	vec3 col = mix(base_color.rgb, highlight_color.rgb, painted_band);
 
@@ -78,7 +78,7 @@ void fragment() {
 	float radial = length(v_world_pos.xz);
 	float edge_fade = 1.0 - smoothstep(outer_fade_start, outer_fade_end, radial);
 
-	float alpha = opacity * (0.42 + 0.58 * shelf) * contact_fade * cam_fade * edge_fade;
+	float alpha = opacity * (0.20 + 0.80 * shelf) * contact_fade * cam_fade * edge_fade;
 
 	ALBEDO = col;
 	ALPHA = clamp(alpha, 0.0, 0.92);

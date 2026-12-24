@@ -360,6 +360,7 @@ func _build_distant_traffic() -> void:
 	mmi.multimesh = _traffic_multimesh
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mmi)
 
 	var lanes: Array[float] = [160.0, 1380.0, 2050.0, 2950.0]

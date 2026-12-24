@@ -335,18 +335,18 @@ func _build_collar_clamps() -> void:
 			var side: Vector3 = tangent.cross(ref_up).normalized()
 			var up_vec: Vector3 = side.cross(tangent).normalized()
 			var basis := Basis(side, tangent, up_vec)
-			var scale_r: float = data.tube_radius * 0.56
-			basis = basis.scaled(Vector3(scale_r, 1.0, scale_r))
+			var scale_r: float = data.tube_radius * 0.5
+			basis = basis.scaled_local(Vector3(scale_r, 1.0, scale_r))
 			transforms.append(Transform3D(basis, pos))
 
 	if transforms.is_empty():
 		return
 
-	var torus := CylinderMesh.new()
-	torus.top_radius = 2.15
-	torus.bottom_radius = 2.15
-	torus.height = 0.7
-	torus.radial_segments = 10
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.98
+	torus.outer_radius = 2.42
+	torus.rings = 10
+	torus.ring_segments = 12
 
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.18, 0.20, 0.22, 1.0)
@@ -365,6 +365,7 @@ func _build_collar_clamps() -> void:
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mmi)
 
 
@@ -432,6 +433,7 @@ func _build_ambient_capsules() -> void:
 	mmi.multimesh = _ambient_multimesh
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mmi)
 
 	_ambient_state.clear()

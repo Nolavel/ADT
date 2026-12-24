@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-24 by Claude Code (branch `npc-navigation`)
+Last updated: 2026-12-24 by Antigravity & Claude Code (`world-10km-strata` + `npc-navigation`)
 
 ## Current task
 

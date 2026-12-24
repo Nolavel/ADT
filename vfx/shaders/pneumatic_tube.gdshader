@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 
 // Translucent late-70s/80s industrial polymer pneumatic tube shader
 // (docs/3D_ART_BIBLE.md). Muted cyan-amber acrylic body with Fresnel rim

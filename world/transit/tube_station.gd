@@ -156,7 +156,7 @@ func _build_kiosk_visuals() -> void:
 
 	var steel := SurfaceTool.new()
 	var body := StaticBody3D.new()
-	body.name = "Floor"
+	body.name = "PlatformBody"
 	body.collision_layer = CollisionLayers.FLOOR
 	body.collision_mask = 0
 	## NPCs walk round it (WorldNavigationSystem): its edge is a step that none
