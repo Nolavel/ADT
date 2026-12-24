@@ -30,12 +30,10 @@ delete the intent — it is recorded below.
 
 | Was | Intent | Prerequisite |
 |---|---|---|
-| `core/controllers/transport/base/lift_base.gd` | Vertical lift between levels of the island | A location where a lift is required by gameplay |
 | `core/controllers/transport/base/tube_transit_base.gd` | Pneumatic tube transit; observer camera only | `TUBE_TRANSIT` mode has a destination worth travelling to |
-| `core/controllers/transport/base/hover_metro_base.gd` | Levitating metro line, distinct from tubes | Hover base proven at scale first |
-| `core/controllers/transport/metro_train_types/train0..3.gd` | Metro rolling stock variants | Metro base exists |
-| `core/controllers/transport/hover_types/hover_bus.gd`, `hover_van.gd`, `hover_truck.gd` | Hover variants beyond the player car | A reason for a second hover type; one is enough for streaming stress-testing |
-| `core/controllers/transport/ai_hover_controller.gd` | AI driver feeding the same `set_move_intent()` interface as the player controller | Traffic is needed; the interface on `HoverBase` already anticipates it |
+
+Lifts, the metro, a bus, vans and trucks exist since 2026-12-25
+(`docs/architecture/transit.md`); the rows about their stubs are gone.
 
 Duplicate empty stubs of `input_hover_controller.gd` and
 `ai_hover_controller.gd` also existed at

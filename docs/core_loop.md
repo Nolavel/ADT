@@ -188,7 +188,7 @@ It is written down here so it does not get flattened by accident.
 | Stage | Built | Missing |
 |---|---|---|
 | NEED | `HealthComponent` with three bands; stamina capped by health; game clock; sleep in `LodgingRoom` | Hunger, wallet, rest as pressure — the status bar already reserves room for them |
-| MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; world streaming; day and night | Pneumatic tubes, metro, lifts |
+| MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro and lifts one walks into, sits in and drives; world streaming; day and night | Buses, a price for the ride |
 | OBSERVE | `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | **Crowd readability: nothing.** Every NPC is one mesh. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
 | ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit | Searching a downed body; weapons; forced entry |

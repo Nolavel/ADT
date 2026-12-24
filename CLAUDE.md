@@ -29,7 +29,7 @@ Startup scene: `res://world/world.tscn`.
 |---|---|
 | `docs/NOW.md` | **Read first every session, update last.** The chat↔code handoff, capped at 80 lines. |
 | `ARCHITECTURE.md` | Architecture and the reasoning behind the contracts, with diagrams. Read before any structural change. |
-| `docs/architecture/*.md` | **The per-system contracts.** Six files; each is authoritative for its own. See the Architecture section below. |
+| `docs/architecture/*.md` | **The per-system contracts.** Seven files; each is authoritative for its own. See the Architecture section below. |
 | `docs/postmortems/*.md` | Why something was hard, what was measured, what turned out false. Archives — on any contradiction, the invariant here wins. Read `docs/postmortems/README.md` before adding one. |
 | `docs/scope_horizon.md` | What is being built **now**, and in what order |
 | `docs/planned_scope.md` | Scope that is **not started**. Not a task list. |
@@ -185,6 +185,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/autoloads_and_bootstrap.md` | The four autoloads, `world.gd`'s three declarative lists, `on_world_ready()`, node groups |
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
+| `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
@@ -240,6 +241,10 @@ one is how this file drifted four times.
   people. The navmesh is baked from colliders when Ring 0 spawns, so new ground
   or walls have to be colliders that stand there by then.
   → `docs/architecture/npc_and_incidents.md`
+- **Whatever carries people is a `Carriage`**, moved with `move_to()` every physics tick
+  before them. Not the engine's platforms, not reparenting. A character sits only
+  through `Sitting` and walks only through `StepClimber.move_and_slide()`.
+  → `docs/architecture/transit.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**
   `NPCBase.patrol_partner_id` links exactly one human leader to one robot
   follower; the follower holds a 1.5 m side slot, the leader waits across a
@@ -255,7 +260,8 @@ one is how this file drifted four times.
   Local +Z climbs to Caldera. Keep the lodging door, bed, pump cover,
   pedestrian paths and boarding zone aligned. The perception toggle also
   exposes the diagnostic HUD, crowd labels and daytime tower streaming colours.
-  The overhead gallery collides on WALL but is outside the nav obstacle group.
+  The overhead gallery hangs 5.7 m over the road: the navmesh takes anything from
+  `MIN_PASSAGE` up for a passage.
   Optional `NPCBase.idle_route` markers only guide ordinary wandering. Perception,
   incidents and patrols keep priority. See `docs/feeder_lane.md`.
 - **Firearm targets opt in through `ActorBase`.** Membership in

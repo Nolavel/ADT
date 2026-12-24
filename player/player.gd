@@ -59,6 +59,9 @@ signal punch_missed(position: Vector3)
 ## punch_landed: a shot is not a punch, and a registry reading a truthful
 ## name costs one line over there. Both enter the record as Kind.ASSAULT.
 signal shot_landed(position: Vector3)
+## Emitted when a vehicle this character drives has knocked somebody down. The
+## third way into the record, same subscriber, same Kind.ASSAULT.
+signal run_over(position: Vector3)
 
 ## --- Movement State ---
 enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
@@ -298,6 +301,14 @@ var _direct_move_want_run: bool = false
 ## Set by TPSMovementSystem every physics frame.
 var _camera_yaw: float = 0.0
 
+## Moves the body, up kerbs and steps included.
+var _legs := StepClimber.new(self)
+var _sitting: Sitting = null
+## From the hips of a standing body to those of a sitting one, metres.
+const SITTING_DROP: float = 0.31
+## Health taken by a vehicle for every metre a second it goes.
+const RUN_OVER_DAMAGE: float = 5.0
+
 ## --- Fall damage tracking ---
 ## is_on_floor() as of the end of the PREVIOUS physics frame's
 ## move_and_slide() — compared against the current frame's to detect the
@@ -366,6 +377,11 @@ var _last_health_seen: float = -1.0
 ## --- Initialization ---
 func _ready() -> void:
 	add_to_group("player")
+	add_to_group(Carriage.PASSENGERS)
+	_sitting = Sitting.of(self)
+	var seat_component := SeatComponent.new()
+	seat_component.name = "SeatComponent"
+	add_child(seat_component)
 	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
 	if navigation_component:
@@ -478,7 +494,7 @@ func _physics_process(delta: float) -> void:
 		_apply_direct_movement(delta)
 
 	_pre_move_vertical_speed = velocity.y
-	move_and_slide()
+	_legs.move_and_slide()
 	_check_fall_damage()
 
 
@@ -655,15 +671,32 @@ func get_appearance() -> AppearanceSignature:
 ## Character metric getters — callers (camera, future IK/effects) ask for a
 ## named landmark instead of hardcoding a height or knowing where origin is.
 func get_eye_height() -> float:
-	return BodyMetrics.eye_height(body_height)
+	return BodyMetrics.eye_height(body_height) - _get_lowered()
 
 
 func get_shoulder_height() -> float:
-	return BodyMetrics.shoulder_height(body_height)
+	return BodyMetrics.shoulder_height(body_height) - _get_lowered()
 
 
 func get_chest_height() -> float:
-	return BodyMetrics.chest_height(body_height)
+	return BodyMetrics.chest_height(body_height) - _get_lowered()
+
+
+## How much lower everything above the hips is while sitting down.
+func _get_lowered() -> float:
+	return SITTING_DROP * _sitting.get_depth() if _sitting != null else 0.0
+
+
+## Called by whatever this character drives when it hits somebody.
+func report_run_over(victim: CharacterBody3D, at_speed: float) -> void:
+	if victim.has_method(&"take_hit"):
+		victim.take_hit(global_position, RUN_OVER_DAMAGE * at_speed)
+	run_over.emit(victim.global_position)
+
+
+## Called by Sitting: from now on it keeps the body where it is, or no longer.
+func set_seated(is_seated: bool) -> void:
+	set_movement_enabled(not is_seated)
 
 
 ## Current horizontal speed as a 0..1 fraction of run_speed. Lets the camera

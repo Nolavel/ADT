@@ -541,6 +541,7 @@ func _build_support_pylons() -> void:
 				return absf(station.curve_offset - d) < PYLON_STATION_GAP)
 			if is_at_station:
 				continue
+			d = StreetMap.keep_off(curve.sample_baked, d, 1.5)
 			var pos: Vector3 = curve.sample_baked(d)
 			if pos.y > 420.0:
 				continue

@@ -1,20 +1,23 @@
 # =============================================================================
 # hover_metro_system.gd — HoverMetroSystem
 #
-# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for Blackrock's levitating
-# public transit metro across the 10 x 10 x 4 km city.
+# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for Blackrock's metro: three
+# lines one can walk into, ride, and drive.
 #
-# Three lines aligned with Claude Code's transit-finger layout (city_layout.gd):
-#   - Line 1 (Ice Ring, Y = 92 m, r = 1650 m): 2 counter-rotating trains linking
-#     the 5 active finger gateways and Kowloon walled quarter.
-#   - Line 2 (Axis Express, Y = 115 m, NE Finger 5, r = 650..4350 m): 2 shuttle
-#     trains running the Kenzo Tange spine out to the sea skyline.
-#   - Line 3 (Manifold Sky Ring, Y = 1650 m, r = 1150 m): 2 trains sweeping
-#     between skyscrapers above the lower fog deck.
+#   M1 Ice Ring      Y 92, r 1650: a train every two minutes each way round,
+#                    a stop at every finger, lifts down to the ice.
+#   M2 Axis Express  Y 121: from the Caldera, next to where the game starts,
+#                    through the rim in a tunnel and out along finger 5 to the
+#                    skyline on the sea.
+#   M3 Sky Ring      Y 1650, r 1150: between the towers above the lower clouds.
 #
-# All trains are lightweight kinematic 4-car articulated meshes (steel hull,
-# ochre transit stripe, cyan thrust nacelles — docs/3D_ART_BIBLE.md §4) with
-# zero per-car OmniLight3D nodes. Guideway pylon markers render in ONE MultiMesh.
+# WHERE A TRAIN IS (MetroTrain) costs next to nothing, so all of them run all the
+# time and keep their timetable. WHAT ONE CAN WALK INTO is lent: the cars
+# (MetroCar) go to the trains near the player, everybody else is a shell in one
+# MultiMesh per line.
+#
+# The geometry of a line is MetroAxis and MetroRun, its platforms MetroStation.
+# Why it is done this way: docs/living_city_plan.md.
 # =============================================================================
 class_name HoverMetroSystem
 extends Node3D
@@ -22,375 +25,528 @@ extends Node3D
 const SUMMIT_XZ: Vector2 = Vector2(-2.426, 37.574)
 const SPOKE_COUNT: int = 6
 const AXIS_FINGER: int = 5
+const BOULEVARD_RADIUS: float = 1650.0
 
-const CARS_PER_TRAIN: int = 4
-const CAR_SPACING: float = 19.5
-const STATION_DWELL_SEC: float = 4.0
-## Least height of a track over the ground: above the tubes, which keep 10 m.
-const TRACK_CLEARANCE: float = 30.0
-## Beyond this a car is its hull, windows and lamps; every part is a draw call.
-const DETAIL_RANGE: float = 500.0
-const STATION_STOP_WINDOW: float = 14.0
+## A train closer than this to the player gets real cars, and gives them back
+## when it is farther than that.
+const LEND_RANGE: float = 380.0
+const RETURN_RANGE: float = 460.0
+## Farther than this a shell is put in its place every few frames only.
+const NEAR_SHELL: float = 1500.0
+const FAR_SHELL_FRAMES: int = 4
+const PIER_STEP: float = 115.0
+## Between two pieces of a guide beam.
+const BEAM_STEP: float = 40.0
+const BEAM_TOP: float = -0.98
+const BOARD_TIME: float = 1.0
 
+const FINGER_NAMES: Array[String] = [
+	"EAST ICE", "SOUTH-EAST", "SOUTH-WEST", "OPEN BAY", "NORTH-WEST", "AXIS GATE",
+]
+const CONCRETE: Color = Color("5a6067")
+const STEEL: Color = Color("384856")
+const DARK: Color = Color("202d35")
+const GUIDE: Color = Color("8ce5df")
+const WARM: Color = Color("ffe2b8")
+
+## { id, title, color, axis, runs, trains, stations, shells, gantries }
 var _lines: Array[Dictionary] = []
-var _trains: Array[Dictionary] = []
+var _player: Node3D = null
+var _ground: GroundHeight
+## Sets of four cars nobody is using, by line id.
+var _spare: Dictionary[String, Array] = {}
+var _board_wait: float = 0.0
 
 
 func _ready() -> void:
 	name = "HoverMetroSystem"
-	_define_lines()
-	_build_guideway_pylons()
-	_build_trains()
-	print("[HoverMetroSystem] Ready: %d lines, %d trains" % [_lines.size(), _trains.size()])
+	process_physics_priority = Carriage.BEFORE_PASSENGERS
+	_ground = GroundHeight.new(get_tree())
+	_define_ice_ring()
+	_define_axis_express()
+	_define_sky_ring()
+	for line in _lines:
+		_build_guide_beams(line)
+		_build_piers(line)
+		_build_shells(line)
+	var count := 0
+	for line in _lines:
+		count += line["trains"].size()
+	print("[HoverMetroSystem] Ready: %d lines, %d trains" % [_lines.size(), count])
 
 
-func _process(delta: float) -> void:
-	for tr: Dictionary in _trains:
-		_update_train(tr, delta)
+func on_world_ready(context: WorldContext) -> void:
+	_player = context.player
 
 
-# ── Line & Visual Builders ────────────────────────────────────────────────────
+func _physics_process(delta: float) -> void:
+	_board_wait -= delta
+	for line in _lines:
+		for train: MetroTrain in line["trains"]:
+			_lend_or_return(line, train)
+			if train.driver != null:
+				_read_controls(train)
+			train.tick(delta)
+			if train.phase != MetroTrain.Phase.RUNNING:
+				var station: MetroStation = train.get_stop()["station"]
+				station.set_doors(train.get_platform_side(), train.doors)
+		if _board_wait <= 0.0:
+			_write_boards(line)
+			for train: MetroTrain in line["trains"]:
+				_write_panels(train)
+	if _board_wait <= 0.0:
+		_board_wait = BOARD_TIME
 
-func _define_lines() -> void:
-	# Line 1: Ice Ring at Y = 92 m, radius 1650 m (6 stops around the island edge):
-	# the ring boulevard tools/city_generator/city_layout.gd leaves open.
-	var ice_curve := Curve3D.new()
-	var ice_stops := PackedFloat32Array()
-	var ring_pts: int = 36
-	for i: int in ring_pts:
-		var a: float = TAU * float(i) / float(ring_pts)
-		ice_curve.add_point(Vector3(SUMMIT_XZ.x + cos(a) * 1650.0, 92.0, SUMMIT_XZ.y + sin(a) * 1650.0))
-	ice_curve.add_point(ice_curve.get_point_position(0))
-	var ice_len: float = ice_curve.get_baked_length()
-	for s: int in SPOKE_COUNT:
-		ice_stops.append(ice_len * (float(s) / float(SPOKE_COUNT)))
+
+func _process(_delta: float) -> void:
+	var left := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+	var frame := Engine.get_process_frames()
+	for line in _lines:
+		var shells: MultiMesh = line["shells"]
+		var trains: Array[MetroTrain] = line["trains"]
+		for t in trains.size():
+			var train := trains[t]
+			if not train.cars.is_empty():
+				continue
+			if _get_distance(train) > NEAR_SHELL and (frame + t) % FAR_SHELL_FRAMES != 0:
+				continue
+			for car in MetroTrain.CARS:
+				shells.set_instance_transform(
+						t * MetroTrain.CARS + car, train.place_car(car, train.speed * left))
+
+
+# -- Lines ----------------------------------------------------------------
+
+func _define_ice_ring() -> void:
+	var axis := MetroAxis.ring(SUMMIT_XZ, BOULEVARD_RADIUS, 92.0)
+	var line := _add_line("M1", "ICE RING", Color("ec9e29"), axis)
+	for way: bool in [false, true]:
+		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 48.0))
+	for finger: int in SPOKE_COUNT:
+		var station := _add_station(line, FINGER_NAMES[finger], axis.length * finger / SPOKE_COUNT)
+		if finger == AXIS_FINGER:
+			station.shaft_at = AXIS_ASIDE
+	_open_stations(line)
+	for station: MetroStation in line["stations"]:
+		_add_lift(station, station.transform.origin.y - WorldSystems.SEA_LEVEL)
+	_add_trains(line, 4)
+
+
+## Metres the axis express lies to the right of its finger once it is out on the
+## ice: the tube runs along the middle there and its stations stand under it.
+const AXIS_ASIDE: float = 7.5
+
+
+func _define_axis_express() -> void:
+	var finger := Vector2.from_angle(TAU * AXIS_FINGER / SPOKE_COUNT)
+	var right := Vector2(-finger.y, finger.x)
+	var axis := MetroAxis.new(Vector2(237.0, -203.0), -PI * 0.5, 121.0)
+	axis.straight(94.0)
+	axis.arc(300.0, PI / 6.0)
+	var bend_end := (axis.get_end() - SUMMIT_XZ).dot(finger)
+	## The tube comes down between the two tracks at r 1315. Only below it is
+	## there room to go aside.
+	axis.straight(1335.0 - bend_end)
+	axis.shift(AXIS_ASIDE, 200.0)
+	axis.straight(4350.0 + MetroRun.END - (axis.get_end() - SUMMIT_XZ).dot(finger))
+
+	var line := _add_line("M2", "AXIS EXPRESS", Color("e2622f"), axis)
+	var out := MetroRun.new(axis, false, MetroStation.GAUGE, 62.0)
+	var back := MetroRun.new(axis, true, MetroStation.GAUGE, 62.0)
+	out.next = back
+	back.next = out
+	line["runs"].append_array([out, back])
+
+	var caldera := _add_station(line, "CALDERA", MetroRun.END)
+	caldera.way_out = 2.6
+	## Its lift comes down in the middle of the ice ring's platform.
+	var gate := _add_station(line, "AXIS GATE", axis.find(SUMMIT_XZ + right * AXIS_ASIDE
+			+ finger * (BOULEVARD_RADIUS + MetroStation.HALF_LENGTH + Lift.HALF + 0.3)))
+	var names: Array[String] = ["TANGE", "BRANCH ROW", "MIDWAY", "OUTER ICE", "SEA END"]
+	for i in names.size():
+		var radius := minf(BOULEVARD_RADIUS + 560.0 * (i + 1), 4350.0)
+		_add_station(line, names[i], axis.find(SUMMIT_XZ + finger * radius + right * AXIS_ASIDE))
+	_open_stations(line)
+	caldera.add_stairs(_ground)
+	for station: MetroStation in line["stations"]:
+		if station == gate:
+			_add_lift(station, station.position.y - 92.0)
+		elif station != caldera:
+			_add_lift(station, station.position.y - WorldSystems.SEA_LEVEL)
+
+	line["gantries"] = Vector2(axis.find(SUMMIT_XZ + finger * 1290.0), axis.find(SUMMIT_XZ + finger * 1445.0))
+	_build_tunnel(line)
+	_add_trains(line, 3)
+
+
+func _define_sky_ring() -> void:
+	var axis := MetroAxis.ring(SUMMIT_XZ, 1150.0, 1650.0)
+	var line := _add_line("M3", "MANIFOLD", Color("3dc7e0"), axis)
+	for way: bool in [false, true]:
+		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 58.0))
+	for quarter: int in 4:
+		_add_station(line, "SKY %d" % (quarter + 1), axis.length * quarter / 4.0)
+	for station: MetroStation in line["stations"]:
+		station.way_out = 0.0
+	_open_stations(line)
+	_add_trains(line, 3)
+
+
+func _add_line(id: String, title: String, color: Color, axis: MetroAxis) -> Dictionary:
+	var runs: Array[MetroRun] = []
+	var trains: Array[MetroTrain] = []
+	var stations: Array[MetroStation] = []
 	_lines.append({
-		"id": "ice_ring",
-		"curve": ice_curve,
-		"length": ice_len,
-		"is_loop": true,
-		"speed": 48.0,
-		"stops": ice_stops,
-		"stripe": Color(0.92, 0.62, 0.16, 1.0),
-		"pylon_step": 140.0,
+		"id": id, "title": title, "color": color, "axis": axis,
+		"runs": runs, "trains": trains, "stations": stations, "gantries": Vector2.ZERO,
 	})
-
-	# Line 2: Axis Express shuttle along NE Finger 5 (r = 650..4350 m, Y = 115 m,
-	# higher where it crosses the caldera rim).
-	var axis_dir := Vector2.from_angle(TAU * float(AXIS_FINGER) / float(SPOKE_COUNT))
-	var axis_curve := Curve3D.new()
-	var axis_radii: Array[float] = [650.0, 1650.0, 2210.0, 2770.0, 3330.0, 3890.0, 4350.0]
-	var axis_line := PackedVector3Array()
-	for r: float in axis_radii:
-		axis_line.append(Vector3(SUMMIT_XZ.x + axis_dir.x * r, 115.0, SUMMIT_XZ.y + axis_dir.y * r))
-	var stop_points := PackedInt32Array()
-	axis_line = GroundHeight.new(get_tree()).lay_over(axis_line, TRACK_CLEARANCE, stop_points)
-	for point: Vector3 in axis_line:
-		axis_curve.add_point(point)
-	var axis_len: float = axis_curve.get_baked_length()
-	var axis_stops := PackedFloat32Array()
-	for i: int in stop_points:
-		axis_stops.append(axis_curve.get_closest_offset(axis_line[i]))
-	_lines.append({
-		"id": "axis_express",
-		"curve": axis_curve,
-		"length": axis_len,
-		"is_loop": false,
-		"speed": 62.0,
-		"stops": axis_stops,
-		"stripe": Color(0.94, 0.42, 0.20, 1.0),
-		"pylon_step": 180.0,
-	})
-
-	# Line 3: Manifold Sky Ring at Y = 1650 m, radius 1150 m.
-	var sky_curve := Curve3D.new()
-	var sky_stops := PackedFloat32Array()
-	for i: int in ring_pts:
-		var a: float = TAU * float(i) / float(ring_pts)
-		sky_curve.add_point(Vector3(SUMMIT_XZ.x + cos(a) * 1150.0, 1650.0, SUMMIT_XZ.y + sin(a) * 1150.0))
-	sky_curve.add_point(sky_curve.get_point_position(0))
-	var sky_len: float = sky_curve.get_baked_length()
-	for s: int in 4:
-		sky_stops.append(sky_len * (float(s) / 4.0))
-	_lines.append({
-		"id": "manifold_sky_ring",
-		"curve": sky_curve,
-		"length": sky_len,
-		"is_loop": true,
-		"speed": 58.0,
-		"stops": sky_stops,
-		"stripe": Color(0.24, 0.78, 0.88, 1.0),
-		"pylon_step": 160.0,
-	})
+	_spare[id] = []
+	return _lines[-1]
 
 
-func _build_guideway_pylons() -> void:
-	var marker_transforms: Array[Transform3D] = []
-	var pier_transforms: Array[Transform3D] = []
-	var canopy_transforms: Array[Transform3D] = []
-	const ICE_BASE_Y: float = 42.0
-
-	for line: Dictionary in _lines:
-		var line_id: String = line["id"]
-		var curve: Curve3D = line["curve"]
-		var length: float = line["length"]
-		var step: float = line["pylon_step"]
-		var count: int = int(floor(length / step))
-		for i: int in count:
-			var d: float = float(i) * step
-			var pos: Vector3 = curve.sample_baked(d)
-			var tangent: Vector3 = _sample_tangent(curve, d, length)
-			var side: Vector3 = tangent.cross(Vector3.UP).normalized()
-			var up_vec: Vector3 = side.cross(tangent).normalized()
-			var basis := Basis(side, up_vec, -tangent)
-			marker_transforms.append(Transform3D(basis, pos + Vector3(0.0, -3.2, 0.0)))
-
-			if line_id != "manifold_sky_ring" and pos.y > ICE_BASE_Y + 6.0:
-				var pier_h: float = (pos.y - 3.6) - ICE_BASE_Y
-				var pier_basis := Basis(side, up_vec, -tangent).scaled_local(Vector3(1.0, pier_h, 1.0))
-				pier_transforms.append(Transform3D(pier_basis,
-						Vector3(pos.x, ICE_BASE_Y + pier_h * 0.5, pos.z)))
-
-		if line_id == "ice_ring" or line_id == "axis_express":
-			var stops: PackedFloat32Array = line["stops"]
-			for s_off: float in stops:
-				var sp: Vector3 = curve.sample_baked(s_off)
-				var st: Vector3 = _sample_tangent(curve, s_off, length)
-				var s_side: Vector3 = st.cross(Vector3.UP).normalized()
-				var s_up: Vector3 = s_side.cross(st).normalized()
-				canopy_transforms.append(Transform3D(Basis(s_side, s_up, -st), sp + Vector3(0.0, 4.4, 0.0)))
-
-	var mat_concrete := StandardMaterial3D.new()
-	mat_concrete.albedo_color = Color(0.20, 0.22, 0.25, 1.0)
-	mat_concrete.metallic = 0.35
-	mat_concrete.roughness = 0.72
-
-	if not marker_transforms.is_empty():
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(4.8, 1.6, 12.0)
-		_spawn_static_multimesh("MetroGuidewayMarkers", mesh, mat_concrete, marker_transforms)
-
-	if not pier_transforms.is_empty():
-		var pier_mesh := BoxMesh.new()
-		pier_mesh.size = Vector3(3.2, 1.0, 3.2)
-		_spawn_static_multimesh("MetroViaductPiers", pier_mesh, mat_concrete, pier_transforms)
-
-	if not canopy_transforms.is_empty():
-		var canopy_mesh := BoxMesh.new()
-		canopy_mesh.size = Vector3(11.5, 1.4, 42.0)
-		var mat_canopy := StandardMaterial3D.new()
-		mat_canopy.albedo_color = Color(0.28, 0.30, 0.32, 1.0)
-		mat_canopy.metallic = 0.45
-		mat_canopy.roughness = 0.56
-		_spawn_static_multimesh("MetroStationCanopies", canopy_mesh, mat_canopy, canopy_transforms)
+func _add_station(line: Dictionary, title: String, along: float) -> MetroStation:
+	var station := MetroStation.new()
+	station.name = "%s_%s" % [line["id"], title.to_pascal_case()]
+	station.title = title
+	station.line_title = "%s  %s" % [line["id"], line["title"]]
+	station.color = line["color"]
+	station.axis = line["axis"]
+	station.along = along
+	line["stations"].append(station)
+	return station
 
 
-func _spawn_static_multimesh(node_name: String, mesh: Mesh, mat: Material,
-		transforms: Array[Transform3D]) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = transforms.size()
-	for i: int in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = node_name
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(mmi)
+## Once everything about them is settled: they are built when they enter the tree.
+func _open_stations(line: Dictionary) -> void:
+	for station: MetroStation in line["stations"]:
+		add_child(station)
+		for run: MetroRun in line["runs"]:
+			run.add_stop(station.along, station)
 
 
-func _build_trains() -> void:
-	var mat_hull := StandardMaterial3D.new()
-	mat_hull.albedo_color = Color(0.24, 0.27, 0.31, 1.0)
-	mat_hull.metallic = 0.46
-	mat_hull.roughness = 0.46
-
-	var mat_window := StandardMaterial3D.new()
-	mat_window.albedo_color = Color(0.08, 0.14, 0.20, 1.0)
-	mat_window.emission_enabled = true
-	mat_window.emission = Color(0.95, 0.80, 0.52, 1.0)
-	mat_window.emission_energy_multiplier = 0.42
-	mat_window.roughness = 0.22
-
-	var mat_glow := StandardMaterial3D.new()
-	mat_glow.albedo_color = Color(0.18, 0.86, 0.98, 1.0)
-	mat_glow.emission_enabled = true
-	mat_glow.emission = Color(0.18, 0.86, 0.98, 1.0)
-	mat_glow.emission_energy_multiplier = 1.9
-
-	var mat_tail := StandardMaterial3D.new()
-	mat_tail.albedo_color = Color(1.0, 0.22, 0.18, 1.0)
-	mat_tail.emission_enabled = true
-	mat_tail.emission = Color(1.0, 0.22, 0.18, 1.0)
-	mat_tail.emission_energy_multiplier = 2.0
-
-	var mat_head := StandardMaterial3D.new()
-	mat_head.albedo_color = Color(1.0, 0.95, 0.80, 1.0)
-	mat_head.emission_enabled = true
-	mat_head.emission = Color(1.0, 0.95, 0.80, 1.0)
-	mat_head.emission_energy_multiplier = 2.4
-
-	var car_mesh := BoxMesh.new()
-	car_mesh.size = Vector3(4.6, 4.0, 16.6)
-	var roof_mesh := BoxMesh.new()
-	roof_mesh.size = Vector3(4.0, 0.55, 15.8)
-	var window_mesh := BoxMesh.new()
-	window_mesh.size = Vector3(4.72, 1.05, 14.2)
-	var stripe_mesh := BoxMesh.new()
-	stripe_mesh.size = Vector3(4.78, 0.52, 16.2)
-	var rail_mesh := BoxMesh.new()
-	rail_mesh.size = Vector3(0.45, 0.32, 14.6)
-	var nose_mesh := BoxMesh.new()
-	nose_mesh.size = Vector3(4.2, 2.8, 2.8)
-	var lamp_mesh := BoxMesh.new()
-	lamp_mesh.size = Vector3(3.6, 0.42, 0.35)
-
-	for line_idx: int in _lines.size():
-		var line: Dictionary = _lines[line_idx]
-		var line_id: String = line["id"]
-		var badge: String = "M1 ICE RING" if line_id == "ice_ring" else ("M2 AXIS EXP" if line_id == "axis_express" else "M3 MANIFOLD")
-		var length: float = line["length"]
-		var is_loop: bool = line["is_loop"]
-		var mat_stripe := StandardMaterial3D.new()
-		mat_stripe.albedo_color = line["stripe"]
-		mat_stripe.emission_enabled = true
-		mat_stripe.emission = line["stripe"]
-		mat_stripe.emission_energy_multiplier = 0.72
-		mat_stripe.roughness = 0.36
-
-		for t_i: int in 2:
-			var cars: Array[Node3D] = []
-			for c_i: int in CARS_PER_TRAIN:
-				var car := Node3D.new()
-				car.name = "Metro_%s_%d_Car%d" % [line_id, t_i, c_i]
-
-				_add_car_part(car, car_mesh, mat_hull, Vector3.ZERO)
-				_add_car_part(car, roof_mesh, mat_hull, Vector3(0.0, 2.25, 0.0), DETAIL_RANGE)
-				_add_car_part(car, window_mesh, mat_window, Vector3(0.0, 0.55, 0.0))
-				_add_car_part(car, stripe_mesh, mat_stripe, Vector3(0.0, -0.45, 0.0))
-				_add_car_part(car, rail_mesh, mat_glow, Vector3(-1.85, -2.05, 0.0), DETAIL_RANGE)
-				_add_car_part(car, rail_mesh, mat_glow, Vector3(1.85, -2.05, 0.0), DETAIL_RANGE)
-
-				if c_i == 0:
-					var nose: MeshInstance3D = _add_car_part(car, nose_mesh, mat_hull, Vector3(0.0, -0.35, -9.1), DETAIL_RANGE)
-					nose.rotation_degrees.x = 16.0
-					_add_car_part(car, lamp_mesh, mat_head, Vector3(0.0, -0.65, -10.55))
-					var label := Label3D.new()
-					label.text = badge
-					label.font_size = 32
-					label.pixel_size = 0.025
-					label.modulate = line["stripe"]
-					label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-					label.position = Vector3(0.0, 3.1, -6.5)
-					label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					label.visibility_range_end = TubeStation.SIGN_RANGE
-					label.double_sided = false
-					car.add_child(label)
-				elif c_i == CARS_PER_TRAIN - 1:
-					_add_car_part(car, lamp_mesh, mat_tail, Vector3(0.0, -0.3, 8.4))
-
-				add_child(car)
-				cars.append(car)
-
-			var start_off: float = length * (0.15 + float(t_i) * 0.5)
-			var dir: float = 1.0 if (not is_loop or t_i == 0) else -1.0
-			_trains.append({
-				"line": line,
-				"cars": cars,
-				"offset": fmod(start_off, length),
-				"dir": dir,
-				"dwell": 0.0,
-				"last_stop_idx": -1,
-			})
+func _add_lift(station: MetroStation, down: float) -> void:
+	var lift := Lift.new(down)
+	lift.name = "Lift_" + station.name
+	## A finger above the ground, or two floors flicker in one plane.
+	lift.transform = station.transform * Transform3D(Basis.IDENTITY,
+			Vector3(0.0, 0.02 - down, MetroStation.HALF_LENGTH + Lift.HALF + 0.3))
+	lift.rise = down - 0.02
+	add_child(lift)
 
 
-## `seen_from` is how far away the part is still drawn, 0 for always.
-func _add_car_part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3,
-		seen_from: float = 0.0) -> MeshInstance3D:
-	var inst := MeshInstance3D.new()
-	inst.visibility_range_end = seen_from
-	inst.mesh = mesh
-	inst.material_override = mat
-	inst.position = pos
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(inst)
-	return inst
+## Spread evenly over all the runs, none of them standing in another.
+func _add_trains(line: Dictionary, per_run: int) -> void:
+	for run: MetroRun in line["runs"]:
+		for i in per_run:
+			line["trains"].append(MetroTrain.new(run, run.get_length() * (i + 0.35) / per_run))
 
 
-# ── Kinematic Update ──────────────────────────────────────────────────────────
+# -- Cars for the trains near the player ----------------------------------
 
-func _update_train(tr: Dictionary, delta: float) -> void:
-	var line: Dictionary = tr["line"]
-	var curve: Curve3D = line["curve"]
-	var length: float = line["length"]
-	var is_loop: bool = line["is_loop"]
-	var speed: float = line["speed"]
-	var stops: PackedFloat32Array = line["stops"]
-	var cars: Array = tr["cars"]
+func _get_distance(train: MetroTrain) -> float:
+	if _player == null:
+		return INF
+	var middle := train.run.axis.get_point(
+			train.run.axis.length - train.at if train.run.is_backwards else train.at)
+	return Vector3(middle.x, train.run.axis.height, middle.y).distance_to(_player.global_position)
 
-	var dwell: float = float(tr["dwell"])
-	if dwell > 0.0:
-		tr["dwell"] = dwell - delta
-		_place_cars(cars, curve, length, is_loop, float(tr["offset"]), float(tr["dir"]))
+
+func _lend_or_return(line: Dictionary, train: MetroTrain) -> void:
+	var distance := _get_distance(train)
+	if train.cars.is_empty() and distance < LEND_RANGE:
+		var cars: Array[MetroCar] = []
+		cars.assign(_spare[line["id"]].pop_back() if not _spare[line["id"]].is_empty() else _make_cars(line))
+		train.cars = cars
+		for i in MetroTrain.CARS:
+			cars[i].place_at(train.place_car(i))
+			cars[i].visible = true
+			cars[i].process_mode = Node.PROCESS_MODE_INHERIT
+			_hide_shell(line, train, i)
+	elif not train.cars.is_empty() and distance > RETURN_RANGE \
+			and train.cars.all(func(car: MetroCar) -> bool: return car.is_empty()):
+		for car in train.cars:
+			car.visible = false
+			car.process_mode = Node.PROCESS_MODE_DISABLED
+		_spare[line["id"]].append(train.cars)
+		train.cars = []
+
+
+## The last car is the first one, turned round.
+func _make_cars(line: Dictionary) -> Array[MetroCar]:
+	var cars: Array[MetroCar] = []
+	for i in MetroTrain.CARS:
+		var car := MetroCar.create(line["color"], i == 0 or i == MetroTrain.CARS - 1)
+		car.name = "%s_Car%d" % [line["id"], i]
+		if car.driver_seat != null:
+			car.driver_seat.taken.connect(func(_place: int, body: CharacterBody3D) -> void:
+				_change_driver(car, body))
+			car.driver_seat.left.connect(func(_place: int, _body: CharacterBody3D) -> void:
+				_change_driver(car, null))
+		add_child(car)
+		cars.append(car)
+	return cars
+
+
+func _hide_shell(line: Dictionary, train: MetroTrain, car: int) -> void:
+	var shells: MultiMesh = line["shells"]
+	shells.set_instance_transform(line["trains"].find(train) * MetroTrain.CARS + car,
+			Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
+
+
+# -- Driving --------------------------------------------------------------
+
+## The seat in the cab of whichever end leads now has the controls.
+func _change_driver(car: MetroCar, body: CharacterBody3D) -> void:
+	for line in _lines:
+		for train: MetroTrain in line["trains"]:
+			var i := train.cars.find(car)
+			if i >= 0 and (body == null or train.is_leading(i) and body.is_in_group(&"player")):
+				train.driver = body
+				car.set_desk("")
+
+
+## W and S are the lever, the jump key is the doors.
+func _read_controls(train: MetroTrain) -> void:
+	train.lever = -InputSystems.get_move_axis().y
+	if InputSystems.is_jump_just_pressed():
+		train.toggle_doors()
+	if Engine.get_physics_frames() % 6 != 0:
 		return
+	var distance := train.get_distance_to_stop()
+	var car := train.cars[MetroTrain.CARS - 1 if train.is_turned else 0]
+	car.set_desk("%d KM/H   MAX %d\n%s   %s" % [
+		roundi(train.speed * 3.6), roundi(train.get_allowed_speed() * 3.6),
+		(train.get_stop()["station"] as MetroStation).title,
+		"%d M" % roundi(distance) if absf(distance) >= 10.0 else "%.1f M" % distance,
+	])
 
-	var offset: float = float(tr["offset"])
-	var dir: float = float(tr["dir"])
-	offset += dir * speed * delta
 
-	if is_loop:
-		offset = fposmod(offset, length)
-	else:
-		if offset >= length:
-			offset = length
-			dir = -1.0
-			tr["dwell"] = STATION_DWELL_SEC
-		elif offset <= 0.0:
-			offset = 0.0
-			dir = 1.0
-			tr["dwell"] = STATION_DWELL_SEC
+# -- What the boards say --------------------------------------------------
 
-	var last_stop: int = int(tr["last_stop_idx"])
-	var near_stop: int = -1
-	for s_i: int in stops.size():
-		if absf(offset - stops[s_i]) <= STATION_STOP_WINDOW:
-			near_stop = s_i
+func _write_panels(train: MetroTrain) -> void:
+	if train.cars.is_empty():
+		return
+	var title := (train.get_stop()["station"] as MetroStation).title
+	for car in train.cars:
+		car.set_panels("NEXT   " + title if train.phase == MetroTrain.Phase.RUNNING else title)
+
+
+func _write_boards(line: Dictionary) -> void:
+	for run: MetroRun in line["runs"]:
+		for i in run.stops.size():
+			if run.next != null and i == run.stops.size() - 1:
+				continue   # nobody leaves from there this way: see the other run
+			var station: MetroStation = run.stops[i]["station"]
+			var side := -1 if bool(run.stops[i]["is_platform_right"]) != run.is_backwards else 1
+			var wait := _get_wait(run, i)
+			var goal: MetroStation = run.stops[(i + 1) % run.stops.size()]["station"] \
+					if run.next == null else run.stops[-1]["station"]
+			station.set_board(side, "%s   %s" % [goal.title, _say(wait)])
+
+
+func _say(seconds: float) -> String:
+	if seconds < 1.0:
+		return "NOW"
+	return "%d SEC" % (roundi(seconds / 10.0) * 10) if seconds < 55.0 else "%d MIN" % roundi(seconds / 60.0)
+
+
+## Seconds until the next train opens its doors at a stop of a run.
+func _get_wait(run: MetroRun, stop: int) -> float:
+	var best := INF
+	for train in run.trains:
+		best = minf(best, train.get_time_to(stop))
+	if run.next != null and stop == 0:
+		for train in run.next.trains:
+			best = minf(best, train.get_time_to(run.next.stops.size() - 1))
+	return best
+
+
+# -- What carries the trains ----------------------------------------------
+
+## Both beams of a line, in pieces short enough to follow the bends.
+func _build_guide_beams(line: Dictionary) -> void:
+	var axis: MetroAxis = line["axis"]
+	var count := ceili(axis.length / BEAM_STEP)
+	var long := axis.length / count
+	var piece := MassBuilder.new()
+	piece.box(Vector3(1.5, 0.34, long + 0.05), Vector3(0.0, BEAM_TOP - 0.17, 0.0), STEEL)
+	piece.box(Vector3(0.8, 0.5, long + 0.05), Vector3(0.0, BEAM_TOP - 0.55, 0.0), DARK)
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-0.25, 0.25]:
+			piece.lamp(Vector3(0.14, 0.16, 1.4), Vector3(side * 0.78, BEAM_TOP - 0.2, z * long), GUIDE, 5.0)
+	var places: Array[Transform3D] = []
+	for run: MetroRun in line["runs"]:
+		for i in count:
+			var from := run.place(i * long).origin
+			var to := run.place((i + 1) * long).origin
+			places.append(Transform3D(Basis.looking_at(to - from, Vector3.UP), (from + to) * 0.5))
+	_add_multimesh("%s_Beams" % line["id"], piece, places)
+
+
+## A column in the middle with an arm to either side. Where something else needs
+## the middle, a gate over it.
+func _build_piers(line: Dictionary) -> void:
+	var axis: MetroAxis = line["axis"]
+	if axis.height > WorldSystems.STRATUM_DOGGERLAND_TOP:
+		return
+	var gantries: Vector2 = line["gantries"]
+	var arm := MassBuilder.new()
+	arm.box(Vector3(MetroStation.GAUGE * 2.0 + 2.2, 1.1, 2.4), Vector3(0.0, BEAM_TOP - 1.35, 0.0), CONCRETE)
+	var column := MassBuilder.new()
+	column.box(Vector3(2.2, 1.0, 1.8), Vector3(0.0, -0.5, 0.0), CONCRETE)
+	var arms: Array[Transform3D] = []
+	var columns: Array[Transform3D] = []
+	for wanted in _get_pier_places(line):
+		var along := StreetMap.keep_off(func(at: float) -> Vector3: return axis.place(at).origin, wanted, 1.8)
+		var place := axis.place(along)
+		if _is_in_tunnel(line, along):
+			continue
+		arms.append(place)
+		var is_gate := along > gantries.x and along < gantries.y
+		for aside: float in ([-MetroStation.GAUGE, MetroStation.GAUGE] if is_gate else [0.0]):
+			var top := axis.place(along, aside, BEAM_TOP - 1.9)
+			var down := top.origin.y - _ground.under(Vector2(top.origin.x, top.origin.z), 1.5).x + 1.5
+			columns.append(top * Transform3D(Basis.from_scale(Vector3(1.0, down, 1.0)), Vector3.ZERO))
+	_add_multimesh("%s_Arms" % line["id"], arm, arms)
+	_add_multimesh("%s_Columns" % line["id"], column, columns)
+
+
+## Two under every platform and the rest evenly between them.
+func _get_pier_places(line: Dictionary) -> PackedFloat32Array:
+	const UNDER_PLATFORM: float = 24.0
+	var axis: MetroAxis = line["axis"]
+	var stations: Array[MetroStation] = line["stations"]
+	var places := PackedFloat32Array()
+	for i in stations.size():
+		places.append(stations[i].along - UNDER_PLATFORM)
+		places.append(stations[i].along + UNDER_PLATFORM)
+		if i == stations.size() - 1 and not axis.is_ring:
 			break
-
-	if near_stop != -1 and near_stop != last_stop:
-		tr["dwell"] = STATION_DWELL_SEC
-		tr["last_stop_idx"] = near_stop
-	elif near_stop == -1:
-		tr["last_stop_idx"] = -1
-
-	tr["offset"] = offset
-	tr["dir"] = dir
-	_place_cars(cars, curve, length, is_loop, offset, dir)
+		var from := stations[i].along + UNDER_PLATFORM
+		var to := (stations[i + 1].along if i + 1 < stations.size() else axis.length + stations[0].along) - UNDER_PLATFORM
+		var count := ceili((to - from) / PIER_STEP)
+		for k in range(1, count):
+			places.append(lerpf(from, to, float(k) / count))
+	return places
 
 
-func _place_cars(cars: Array, curve: Curve3D, length: float, is_loop: bool,
-		head_offset: float, dir: float) -> void:
-	for i: int in cars.size():
-		var car_off: float = head_offset - dir * float(i) * CAR_SPACING
-		if is_loop:
-			car_off = fposmod(car_off, length)
-		else:
-			car_off = clampf(car_off, 0.0, length)
-		var pos: Vector3 = curve.sample_baked(car_off)
-		var tangent: Vector3 = _sample_tangent(curve, car_off, length) * dir
-		var side: Vector3 = tangent.cross(Vector3.UP).normalized()
-		var up_vec: Vector3 = side.cross(tangent).normalized()
-		var car := cars[i] as Node3D
-		car.global_transform = Transform3D(Basis(side, up_vec, -tangent), pos)
+# -- The tunnel through the rim -------------------------------------------
+
+const BORE_HALF_WIDTH: float = 3.3
+const BORE_TOP: float = 4.4
+const BORE_FLOOR: float = -2.2
 
 
-func _sample_tangent(curve: Curve3D, offset: float, length: float) -> Vector3:
-	var a: float = clampf(offset - 2.0, 0.0, length)
-	var b: float = clampf(offset + 2.0, 0.0, length)
-	var dir: Vector3 = curve.sample_baked(b) - curve.sample_baked(a)
-	if dir.length_squared() < 0.0001:
-		return Vector3.FORWARD
-	return dir.normalized()
+func _is_in_tunnel(line: Dictionary, along: float) -> bool:
+	var tunnel: Vector2 = line.get("tunnel", Vector2(INF, INF))
+	return along > tunnel.x and along < tunnel.y
+
+
+## From where the rim rises over the rails to where it falls below them again. The
+## terrain is a surface: what of it hangs in the bores is not drawn
+## (aogashima_terrain.gdshader), and people on a train do not collide with it.
+func _build_tunnel(line: Dictionary) -> void:
+	var axis: MetroAxis = line["axis"]
+	var from := INF
+	var to := -INF
+	for along in range(150, 1100, 2):
+		for aside: float in [-9.0, 0.0, 9.0]:
+			var place := axis.place(along, aside)
+			if _ground.at(Vector2(place.origin.x, place.origin.z)) > axis.height + BORE_FLOOR:
+				from = minf(from, along)
+				to = maxf(to, along)
+	line["tunnel"] = Vector2(from, to)
+
+	var lining := MassBuilder.new()
+	var origin := axis.place(from)
+	var count := ceili((to - from) / 12.0)
+	var long := (to - from) / count
+	for i in count:
+		var middle := from + (i + 0.5) * long
+		for side: float in [-1.0, 1.0]:
+			lining.frame = origin.affine_inverse() * axis.place(middle, side * MetroStation.GAUGE)
+			_build_bore(lining, long + 0.02)
+	for end: float in [from, to]:
+		lining.frame = origin.affine_inverse() * axis.place(end)
+		_build_portal(lining)
+	var tunnel := lining.furnish(self)
+	tunnel.name = "Tunnel"
+	tunnel.transform = origin
+	## No light of the sky in there.
+	var dark := ReflectionProbe.new()
+	dark.name = "TunnelDark"
+	dark.transform = axis.place((from + to) * 0.5)
+	dark.size = Vector3((MetroStation.GAUGE + BORE_HALF_WIDTH) * 2.0 + 1.0, 12.0, to - from - 4.0)
+	dark.interior = true
+	dark.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	dark.intensity = 0.0
+	dark.blend_distance = 6.0
+	add_child(dark)
+
+	var visual := GroundHeight.find_terrain(get_tree()).get_parent().get_parent() \
+			.get_node_or_null("TerrainVisual") as MeshInstance3D
+	var material := visual.material_override as ShaderMaterial if visual != null else null
+	if material == null:
+		push_warning("[HoverMetroSystem] no terrain material: the rim will show inside the tunnel")
+		return
+	var middle_up := (BORE_TOP + BORE_FLOOR) * 0.5
+	material.set_shader_parameter("tunnel_from", axis.place(from - 6.0, 0.0, middle_up).origin)
+	material.set_shader_parameter("tunnel_to", axis.place(to + 6.0, 0.0, middle_up).origin)
+	material.set_shader_parameter("tunnel_half", Vector2(
+			MetroStation.GAUGE + BORE_HALF_WIDTH, (BORE_TOP - BORE_FLOOR) * 0.5))
+
+
+## A ring of the lining with its lamps: at 40 m/s they beat past the windows.
+func _build_bore(to: MassBuilder, long: float) -> void:
+	var height := BORE_TOP - BORE_FLOOR
+	var middle := (BORE_TOP + BORE_FLOOR) * 0.5
+	for side: float in [-1.0, 1.0]:
+		to.box(Vector3(0.4, height, long), Vector3(side * (BORE_HALF_WIDTH + 0.2), middle, 0.0), CONCRETE.darkened(0.35))
+		to.box(Vector3(0.12, 0.5, long), Vector3(side * (BORE_HALF_WIDTH - 0.04), 0.2, 0.0), STEEL)
+		to.box(Vector3(0.3, height, 0.7), Vector3(side * (BORE_HALF_WIDTH - 0.06), middle, long * 0.5), CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		to.lamp(Vector3(0.1, 0.16, 1.6), Vector3(side * (BORE_HALF_WIDTH - 0.06), 2.6, 0.0), WARM, 7.0)
+	to.box(Vector3(BORE_HALF_WIDTH * 2.0 + 0.8, 0.4, long), Vector3(0.0, BORE_TOP + 0.2, 0.0), CONCRETE.darkened(0.35))
+	to.box(Vector3(BORE_HALF_WIDTH * 2.0 + 0.8, 0.4, long), Vector3(0.0, BORE_FLOOR - 0.2, 0.0), DARK)
+
+
+func _build_portal(to: MassBuilder) -> void:
+	var out := MetroStation.GAUGE + BORE_HALF_WIDTH
+	var between := MetroStation.GAUGE - BORE_HALF_WIDTH
+	to.box(Vector3(between * 2.0, 13.0, 4.0), Vector3(0.0, BORE_TOP - 4.0, 0.0), CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		to.box(Vector3(5.0, 15.0, 4.0), Vector3(side * (out + 2.5), BORE_TOP - 4.5, 0.0), CONCRETE)
+		to.box(Vector3(1.0, 17.0, 5.0), Vector3(side * (out + 0.9), BORE_TOP - 4.5, 0.0), STEEL)
+	to.box(Vector3(out * 2.0 + 10.0, 3.6, 4.0), Vector3(0.0, BORE_TOP + 1.8, 0.0), CONCRETE)
+	to.box(Vector3(out * 2.0 + 2.8, 0.7, 5.0), Vector3(0.0, BORE_TOP + 0.6, 0.0), STEEL)
+	for z: float in [-2.53, 2.53]:
+		to.lamp(Vector3(out * 2.0, 0.18, 0.08), Vector3(0.0, BORE_TOP + 0.1, z), GUIDE, 5.0)
+
+
+# -- Everything that is drawn many times ----------------------------------
+
+## A car from afar: hull, lit windows, stripe.
+func _build_shells(line: Dictionary) -> void:
+	var shell := MassBuilder.new()
+	var long := MetroCar.HALF_LENGTH * 2.0
+	shell.box(Vector3(4.6, 3.4, long), Vector3(0.0, 0.95, 0.0), MetroCar.HULL)
+	shell.box(Vector3(3.5, 0.6, long - 0.4), Vector3(0.0, 2.9, 0.0), MetroCar.HULL.darkened(0.15))
+	shell.lamp(Vector3(4.64, 1.1, long - 0.6), Vector3(0.0, 1.5, 0.0), WARM.darkened(0.25), 1.7)
+	shell.lamp(Vector3(4.7, 0.24, long), Vector3(0.0, 0.68, 0.0), line["color"], 0.6)
+	shell.lamp(Vector3(3.0, 0.1, long - 3.0), Vector3(0.0, -0.8, 0.0), GUIDE, 2.2)
+	var places: Array[Transform3D] = []
+	for train: MetroTrain in line["trains"]:
+		for car in MetroTrain.CARS:
+			places.append(train.place_car(car))
+	line["shells"] = _add_multimesh("%s_Trains" % line["id"], shell, places)
+
+
+func _add_multimesh(node_name: String, piece: MassBuilder, places: Array[Transform3D]) -> MultiMesh:
+	var multimesh := piece.multiply(places)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(instance)
+	return multimesh

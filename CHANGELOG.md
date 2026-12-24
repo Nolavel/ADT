@@ -12,6 +12,27 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A ring street, bus B1, cars to get into
+
+`StreetPlanner` lays a street round Maruyama between the towers and a walk down to it past the
+metro; `GroundGrading` cuts the terrain to them and shows the ground people really stand on.
+Traffic follows the Intelligent Driver Model and brakes for people. B1 serves seven stops and
+can be driven. `HoverCar` replaces the hover whose driver turned invisible: a car on the road,
+a hover in the air (`HoverEntryTrigger`, `InputHoverController`, `HoverCameraComponent` are
+gone, and so are the four flying buses nobody could enter). `docs/architecture/transit.md`.
+
+> *В кальдере появилась улица с автобусом и машинами. В автобус можно войти, в машину сесть и поехать или взлететь.*
+
+## 2026-12-25 - A metro one can ride and drive
+
+`Carriage`: a room people walk about in while it moves, the camera with them. On it: M1 and M2
+with platforms, lifts, a tunnel through the caldera rim and a terminal 100 m from the spawn
+(`HoverMetroSystem`, `world/transit/metro/`), seats for everybody (`Sitting`), a cab with a
+lever and doors. `StepClimber`: the player and people go up kerbs. Trains far away are one
+MultiMesh per line. Contracts: `docs/architecture/transit.md`.
+
+> *В метро можно войти, сесть, проехать весь город и самому повести поезд.*
+
 ## 2026-12-25 - The street joins the city: ways in from both ends
 
 The feeder lane stood 0.8-2.2 m above the hill, so neither the player nor a patrol called to

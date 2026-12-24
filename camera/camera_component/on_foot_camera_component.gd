@@ -347,6 +347,12 @@ func face_street(yaw: float) -> void:
 	camera.global_rotation = Vector3(deg_to_rad(_tps_pitch_deg), yaw, 0)
 
 
+## Look this way at once: coming back from a view that was not this component's.
+func look_along(yaw: float) -> void:
+	camera_target_yaw = yaw
+	camera_current_yaw = yaw
+
+
 ## Called by the host on entering ON_FOOT (including returning from MENU).
 func enter() -> void:
 	camera_current_pos = camera.global_position
@@ -359,6 +365,15 @@ func enter() -> void:
 
 func exit() -> void:
 	pass
+
+
+## The room the character stands in has moved, and the view with it. Left to the
+## follow filter the camera would trail metres behind a train.
+func ride_along(carriage: Carriage) -> void:
+	camera_current_pos = carriage.carry(Transform3D(Basis.IDENTITY, camera_current_pos)).origin
+	var turn := carriage.get_turn()
+	camera_target_yaw = wrapf(camera_target_yaw + turn, -PI, PI)
+	camera_current_yaw = wrapf(camera_current_yaw + turn, -PI, PI)
 
 
 func update(delta: float) -> void:

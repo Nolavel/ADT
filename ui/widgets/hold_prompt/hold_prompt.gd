@@ -199,6 +199,8 @@ func _ready() -> void:
 		if _face != null:
 			_billboard.texture = _face.get_texture()
 		_billboard.pixel_size = billboard_pixel_size
+		## Placed every frame, over things that may be in a moving train.
+		_billboard.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_billboard.visible = false
 
 	## The Control itself stays visible for its whole life — what appears and
@@ -420,7 +422,8 @@ func _update_billboard() -> bool:
 	## curve run backwards on the way out is a plain fall, which is right —
 	## arriving is an announcement, leaving is not.
 	var t: float = 1.0 - (1.0 - _appear) * (1.0 - _appear)
-	_billboard.global_position = _follow.global_position + seated_offset.lerp(risen_offset, t)
+	_billboard.global_position = _follow.get_global_transform_interpolated().origin \
+			+ seated_offset.lerp(risen_offset, t)
 	var s: float = lerpf(seated_scale, 1.0, t)
 	_billboard.scale = Vector3(s, s, s)
 	return true

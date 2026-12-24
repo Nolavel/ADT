@@ -1,0 +1,94 @@
+# =============================================================================
+# street_line.gd — StreetLine: a street as a line with a width.
+#
+# Points of the middle of the road, evenly apart, and what lies beside it. Planned
+# by tools/street_planner/ and stored in data/streets/. The mesh, the traffic and
+# the stops are all placed by metres along it and aside of it, like everything on
+# the metro is on a MetroAxis.
+# =============================================================================
+extends Resource
+class_name StreetLine
+
+@export var title: String = ""
+@export var is_ring: bool = false
+@export var points: PackedVector3Array = PackedVector3Array()
+## Half of the road between the kerbs; 0 for a way one only walks on.
+@export var road_half: float = 4.6
+## Width of the walkway, on each side of a road.
+@export var walk: float = 3.0
+## Where buses stop, metres along.
+@export var stops: PackedFloat32Array = PackedFloat32Array()
+@export var stop_titles: PackedStringArray = PackedStringArray()
+
+## The line worked out every metre, for the traffic asks all the time.
+var _way: PackedVector3Array = PackedVector3Array()
+var _length: float = 0.0
+var _metre: float = 1.0
+
+
+func get_length() -> float:
+	if _way.is_empty():
+		_work_out()
+	return _length
+
+
+func get_half_width() -> float:
+	return road_half + walk
+
+
+func get_point(along: float) -> Vector3:
+	if _way.is_empty():
+		_work_out()
+	var at := (fposmod(along, _length) if is_ring else clampf(along, 0.0, _length)) / _metre
+	var i := int(at)
+	return _way[i].lerp(_way[mini(i + 1, _way.size() - 1)], at - i)
+
+
+## Where the street goes there, uphill and downhill included.
+func get_direction(along: float) -> Vector3:
+	var reach := minf(1.0, get_length() * 0.25)
+	if is_ring:
+		return (get_point(along + reach) - get_point(along - reach)).normalized()
+	var at := clampf(along, reach, _length - reach)
+	return (get_point(at + reach) - get_point(at - reach)).normalized()
+
+
+## A place on the street: -Z looks along it, +X is its right, level across.
+func place(along: float, aside: float = 0.0, up: float = 0.0) -> Transform3D:
+	var basis := Basis.looking_at(get_direction(along), Vector3.UP)
+	return Transform3D(basis, get_point(along) + basis.x * aside + basis.y * up)
+
+
+## How far along the street its nearest point to `point` is, seen from above.
+func find(point: Vector3) -> float:
+	var best := 0
+	var nearest := INF
+	for i in points.size():
+		var away := Vector2(points[i].x - point.x, points[i].z - point.z).length_squared()
+		if away < nearest:
+			nearest = away
+			best = i
+	var at := best * get_length() / (points.size() if is_ring else points.size() - 1)
+	var flat := Vector3(point.x, 0.0, point.z)
+	for _pass in 3:
+		var here := get_point(at)
+		var direction := get_direction(at)
+		at += (flat - Vector3(here.x, 0.0, here.z)).dot(Vector3(direction.x, 0.0, direction.z))
+	return fposmod(at, _length) if is_ring else clampf(at, 0.0, _length)
+
+
+func _corner(i: int) -> Vector3:
+	return points[posmod(i, points.size())] if is_ring else points[clampi(i, 0, points.size() - 1)]
+
+
+func _work_out() -> void:
+	const PARTS: int = 6
+	var spans := points.size() if is_ring else points.size() - 1
+	for i in spans:
+		for k in PARTS:
+			_way.append(_corner(i).cubic_interpolate(
+					_corner(i + 1), _corner(i - 1), _corner(i + 2), float(k) / PARTS))
+	_way.append(_corner(spans))
+	for i in _way.size() - 1:
+		_length += _way[i].distance_to(_way[i + 1])
+	_metre = _length / (_way.size() - 1)
