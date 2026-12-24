@@ -20,7 +20,17 @@ var height: float = 0.46
 var has_controls: bool = false
 ## Where one stands before sitting down and after getting up, from the seat.
 var beside: Vector3 = Vector3(0.0, 0.0, -0.55)
+## Where else one can get out when something stands beside it. INF for nowhere.
+var other_side: Vector3 = Vector3.INF
 var reach: float = 0.75
+## Nobody gets up while whatever drives them says so: too fast, or in the air.
+var is_locked: bool = false
+## People lean with the seat: in a car, not on a bench.
+var leans: bool = false
+## The view from outside for whoever has the controls: how far behind and above.
+var outside: Vector2 = Vector2(9.0, 2.2)
+## 0 to 1 of what it can do, for the view.
+var pace: float = 0.0
 
 var _sitters: Dictionary[int, int] = {}
 var _bounds: AABB
@@ -49,9 +59,30 @@ func get_front(place: int) -> Vector3:
 	return global_transform * (at * beside - Vector3.UP * height)
 
 
+## Where to get up to: beside the seat, or on its other side when a wall is there.
+func get_way_out(place: int, body: CharacterBody3D) -> Vector3:
+	var front := get_front(place)
+	if other_side == Vector3.INF or _has_room(front, body):
+		return front
+	var other := global_transform * (places[place] * other_side - Vector3.UP * height)
+	return other if _has_room(other, body) else front
+
+
+func _has_room(foot: Vector3, body: CharacterBody3D) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.3
+	query.shape = capsule
+	query.transform = Transform3D(Basis.IDENTITY, foot + Vector3.UP * 1.15)
+	query.collision_mask = CollisionLayers.WALL
+	query.exclude = [body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 ## Too far away to look at every seat.
 func is_far_from(point: Vector3) -> bool:
-	return places.is_empty() or _bounds.grow(2.5).has_point(
+	return places.is_empty() or _bounds.grow(reach + 1.0).has_point(
 			global_transform.affine_inverse() * point) == false
 
 

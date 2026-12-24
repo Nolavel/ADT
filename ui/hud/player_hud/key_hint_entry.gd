@@ -57,6 +57,8 @@ enum Category { MOVEMENT, ACTION }
 @export var view_modes: Array[int] = []
 ## Values are PlayerState.Stance members. Empty = any stance.
 @export var stances: Array[int] = []
+## Sitting.Posture values; empty for any.
+@export var postures: Array[int] = []
 @export var aiming_requirement: AimRequirement = AimRequirement.ANY
 
 @export_group("Ordering")
@@ -68,7 +70,9 @@ enum Category { MOVEMENT, ACTION }
 ## The condition fields apply to the entry as a whole — a grouped entry has
 ## exactly one set of them, same as a single-action one.
 func matches(mode: PlayerState.Mode, view_mode: PlayerState.ViewMode,
-		stance: PlayerState.Stance, is_aiming: bool) -> bool:
+		stance: PlayerState.Stance, is_aiming: bool, posture: Sitting.Posture) -> bool:
+	if not postures.is_empty() and not postures.has(posture):
+		return false
 	if not modes.is_empty() and not modes.has(mode):
 		return false
 	if not view_modes.is_empty() and not view_modes.has(view_mode):

@@ -1,13 +1,13 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`rideable-transit` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`caldera-street` on `world-10km-strata`)
 
 ## Current task
 
 **A living city** (`docs/living_city_plan.md`, contracts in `docs/architecture/transit.md`).
-The metro is in: turn round at the spawn, walk 100 m down the hill to M2 CALDERA. Walk in, F
-sits, V changes the view, the seat in the front cab drives. Next: a street bus, cars, people
-who use them. Stan's by eye: pace of the ride, the tunnel, how far M1's lifts feel.
+From the spawn down the lane: the metro M2, below it the ring street with bus B1 and traffic.
+The taxi in the lane and the parked cars drive (F, W/S/A/D, Space takes off). F sits anywhere,
+V changes the view. Next: streets on the ice, people. Stan's by eye: how the cars handle.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the

@@ -152,6 +152,8 @@ func on_world_ready(context: WorldContext) -> void:
 	## into "punch_landed" would make this file's own header a lie.
 	if _player and _player.has_signal(&"shot_landed"):
 		_player.connect(&"shot_landed", _on_punch_landed)
+	if _player and _player.has_signal(&"run_over"):
+		_player.connect(&"run_over", _on_punch_landed)
 
 
 ## Records a fact: the actor behind perpetrator_id did kind at position, now.

@@ -13,10 +13,11 @@ class_name KeyHintsCatalog
 
 ## Entries relevant to the given PlayerState snapshot, sorted by sort_order.
 func get_active_entries(mode: PlayerState.Mode, view_mode: PlayerState.ViewMode,
-		stance: PlayerState.Stance, is_aiming: bool) -> Array[KeyHintEntry]:
+		stance: PlayerState.Stance, is_aiming: bool,
+		posture: Sitting.Posture) -> Array[KeyHintEntry]:
 	var active: Array[KeyHintEntry] = []
 	for entry in entries:
-		if entry.matches(mode, view_mode, stance, is_aiming):
+		if entry.matches(mode, view_mode, stance, is_aiming, posture):
 			active.append(entry)
 	active.sort_custom(func(a: KeyHintEntry, b: KeyHintEntry) -> bool:
 		return a.sort_order < b.sort_order)

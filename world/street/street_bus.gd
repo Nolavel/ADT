@@ -134,6 +134,7 @@ func _add_seats() -> void:
 	driver_seat.has_controls = true
 	driver_seat.beside = Vector3(0.85, 0.0, 0.0)
 	driver_seat.reach = 1.1
+	driver_seat.outside = Vector2(13.0, 3.4)
 	add_child(driver_seat)
 
 

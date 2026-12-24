@@ -6,8 +6,9 @@
 [sub_resource type="Resource" id="Resource_kh05"]
 script = ExtResource("1_entry")
 action_name = &"interact"
-description = "Interact / pick up / board"
+description = "Interact / pick up / sit down"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 10
 
 [sub_resource type="Resource" id="Resource_kh06"]
@@ -15,6 +16,7 @@ script = ExtResource("1_entry")
 action_name = &"toggle_stance"
 description = "Toggle stance: Peace ⇄ Combat"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 20
 
 [sub_resource type="Resource" id="Resource_kh07"]
@@ -22,6 +24,7 @@ script = ExtResource("1_entry")
 action_name = &"toggle_view"
 description = "Toggle framing: shoulder ⇄ wide"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 170
 
 [sub_resource type="Resource" id="Resource_kh12"]
@@ -29,6 +32,7 @@ script = ExtResource("1_entry")
 action_names = Array[StringName]([&"lean_left", &"lean_right"])
 description = "Hold: lean out"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 150
 
 [sub_resource type="Resource" id="Resource_kh13"]
@@ -37,6 +41,7 @@ action_names = Array[StringName]([&"move_forward", &"move_backward", &"move_left
 description = "Move"
 category = 0
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 30
 
 [sub_resource type="Resource" id="Resource_kh14"]
@@ -45,6 +50,7 @@ action_name = &"jump"
 description = "Jump"
 category = 0
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 45
 
 [sub_resource type="Resource" id="Resource_kh15"]
@@ -53,6 +59,7 @@ action_name = &"sprint"
 description = "Sprint (uses stamina)"
 category = 0
 modes = Array[int]([0])
+postures = Array[int]([0])
 stances = Array[int]([0])
 sort_order = 46
 
@@ -61,6 +68,7 @@ script = ExtResource("1_entry")
 action_name = &"lock_on"
 description = "Lock on target"
 modes = Array[int]([0])
+postures = Array[int]([0])
 stances = Array[int]([1])
 sort_order = 161
 
@@ -69,6 +77,7 @@ script = ExtResource("1_entry")
 action_name = &"mouse_left_button"
 description = "Punch (standing still)"
 modes = Array[int]([0])
+postures = Array[int]([0])
 stances = Array[int]([1])
 sort_order = 50
 
@@ -77,13 +86,14 @@ script = ExtResource("1_entry")
 action_name = &"mouse_right_button"
 description = "Hold: aim down sights"
 modes = Array[int]([0])
+postures = Array[int]([0])
 stances = Array[int]([1])
 sort_order = 51
 
 [sub_resource type="Resource" id="Resource_kh19"]
 script = ExtResource("1_entry")
 action_names = Array[StringName]([&"move_forward", &"move_backward", &"move_left", &"move_right"])
-description = "Move / strafe"
+description = "Throttle, brake, steer"
 category = 0
 modes = Array[int]([1])
 sort_order = 30
@@ -91,7 +101,7 @@ sort_order = 30
 [sub_resource type="Resource" id="Resource_kh20"]
 script = ExtResource("1_entry")
 action_names = Array[StringName]([&"hover_up", &"hover_down"])
-description = "Ascend / descend (release: hold)"
+description = "Take off, climb / descend, land"
 category = 0
 modes = Array[int]([1])
 sort_order = 40
@@ -99,14 +109,14 @@ sort_order = 40
 [sub_resource type="Resource" id="Resource_kh21"]
 script = ExtResource("1_entry")
 action_name = &"toggle_view"
-description = "Camera: Chase ⇄ Cockpit"
+description = "View: seat ⇄ outside"
 modes = Array[int]([1])
 sort_order = 170
 
 [sub_resource type="Resource" id="Resource_kh22"]
 script = ExtResource("1_entry")
 action_name = &"interact"
-description = "Exit hover (near-zero speed only)"
+description = "Get out (standing, near the ground)"
 modes = Array[int]([1])
 sort_order = 10
 
@@ -115,6 +125,7 @@ script = ExtResource("1_entry")
 action_name = &"draw_holster"
 description = "Draw / holster — cycles what is on you"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 25
 
 [sub_resource type="Resource" id="Resource_kh24"]
@@ -122,8 +133,60 @@ script = ExtResource("1_entry")
 action_name = &"weapon_reload"
 description = "Reload the magazine"
 modes = Array[int]([0])
+postures = Array[int]([0])
 sort_order = 26
+
+[sub_resource type="Resource" id="Resource_kh30"]
+script = ExtResource("1_entry")
+action_name = &"interact"
+description = "Get up"
+modes = Array[int]([0])
+postures = Array[int]([1, 2])
+sort_order = 10
+
+[sub_resource type="Resource" id="Resource_kh31"]
+script = ExtResource("1_entry")
+action_name = &"toggle_view"
+description = "View: eyes ⇄ across"
+modes = Array[int]([0])
+postures = Array[int]([1])
+sort_order = 170
+
+[sub_resource type="Resource" id="Resource_kh32"]
+script = ExtResource("1_entry")
+action_name = &"toggle_view"
+description = "View: seat ⇄ outside"
+modes = Array[int]([0])
+postures = Array[int]([2])
+sort_order = 171
+
+[sub_resource type="Resource" id="Resource_kh33"]
+script = ExtResource("1_entry")
+action_names = Array[StringName]([&"move_forward", &"move_backward"])
+description = "Power / brake"
+category = 0
+modes = Array[int]([0])
+postures = Array[int]([2])
+sort_order = 30
+
+[sub_resource type="Resource" id="Resource_kh34"]
+script = ExtResource("1_entry")
+action_names = Array[StringName]([&"move_left", &"move_right"])
+description = "Steer (bus)"
+category = 0
+modes = Array[int]([0])
+postures = Array[int]([2])
+sort_order = 31
+
+[sub_resource type="Resource" id="Resource_kh35"]
+script = ExtResource("1_entry")
+action_name = &"jump"
+description = "Doors, when standing"
+category = 0
+modes = Array[int]([0])
+postures = Array[int]([2])
+sort_order = 40
 
 [resource]
 script = ExtResource("2_catalog")
-entries = Array[ExtResource("1_entry")]([SubResource("Resource_kh05"), SubResource("Resource_kh06"), SubResource("Resource_kh07"), SubResource("Resource_kh12"), SubResource("Resource_kh13"), SubResource("Resource_kh14"), SubResource("Resource_kh15"), SubResource("Resource_kh16"), SubResource("Resource_kh17"), SubResource("Resource_kh18"), SubResource("Resource_kh19"), SubResource("Resource_kh20"), SubResource("Resource_kh21"), SubResource("Resource_kh22"), SubResource("Resource_kh23"), SubResource("Resource_kh24")])
+entries = Array[ExtResource("1_entry")]([SubResource("Resource_kh05"), SubResource("Resource_kh06"), SubResource("Resource_kh07"), SubResource("Resource_kh12"), SubResource("Resource_kh13"), SubResource("Resource_kh14"), SubResource("Resource_kh15"), SubResource("Resource_kh16"), SubResource("Resource_kh17"), SubResource("Resource_kh18"), SubResource("Resource_kh19"), SubResource("Resource_kh20"), SubResource("Resource_kh21"), SubResource("Resource_kh22"), SubResource("Resource_kh23"), SubResource("Resource_kh24"), SubResource("Resource_kh30"), SubResource("Resource_kh31"), SubResource("Resource_kh32"), SubResource("Resource_kh33"), SubResource("Resource_kh34"), SubResource("Resource_kh35")])

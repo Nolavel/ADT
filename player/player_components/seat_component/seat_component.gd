@@ -52,7 +52,7 @@ func _physics_process(_delta: float) -> void:
 # -- The interact key, see InputSystems -----------------------------------
 
 func on_interact_claimed() -> void:
-	_is_done = false
+	_is_done = _sitting.is_sitting() and _sitting.seats.is_locked
 	if _seats != null:
 		_get_prompt().set_holding(true)
 
@@ -92,10 +92,13 @@ func _look_for_a_seat() -> void:
 			var candidate := node as Seats
 			if candidate.is_far_from(_player.global_position):
 				continue
-			place = candidate.find(_player.global_position, look)
-			if place >= 0:
+			var found := candidate.find(_player.global_position, look)
+			if found >= 0:
 				seats = candidate
-				break
+				place = found
+				## The wheel before any other seat.
+				if candidate.has_controls:
+					break
 	if seats == _seats and place == _place:
 		return
 	_let_go()

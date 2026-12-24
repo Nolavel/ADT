@@ -28,6 +28,16 @@ const LOOK_RANGE: float = 90.0
 ## Somebody this close to the middle of a lane is in its way, metres.
 const IN_THE_WAY: float = 1.9
 const BUS_SPEED: float = 11.5
+## Whatever may stand in the road that is not a person (HoverCar).
+const ROAD_OBSTACLES: StringName = &"road_obstacles"
+const OBSTACLE_HALF_LENGTH: float = 2.0
+## A bus left by its driver goes on by itself when it stands no farther than this
+## from a lane and no more askew.
+const NEAR_LANE: float = 3.6
+const ASKEW: float = 0.9
+const AFTER_DRIVER: float = 4.0
+## Cars somebody left beside the ring.
+const PARKED: int = 14
 ## Kinds after those of CarShapes.
 const BUS_KIND: int = 3
 
@@ -38,6 +48,11 @@ var _shells: Array[MultiMesh] = []
 var _instances: PackedInt32Array = PackedInt32Array()
 var _spare_buses: Array[StreetBus] = []
 var _spare_boxes: Array[StaticBody3D] = []
+## Buses out of their lane, with somebody at the wheel or left standing: BusUser to
+## RoadDrive, and to the seconds without a driver.
+var _driven: Dictionary = {}
+var _alone: Dictionary = {}
+var _shelters: Array[BusShelter] = []
 var _player: CharacterBody3D = null
 var _board_wait: float = 0.0
 
@@ -49,14 +64,15 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
-	var streets := context.get_system(StreetSystem) as StreetSystem
+	_shelters = (context.get_system(StreetSystem) as StreetSystem).get_shelters()
 	for street in StreetMap.STREETS:
 		if street.road_half <= 0.0:
 			continue
 		for way: int in [1, -1]:
 			var lane := TrafficLane.new(street, way)
 			_lanes.append(lane)
-			_fill(lane, streets.get_shelters())
+			_fill(lane)
+		_park_cars(street)
 	_build_shells()
 	print("[StreetTraffic] Ready: %d lanes, %d vehicles" % [_lanes.size(), _users.size()])
 
@@ -66,8 +82,11 @@ func _physics_process(delta: float) -> void:
 		_look_who_is_in_the_road()
 	for lane in _lanes:
 		lane.tick(delta)
+	for user: BusUser in _driven.keys():
+		_drive_bus(user, delta)
 	for user in _users:
-		_lend_or_return(user)
+		if not _driven.has(user):
+			_lend_or_return(user)
 	_board_wait -= delta
 	if _board_wait <= 0.0:
 		_board_wait = BOARD_TIME
@@ -94,7 +113,7 @@ func _process(_delta: float) -> void:
 
 # -- Who drives -----------------------------------------------------------
 
-func _fill(lane: TrafficLane, shelters: Array[BusShelter]) -> void:
+func _fill(lane: TrafficLane) -> void:
 	var count := BUSES_PER_LANE + CARS_PER_LANE
 	var random := RandomNumberGenerator.new()
 	random.seed = 77 + lane.way
@@ -102,7 +121,7 @@ func _fill(lane: TrafficLane, shelters: Array[BusShelter]) -> void:
 		var user: RoadUser
 		var is_bus := i % ceili(float(count) / BUSES_PER_LANE) == 0
 		if is_bus:
-			user = _make_bus(lane, shelters)
+			user = _make_bus(lane)
 		else:
 			user = RoadUser.new()
 			user.kind = [CarShapes.Kind.SEDAN, CarShapes.Kind.SEDAN, CarShapes.Kind.VAN, CarShapes.Kind.TRUCK][
@@ -122,20 +141,162 @@ func _fill(lane: TrafficLane, shelters: Array[BusShelter]) -> void:
 	lane.sort()
 
 
-func _make_bus(lane: TrafficLane, shelters: Array[BusShelter]) -> BusUser:
+func _make_bus(lane: TrafficLane) -> BusUser:
 	var bus := BusUser.new()
 	bus.kind = BUS_KIND
 	bus.length = StreetBus.LENGTH
 	bus.wanted_speed = BUS_SPEED
 	bus.acceleration = 1.2
 	bus.braking = 1.6
-	for i in lane.street.stops.size():
-		bus.stops.append({
-			"at": lane.get_at(lane.street.stops[i]),
-			"shelter": shelters[i * 2 + (0 if lane.way > 0 else 1)],
-		})
-	bus.stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+	bus.stops = _get_stops(lane)
 	return bus
+
+
+func _get_stops(lane: TrafficLane) -> Array[Dictionary]:
+	var stops: Array[Dictionary] = []
+	for i in lane.street.stops.size():
+		stops.append({
+			"at": lane.get_at(lane.street.stops[i]),
+			"shelter": _shelters[i * 2 + (0 if lane.way > 0 else 1)],
+		})
+	stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+	return stops
+
+
+## On the strip of level ground beyond the walkway, wherever there is one.
+func _park_cars(street: StreetLine) -> void:
+	var ground := GroundHeight.new(get_tree())
+	var random := RandomNumberGenerator.new()
+	random.seed = 4107
+	var parked := 0
+	var along := 25.0
+	while along < street.get_length() and parked < PARKED:
+		var side := 1.0 if random.randf() < 0.5 else -1.0
+		var place := street.place(along, side * (street.get_half_width() + 2.3), 0.4)
+		var is_near_stop := Array(street.stops).any(func(stop: float) -> bool: return absf(stop - along) < 22.0)
+		var is_level := [-3.0, 0.0, 3.0].all(func(ahead: float) -> bool:
+			return [-1.2, 1.2].all(func(aside: float) -> bool:
+				var point := place * Vector3(aside, 0.0, ahead)
+				return absf(ground.at(Vector2(point.x, point.z)) - point.y + 0.9) < 0.45))
+		if is_level and not is_near_stop:
+			var car := HoverCar.new()
+			car.name = "Parked%d" % parked
+			car.livery = CarShapes.LIVERIES[random.randi() % CarShapes.LIVERIES.size()]
+			if random.randf() < 0.5:
+				place.basis = place.basis.rotated(place.basis.y, PI)
+			car.transform = Transform3D(Basis(Vector3.UP, place.basis.get_euler().y), place.origin)
+			add_child(car)
+			parked += 1
+			along += random.randf_range(60.0, 160.0)
+		along += 9.0
+
+
+# -- Somebody else at the wheel -------------------------------------------
+
+func _find_user(bus: StreetBus) -> BusUser:
+	for user in _users:
+		if user.body == bus:
+			return user as BusUser
+	return null
+
+
+## The bus leaves its lane and goes where it is driven.
+func _on_bus_taken(bus: StreetBus, body: CharacterBody3D) -> void:
+	var user := _find_user(bus)
+	if user == null or not body.is_in_group(&"player"):
+		return
+	if not _driven.has(user):
+		user.lane.users.erase(user)
+		var chassis := CharacterBody3D.new()
+		chassis.name = "Chassis"
+		chassis.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+		chassis.collision_layer = 0
+		chassis.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR | CollisionLayers.CHARACTERS
+		var collider := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(StreetBus.HALF_WIDTH * 2.0, 1.9, StreetBus.LENGTH)
+		collider.shape = box
+		collider.position.y = 1.4
+		chassis.add_child(collider)
+		add_child(chassis)
+		chassis.global_transform = bus.global_transform
+		chassis.add_collision_exception_with(bus)
+		var drive := RoadDrive.new(chassis, [bus.get_rid()])
+		drive.half = Vector2(StreetBus.HALF_WIDTH, StreetBus.HALF_LENGTH)
+		drive.ride_height = StreetBus.FLOOR_UP
+		drive.top_speed = 18.0
+		drive.reverse_speed = 4.0
+		drive.acceleration = 2.8
+		drive.braking = 6.5
+		drive.turning_radius = 9.0
+		drive.grip = 4.2
+		drive.speed = user.speed
+		drive.ran_over.connect(func(victim: CharacterBody3D, at_speed: float) -> void:
+			if bus.driver_seat.get_sitter(0) == _player:
+				_player.report_run_over(victim, at_speed))
+		_driven[user] = drive
+	_alone.erase(user)
+	for passenger in bus.get_passengers():
+		(_driven[user] as RoadDrive).body.add_collision_exception_with(passenger)
+
+
+func _drive_bus(user: BusUser, delta: float) -> void:
+	var drive := _driven[user] as RoadDrive
+	var bus := user.body as StreetBus
+	var is_player_driving := bus.driver_seat.get_sitter(0) == _player
+	var throttle := 0.0
+	var turn := 0.0
+	if is_player_driving:
+		throttle = -InputSystems.get_move_axis().y
+		turn = InputSystems.get_move_axis().x
+		if InputSystems.is_jump_just_pressed() and absf(drive.speed) < 0.6:
+			user.wants_doors = not user.wants_doors
+		if absf(drive.speed) > 1.0:
+			user.wants_doors = false
+	elif not is_zero_approx(drive.speed):
+		throttle = -signf(drive.speed)
+	drive.tick(0.0 if user.doors > 0.0 else throttle, turn, delta)
+	user.speed = drive.speed
+	bus.move_to(drive.body.global_transform)
+	user.move_doors(delta, bus.is_doorway_taken())
+	bus.set_doors(user.doors)
+	bus.driver_seat.pace = absf(drive.speed) / drive.top_speed
+	if Engine.get_physics_frames() % 6 == 0:
+		bus.set_desk("%d KM/H" % roundi(absf(drive.speed) * 3.6))
+	if not is_player_driving:
+		_let_bus_go(user, drive, bus, delta)
+
+
+## Without a driver it goes on by itself if a lane is at hand. Otherwise it stands
+## there until nobody sees how it gets back.
+func _let_bus_go(user: BusUser, drive: RoadDrive, bus: StreetBus, delta: float) -> void:
+	var alone: float = _alone.get(user, 0.0) + delta
+	_alone[user] = alone
+	bus.set_desk("")
+	if alone < AFTER_DRIVER or not is_zero_approx(drive.speed):
+		return
+	var here := bus.global_transform
+	here.origin -= here.basis.y * StreetBus.FLOOR_UP
+	for lane in _lanes:
+		var place := lane.place(lane.get_at(lane.street.find(here.origin)))
+		var is_near := place.origin.distance_to(here.origin) < NEAR_LANE
+		if is_near and place.basis.z.angle_to(here.basis.z) < ASKEW:
+			user.join(lane, here)
+			user.stops = _get_stops(lane)
+			user.start(user.at)
+			_forget_drive(user)
+			return
+	if bus.global_position.distance_to(_player.global_position) > BUS_RANGE + RETURN_MARGIN and bus.is_empty():
+		user.lane.add(user)
+		user.start(fposmod(user.lane.get_at(user.lane.street.find(_player.global_position)) + user.lane.length * 0.5, user.lane.length))
+		user.lane.sort()
+		_forget_drive(user)
+
+
+func _forget_drive(user: BusUser) -> void:
+	(_driven[user] as RoadDrive).body.queue_free()
+	_driven.erase(user)
+	_alone.erase(user)
 
 
 # -- What one sees --------------------------------------------------------
@@ -217,6 +378,7 @@ func _get_bus() -> StreetBus:
 	var bus: StreetBus = _spare_buses.pop_back() if not _spare_buses.is_empty() else null
 	if bus == null:
 		bus = StreetBus.create()
+		bus.driver_seat.taken.connect(func(_place: int, body: CharacterBody3D) -> void: _on_bus_taken(bus, body))
 		add_child(bus)
 	bus.process_mode = Node.PROCESS_MODE_INHERIT
 	bus.visible = true
@@ -263,6 +425,23 @@ func _look_who_is_in_the_road() -> void:
 				on_street = street.place(along).affine_inverse() * body.global_position
 			if absf(on_street.y) < 1.5 and absf(on_street.x - lane.way * lane.aside) < IN_THE_WAY:
 				lane.obstacles.append(lane.get_at(along))
+	for node in get_tree().get_nodes_in_group(ROAD_OBSTACLES):
+		_add_vehicle(node as Node3D, OBSTACLE_HALF_LENGTH, 1.0)
+	for user: BusUser in _driven:
+		_add_vehicle(user.body, StreetBus.HALF_LENGTH - 0.5, StreetBus.HALF_WIDTH)
+
+
+## Somebody's car or a driven bus in a lane: its nose, its middle and its tail.
+func _add_vehicle(vehicle: Node3D, half_length: float, half_width: float) -> void:
+	for lane in _lanes:
+		var along := lane.street.find(vehicle.global_position)
+		if lane.street.get_point(along).distance_to(vehicle.global_position) > 14.0:
+			continue
+		for ahead: float in [-half_length, 0.0, half_length]:
+			var point := vehicle.global_transform * Vector3(0.0, 0.0, ahead)
+			var on_street := lane.street.place(along).affine_inverse() * point
+			if absf(on_street.y) < 2.0 and absf(on_street.x - lane.way * lane.aside) < half_width + 1.0:
+				lane.obstacles.append(lane.get_at(along - on_street.z))
 
 
 # -- What the boards say --------------------------------------------------

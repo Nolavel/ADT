@@ -1,7 +1,8 @@
 # Riding, sitting, driving
 
-What carries people, how they sit in it, and the metro built from it. The plan and
-what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`, Transport.
+What carries people, how they sit in it and drive it: the metro, the streets, the bus, cars.
+The plan and what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`,
+Transport.
 
 ## A room that moves: `Carriage` (`core/transport/carriage.gd`)
 
@@ -36,7 +37,10 @@ camera 2 mm against the walls at any frame rate.
 - `SitPose` bends the skeleton; there is no sitting clip in the project. It lives on
   `OriginalSkeleton`, see `player_and_camera.md`.
 - `SeatComponent` gives the player the interact key at a seat. `SeatedCameraComponent` is
-  the view: from the eyes, or from across with the window behind the player (V).
+  the view: from the eyes, or (V) from across with the window behind the player, or from
+  outside for whoever has the controls.
+- `is_locked` keeps the sitter down: too fast, or in the air. `leans` tilts the body with the
+  seat. `other_side` is where one gets out when a wall stands at the door.
 
 ## Steps: `StepClimber` (`core/characters/step_climber.gd`)
 
@@ -65,3 +69,38 @@ ramp counts as a wall.
   what not to draw. The heightmap still collides there: on foot the portal is shut.
 - Everything built in code out of plain masses goes through `MassBuilder`: one painted
   surface (`painted_mass.gdshader`), glass, and shapes shared between the copies.
+
+## Streets (`core/world/street/`, `world/street/`, `data/streets/`)
+
+- **`StreetLine`** is a street as data: points, widths, stops. `StreetPlanner` finds the ring
+  round Maruyama its way between the towers. **Run it again after the city has been
+  generated anew**: `godot --headless --script res://tools/street_planner/plan_streets_cli.gd`.
+- **`StreetMap`** says where the streets are. Whoever puts a pylon, a pier or a building
+  somewhere asks `get_room()` or `keep_off()`.
+- **`GroundGrading`** cuts the terrain to the streets and shows the collider's own grid. It
+  runs in `StreetSystem._ready()`, so that system stands before everyone who asks
+  `GroundHeight` for anything. Until 2026-12-25 the picture was a second, 8-bit map: 0.7 m
+  below the collider on average, up to 4 m off, and without normals.
+- `StreetSystem` lays the street, puts up lamps (they burn with
+  `EnvironmentLightingSystem.city_lights`), walls against the hill, railings, shelters.
+
+## Traffic (`world/street/street_traffic.gd`)
+
+- A vehicle is a `RoadUser` on a `TrafficLane`: metres along it and a speed, following the
+  Intelligent Driver Model. 34 of them cost 0.07 ms a tick. Nobody overtakes.
+- `BusUser` serves the stops of line B1, `StreetBus` is the `Carriage` lent to it near the
+  player. Cars are one MultiMesh a kind (`CarShapes`) and get a solid box near the player.
+- **Whoever stands in the road is a standing vehicle to them**: people from the group
+  `Carriage.PASSENGERS`, anything else from `StreetTraffic.ROAD_OBSTACLES`.
+
+## Driving
+
+- **`RoadDrive`** drives a `CharacterBody3D` along the ground like a car: the nose turns, the
+  body follows the ground under its four corners. The bus and `HoverCar` both use it.
+- **`HoverCar`** is the car one gets into: the taxi at the spawn, fourteen parked along the
+  ring. On the road it is a car, Space takes it into the air. While the player drives,
+  `PlayerState.mode` is `HOVER` and `current_hover` is the car: streaming, navigation, light
+  and the world's edge follow it.
+- **A bus one sits down in front of leaves its lane** (`_driven`). Left near a lane it goes on
+  by itself, left anywhere else it stands there until nobody sees how it gets back.
+- Running somebody over is `take_hit()` for them and `Player.run_over` for the record.

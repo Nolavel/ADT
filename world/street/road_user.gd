@@ -18,6 +18,8 @@ const LEAST_GAP: float = 2.8
 const HEADWAY: float = 1.3
 ## How far ahead of a red light, so to speak, one starts to care.
 const NOTHING_AHEAD: float = 1000.0
+## It takes this many metres of road to get back into the middle of the lane.
+const DRIFT_LENGTH: float = 22.0
 
 var lane: TrafficLane
 ## Middle of the vehicle, metres along the lane.
@@ -34,6 +36,10 @@ var kind: int = 0
 var livery: Color = Color.WHITE
 ## The solid body lent to it, or null.
 var body: Node3D = null
+## Where it stood beside its lane when it came back to it, and how much of that is
+## left.
+var _drift: Transform3D
+var _drift_left: float = 0.0
 
 
 func tick(delta: float, leader: RoadUser) -> void:
@@ -59,7 +65,22 @@ func drive(delta: float, gap: float, leader_speed: float, limit: float) -> void:
 	var push := acceleration * (1.0 - pow(speed / maxf(limit, 0.1), 4.0) - crowding * crowding)
 	speed = maxf(speed + clampf(push, -9.0, acceleration) * delta, 0.0)
 	at = fposmod(at + speed * delta, lane.length)
+	_drift_left = maxf(_drift_left - speed * delta / DRIFT_LENGTH, 0.0)
 
 
 func place(behind: float = 0.0) -> Transform3D:
-	return lane.place(at - behind, shift)
+	var in_lane := lane.place(at - behind, shift)
+	if _drift_left <= 0.0:
+		return in_lane
+	return in_lane * Transform3D.IDENTITY.interpolate_with(_drift, smoothstep(0.0, 1.0, _drift_left))
+
+
+## Back into the lane from where it stands: it finds the middle on the way.
+func join(new_lane: TrafficLane, from: Transform3D) -> void:
+	lane = new_lane
+	at = lane.get_at(lane.street.find(from.origin))
+	speed = 0.0
+	shift = 0.0
+	_drift = lane.place(at).affine_inverse() * from
+	_drift_left = 1.0
+	lane.add(self)

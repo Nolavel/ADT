@@ -8,6 +8,10 @@
 extends Node
 class_name Sitting
 
+enum Posture { STANDING, SEATED, AT_CONTROLS }
+
+signal posture_changed(posture: Posture)
+
 ## Seconds from standing in front of a seat to sitting on it.
 const TIME: float = 0.55
 ## After whatever moves the seat, before the body and the camera.
@@ -51,13 +55,19 @@ func is_sitting() -> bool:
 	return seats != null
 
 
+func get_posture() -> Posture:
+	if seats == null:
+		return Posture.STANDING
+	return Posture.AT_CONTROLS if seats.has_controls else Posture.SEATED
+
+
 ## 0 to 1: how far down the body is, for the camera.
 func get_depth() -> float:
 	return smoothstep(0.0, 1.0, _down)
 
 
 func sit(on: Seats, at: int) -> bool:
-	if seats != null or not on.take(at, _body):
+	if seats != null or not on.is_free(at):
 		return false
 	seats = on
 	place = at
@@ -72,13 +82,16 @@ func sit(on: Seats, at: int) -> bool:
 		_pose.is_driving = seats.has_controls
 		_pose.active = true
 	set_physics_process(true)
+	## Last: whoever hears of it may ask at once where this body sits.
+	on.take(at, _body)
+	posture_changed.emit(get_posture())
 	return true
 
 
 func stand() -> void:
-	if seats != null and _down >= 1.0:
+	if seats != null and _down >= 1.0 and not seats.is_locked:
 		_is_getting_up = true
-		_from = seats.global_transform.affine_inverse() * seats.get_front(place)
+		_from = seats.global_transform.affine_inverse() * seats.get_way_out(place, _body)
 		_from_yaw = _get_seat_yaw() - seats.global_rotation.y
 
 
@@ -90,10 +103,13 @@ func _physics_process(delta: float) -> void:
 	_down = clampf(_down + delta / TIME * (-1.0 if _is_getting_up else 1.0), 0.0, 1.0)
 	var part := get_depth()
 	var seat := seats.get_place(place)
-	var under := seat.origin - Vector3.UP * seats.height
+	var under := seat.origin - (seat.basis.y if seats.leans else Vector3.UP) * seats.height
 	_body.global_position = (seats.global_transform * _from).lerp(under, part)
 	_body.global_rotation = Vector3(
 			0.0, lerp_angle(_from_yaw + seats.global_rotation.y, _get_seat_yaw(), part), 0.0)
+	if seats.leans:
+		_body.global_basis = _body.global_basis.slerp(
+				seat.basis.orthonormalized() * Basis(Vector3.UP, PI), part)
 	if _pose != null:
 		_pose.influence = part
 	if _is_getting_up and _down <= 0.0:
@@ -114,5 +130,7 @@ func _finish() -> void:
 		_pose.influence = 0.0
 		_pose.active = false
 	_body.velocity = Vector3.ZERO
+	_body.global_rotation = Vector3(0.0, _body.global_rotation.y, 0.0)
 	_body.set_seated(false)
 	set_physics_process(false)
+	posture_changed.emit(Posture.STANDING)

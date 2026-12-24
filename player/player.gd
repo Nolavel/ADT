@@ -59,6 +59,9 @@ signal punch_missed(position: Vector3)
 ## punch_landed: a shot is not a punch, and a registry reading a truthful
 ## name costs one line over there. Both enter the record as Kind.ASSAULT.
 signal shot_landed(position: Vector3)
+## Emitted when a vehicle this character drives has knocked somebody down. The
+## third way into the record, same subscriber, same Kind.ASSAULT.
+signal run_over(position: Vector3)
 
 ## --- Movement State ---
 enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
@@ -303,6 +306,8 @@ var _legs := StepClimber.new(self)
 var _sitting: Sitting = null
 ## From the hips of a standing body to those of a sitting one, metres.
 const SITTING_DROP: float = 0.31
+## Health taken by a vehicle for every metre a second it goes.
+const RUN_OVER_DAMAGE: float = 5.0
 
 ## --- Fall damage tracking ---
 ## is_on_floor() as of the end of the PREVIOUS physics frame's
@@ -680,6 +685,13 @@ func get_chest_height() -> float:
 ## How much lower everything above the hips is while sitting down.
 func _get_lowered() -> float:
 	return SITTING_DROP * _sitting.get_depth() if _sitting != null else 0.0
+
+
+## Called by whatever this character drives when it hits somebody.
+func report_run_over(victim: CharacterBody3D, at_speed: float) -> void:
+	if victim.has_method(&"take_hit"):
+		victim.take_hit(global_position, RUN_OVER_DAMAGE * at_speed)
+	run_over.emit(victim.global_position)
 
 
 ## Called by Sitting: from now on it keeps the body where it is, or no longer.

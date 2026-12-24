@@ -23,6 +23,9 @@ var doors: float = 0.0
 ## { at, shelter }, by place in the lane.
 var stops: Array[Dictionary] = []
 
+## Somebody drives it by hand: the doors do what the button says.
+var wants_doors: bool = false
+
 var _next: int = 0
 var _wait: float = 0.0
 var _held: float = 0.0
@@ -30,10 +33,19 @@ var _held: float = 0.0
 
 func start(from: float) -> void:
 	at = from
+	phase = Phase.DRIVING if doors <= 0.0 else Phase.CLOSING
 	_next = 0
 	for i in stops.size():
 		if lane.get_distance(at, float(stops[i]["at"])) < lane.get_distance(at, float(stops[_next]["at"])):
 			_next = i
+
+
+## By hand, one way or the other. Nobody gets squeezed.
+func move_doors(delta: float, is_doorway_taken: bool) -> void:
+	if wants_doors or is_doorway_taken and doors > 0.0:
+		doors = minf(doors + delta / DOOR_TIME, 1.0)
+	else:
+		doors = maxf(doors - delta / DOOR_TIME, 0.0)
 
 
 func get_stop() -> Dictionary:

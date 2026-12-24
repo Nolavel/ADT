@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A ring street, bus B1, cars to get into
+
+`StreetPlanner` lays a street round Maruyama between the towers and a walk down to it past the
+metro; `GroundGrading` cuts the terrain to them and shows the ground people really stand on.
+Traffic follows the Intelligent Driver Model and brakes for people. B1 serves seven stops and
+can be driven. `HoverCar` replaces the hover whose driver turned invisible: a car on the road,
+a hover in the air (`HoverEntryTrigger`, `InputHoverController`, `HoverCameraComponent` are
+gone, and so are the four flying buses nobody could enter). `docs/architecture/transit.md`.
+
+> *В кальдере появилась улица с автобусом и машинами. В автобус можно войти, в машину сесть и поехать или взлететь.*
+
 ## 2026-12-25 - A metro one can ride and drive
 
 `Carriage`: a room people walk about in while it moves, the camera with them. On it: M1 and M2

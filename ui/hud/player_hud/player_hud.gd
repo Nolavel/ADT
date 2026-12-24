@@ -80,6 +80,7 @@ func on_world_ready(context: WorldContext) -> void:
 	## ground under the player — see stamina_gauge.gd's header for why it is
 	## not there any more.
 	_stamina_gauge.bind(context.player)
+	($KeyHintsPanel as KeyHintsPanel).bind(context.player)
 
 
 ## The ammo row needs BOTH components, and they answer different halves of

@@ -23,10 +23,14 @@ the player in the front seat.
 - [x] **1. Metro** (2026-12-25). M1 round the island with six stops and lifts to the ice, M2 from
   the Caldera, 100 m from the spawn, through the rim and out to the skyline on the sea. Seats,
   a cab one can drive from. M3 above the clouds runs, but there is no way up to it on foot yet.
-- [ ] **2. Bus.** The same room on `HoverBus`: a street line in the Caldera past the lodging and the
-  metro, stops with a shelter, the driver's seat.
-- [ ] **3. Cars.** Parked cars, the driver visible at the wheel, traffic that keeps its distance (IDM,
-  the Intelligent Driver Model that SUMO uses) and can be taken over.
+- [x] **2. A street and a bus** (2026-12-25). A ring street round Maruyama between the towers, 2.3 km,
+  with a walk down to it from the feeder lane past the metro. Line B1: seven stops, a bus every
+  two and a half minutes each way, a driver's seat.
+- [x] **3. Cars** (2026-12-25). Thirty in traffic that keeps its distance (IDM, the Intelligent Driver
+  Model that SUMO uses) and brakes for people. Fourteen parked ones and the taxi to get into: on
+  the road a car, in the air a hover.
+- [ ] **3a. Streets on the ice.** The boulevard under M1 and the avenues, with lines and traffic of
+  their own. The system takes any `StreetLine`.
 - [ ] **4. Life.** People wait at stops, board, sit and get off; crowd and traffic follow the clock
   (`city_lights_curve` has the rhythm already). Parked vehicles enter the navmesh. 36 people
   cost 7.5 ms of the 10 ms of a tick on the build machine: more of them needs cheaper ones first.
