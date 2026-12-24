@@ -54,10 +54,19 @@ func sort() -> void:
 	users.sort_custom(func(a: RoadUser, b: RoadUser) -> bool: return a.at < b.at)
 
 
-func tick(delta: float) -> void:
+## Whoever is farther than `near` metres from `eye`, along the lane, takes its turns
+## less often and longer ones.
+func tick(delta: float, eye: float = 0.0, near: float = INF) -> void:
+	const TURNS: int = 8
+	var turn := Engine.get_physics_frames() % TURNS
 	var is_out_of_order := false
 	for i in users.size():
-		users[i].tick(delta, users[(i + 1) % users.size()] if users.size() > 1 else null)
+		var share := delta
+		if get_distance(eye, users[i].at) > near and get_distance(users[i].at, eye) > near:
+			if i % TURNS != turn:
+				continue
+			share *= TURNS
+		users[i].tick(share, users[(i + 1) % users.size()] if users.size() > 1 else null)
 		is_out_of_order = is_out_of_order or i > 0 and users[i].at < users[i - 1].at
 	if is_out_of_order:
 		sort()

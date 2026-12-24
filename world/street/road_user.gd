@@ -34,6 +34,10 @@ var shift: float = 0.0
 ## What StreetTraffic draws it with.
 var kind: int = 0
 var livery: Color = Color.WHITE
+## Which one of the MultiMesh of its kind it is.
+var instance: int = 0
+## Nobody drives it at this hour.
+var is_in_garage: bool = false
 ## The solid body lent to it, or null.
 var body: Node3D = null
 ## Where it stood beside its lane when it came back to it, and how much of that is
