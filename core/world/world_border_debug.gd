@@ -56,6 +56,20 @@ func _build_wireframe_box(size: Vector3) -> ArrayMesh:
 	for i in edge_indices:
 		points.append(corners[i])
 
+	# Horizontal perimeter rings marking the inter-stratum boundaries (world Y).
+	var stratum_heights: Array[float] = [
+		WorldSystems.STRATUM_DOGGERLAND_TOP,
+		WorldSystems.STRATUM_MANIFOLD_TOP,
+	]
+	for world_y: float in stratum_heights:
+		var local_y: float = world_y - hy
+		var ring_corners: Array[Vector3] = [
+			Vector3(-hx, local_y, -hz), Vector3(hx, local_y, -hz),
+			Vector3(hx, local_y, hz),   Vector3(-hx, local_y, hz),
+		]
+		for i: int in [0, 1, 1, 2, 2, 3, 3, 0]:
+			points.append(ring_corners[i])
+
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

@@ -12,6 +12,41 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Inter-stratum shader fog decks and altitude-blended lighting (`world-10km-strata` Phase 3)
+
+Added `data/environment/lighting_{doggerland,manifold,glare}.tres` tuned for the
+10 km skyline (day fog `0.00018–0.00055`, fallback lowered from `0.005` scale)
+and upgraded `EnvironmentLightingSystem` to blend profiles by anchor altitude
+(2 m deadband) with peak fog boosts (`0.0038/0.0028`) inside the 1000 / 2500 m
+bands. Added `StrataFogDecks` paired painterly cloud/inversion planes with
+`DEPTH_TEXTURE` soft fade and camera-altitude fade. Static checks only.
+
+> *Добавлены 3 высотных профиля освещения (базовый туман снижен под видимость 4+ км) и парные шейдерные облачные прослойки между стратами на 1000 и 2500 м.*
+
+## 2026-12-24 - Review of the 10 km world: solid ice, 320 towers along transit fingers
+
+Players and NPCs fell through the frozen sea: its body sat on layer 2, they collide with
+layer 1; it is `3` now. 220 ringed towers became 320 growing along transit fingers, with
+an axis out to sea and a walled quarter (Stan; sources in `docs/world_10km_strata_plan.md`).
+One mesh per tower, not nine: 1545 draw calls to 617. Landmark back under the ceiling, no sun
+glare, three drones out of walls, `map_source.tscn` holds the markers. No FPS on real hardware.
+
+> *Лёд стал твёрдым, башен 320, растут вдоль линий транспорта, отрисовка вдвое дешевле, Export больше не стирает город.*
+
+## 2026-12-24 - World expands to 10 × 10 × 4 km with frozen sea and 220 towers (`world-10km-strata` Phases 1–2)
+
+Expanded `WorldSystems` to `10000 × 10000 × 4000 m` with `SEA_LEVEL = 45.0` and
+lightweight `Stratum` math (`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m,
+hysteresis 45 m), added `HoverBase.set_border_vertical_bias()` ceiling push,
+strata wireframe rings, and `CameraFollow.far = 11000.0`. Added `FrozenSea`
+(10 km floor shelf at `Y = 45`, legacy ocean/zone disabled outside
+`aogashima_island.tscn`) and baked 220 stepped towers (120 rock plinth / 100
+open-undercroft ice pilings, 3700 m landmark, test cluster excluded) into
+`data/world_data.tres`. `streaming_systems.gd` radii stay untouched pending
+Claude Code input; parallel to PR #68 (`npc-recognition`). Static checks only.
+
+> *Мир расширен до 10 × 10 × 4 км со стратами, замёрзшим морем и 220 башнями (120 скальных / 100 на сваях во льду); `streaming_systems.gd` не трогался до ответа Claude.*
+
 ## 2026-12-24 - NPCs flee only from a player they recognise
 
 `ActorMemory` now keeps an `AppearanceSignature` (item in hand, garments worn) and

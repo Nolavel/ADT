@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/frozen_sea/frozen_sea.gd" id="1_frozen_sea"]
+[ext_resource type="Shader" path="res://vfx/shaders/frozen_sea.gdshader" id="2_frozen_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_frozen_sea"]
+shader = ExtResource("2_frozen_shader")
+shader_parameter/island_shore_radius = 1520.0
+shader_parameter/outer_breakup_radius = 4550.0
+shader_parameter/floe_scale = 0.012
+shader_parameter/ice_base_color = Color(0.46, 0.56, 0.62, 1)
+shader_parameter/ice_shadow_color = Color(0.24, 0.32, 0.38, 1)
+shader_parameter/crack_color = Color(0.08, 0.12, 0.16, 1)
+shader_parameter/brine_color = Color(0.18, 0.21, 0.22, 1)
+shader_parameter/open_water_color = Color(0.05, 0.09, 0.13, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_frozen_sea"]
+size = Vector2(14000, 14000)
+subdivide_width = 64
+subdivide_depth = 64
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_frozen_sea"]
+size = Vector3(10000, 4, 10000)
+
+[node name="FrozenSea" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 45, 0)
+script = ExtResource("1_frozen_sea")
+
+[node name="IceSurface" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_frozen_sea")
+mesh = SubResource("PlaneMesh_frozen_sea")
+
+[node name="IceStaticBody" type="StaticBody3D" parent="." groups=["floor"]]
+collision_layer = 3
+collision_mask = 0
+
+[node name="IceCollisionShape" type="CollisionShape3D" parent="IceStaticBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+shape = SubResource("BoxShape3D_frozen_sea")

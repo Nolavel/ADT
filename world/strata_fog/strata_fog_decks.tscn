@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/strata_fog/strata_fog_decks.gd" id="1_decks"]
+[ext_resource type="Shader" path="res://vfx/shaders/strata_fog_deck.gdshader" id="2_fog_shader"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_deck"]
+size = Vector2(12000, 12000)
+subdivide_width = 1
+subdivide_depth = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lower_a"]
+shader = ExtResource("2_fog_shader")
+shader_parameter/deck_world_y = 1000.0
+shader_parameter/base_color = Color(0.26, 0.34, 0.39, 1)
+shader_parameter/highlight_color = Color(0.46, 0.56, 0.62, 1)
+shader_parameter/opacity = 0.62
+shader_parameter/cloud_scale = 0.00055
+shader_parameter/drift_speed = Vector2(0.004, 0.0025)
+shader_parameter/soft_depth_fade = 65.0
+shader_parameter/camera_fade_height = 95.0
+shader_parameter/outer_fade_start = 4300.0
+shader_parameter/outer_fade_end = 5600.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lower_b"]
+shader = ExtResource("2_fog_shader")
+shader_parameter/deck_world_y = 1035.0
+shader_parameter/base_color = Color(0.26, 0.34, 0.39, 1)
+shader_parameter/highlight_color = Color(0.46, 0.56, 0.62, 1)
+shader_parameter/opacity = 0.44
+shader_parameter/cloud_scale = 0.00078
+shader_parameter/drift_speed = Vector2(-0.003, 0.002)
+shader_parameter/soft_depth_fade = 65.0
+shader_parameter/camera_fade_height = 95.0
+shader_parameter/outer_fade_start = 4300.0
+shader_parameter/outer_fade_end = 5600.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_upper_a"]
+shader = ExtResource("2_fog_shader")
+shader_parameter/deck_world_y = 2500.0
+shader_parameter/base_color = Color(0.54, 0.56, 0.58, 1)
+shader_parameter/highlight_color = Color(0.84, 0.8, 0.72, 1)
+shader_parameter/opacity = 0.52
+shader_parameter/cloud_scale = 0.00048
+shader_parameter/drift_speed = Vector2(0.0055, -0.002)
+shader_parameter/soft_depth_fade = 65.0
+shader_parameter/camera_fade_height = 95.0
+shader_parameter/outer_fade_start = 4300.0
+shader_parameter/outer_fade_end = 5600.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_upper_b"]
+shader = ExtResource("2_fog_shader")
+shader_parameter/deck_world_y = 2535.0
+shader_parameter/base_color = Color(0.54, 0.56, 0.58, 1)
+shader_parameter/highlight_color = Color(0.84, 0.8, 0.72, 1)
+shader_parameter/opacity = 0.36
+shader_parameter/cloud_scale = 0.00068
+shader_parameter/drift_speed = Vector2(-0.004, -0.0025)
+shader_parameter/soft_depth_fade = 65.0
+shader_parameter/camera_fade_height = 95.0
+shader_parameter/outer_fade_start = 4300.0
+shader_parameter/outer_fade_end = 5600.0
+
+[node name="StrataFogDecks" type="Node3D"]
+script = ExtResource("1_decks")
+
+[node name="LowerSmogDeckA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1000, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_lower_a")
+mesh = SubResource("PlaneMesh_deck")
+
+[node name="LowerSmogDeckB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1035, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_lower_b")
+mesh = SubResource("PlaneMesh_deck")
+
+[node name="UpperInversionDeckA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2500, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_upper_a")
+mesh = SubResource("PlaneMesh_deck")
+
+[node name="UpperInversionDeckB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2535, 0)
+cast_shadow = 0
+material_override = SubResource("ShaderMaterial_upper_b")
+mesh = SubResource("PlaneMesh_deck")

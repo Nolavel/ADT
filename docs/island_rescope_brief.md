@@ -1,5 +1,8 @@
 # Blackrock — переход на остров. Техническое задание
 
+> **Superseded in part on 2026-12-24** by `docs/world_10km_strata_plan.md`: the ceiling, the tower
+> count, the world size and the removal of strata below no longer hold. The island itself does.
+
 Утверждено 2026-08-24. Правки 2026-08-25 — см. «Изменения к ТЗ» в конце.  
 Замена вертикального города 3200 м на вулканический остров с потолком 1000 м по референсу Аогасимы.
 
