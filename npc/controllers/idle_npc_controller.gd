@@ -33,11 +33,13 @@
 # the city, so no Incident and no memory — one "?" or a reduced-probability
 # roll into the same flee machine.
 #
-# WITNESS MEMORY: written on ANY sighting during an incident and on being
-# knocked down, and held in ActorMemoryRegistry rather than on this node, so
-# it outlives the NPC's own block streaming out. Still what one passer-by
-# remembers, not what the city has on record. It ages out on a schedule set by
-# how well this NPC saw — docs/architecture/npc_and_incidents.md.
+# WITNESS MEMORY: written on ANY sighting of the act itself and on being
+# knocked down — never on a Votive report, which is hearsay. Held in
+# ActorMemoryRegistry rather than on this node, so it outlives the NPC's own
+# block streaming out. Still what one passer-by remembers, not what the city
+# has on record. It ages out on a schedule set by how well this NPC saw, and it
+# only fires when the NPC RECOGNISES the player as they look now —
+# docs/architecture/npc_and_incidents.md.
 #
 # History: docs/postmortems/idle_npc_controller_history.md
 # =============================================================================
@@ -349,7 +351,7 @@ var _reaction_timer: float = 0.0
 ## The fixed point this FLEEING reaction is running from — an incident's
 ## position (_start_flee() from _on_incident_reported()/
 ## _abort_call_for_flee()) or the player's own position at the moment
-## memory-triggered flight starts (_decide()'s _remembers_player() branch).
+## memory-triggered flight starts (_decide()'s _recognises_player() branch).
 ## Set once, at _start_flee(), and never moved afterward — see
 ## _set_flee_direction_from_threat()'s own comment.
 var _flee_threat_position: Vector3 = Vector3.ZERO
@@ -544,10 +546,12 @@ func _decide(delta: float) -> void:
 		_decide_wander(delta)
 		return
 
-	if _remembers_player():
-		## This NPC witnessed an incident and still remembers — no fresh
-		## incident needed, just seeing the player again is enough (this
-		## task's own "сразу бежит, без всякого инцидента" requirement).
+	if _recognises_player():
+		## This NPC witnessed an incident, still remembers, and knows the
+		## player as they look now — no fresh incident needed, just seeing
+		## the player again is enough (this task's own "сразу бежит, без
+		## всякого инцидента" requirement). Not recognised means a stranger:
+		## everything below applies as if nothing had happened.
 		## allow_backpedal=false: this isn't a fresh startle that might still
 		## be worth watching first, it's recognition — straight to RUNNING.
 		_start_flee(observation.position, false)
@@ -903,20 +907,26 @@ func _try_resolve_memory_registry() -> void:
 	) as ActorMemoryRegistry
 
 
-## Whether this NPC still remembers the player. A question now rather than a
-## field: the answer ages out on its own schedule inside the registry, so a
-## caller never has to know a memory can expire.
+## Whether this NPC remembers the player AND knows them as they look now. A
+## question rather than a field: the answer ages out on its own schedule
+## inside the registry, so a caller never has to know a memory can expire.
 ##
 ## False when the registry has not resolved yet, which is the honest reading —
 ## an NPC that cannot reach its own memory has none to act on, and _decide()
 ## falls through to ordinary observation exactly as it did before any of this.
-func _remembers_player() -> bool:
+func _recognises_player() -> bool:
 	if _memory_registry == null or _npc == null:
 		return false
 	var player_id := _player_actor_id()
 	if player_id == &"":
 		return false
-	return _memory_registry.remembers(_npc.get_actor_id(), player_id)
+	## Cheap question first: this runs every frame the player is in view, and
+	## most of the crowd has nothing to compare an appearance against.
+	if not _memory_registry.remembers(_npc.get_actor_id(), player_id):
+		return false
+	return _memory_registry.recognises(
+		_npc.get_actor_id(), player_id, _player_appearance()
+	)
 
 
 ## Files what this NPC just learned about the player. Silent no-op when the
@@ -929,7 +939,9 @@ func _record_memory(level: WitnessReport.ObservationLevel) -> void:
 	var player_id := _player_actor_id()
 	if player_id == &"":
 		return
-	_memory_registry.remember(_npc.get_actor_id(), player_id, level)
+	_memory_registry.remember(
+		_npc.get_actor_id(), player_id, level, _player_appearance()
+	)
 
 
 ## The player's stable id, resolved by group at the call site — the same
@@ -940,6 +952,16 @@ func _player_actor_id() -> StringName:
 	if not (player_node and player_node.has_method(&"get_actor_id")):
 		return &""
 	return StringName(player_node.call(&"get_actor_id"))
+
+
+## How the player looks right now, asked the same way as _player_actor_id().
+## Null when the player cannot say, which reads as "nothing to contradict the
+## memory" (ActorMemory.recognises()).
+func _player_appearance() -> AppearanceSignature:
+	var player_node := get_tree().get_first_node_in_group("player")
+	if not (player_node and player_node.has_method(&"get_appearance")):
+		return null
+	return player_node.call(&"get_appearance") as AppearanceSignature
 
 
 ## Subscribes to the player's punch_missed once the player node exists —
@@ -1063,7 +1085,12 @@ func _on_incident_reported(incident: Incident) -> void:
 		return
 	telemetry.in_hearing_range += 1
 
-	if vision.is_seen:
+	## DIRECT only. A WITNESS_REPORT arrives seconds after the act, at the
+	## place it happened: there is nobody there to see, and the player's
+	## appearance by then is not the one the act was done in. Filing a memory
+	## from it would also be one actor learning from another, which
+	## ActorMemoryRegistry's own header rules out.
+	if vision.is_seen and incident.source == Incident.Source.DIRECT:
 		## NPC_REACTIONS.md §4 extension: witnessing an incident at all is
 		## remembered forever, regardless of archetype or what this NPC does
 		## about it next (Call/Flee/Freeze/Respond) — "увидел — запомнил",
@@ -1168,7 +1195,7 @@ func _call_it_in(incident: Incident) -> void:
 ## player is approaching RIGHT NOW — a player merely standing nearby must
 ## not summon a backing-away crowd (this task's own requirement). A witness
 ## that flees while the player isn't approaching, or with allow_backpedal
-## false (memory-triggered flight — see _decide()'s _remembers_player()
+## false (memory-triggered flight — see _decide()'s _recognises_player()
 ## branch, which isn't a fresh startle and skips the theatrics outright),
 ## goes straight to RUNNING. threat_position is fixed for the whole
 ## reaction (see _set_flee_direction_from_threat()), so RUNNING always ends

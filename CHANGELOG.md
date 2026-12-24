@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - NPCs flee only from a player they recognise
+
+`ActorMemory` now keeps an `AppearanceSignature` (item in hand, garments worn) and
+`_decide()` asks `recognises()`: a face always holds, a gun read at range is lost
+with the gun, a silhouette with any change. A Votive report no longer files a
+memory in bystanders - it is hearsay, and would have stored the wrong look. Old
+saves keep their old meaning. Checked headless in `world.tscn`, not by eye.
+
+> *NPC бежит, только если узнал игрока: спрятанный карабин сбивает того, кто запомнил оружие, но не лицо.*
+
 ## 2026-12-24 - Render probe can draw the shipping Forward+ renderer
 
 `PROBE_RENDERER=forward` runs `render_probe.sh` on software Vulkan, so shader

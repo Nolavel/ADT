@@ -35,5 +35,26 @@ var subject_id: StringName = &""
 ## glimpse from across the street.
 var observation_level: WitnessReport.ObservationLevel = WitnessReport.ObservationLevel.NONE
 
+## What the subject looked like in the look that set observation_level. Null
+## when no look was captured — a row from a save older than this field — and
+## then nothing can contradict it, so the subject is always recognised.
+var appearance: AppearanceSignature = null
+
 ## When the holder last had a reason to remember, in game hours.
 var timestamp: float = 0.0
+
+
+## Would the holder know the subject, looking like `now`, as the one it saw?
+##
+## Monotone on purpose: the better the look, the fewer things can break it. A
+## face is a face whatever is worn over the rest; a gun read at range is lost
+## with the gun; an outline is lost with any change to it.
+func recognises(now: AppearanceSignature) -> bool:
+	if appearance == null or now == null:
+		return true
+	match observation_level:
+		WitnessReport.ObservationLevel.SILHOUETTE:
+			return appearance.same_drawn(now) and appearance.same_worn(now)
+		WitnessReport.ObservationLevel.EQUIPMENT:
+			return appearance.same_drawn(now)
+	return true

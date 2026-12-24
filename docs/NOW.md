@@ -1,16 +1,15 @@
 # NOW
 
-Last updated: 2026-09-05 by Codex
+Last updated: 2026-12-24 by Claude Code
 
 ## Current task
 
-**The hand-placed crowd is now a 36-NPC stress diorama.** Its exact mix is
-12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk / 4 Patrolman. Every NPC permanently
-labels nature, archetype and event-updated health. All Clerks are HUMAN Votive
-callers capped at FACE; Votive visuals allocate only for humans. Patrolmen form
-the reciprocal walking pairs `1 ↔ 3` and `2 ↔ 4`, each HUMAN leader plus ROBOT
-follower; drones stay separate. Static verification is complete without Godot;
-Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
+**Godot 4.8, then recognition.** The engine move (branch `godot-4.8`) matched
+4.7.2 on logs, frames and walk blending. On top of it, branch `npc-recognition`:
+an NPC flees on memory only if it recognises the player as they look now, so
+holstering the carbine loses a witness who read only the gun. Driven headless
+in `world.tscn`, 19 checks. Stan's by eye: FPS on 4.8, the feel of recognition,
+and still the 36-NPC crowd's formation, labels and terrain settle.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -69,10 +68,9 @@ Stan's in-editor formation, label, terrain-settle and FPS checks are pending.
   with no producer and no consumer, found by the new CI detector. It sits in the
   level-design tool set `CLAUDE.md` marks do-not-refactor, so it is whitelisted
   rather than deleted. Wire it or drop it?
-- **Recognition** — proposal written into `docs/architecture/npc_and_incidents.md`,
-  awaiting Stan. Note before approving: **only the weapon lever is playable**;
-  there is no second garment to change into, so the garment half of the
-  signature is inert until one ships.
+- **Recognition with empty hands.** A witness at 6-11 m who saw a bare-handed
+  punch remembers "no weapon", so by the approved table DRAWING the carbine makes
+  you a stranger to them. Built literally. Keep, or treat bare hands as a face?
 - Grain: the "Fade In Animation" is a fade-OUT — it starts at full-screen grain
   and opens the clear hole over the character in 2 s. Authored that way, left
   alone. Is that the intent?

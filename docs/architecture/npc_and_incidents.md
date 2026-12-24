@@ -135,8 +135,7 @@ resolved actor identity") — do not "fix" it in the name of that rule.
 
 ## Personal memory — what one actor remembers, and for how long
 
-**Proposed 2026-09-03 for work plan Task 6b.** The registry described here is
-not built yet; the behaviour it will feed already is.
+Built for work plan Task 6b: `ActorMemoryRegistry` (`npc/memory/`).
 
 ### It is not new behaviour. It is behaviour with nowhere to live.
 
@@ -158,6 +157,7 @@ this good a look.**
 - `holder_id` — the remembering actor's own `actor_id`.
 - `subject_id` — who was seen. The player today.
 - `observation_level` — from the existing `_resolve_observation_level()`.
+- `appearance` — what the subject looked like in that look; see Recognition.
 - `timestamp` — `GameClockSystem.total_game_hours`. **Game hours, never engine
   uptime**, for the reason `IncidentRegistry` already carries: only that clock
   survives a save, and `Time.get_ticks_msec()` resets on launch.
@@ -191,6 +191,11 @@ count cap sits behind them, mirroring `IncidentRegistry.max_incidents`.
 The `SILHOUETTE` row was unreachable on the witness path until the same day: the
 quality ceilings were retuned to 3 / 6 / 11 so every rung fits inside the 16 m
 witness envelope. See `docs/attribution.md` §7.
+
+**Only the act itself is a sighting.** A memory is filed from a `DIRECT`
+incident and never from a `WITNESS_REPORT`: the report arrives seconds later, at
+a place with nobody in it, so remembering the player from it would be one actor
+learning from another.
 
 **Being hit is its own case.** A knockdown files a memory at `FACE` strength
 whatever the cone said. The reasoning is already in the controller: the victim
@@ -231,11 +236,12 @@ own comment already draws that line; this keeps it drawn.
 
 ---
 
-## Recognition — proposed, not built
+## Recognition — does a live memory apply to who is standing there
 
-**Proposed 2026-09-04 (Stan). No code yet.** Flight on memory should fire only
-when the NPC actually *recognises* the player as they are now, because the
-player may have changed since.
+Flight on memory fires only when the NPC *recognises* the player as they are
+now, because the player may have changed since. `_decide()` asks
+`ActorMemoryRegistry.recognises()`; `remembers()` answers only whether a live
+memory exists. Not recognised means a stranger: ordinary behaviour applies.
 
 This is the gameplay surface `docs/incident_knowledge_model.md` §2 invariant 5
 already names — *"change appearance, discard distinctive equipment"* — and §8's
@@ -247,10 +253,12 @@ nothing here.** No `suspect_id`, no matching of reports against each other.
 
 Two observable traits exist today and both come from `EquipmentComponent`:
 what is **worn** (`get_equipped()` across `layout.body_slots`) and what is
-**in hand** (`get_drawn()`). `ActorMemory` gains a snapshot of both, taken at
-the moment of witnessing.
+**in hand** (`get_drawn()`). `ActorMemory.appearance` is an `AppearanceSignature`
+(`core/equipment/`) holding both, taken at the moment of witnessing. A later look
+at least as good replaces it together with the level; a worse one does not. A row
+without a signature — a save older than the field — is always recognised.
 
-The player exposes it as one method, resolved the duck-typed way
+The player exposes it as `get_appearance()`, resolved the duck-typed way
 `get_actor_id()` already is — the controller finds the player by group and asks.
 `IdleNPCController` does not reach into another actor's components.
 
@@ -268,9 +276,8 @@ It reads off the distance bands directly: up close they saw *you*; at 6-11 m
 they read the gun; at 11-16 m all they had was an outline, so any change to it
 loses you.
 
-**This closes the caveat left in Task 6a.** `observation_level` currently
-changes how LONG a reaction lasts. With this it also changes WHICH reaction
-fires — recognised, and the NPC flees; not recognised, and it treats you as a
+So `observation_level` changes both how LONG a memory lasts and WHICH reaction
+it fires — recognised, and the NPC flees; not recognised, and it treats you as a
 stranger.
 
 ### Honest about what is playable today
@@ -278,13 +285,14 @@ stranger.
 **Only one of the two levers exists.** The player owns exactly two garments
 (`starter_jumpsuit`, `starter_boots`), there is no second garment to change
 into and no UI to change with, so the garment half of the signature is inert.
-The weapon half is real now: holstering the carbine defeats an `EQUIPMENT`
-memory, and that is testable the day it is built.
+The weapon half is real: holstering the carbine defeats an `EQUIPMENT` or
+`SILHOUETTE` memory. The garment half runs the same code and becomes playable the
+moment a second garment ships.
 
-The garment half is written the same way regardless and becomes live the moment
-a second garment ships, with no code change. Building only the weapon half
-would mean revisiting the record format later, which is the more expensive
-mistake.
+**It works against those who can see far enough to miss your face.** `FACE`
+starts at 6 m, and a Vagrant sees 6 m and a Commuter 7 m, so nearly everything
+they remember is a face. Clerk (16 m), Thug (14 m) and Patrolman (20 m) are the
+ones holstering fools.
 
 ### What it does not change
 
