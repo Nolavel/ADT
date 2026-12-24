@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 — Walkable Manifold transfers (Codex)
+Three guarded crossings open only towards their paired station. Reverse travel
+at intermediate stops uses sprint plus interact. Ring exits use segment crossing.
+*Сид проходит между платформами пешком и выбирает направление в шахте.*
+
 ## 2026-12-24 - Panorama clarity, astronomical Sun/Moon, 6 cinematic LUTs, and living city (`world-10km-strata`)
 
 Layered visual and atmosphere upgrades cleanly onto PR #72 (`AirRoutes`,

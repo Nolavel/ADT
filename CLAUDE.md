@@ -256,6 +256,9 @@ one is how this file drifted four times.
   selection, `get_shot_target_point()` supplies one landmark to selection,
   occlusion and the tracer, and `take_hit()` lets each body own its response.
   This does not imply membership in the camera's separate `lockable` group.
+- Manifold transfers on fingers 0, 2 and 5 must be walkable in both
+  directions from the actual disembark positions. Keep the other rails solid.
+  Maruyama is a separate shaft. See `input_map.md` for direction selection.
 - `PlayerState` is the single source of truth for `Mode` and `ViewMode`. Do not
   create parallel state enums.
 - **`ViewMode` is a FRAMING, and only the camera may read it.** There is one

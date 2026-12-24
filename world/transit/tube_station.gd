@@ -39,8 +39,9 @@ const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 ## How far the platform reaches down: the slab, and on a slope the ground
 ## falling away under it.
 @export var foundation_depth: float = SLAB
-## Rail on all four sides, for a platform with nothing under it.
+## Elevated platforms only open towards a connected bridge, along local +Z.
 @export var has_parapet: bool = false
+var bridge_width: float = 0.0
 
 var _player: CharacterBody3D = null
 var _hold_committed: bool = false
@@ -174,13 +175,20 @@ func _build_kiosk_visuals() -> void:
 		var edge := Vector3(0.0, PARAPET.y, PLATFORM_HALF * 2.0 - PARAPET.z) * 0.5
 		for quarter: int in 4:
 			var turned := Transform3D(Basis(Vector3.UP, TAU * float(quarter) / 4.0), Vector3.ZERO)
-			_add_box(steel, body, PARAPET, turned * Transform3D(Basis.IDENTITY, edge))
+			if quarter == 0 and bridge_width > 0.0:
+				var wing := (side - bridge_width) * 0.5
+				for direction: float in [-1.0, 1.0]:
+					var x := direction * (PLATFORM_HALF - wing * 0.5)
+					_add_box(steel, body, Vector3(wing, PARAPET.y, PARAPET.z),
+							Transform3D(Basis.IDENTITY, edge + Vector3.RIGHT * x))
+			else:
+				_add_box(steel, body, PARAPET, turned * Transform3D(Basis.IDENTITY, edge))
 
 	var structure := MeshInstance3D.new()
 	structure.name = "Structure"
 	structure.mesh = steel.commit()
 	structure.material_override = mat_steel
-	structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(structure)
 
 	var beacon := MeshInstance3D.new()

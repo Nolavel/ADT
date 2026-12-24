@@ -57,8 +57,9 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 - **NPCs** go round station platforms. Ground they should walk on has to be a collider
   that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
 
-**Not solved:** the Manifold Sky Ring meets no shaft, so nobody can change to it. Its
-stations are about 480 m from the nearest one.
+The Manifold Sky Ring serves three transfers (fingers 0, 2 and 5). Each has a
+guarded bridge aligned to local +Z on both platforms. Maruyama has no direct
+connection to the ring. The middle landing offers both ascent and descent.
 
 ### `StreamingSystems` radii — answered 2026-12-24 (Claude Code)
 

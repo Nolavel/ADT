@@ -132,6 +132,12 @@ else.
 
 ---
 
+### Tube stations
+
+Hold `interact` (F) to board. At an intermediate non-loop stop hold `sprint`
+(Shift) while confirming to go back. The two endpoints always depart inward.
+Press F during a ride to get off at the next stop. Ring service is one-way.
+
 ## 4. ON_FOOT — movement and combat
 
 Direct movement, in both framings. `TPSMovementSystem` feeds `player.gd`
