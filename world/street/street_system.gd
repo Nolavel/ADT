@@ -20,8 +20,6 @@ const LAMP_COLOR: Color = Color("ffc27a")
 const LAMP_ENERGY: float = 14.0
 ## Farther than this a lamp only shines and lights nothing.
 const LIGHT_RANGE: float = 85.0
-## A crossing lies this far behind a stop, so a bus never stands on it.
-const CROSSING_BEHIND: float = 16.0
 
 const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
@@ -66,10 +64,7 @@ func _make_material(street: StreetLine) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = STREET_SHADER
 	material.set_shader_parameter("road_half", street.road_half)
-	var crossings := PackedFloat32Array()
-	for stop in street.stops:
-		for way: float in [-1.0, 1.0]:
-			crossings.append(fposmod(stop + way * CROSSING_BEHIND, street.get_length()))
+	var crossings := street.get_crossings()
 	material.set_shader_parameter("crossing_count", crossings.size())
 	crossings.resize(24)
 	material.set_shader_parameter("crossings", crossings)

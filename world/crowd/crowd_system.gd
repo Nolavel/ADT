@@ -75,6 +75,7 @@ var _spare: Array[NPCBase] = []
 var _placed: Array[NPCBase] = []
 ## Seconds somebody has been kept waiting by whoever is in front of them.
 var _waited: Dictionary[Citizen, float] = {}
+var _crossing: Dictionary[Citizen, bool] = {}
 ## Seconds the player has been pushing against somebody.
 var _pressed: Dictionary[NPCBase, float] = {}
 var _bodies: Array[NPCBase] = []
@@ -122,6 +123,8 @@ func _physics_process(delta: float) -> void:
 		citizen.tick(_now)
 	if tick % LEND_TICKS == 0:
 		_lend_bodies()
+	if tick % StreetTraffic.LOOK_TICKS == 0:
+		_tell_the_traffic()
 	if tick % MANNERS_TICKS == 1:
 		_mind_each_other(MANNERS_TICKS * delta)
 		_make_way_for_the_player(MANNERS_TICKS * delta)
@@ -144,6 +147,9 @@ func _open_streets(shelters: Array[BusShelter]) -> void:
 			continue
 		for side: int in [1, -1]:
 			var promenade := Promenade.new(self, street, side)
+			if side < 0:
+				promenade.opposite = _promenades[-1]
+				_promenades[-1].opposite = promenade
 			_promenades.append(promenade)
 			_venues.append(promenade)
 			for i in street.stops.size():
@@ -210,7 +216,29 @@ func _get_promenade(at: Vector3) -> Promenade:
 	return best
 
 
+## Cars look out for whoever crosses the street, body or not, and for whoever has a
+## body and does not keep to where they were going.
+func _tell_the_traffic() -> void:
+	traffic.walkers.clear()
+	for citizen: Citizen in _crossing.keys():
+		if citizen.venue == null or citizen.body != null and citizen.is_astray():
+			_crossing.erase(citizen)
+		elif citizen.body == null:
+			traffic.walkers.append(citizen.get_position(_now))
+	for body in _bodies:
+		var citizen := _get_owner(body)
+		body.is_kept_off_the_road = citizen != null and not citizen.is_astray() and not _crossing.has(citizen)
+
+
 # -- For the venues -------------------------------------------------------
+
+## Somebody steps onto the road, or is over it.
+func set_crossing(citizen: Citizen, is_on_it: bool) -> void:
+	if is_on_it:
+		_crossing[citizen] = true
+	else:
+		_crossing.erase(citizen)
+
 
 func get_ride(room: Carriage) -> Ride:
 	return _rides.get(room)

@@ -60,6 +60,8 @@ var _driven: Dictionary = {}
 var _alone: Dictionary = {}
 var _shelters: Array[BusShelter] = []
 var _player: CharacterBody3D = null
+## People in the road who have no body to be seen by, see CrowdSystem.
+var walkers: PackedVector3Array = PackedVector3Array()
 var _board_wait: float = 0.0
 var _clock: GameClockSystem
 ## Cars nobody drives at this hour, with the lane they belong to.
@@ -125,6 +127,21 @@ func _process(_delta: float) -> void:
 		if user.kind == BUS_KIND:
 			place.origin += place.basis.y * StreetBus.FLOOR_UP
 		_shells[user.kind].set_instance_transform(_instances[i], place)
+
+
+## Whether one gets to the other side there before anything comes: nobody is nearer
+## than they go in `seconds`.
+func is_clear(street: StreetLine, along: float, seconds: float) -> bool:
+	for lane in _lanes:
+		if lane.street != street:
+			continue
+		var at := lane.get_at(along)
+		for user in lane.users:
+			var ahead := lane.get_distance(user.at, at)
+			if ahead < user.length * 0.5 + 3.0 + user.speed * seconds \
+					or lane.length - ahead < user.length * 0.5 + 1.5:
+				return false
+	return true
 
 
 ## Buses somebody can walk into at the moment.
@@ -481,7 +498,8 @@ func _look_who_is_in_the_road() -> void:
 	for node in get_tree().get_nodes_in_group(Carriage.PASSENGERS):
 		var body := node as CharacterBody3D
 		if body.global_position.distance_to(_player.global_position) > LOOK_RANGE \
-				or Carriage.carrying(body) != null:
+				or Carriage.carrying(body) != null \
+				or body is NPCBase and (body as NPCBase).is_kept_off_the_road:
 			continue
 		var street: StreetLine = null
 		var along := 0.0
@@ -492,6 +510,12 @@ func _look_who_is_in_the_road() -> void:
 				along = street.find(body.global_position)
 				on_street = street.place(along).affine_inverse() * body.global_position
 			if absf(on_street.y) < 1.5 and absf(on_street.x - lane.way * lane.aside) < IN_THE_WAY:
+				lane.obstacles.append(lane.get_at(along))
+	for at in walkers:
+		for lane in _lanes:
+			var along := lane.street.find(at)
+			var aside := (lane.street.place(along).affine_inverse() * at).x
+			if absf(aside - lane.way * lane.aside) < IN_THE_WAY:
 				lane.obstacles.append(lane.get_at(along))
 	for node in get_tree().get_nodes_in_group(ROAD_OBSTACLES):
 		_add_vehicle(node as Node3D, OBSTACLE_HALF_LENGTH, 1.0)

@@ -28,6 +28,11 @@ const SHELTER_PASSAGE: float = 0.78
 const SHELTER_RIGHT: float = 0.34
 ## One in so many who come to a stop waits there, while there is room.
 const TAKES_THE_BUS: float = 0.4
+## One in so many who come to a zebra crossing goes over to the other side.
+const CROSSES: float = 0.14
+## Seconds it takes, with some to spare, and how close to the kerb one waits.
+const CROSSING_TIME: float = 4.0
+const AT_THE_KERB: float = 0.45
 
 var _street: StreetLine
 ## 1 for the walkway right of the street, -1 for the other.
@@ -38,12 +43,16 @@ var _here: float = 0.0
 var _stops: Array[StopCrowd] = []
 ## Somebody is wanted somewhere else: { along, take: Callable }.
 var _turn_offs: Array[Dictionary] = []
+var _crossings: PackedFloat32Array
+## The other walkway of the street.
+var opposite: Promenade
 
 
 func _init(of_crowd: CrowdSystem, street: StreetLine, side: int) -> void:
 	super._init(of_crowd)
 	_street = street
 	_side = side
+	_crossings = street.get_crossings()
 
 
 ## From the middle of this walkway.
@@ -114,6 +123,11 @@ func direct(citizen: Citizen, _now: float) -> void:
 			_turn_offs.erase(turn_off)
 			(turn_off["take"] as Callable).call(citizen)
 			return
+	for crossing in _crossings:
+		var ahead := _get_way_to(citizen, crossing)
+		if ahead > 0.6 and ahead < step and crowd.random.randf() < CROSSES:
+			_cross(citizen, crossing)
+			return
 	var stop := _get_shelter_ahead(citizen)
 	if stop > 0.0 and stop < step + SHELTER_REACH and crowd.random.randf() < TAKES_THE_BUS:
 		var here := _stops[_street.stops.find(_get_nearest_stop(citizen))]
@@ -183,6 +197,22 @@ func _place(citizen: Citizen) -> Vector3:
 	if absf(_get_shelter_ahead(citizen)) <= SHELTER_REACH + 0.2:
 		aside = _side * (_street.road_half + SHELTER_PASSAGE) + citizen.way * SHELTER_RIGHT
 	return _street.place(citizen.along, aside, StreetBuilder.KERB).origin
+
+
+## To the kerb, a look at the traffic, and over. Cars brake for whoever is on it.
+func _cross(citizen: Citizen, crossing: float) -> void:
+	var at := crossing + crowd.random.randf_range(-1.1, 1.1)
+	var near := _side * (_street.road_half + AT_THE_KERB)
+	var way_over := _street.place(at, 0.0).basis.x * -_side
+	citizen.along = at
+	citizen.go(_street.place(at, near, StreetBuilder.KERB).origin)
+	citizen.wait_until(func() -> bool: return crowd.traffic.is_clear(_street, at, CROSSING_TIME),
+			citizen.pick_posture(), atan2(way_over.x, way_over.z))
+	citizen.then(func(who: Citizen) -> void: crowd.set_crossing(who, true))
+	citizen.go(_street.place(at, -near, StreetBuilder.KERB).origin)
+	citizen.then(func(who: Citizen) -> void:
+		crowd.set_crossing(who, false)
+		opposite.take_over(who))
 
 
 ## Metres to the nearest shelter, below zero when it lies behind.

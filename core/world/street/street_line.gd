@@ -20,10 +20,23 @@ class_name StreetLine
 @export var stops: PackedFloat32Array = PackedFloat32Array()
 @export var stop_titles: PackedStringArray = PackedStringArray()
 
+## A zebra crossing lies this far before and behind every stop, so that a bus never
+## stands on one.
+const CROSSING_FROM_STOP: float = 16.0
+
 ## The line worked out every metre, for the traffic asks all the time.
 var _way: PackedVector3Array = PackedVector3Array()
 var _length: float = 0.0
 var _metre: float = 1.0
+
+
+## Metres along of every zebra crossing.
+func get_crossings() -> PackedFloat32Array:
+	var crossings := PackedFloat32Array()
+	for stop in stops:
+		for way: float in [-1.0, 1.0]:
+			crossings.append(fposmod(stop + way * CROSSING_FROM_STOP, get_length()))
+	return crossings
 
 
 func get_length() -> float:
@@ -59,15 +72,12 @@ func place(along: float, aside: float = 0.0, up: float = 0.0) -> Transform3D:
 	return Transform3D(basis, get_point(along) + basis.x * aside + basis.y * up)
 
 
-## How far along the street its nearest point to `point` is, seen from above.
+## How far along the street its nearest point to `point` is, seen from above. First
+## every LEAP-th point, then those round the best of them.
 func find(point: Vector3) -> float:
-	var best := 0
-	var nearest := INF
-	for i in points.size():
-		var away := Vector2(points[i].x - point.x, points[i].z - point.z).length_squared()
-		if away < nearest:
-			nearest = away
-			best = i
+	const LEAP: int = 8
+	var rough := _find_nearest(point, 0, points.size(), LEAP)
+	var best := posmod(_find_nearest(point, rough - LEAP, rough + LEAP + 1, 1), points.size())
 	var at := best * get_length() / (points.size() if is_ring else points.size() - 1)
 	var flat := Vector3(point.x, 0.0, point.z)
 	for _pass in 3:
@@ -75,6 +85,20 @@ func find(point: Vector3) -> float:
 		var direction := get_direction(at)
 		at += (flat - Vector3(here.x, 0.0, here.z)).dot(Vector3(direction.x, 0.0, direction.z))
 	return fposmod(at, _length) if is_ring else clampf(at, 0.0, _length)
+
+
+func _find_nearest(point: Vector3, from: int, to: int, step: int) -> int:
+	var best := from
+	var nearest := INF
+	for i in range(from, to, step):
+		if not is_ring and (i < 0 or i >= points.size()):
+			continue
+		var at := points[posmod(i, points.size())]
+		var away := Vector2(at.x - point.x, at.z - point.z).length_squared()
+		if away < nearest:
+			nearest = away
+			best = i
+	return best
 
 
 func _corner(i: int) -> Vector3:

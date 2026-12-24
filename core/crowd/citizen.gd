@@ -175,6 +175,11 @@ func get_position(now: float) -> Vector3:
 	return frame.global_transform * get_place(now) if frame != null else get_place(now)
 
 
+## Something keeps them from what they were doing: a fright, a fall.
+func is_astray() -> bool:
+	return _is_astray
+
+
 func is_seated() -> bool:
 	return seats != null
 
