@@ -39,6 +39,8 @@ const MANNERS_LAST: float = 2.5
 ## Cars and buses nearer than this have people in them.
 const RIDE_RANGE: float = 230.0
 const PICTURES: int = 260
+const SLEEP_RANGE: float = 170.0
+const WAKE_RANGE: float = 150.0
 ## Where bodies wait. Nothing is there.
 const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
 ## Farther than this nobody sees whether somebody is there or not.
@@ -65,6 +67,8 @@ var _rides: Dictionary[Carriage, Ride] = {}
 var _wayside: Wayside
 var _people: Array[Citizen] = []
 var _spare: Array[NPCBase] = []
+## People the level has put somewhere by hand.
+var _placed: Array[NPCBase] = []
 ## Seconds somebody has been kept waiting by whoever is in front of them.
 var _waited: Dictionary[Citizen, float] = {}
 var _bodies: Array[NPCBase] = []
@@ -90,6 +94,9 @@ func on_world_ready(context: WorldContext) -> void:
 	_memories = context.get_system(ActorMemoryRegistry) as ActorMemoryRegistry
 	traffic = context.get_system(StreetTraffic) as StreetTraffic
 	metro = context.get_system(HoverMetroSystem) as HoverMetroSystem
+	for node in get_tree().get_nodes_in_group(&"lockable"):
+		if node is NPCBase and not _bodies.has(node):
+			_placed.append(node)
 	_wayside = Wayside.new(self)
 	_venues.append(_wayside)
 	_open_streets((context.get_system(StreetSystem) as StreetSystem).get_shelters())
@@ -113,6 +120,8 @@ func _physics_process(delta: float) -> void:
 		_mind_each_other(MANNERS_TICKS * delta)
 	if tick % VENUE_TICKS == 3:
 		_look_who_rides()
+	if tick % VENUE_TICKS == 9:
+		_let_the_placed_sleep()
 
 
 func _process(_delta: float) -> void:
@@ -303,8 +312,7 @@ func _make_body() -> void:
 
 
 func _put_away(body: NPCBase) -> void:
-	body.process_mode = Node.PROCESS_MODE_DISABLED
-	body.visible = false
+	body.set_asleep(true)
 	body.global_position = POOL + Vector3.RIGHT * 3.0 * _spare.size()
 	for group: StringName in [&"lockable", Carriage.PASSENGERS, ActorBase.GROUP_PERCEIVED_ACTOR]:
 		body.remove_from_group(group)
@@ -312,8 +320,7 @@ func _put_away(body: NPCBase) -> void:
 
 
 func _get_out(body: NPCBase) -> void:
-	body.process_mode = Node.PROCESS_MODE_INHERIT
-	body.visible = true
+	body.set_asleep(false)
 	for group: StringName in [&"lockable", Carriage.PASSENGERS, ActorBase.GROUP_PERCEIVED_ACTOR]:
 		body.add_to_group(group)
 
@@ -355,6 +362,16 @@ func _lend_bodies() -> void:
 		var body: NPCBase = _spare.pop_back()
 		_get_out(body)
 		(wanting[i][1] as Citizen).take_body(body, _now)
+
+
+## Whoever was placed by hand does nothing while the player is far away, unless they
+## are on their way to something that happened.
+func _let_the_placed_sleep() -> void:
+	for body in _placed:
+		var is_wanted: bool = not is_far(body.global_position, WAKE_RANGE if body.is_asleep() else SLEEP_RANGE) \
+				or (body.get_node(^"IdleNPCController") as IdleNPCController).is_reacting()
+		if is_wanted == body.is_asleep():
+			body.set_asleep(not is_wanted)
 
 
 ## People with a body keep behind whoever walks in front of them, pass on the right

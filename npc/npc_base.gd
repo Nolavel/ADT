@@ -320,6 +320,17 @@ func become(who: NPCArchetypeData, tone: int, id: StringName, health: float) -> 
 	_update_actor_info_label()
 
 
+## Nobody is near enough to see: no walking, no looking, no animation, not in the way
+## of anything. Signals still reach the controller.
+func set_asleep(is_asleep_now: bool) -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED if is_asleep_now else Node.PROCESS_MODE_INHERIT
+	visible = not is_asleep_now
+
+
+func is_asleep() -> bool:
+	return process_mode == Node.PROCESS_MODE_DISABLED
+
+
 func get_health() -> float:
 	return _health.current_health if _health else 100.0
 

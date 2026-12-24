@@ -14,7 +14,13 @@ class_name StreetTraffic
 extends Node3D
 
 const BUSES_PER_LANE: int = 2
-const CARS_PER_LANE: int = 15
+## At the busiest hour. By night most of them stand in a garage (CityRhythm).
+const CARS_PER_LANE: int = 20
+const RHYTHM: CityRhythm = preload("res://data/city_rhythm.tres")
+## Cars join and leave the traffic no nearer to the player than this, and where there
+## is that much room in the lane.
+const GARAGE_RANGE: float = 260.0
+const GARAGE_GAP: float = 26.0
 ## Cars nearer than this to the player are solid, and buses can be walked into.
 const CAR_RANGE: float = 60.0
 const BUS_RANGE: float = 170.0
@@ -55,6 +61,9 @@ var _alone: Dictionary = {}
 var _shelters: Array[BusShelter] = []
 var _player: CharacterBody3D = null
 var _board_wait: float = 0.0
+var _clock: GameClockSystem
+## Cars nobody drives at this hour, with the lane they belong to.
+var _garage: Array[RoadUser] = []
 
 
 func _ready() -> void:
@@ -64,6 +73,7 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
+	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_shelters = (context.get_system(StreetSystem) as StreetSystem).get_shelters()
 	for street in StreetMap.STREETS:
 		if street.road_half <= 0.0:
@@ -74,6 +84,9 @@ func on_world_ready(context: WorldContext) -> void:
 			_fill(lane)
 		_park_cars(street)
 	_build_shells()
+	for lane in _lanes:
+		while _put_away_a_car(lane, 0.0):
+			pass
 	print("[StreetTraffic] Ready: %d lanes, %d vehicles" % [_lanes.size(), _users.size()])
 
 
@@ -91,6 +104,9 @@ func _physics_process(delta: float) -> void:
 	if _board_wait <= 0.0:
 		_board_wait = BOARD_TIME
 		_write_boards()
+		for lane in _lanes:
+			if not _put_away_a_car(lane, GARAGE_RANGE):
+				_take_out_a_car(lane)
 
 
 func _process(_delta: float) -> void:
@@ -101,7 +117,7 @@ func _process(_delta: float) -> void:
 	var frame := Engine.get_process_frames()
 	for i in _users.size():
 		var user := _users[i]
-		if user.body is StreetBus:
+		if user.body is StreetBus or _garage.has(user):
 			continue
 		var place := user.place(user.speed * left)
 		if place.origin.distance_squared_to(eye) > FAR * FAR and (frame + i) % FAR_FRAMES != 0:
@@ -118,6 +134,49 @@ func get_open_buses() -> Array[BusUser]:
 		if user.body is StreetBus:
 			buses.append(user as BusUser)
 	return buses
+
+
+# -- By the hour ----------------------------------------------------------
+
+func _get_wanted_cars() -> int:
+	return roundi(CARS_PER_LANE * RHYTHM.traffic.sample(_clock.get_hour_of_day()))
+
+
+## One car too many at this hour goes home, where nobody sees it.
+func _put_away_a_car(lane: TrafficLane, out_of_sight: float) -> bool:
+	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
+	if cars.size() <= _get_wanted_cars():
+		return false
+	for car: RoadUser in cars:
+		if car.body == null and not _is_near(car.place().origin, out_of_sight):
+			lane.users.erase(car)
+			_garage.append(car)
+			_shells[car.kind].set_instance_transform(_instances[_users.find(car)], Figures.NOWHERE)
+			return true
+	return false
+
+
+func _take_out_a_car(lane: TrafficLane) -> void:
+	var cars := lane.users.filter(func(user: RoadUser) -> bool: return not user is BusUser)
+	if cars.size() >= _get_wanted_cars():
+		return
+	for car in _garage:
+		if car.lane != lane:
+			continue
+		var at := randf() * lane.length
+		if _is_near(lane.place(at).origin, GARAGE_RANGE) or lane.users.any(func(user: RoadUser) -> bool:
+				var gap := lane.get_distance(user.at, at)
+				return minf(gap, lane.length - gap) < GARAGE_GAP):
+			return
+		_garage.erase(car)
+		car.at = at
+		car.speed = car.wanted_speed * 0.7
+		lane.add(car)
+		return
+
+
+func _is_near(point: Vector3, distance: float) -> bool:
+	return point.distance_squared_to(_player.global_position) < distance * distance
 
 
 # -- Who drives -----------------------------------------------------------

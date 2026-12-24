@@ -16,6 +16,9 @@ const IN_REACH: float = 230.0
 ## Metres of walkway for each person at the busiest hour.
 const ROOM: float = 6.5
 const NEWCOMERS_AT_ONCE: int = 4
+## Farther than this nobody is missed, behind one's back and before one's eyes.
+const UNNOTICED: float = 45.0
+const BARELY_SEEN: float = 120.0
 ## Out of the middle of the walkway, to one's right.
 const KEEP_RIGHT: float = 0.55
 const STAGGER: float = 0.35
@@ -76,7 +79,7 @@ func take_over(citizen: Citizen) -> void:
 	citizen.aside = crowd.random.randf_range(-STAGGER, STAGGER)
 
 
-func look_after(_now: float) -> void:
+func look_after(now: float) -> void:
 	var was_here := _here
 	_here = _street.find(crowd.player.global_position)
 	if absf(_get_ahead(was_here)) > WINDOW * 0.5:
@@ -99,6 +102,8 @@ func look_after(_now: float) -> void:
 				stop.take_in(crowd.make_citizen(PlatformCrowd.MIX), true)
 	for i in mini(wanted - people.size(), NEWCOMERS_AT_ONCE):
 		_add_person(WINDOW * _get_emptier_end())
+	if people.size() > wanted:
+		_send_somebody_home(now)
 
 
 func direct(citizen: Citizen, _now: float) -> void:
@@ -140,6 +145,15 @@ func _get_ahead(along: float) -> float:
 		return along - _here
 	var length := _street.get_length()
 	return fposmod(along - _here + length * 0.5, length) - length * 0.5
+
+
+## It gets late, or a train has brought more than there is room for.
+func _send_somebody_home(now: float) -> void:
+	for citizen in people:
+		var at := citizen.get_position(now)
+		if citizen.body == null and crowd.is_far(at, UNNOTICED if not crowd.is_seen(at) else BARELY_SEEN):
+			crowd.dismiss(citizen)
+			return
 
 
 ## 1 for the end of the window ahead, -1 for the one behind.
