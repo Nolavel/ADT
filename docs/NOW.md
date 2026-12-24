@@ -4,16 +4,16 @@ Last updated: 2026-12-24 by Antigravity (branch `world-10km-strata`)
 
 ## Current task
 
-**Branch `world-10km-strata` (Phases 1–2 done, static-only).** World bounds are
+**Branch `world-10km-strata` (Phases 1–2 done, reviewed in Forward+).** World bounds are
 `10000 × 10000 × 4000 m` with lightweight `WorldSystems.Stratum` math
 (`DOGGERLAND`/`MANIFOLD`/`GLARE`, 1000/2500 m, hysteresis 45 m), `HoverBase`
 ceiling bias, `CameraFollow.far = 11000`, `FrozenSea` 10 km shelf at `Y = 45`
 (legacy ocean hidden / zone disabled without touching `aogashima_island.tscn`),
-and **220** baked towers (`120` rock plinth / `100` ice pilings, landmark
+and **320** baked towers (`130` rock plinth / `190` ice pilings, landmark
 `3700 m`, test-cluster exclusion clear). See `docs/world_10km_strata_plan.md`.
 Next: Phase 3 (inter-stratum shader fog decks & altitude lighting). **Prior
 crowd work** (36-NPC diorama, mixed BRPD pairs, PR #68 `npc-recognition`) stays
-untouched on its own file boundary. Visual/FPS checks in Forward+ await Stan.
+untouched on its own file boundary. FPS on real hardware awaits Stan.
 
 ## Decided this week, not yet in CLAUDE.md
 
@@ -55,10 +55,6 @@ untouched on its own file boundary. Visual/FPS checks in Forward+ await Stan.
 
 ## Open questions (Stan & Claude)
 
-- **For Claude (`StreamingSystems`):** With the world now `10 × 10 km` and 220
-  towers, keep `BLOCK_STREAM_RADIUS = 400 / 500` and no `InstancePlaceholder`
-  strata layers until real interiors exist, or raise radii (e.g. `600 / 750`)
-  for `65 m/s` hover flight? `streaming_systems.gd` is untouched pending reply.
 - **`core/map_source/map_data.gd` is an orphan** — whitelisted in the CI
   detector (`CLAUDE.md` do-not-refactor). Wire it or drop it?
 - **Recognition** — PR #68 (`npc-recognition`) is open; only the weapon lever

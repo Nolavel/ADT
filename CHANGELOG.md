@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-24 - Review of the 10 km world: solid ice, 320 uneven towers
+
+Players and NPCs fell through the frozen sea: its body sat on layer 2 and they collide
+with layer 1 only, so it is `3` now, like the island. Towers went from 220 on rings to
+320 at an uneven density field (Stan). A tower is one mesh, not up to nine: 1545 draw
+calls down to 687. The spire counts into the height (4040 m was above the ceiling), the
+ice no longer mirrors the sun, two drones left the walls. `map_source.tscn` carries the
+new markers, so Export keeps them. Checked on 4.8 in Forward+; no FPS on real hardware.
+
+> *Лёд стал твёрдым, башен 320 и стоят неровно, отрисовка вдвое дешевле, Export больше не стирает город.*
+
 ## 2026-12-24 - World expands to 10 × 10 × 4 km with frozen sea and 220 towers (`world-10km-strata` Phases 1–2)
 
 Expanded `WorldSystems` to `10000 × 10000 × 4000 m` with `SEA_LEVEL = 45.0` and

@@ -6,14 +6,13 @@
 # логика, общая для обоих.
 #
 # 10 x 10 x 4 km expansion (2026-12-24):
-#   - 220 towers total across 4 belts around the centered Aogashima island.
+#   - 320 towers: a landmark, a core on the island, the rest thrown at an
+#     uneven density field that thins out to sea (see SCATTER_* below).
 #   - Belt 0: 1 landmark (3700 m) on Maruyama summit (peak ~3920 m < 4000 m).
-#   - Belt 1: 55 inner core towers (rings 1-4, r=170..560 m, rock plinth).
-#   - Belt 2: 74 rim & outer slope towers (rings 5-9, r=690..1450 m, rock plinth
-#     on dry ground, ice pilings where the coastline drops into the frozen sea).
-#   - Belt 3: 65 inner ice-piling towers (rings 10-14, r=1720..3240 m, Y=45.0).
-#   - Belt 4: 25 outer ice outposts flanking the 6 radial spokes (rings 15-17,
-#     r=3650..4450 m, Y=45.0).
+#   - Belt 1: 55 inner core towers (rings 1-4, r=170..560 m, rock plinth),
+#     each standing off its ring slot by up to CORE_JITTER.
+#   - The rest, r=600..4550 m: rock plinth on dry ground, ice pilings on the
+#     frozen sea (Y=45.0). Six spoke avenues stay open for transit.
 #
 # Stepped massing follows docs/3D_ART_BIBLE.md §3 (MainMass, TechBand, UpperMass,
 # plus crown spire on towers >= 2000 m). Ice-piling towers stand on 4 corner
@@ -29,11 +28,8 @@ class_name CityLayout
 
 # ── Counts, Heights & Bucketing ──────────────────────────────────────────────
 
-const TOTAL_TOWERS: int = 220
+const TOTAL_TOWERS: int = 320
 const BELT1_TARGET: int = 55
-const BELT2_TARGET: int = 74
-const BELT2_ICE_CAP: int = 10
-const BELT3_TARGET: int = 65
 
 const LANDMARK_HEIGHT: float = 3700.0
 const LANDMARK_FOOTPRINT: Vector2 = Vector2(72.0, 72.0)
@@ -51,20 +47,30 @@ const CROWN_SPIRE_MIN_HEIGHT: float = 2000.0
 const SPOKE_COUNT: int = 6
 const SPOKE_HALF_ARC: float = 34.0
 const SPOKE_MAX_SECTOR_SHARE: float = 0.22
-const SPOKE_HUB_ANGLE_DEG: float = 14.0
-const OUTPOST_SECTOR_DEG: float = 18.0
 
 const BELT1_RADII: Array[float] = [170.0, 300.0, 430.0, 560.0]
 const BELT1_ARC_SPACING: float = 84.0
 
-const BELT2_RADII: Array[float] = [690.0, 880.0, 1070.0, 1260.0, 1450.0]
-const BELT2_ARC_SPACING: float = 95.0
+## How far a core tower may stand off its ring slot, metres.
+const CORE_JITTER: float = 16.0
 
-const BELT3_RADII: Array[float] = [1720.0, 2100.0, 2480.0, 2860.0, 3240.0]
-const BELT3_RING_CAPS: Array[int] = [10, 12, 13, 15, 15]
+# ── Everything Outside the Core ──────────────────────────────────────────────
+# NOT RINGS. The first pass set belts 2-4 on concentric circles with an even
+# step, and from the air the city read as a dartboard. Now towers are thrown at
+# a density field and kept where it says so: crowded at the island and thinning
+# out to sea, heavier on some sides than on others, with satellite quarters
+# standing on the ice and open bays between them.
 
-const BELT4_RADII: Array[float] = [3650.0, 4050.0, 4450.0]
-const BELT4_ARC_SPACING: float = 340.0
+const SCATTER_MIN_RADIUS: float = 600.0
+const SCATTER_MAX_RADIUS: float = 4550.0
+## Distance over which the crowd around the island thins out e times.
+const SCATTER_FALLOFF_M: float = 620.0
+const SCATTER_MAX_TRIES: int = 120000
+## Street between two footprints: where it is crowded, and where it is empty.
+const STREET_DENSE: float = 20.0
+const STREET_SPARSE: float = 260.0
+const QUARTER_COUNT: int = 11
+const OUTER_DISTRICT_RADIUS: float = 3400.0
 
 const WORLD_PLACEMENT_LIMIT_M: float = 4600.0
 
@@ -134,7 +140,7 @@ var _cell_size: float = 1.0
 
 # ── Layout Computation (editor and headless) ─────────────────────────────────
 
-## Computes all 220 tower placements without modifying disk or open scenes.
+## Computes every tower placement without modifying disk or open scenes.
 func compute_layout() -> Array[Dictionary]:
 	if not _load_heightfield():
 		return []
@@ -152,18 +158,8 @@ func compute_layout() -> Array[Dictionary]:
 	placements.append_array(belt1)
 	seq_idx += belt1.size()
 
-	var belt2: Array[Dictionary] = _place_belt2(summit, placements, seq_idx)
-	placements.append_array(belt2)
-	seq_idx += belt2.size()
-
-	var belt3: Array[Dictionary] = _place_belt3(summit, placements, seq_idx)
-	placements.append_array(belt3)
-	seq_idx += belt3.size()
-
-	var belt4_needed: int = TOTAL_TOWERS - placements.size()
-	if belt4_needed > 0:
-		var belt4: Array[Dictionary] = _place_belt4(summit, placements, seq_idx, belt4_needed)
-		placements.append_array(belt4)
+	placements.append_array(_scatter(
+			summit, placements, seq_idx, TOTAL_TOWERS - placements.size()))
 
 	_report_summary(placements)
 	return placements
@@ -172,7 +168,6 @@ func compute_layout() -> Array[Dictionary]:
 func _place_belt1(centre: Vector2, existing: Array[Dictionary],
 		start_idx: int) -> Array[Dictionary]:
 	var taken: Array[Dictionary] = []
-	var min_gap: float = CORE_FOOTPRINT.x * 0.9
 	var half_fp: float = CORE_FOOTPRINT.x * 0.5
 	var seq: int = start_idx
 
@@ -187,12 +182,16 @@ func _place_belt1(centre: Vector2, existing: Array[Dictionary],
 			var angle: float = TAU * float(slot) / float(slots)
 			if _on_spoke(angle, radius):
 				continue
-			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius
+			var slot_id: int = ring_i * 1000 + slot
+			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius \
+					+ Vector2(_hash_range(slot_id, 61, -CORE_JITTER, CORE_JITTER),
+							_hash_range(slot_id, 67, -CORE_JITTER, CORE_JITTER))
 			if _in_exclusion_zone(pos, half_fp):
 				continue
 			if not _is_dry_buildable(pos.x, pos.y, MAX_SLOPE_CORE):
 				continue
-			if _too_close(existing, pos, min_gap) or _too_close(taken, pos, min_gap):
+			if not _is_clear(existing, pos, CORE_FOOTPRINT, 12.0) \
+					or not _is_clear(taken, pos, CORE_FOOTPRINT, 12.0):
 				continue
 
 			var h_val: float
@@ -209,133 +208,88 @@ func _place_belt1(centre: Vector2, existing: Array[Dictionary],
 	return taken
 
 
-func _place_belt2(centre: Vector2, existing: Array[Dictionary],
-		start_idx: int) -> Array[Dictionary]:
+## Throws towers at the density field until `count` of them stand. Deterministic:
+## every throw is a hash of its own number.
+func _scatter(centre: Vector2, existing: Array[Dictionary],
+		start_idx: int, count: int) -> Array[Dictionary]:
 	var taken: Array[Dictionary] = []
-	var rock_count: int = 0
-	var ice_count: int = 0
-	var min_gap: float = RIM_FOOTPRINT.x * 0.95
-	var half_fp: float = RIM_FOOTPRINT.x * 0.5
-	var seq: int = start_idx
-
-	for ring_i: int in BELT2_RADII.size():
-		if taken.size() >= BELT2_TARGET:
+	var quarters: Array[Dictionary] = _make_quarters()
+	for throw: int in SCATTER_MAX_TRIES:
+		if taken.size() >= count:
 			break
-		var radius: float = BELT2_RADII[ring_i]
-		var slots: int = maxi(6, int(round(TAU * radius / BELT2_ARC_SPACING)))
-		for slot: int in slots:
-			if taken.size() >= BELT2_TARGET:
-				break
-			var angle: float = TAU * float(slot) / float(slots)
-			if _on_spoke(angle, radius):
-				continue
-			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius
-			if _in_exclusion_zone(pos, half_fp):
-				continue
-			if _too_close(existing, pos, min_gap) or _too_close(taken, pos, min_gap):
-				continue
+		var angle: float = TAU * _hash01(throw, 101)
+		var radius: float = lerpf(SCATTER_MIN_RADIUS, SCATTER_MAX_RADIUS, _hash01(throw, 103))
+		var offset: Vector2 = Vector2(cos(angle), sin(angle)) * radius
+		var quarter: float = _quarter_strength(offset, quarters)
+		var density: float = clampf(_island_density(radius, angle) + quarter, 0.0, 1.0)
+		## Squared, or enough throws would fill the empty water in as well.
+		if _hash01(throw, 107) > density * density or _on_spoke(angle, radius):
+			continue
 
-			var terrain_y: float = _height_at(pos.x, pos.y)
-			var foundation: String = ""
-			var district: String = ""
-			var place_y: float = terrain_y
-			if _is_dry_buildable(pos.x, pos.y, MAX_SLOPE_CORE):
-				foundation = "rock"
-				district = "A2"
-			elif terrain_y < ICE_SHORE_MAX_Y and ice_count < BELT2_ICE_CAP and (slot % 4 == 0):
-				foundation = "ice"
-				district = "ICE_SHORE"
-				place_y = SEA_LEVEL
-			else:
-				continue
+		var pos: Vector2 = centre + offset
+		if maxf(absf(pos.x), absf(pos.y)) > WORLD_PLACEMENT_LIMIT_M:
+			continue
+		var terrain_y: float = _height_at(pos.x, pos.y)
+		var is_rock: bool = _is_dry_buildable(pos.x, pos.y, MAX_SLOPE_CORE)
+		if not is_rock and terrain_y >= ICE_SHORE_MAX_Y:
+			continue
+		var footprint: Vector2 = RIM_FOOTPRINT if is_rock else ICE_FOOTPRINT
+		var street: float = lerpf(STREET_SPARSE, STREET_DENSE, sqrt(density))
+		if _in_exclusion_zone(pos, footprint.x * 0.5) \
+				or not _is_clear(existing, pos, footprint, street) \
+				or not _is_clear(taken, pos, footprint, street):
+			continue
 
-			var is_beacon: bool = _hash01(seq, 23) < 0.2
-			var h_val: float = _hash_range(seq, 29, 2300.0, 2800.0) if is_beacon \
-					else _hash_range(seq, 29, 600.0, 2200.0)
-			taken.append(_make_placement("cty_%03d" % seq, pos.x, pos.y, h_val,
-					RIM_FOOTPRINT, foundation, district, place_y))
-			if foundation == "rock":
-				rock_count += 1
-			else:
-				ice_count += 1
-			seq += 1
+		var seq: int = start_idx + taken.size()
+		## Tall by the island and in the middle of a quarter, and never even.
+		var reach: float = 1.0 - (radius - SCATTER_MIN_RADIUS) \
+				/ (SCATTER_MAX_RADIUS - SCATTER_MIN_RADIUS)
+		var peak: float = lerpf(600.0, 2500.0, reach) + 900.0 * quarter
+		var height: float = clampf(
+				peak * _hash_range(throw, 109, 0.35, 1.1), 300.0, 2800.0 if is_rock else 2300.0)
+		if is_rock:
+			taken.append(_make_placement("cty_%03d" % seq, pos.x, pos.y, height,
+					footprint, "rock", "A2", terrain_y))
+		else:
+			var is_outer: bool = radius > OUTER_DISTRICT_RADIUS
+			taken.append(_make_placement(
+					("out_%03d" if is_outer else "ice_%03d") % seq, pos.x, pos.y, height,
+					footprint, "ice", "ICE_OUTER" if is_outer else "ICE_INNER", SEA_LEVEL))
 
-	print("[CityGenerator] Belt 2 (rim/slope): %d towers (%d rock, %d ice_shore)"
-			% [taken.size(), rock_count, ice_count])
+	if taken.size() < count:
+		push_error("[CityGenerator] only %d of %d scattered towers found a place"
+				% [taken.size(), count])
 	return taken
 
 
-func _place_belt3(centre: Vector2, existing: Array[Dictionary],
-		start_idx: int) -> Array[Dictionary]:
-	var taken: Array[Dictionary] = []
-	var min_gap: float = ICE_FOOTPRINT.x * 2.5
-	var seq: int = start_idx
-
-	for ring_i: int in BELT3_RADII.size():
-		var radius: float = BELT3_RADII[ring_i]
-		var cap: int = BELT3_RING_CAPS[ring_i]
-		var probe_slots: int = cap * 2
-		var on_ring: int = 0
-		for slot: int in probe_slots:
-			if taken.size() >= BELT3_TARGET or on_ring >= cap:
-				break
-			var angle: float = TAU * float(slot) / float(probe_slots)
-			if _on_spoke(angle, radius):
-				continue
-			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius
-			if absf(pos.x) > WORLD_PLACEMENT_LIMIT_M or absf(pos.y) > WORLD_PLACEMENT_LIMIT_M:
-				continue
-			if _height_at(pos.x, pos.y) >= ICE_SHORE_MAX_Y:
-				continue
-			if _too_close(existing, pos, min_gap) or _too_close(taken, pos, min_gap):
-				continue
-
-			var h_val: float
-			if _near_spoke(angle, SPOKE_HUB_ANGLE_DEG):
-				h_val = _hash_range(seq, 37, 1700.0, 2200.0)
-			else:
-				h_val = _hash_range(seq, 37, 400.0, 1600.0)
-			taken.append(_make_placement("ice_%03d" % seq, pos.x, pos.y, h_val,
-					ICE_FOOTPRINT, "ice", "ICE_INNER", SEA_LEVEL))
-			on_ring += 1
-			seq += 1
-
-	print("[CityGenerator] Belt 3 (inner ice): %d towers" % taken.size())
-	return taken
+## 0..1 for the city around the island itself: thinner with distance, and thinner
+## or thicker by side. The two waves do not share a period, so no side repeats.
+func _island_density(radius: float, angle: float) -> float:
+	var side: float = 0.5 + 0.3 * cos(angle * 2.0 + TAU * _hash01(1, 113)) \
+			+ 0.2 * cos(angle * 5.0 + TAU * _hash01(2, 113))
+	return exp(-(radius - SCATTER_MIN_RADIUS) / SCATTER_FALLOFF_M) * lerpf(0.05, 1.5, side)
 
 
-func _place_belt4(centre: Vector2, existing: Array[Dictionary],
-		start_idx: int, target_count: int) -> Array[Dictionary]:
-	var taken: Array[Dictionary] = []
-	var min_gap: float = ICE_FOOTPRINT.x * 3.0
-	var seq: int = start_idx
+## Satellite quarters out on the ice: where, how wide, how crowded.
+func _make_quarters() -> Array[Dictionary]:
+	var quarters: Array[Dictionary] = []
+	for i: int in QUARTER_COUNT:
+		var angle: float = TAU * _hash01(i, 127)
+		var radius: float = _hash_range(i, 131, 1750.0, 4100.0)
+		quarters.append({
+			"offset": Vector2(cos(angle), sin(angle)) * radius,
+			"spread": _hash_range(i, 137, 110.0, 360.0),
+			"strength": _hash_range(i, 139, 0.55, 1.0),
+		})
+	return quarters
 
-	for ring_i: int in BELT4_RADII.size():
-		if taken.size() >= target_count:
-			break
-		var radius: float = BELT4_RADII[ring_i]
-		var slots: int = maxi(6, int(round(TAU * radius / BELT4_ARC_SPACING)))
-		for slot: int in slots:
-			if taken.size() >= target_count:
-				break
-			var angle: float = TAU * float(slot) / float(slots)
-			if _on_spoke(angle, radius):
-				continue
-			if not _near_spoke(angle, OUTPOST_SECTOR_DEG):
-				continue
-			var pos: Vector2 = centre + Vector2(cos(angle), sin(angle)) * radius
-			if absf(pos.x) > WORLD_PLACEMENT_LIMIT_M or absf(pos.y) > WORLD_PLACEMENT_LIMIT_M:
-				continue
-			if _too_close(existing, pos, min_gap) or _too_close(taken, pos, min_gap):
-				continue
 
-			var h_val: float = _hash_range(seq, 53, 300.0, 1100.0)
-			taken.append(_make_placement("out_%03d" % seq, pos.x, pos.y, h_val,
-					ICE_FOOTPRINT, "ice", "ICE_OUTER", SEA_LEVEL))
-			seq += 1
-
-	print("[CityGenerator] Belt 4 (outer ice outposts): %d towers" % taken.size())
-	return taken
+func _quarter_strength(offset: Vector2, quarters: Array[Dictionary]) -> float:
+	var strongest: float = 0.0
+	for quarter: Dictionary in quarters:
+		var away: float = offset.distance_to(quarter["offset"]) / float(quarter["spread"])
+		strongest = maxf(strongest, float(quarter["strength"]) * exp(-0.5 * away * away))
+	return strongest
 
 
 func _make_placement(id: String, x: float, z: float, height: float,
@@ -365,28 +319,23 @@ func _on_spoke(angle: float, radius: float) -> bool:
 	return false
 
 
-func _near_spoke(angle: float, max_deg: float) -> bool:
-	var max_rad: float = deg_to_rad(max_deg)
-	for i: int in SPOKE_COUNT:
-		var spoke: float = TAU * float(i) / float(SPOKE_COUNT)
-		var delta: float = absf(wrapf(angle - spoke, -PI, PI))
-		if delta <= max_rad:
-			return true
-	return false
-
-
 func _in_exclusion_zone(pos: Vector2, half_fp: float) -> bool:
 	var pad: float = half_fp + EXCLUSION_MARGIN
 	return (pos.x >= EXCLUSION_MIN_XZ.x - pad and pos.x <= EXCLUSION_MAX_XZ.x + pad
 			and pos.y >= EXCLUSION_MIN_XZ.y - pad and pos.y <= EXCLUSION_MAX_XZ.y + pad)
 
 
-func _too_close(taken: Array[Dictionary], p: Vector2, limit: float) -> bool:
-	for t: Dictionary in taken:
-		var tp: Vector3 = t["position"]
-		if Vector2(tp.x, tp.z).distance_to(p) < limit:
-			return true
-	return false
+## No footprint of `towers` comes closer than `street` metres to this one.
+func _is_clear(towers: Array[Dictionary], pos: Vector2, footprint: Vector2,
+		street: float) -> bool:
+	for tower: Dictionary in towers:
+		var at: Vector3 = tower["position"]
+		var apart: Vector2 = (Vector2(at.x, at.z) - pos).abs()
+		var reach: Vector2 = (tower["footprint"] as Vector2 + footprint) * 0.5 \
+				+ Vector2.ONE * street
+		if apart.x < reach.x and apart.y < reach.y:
+			return false
+	return true
 
 
 ## Deterministic stateless hash in [0.0, 1.0) so GDScript and offline baking
@@ -567,7 +516,10 @@ func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
 		})
 		body_base_y = ICE_DECK_TOP
 
-	var body_h: float = maxf(60.0, size.y - body_base_y)
+	## The spire is part of the height, not an extra on top of it: the landmark
+	## is 3700 m to its tip, which is what keeps it under GAMEPLAY_HEIGHT.
+	var spire_h: float = minf(120.0, size.y * 0.05) if size.y >= CROWN_SPIRE_MIN_HEIGHT else 0.0
+	var body_h: float = maxf(60.0, size.y - body_base_y - spire_h)
 	var main_h: float = body_h * 0.55
 	var tech_h: float = body_h * 0.08
 	var upper_h: float = body_h - main_h - tech_h
@@ -588,8 +540,7 @@ func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
 		"pos": Vector3(0.0, body_base_y + main_h + tech_h + upper_h * 0.5, 0.0),
 	})
 
-	if size.y >= CROWN_SPIRE_MIN_HEIGHT:
-		var spire_h: float = minf(120.0, size.y * 0.05)
+	if spire_h > 0.0:
 		parts.append({
 			"name": "CrownSpire",
 			"size": Vector3(size.x * 0.22, spire_h, size.z * 0.22),
@@ -597,6 +548,34 @@ func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
 		})
 
 	return parts
+
+
+## All parts as ONE mesh, because a mesh is a draw call: with a MeshInstance3D
+## per part the skyline cost 1500 of them, against 500 for the old city.
+func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for part: Dictionary in parts:
+		var box := BoxMesh.new()
+		box.size = part["size"]
+		var arrays: Array = box.get_mesh_arrays()
+		var first: int = vertices.size()
+		var offset: Vector3 = part["pos"]
+		for vertex: Vector3 in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			vertices.append(vertex + offset)
+		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+		for index: int in (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array):
+			indices.append(first + index)
+
+	var surface: Array = []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = vertices
+	surface[Mesh.ARRAY_NORMAL] = normals
+	surface[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+	return mesh
 
 
 func _save_content(path: String, key: String, size: Vector3,
@@ -612,16 +591,12 @@ func _save_content(path: String, key: String, size: Vector3,
 	root.add_child(shared)
 	shared.owner = root
 
-	for part: Dictionary in _build_mass_parts(size, foundation):
-		var mesh := BoxMesh.new()
-		mesh.size = part["size"]
-		var mi := MeshInstance3D.new()
-		mi.name = part["name"]
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.position = part["pos"]
-		shared.add_child(mi)
-		mi.owner = root
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = _build_mass_mesh(_build_mass_parts(size, foundation))
+	mi.material_override = mat
+	shared.add_child(mi)
+	mi.owner = root
 
 	return _pack_and_save(root, path)
 
@@ -642,17 +617,15 @@ func _save_silhouette(path: String, key: String, size: Vector3,
 	root.add_child(body)
 	body.owner = root
 
-	for part: Dictionary in _build_mass_parts(size, foundation):
-		var mesh := BoxMesh.new()
-		mesh.size = part["size"]
-		var mi := MeshInstance3D.new()
-		mi.name = "Mesh_%s" % part["name"]
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.position = part["pos"]
-		root.add_child(mi)
-		mi.owner = root
+	var parts: Array[Dictionary] = _build_mass_parts(size, foundation)
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = _build_mass_mesh(parts)
+	mi.material_override = mat
+	root.add_child(mi)
+	mi.owner = root
 
+	for part: Dictionary in parts:
 		var box := BoxShape3D.new()
 		box.size = part["size"]
 		var cs := CollisionShape3D.new()

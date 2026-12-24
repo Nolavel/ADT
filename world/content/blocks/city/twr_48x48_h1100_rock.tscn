@@ -1,42 +1,26 @@
-[gd_scene format=3]
+[gd_scene format=4]
 
-[ext_resource type="Material" uid="uid://cwjyy3a577j35" path="res://assets/tres/greybox_mat_content.tres" id="1_mat"]
+[ext_resource type="Material" path="res://assets/tres/greybox_mat_content.tres" id="1_opkc0"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_Plinth"]
-size = Vector3(49.92, 30, 49.92)
+[sub_resource type="ArrayMesh" id="ArrayMesh_5q1r7"]
+_surfaces = [{
+"aabb": AABB(-24.96, -30, -24.96, 49.92, 1130, 49.92),
+"format": 34359742471,
+"index_count": 144,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUAGAAaABwAGgAeABwAGQAbAB0AGwAfAB0AIAAiACQAIgAmACQAIQAjACUAIwAnACUAKAAqACwAKgAuACwAKQArAC0AKwAvAC0AMAAyADQAMgA2ADQAMQAzADUAMwA3ADUAOAA6ADwAOgA+ADwAOQA7AD0AOwA/AD0AQABCAEQAQgBGAEQAQQBDAEUAQwBHAEUASABKAEwASgBOAEwASQBLAE0ASwBPAE0AUABSAFQAUgBWAFQAUQBTAFUAUwBXAFUAWABaAFwAWgBeAFwAWQBbAF0AWwBfAF0A"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 96,
+"vertex_data": PackedByteArray("FK7HwQAAAAAUrsdBFK7HQQAAAAAUrsfBFK7HQQAAAAAUrsdBFK7HwQAAAAAUrsfBFK7HwQAA8MEUrsdBFK7HQQAA8MEUrsfBFK7HQQAA8MEUrsdBFK7HwQAA8MEUrsfBFK7HQQAAAAAUrsdBFK7HwQAAAAAUrsfBFK7HQQAAAAAUrsfBFK7HwQAAAAAUrsdBFK7HQQAA8MEUrsdBFK7HwQAA8MEUrsfBFK7HQQAA8MEUrsfBFK7HwQAA8MEUrsdBFK7HQQAAAAAUrsdBFK7HwQAA8MEUrsdBFK7HwQAAAAAUrsdBFK7HQQAA8MEUrsdBFK7HQQAAAAAUrsfBFK7HwQAA8MEUrsfBFK7HwQAAAAAUrsfBFK7HQQAA8MEUrsfBAADAwQBAF0QAAMBBAADAQQBAF0QAAMDBAADAQQBAF0QAAMBBAADAwQBAF0QAAMDBAADAwQAAAAAAAMBBAADAQQAAAAAAAMDBAADAQQAAAAAAAMBBAADAwQAAAAAAAMDBAADAQQBAF0QAAMBBAADAwQBAF0QAAMDBAADAQQBAF0QAAMDBAADAwQBAF0QAAMBBAADAQQAAAAAAAMBBAADAwQAAAAAAAMDBAADAQQAAAAAAAMDBAADAwQAAAAAAAMBBAADAQQBAF0QAAMBBAADAwQAAAAAAAMBBAADAwQBAF0QAAMBBAADAQQAAAAAAAMBBAADAQQBAF0QAAMDBAADAwQAAAAAAAMDBAADAwQBAF0QAAMDBAADAQQAAAAAAAMDBw/WowQBALUTD9ahBw/WoQQBALUTD9ajBw/WoQQBALUTD9ahBw/WowQBALUTD9ajBw/WowQBAF0TD9ahBw/WoQQBAF0TD9ajBw/WoQQBAF0TD9ahBw/WowQBAF0TD9ajBw/WoQQBALUTD9ahBw/WowQBALUTD9ajBw/WoQQBALUTD9ajBw/WowQBALUTD9ahBw/WoQQBAF0TD9ahBw/WowQBAF0TD9ajBw/WoQQBAF0TD9ajBw/WowQBAF0TD9ahBw/WoQQBALUTD9ahBw/WowQBAF0TD9ahBw/WowQBALUTD9ahBw/WoQQBAF0TD9ahBw/WoQQBALUTD9ajBw/WowQBAF0TD9ajBw/WowQBALUTD9ajBw/WoQQBAF0TD9ajBj8KVwQCAiUSPwpVBj8KVQQCAiUSPwpXBj8KVQQCAiUSPwpVBj8KVwQCAiUSPwpXBj8KVwQBALUSPwpVBj8KVQQBALUSPwpXBj8KVQQBALUSPwpVBj8KVwQBALUSPwpXBj8KVQQCAiUSPwpVBj8KVwQCAiUSPwpXBj8KVQQCAiUSPwpXBj8KVwQCAiUSPwpVBj8KVQQBALUSPwpVBj8KVwQBALUSPwpXBj8KVQQBALUSPwpXBj8KVwQBALUSPwpVBj8KVQQCAiUSPwpVBj8KVwQBALUSPwpVBj8KVwQCAiUSPwpVBj8KVQQBALUSPwpVBj8KVQQCAiUSPwpXBj8KVwQBALUSPwpXBj8KVwQCAiUSPwpXBj8KVQQBALUSPwpXB/3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+/")
+}]
 
-[sub_resource type="BoxMesh" id="BoxMesh_MainMass"]
-size = Vector3(48, 605, 48)
-
-[sub_resource type="BoxMesh" id="BoxMesh_TechBand"]
-size = Vector3(42.24, 88, 42.24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_UpperMass"]
-size = Vector3(37.44, 407, 37.44)
-
-[node name="Twr48x48H1100Rock" type="Node3D"]
+[node name="Twr48x48H1100Rock" type="Node3D" unique_id=493843735]
 metadata/gbx_size = Vector3(48, 1100, 48)
 metadata/gbx_kind = "content"
 metadata/gbx_foundation = "rock"
 
-[node name="Shared" type="Node3D" parent="."]
+[node name="Shared" type="Node3D" parent="." unique_id=267482865]
 
-[node name="Plinth" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_Plinth")
-
-[node name="MainMass" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 302.5, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_MainMass")
-
-[node name="TechBand" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 649, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_TechBand")
-
-[node name="UpperMass" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 896.5, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_UpperMass")
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=1906947068]
+material_override = ExtResource("1_opkc0")
+mesh = SubResource("ArrayMesh_5q1r7")

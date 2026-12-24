@@ -251,7 +251,7 @@ debug_show_action = true
 actor_id = &"patrolman_4"
 
 [node name="PoliceDrone" parent="StreamContainer" unique_id=826820068 instance=ExtResource("4_sc4t8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.9341, 210.65, 211.396)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.2, 210.65, 242.3)
 hover_height = 5.0
 max_speed = 14.0
 actor_id = &"police_drone"
@@ -269,7 +269,7 @@ max_speed = 14.0
 actor_id = &"police_drone_3"
 
 [node name="PoliceDrone4" parent="StreamContainer" unique_id=804213026 instance=ExtResource("4_sc4t8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 116.532, -360.025)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136, 116.532, -360)
 hover_height = 5.0
 max_speed = 14.0
 actor_id = &"police_drone_4"

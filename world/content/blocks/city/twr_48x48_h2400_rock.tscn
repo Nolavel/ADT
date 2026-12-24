@@ -1,50 +1,26 @@
-[gd_scene format=3]
+[gd_scene format=4]
 
-[ext_resource type="Material" uid="uid://cwjyy3a577j35" path="res://assets/tres/greybox_mat_content.tres" id="1_mat"]
+[ext_resource type="Material" path="res://assets/tres/greybox_mat_content.tres" id="1_twjs2"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_Plinth"]
-size = Vector3(49.92, 30, 49.92)
+[sub_resource type="ArrayMesh" id="ArrayMesh_npsvj"]
+_surfaces = [{
+"aabb": AABB(-24.96, -30, -24.96, 49.92, 2430, 49.92),
+"format": 34359742471,
+"index_count": 180,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUAGAAaABwAGgAeABwAGQAbAB0AGwAfAB0AIAAiACQAIgAmACQAIQAjACUAIwAnACUAKAAqACwAKgAuACwAKQArAC0AKwAvAC0AMAAyADQAMgA2ADQAMQAzADUAMwA3ADUAOAA6ADwAOgA+ADwAOQA7AD0AOwA/AD0AQABCAEQAQgBGAEQAQQBDAEUAQwBHAEUASABKAEwASgBOAEwASQBLAE0ASwBPAE0AUABSAFQAUgBWAFQAUQBTAFUAUwBXAFUAWABaAFwAWgBeAFwAWQBbAF0AWwBfAF0AYABiAGQAYgBmAGQAYQBjAGUAYwBnAGUAaABqAGwAagBuAGwAaQBrAG0AawBvAG0AcAByAHQAcgB2AHQAcQBzAHUAcwB3AHUA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 120,
+"vertex_data": PackedByteArray("FK7HwQAAAAAUrsdBFK7HQQAAAAAUrsfBFK7HQQAAAAAUrsdBFK7HwQAAAAAUrsfBFK7HwQAA8MEUrsdBFK7HQQAA8MEUrsfBFK7HQQAA8MEUrsdBFK7HwQAA8MEUrsfBFK7HQQAAAAAUrsdBFK7HwQAAAAAUrsfBFK7HQQAAAAAUrsfBFK7HwQAAAAAUrsdBFK7HQQAA8MEUrsdBFK7HwQAA8MEUrsfBFK7HQQAA8MEUrsfBFK7HwQAA8MEUrsdBFK7HQQAAAAAUrsdBFK7HwQAA8MEUrsdBFK7HwQAAAAAUrsdBFK7HQQAA8MEUrsdBFK7HQQAAAAAUrsfBFK7HwQAA8MEUrsfBFK7HwQAAAAAUrsfBFK7HQQAA8MEUrsfBAADAwQDAnEQAAMBBAADAQQDAnEQAAMDBAADAQQDAnEQAAMBBAADAwQDAnEQAAMDBAADAwQAAAAAAAMBBAADAQQAAAAAAAMDBAADAQQAAAAAAAMBBAADAwQAAAAAAAMDBAADAQQDAnEQAAMBBAADAwQDAnEQAAMDBAADAQQDAnEQAAMDBAADAwQDAnEQAAMBBAADAQQAAAAAAAMBBAADAwQAAAAAAAMDBAADAQQAAAAAAAMDBAADAwQAAAAAAAMBBAADAQQDAnEQAAMBBAADAwQAAAAAAAMBBAADAwQDAnEQAAMBBAADAQQAAAAAAAMBBAADAQQDAnEQAAMDBAADAwQAAAAAAAMDBAADAwQDAnEQAAMDBAADAQQAAAAAAAMDBw/WowcyMs0TD9ahBw/WoQcyMs0TD9ajBw/WoQcyMs0TD9ahBw/WowcyMs0TD9ajBw/WowQDAnETD9ahBw/WoQQDAnETD9ajBw/WoQQDAnETD9ahBw/WowQDAnETD9ajBw/WoQcyMs0TD9ahBw/WowcyMs0TD9ajBw/WoQcyMs0TD9ajBw/WowcyMs0TD9ahBw/WoQQDAnETD9ahBw/WowQDAnETD9ajBw/WoQQDAnETD9ajBw/WowQDAnETD9ahBw/WoQcyMs0TD9ahBw/WowQDAnETD9ahBw/WowcyMs0TD9ahBw/WoQQDAnETD9ahBw/WoQcyMs0TD9ajBw/WowQDAnETD9ajBw/WowcyMs0TD9ajBw/WoQQDAnETD9ajBj8KVwQCADkWPwpVBj8KVQQCADkWPwpXBj8KVQQCADkWPwpVBj8KVwQCADkWPwpXBj8KVwcyMs0SPwpVBj8KVQcyMs0SPwpXBj8KVQcyMs0SPwpVBj8KVwcyMs0SPwpXBj8KVQQCADkWPwpVBj8KVwQCADkWPwpXBj8KVQQCADkWPwpXBj8KVwQCADkWPwpVBj8KVQcyMs0SPwpVBj8KVwcyMs0SPwpXBj8KVQcyMs0SPwpXBj8KVwcyMs0SPwpVBj8KVQQCADkWPwpVBj8KVwcyMs0SPwpVBj8KVwQCADkWPwpVBj8KVQcyMs0SPwpVBj8KVQQCADkWPwpXBj8KVwcyMs0SPwpXBj8KVwQCADkWPwpXBj8KVQcyMs0SPwpXBw/WowAAAFkXD9ahAw/WoQAAAFkXD9ajAw/WoQAAAFkXD9ahAw/WowAAAFkXD9ajAw/WowACADkXD9ahAw/WoQACADkXD9ajAw/WoQACADkXD9ahAw/WowACADkXD9ajAw/WoQAAAFkXD9ahAw/WowAAAFkXD9ajAw/WoQAAAFkXD9ajAw/WowAAAFkXD9ahAw/WoQACADkXD9ahAw/WowACADkXD9ajAw/WoQACADkXD9ajAw/WowACADkXD9ahAw/WoQAAAFkXD9ahAw/WowACADkXD9ahAw/WowAAAFkXD9ahAw/WoQACADkXD9ahAw/WoQAAAFkXD9ajAw/WowACADkXD9ajAw/WowAAAFkXD9ajAw/WoQACADkXD9ajA/3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+//3//fwCAAID//////38AgP9//38AgACA//////9/AID/f/9/AIAAgP//////fwCA/3//fwCAAID//////38AgP//AIAAgP+/AAAAgP9//7///wCAAID/vwAAAID/f/+///8AgACA/78AAACA/3//v///AIAAgP+/AAAAgP9//78AgP//AAD/vwCAAAAAAP+/AID//wAA/78AgAAAAAD/vwCA//8AAP+/AIAAAAAA/78AgP//AAD/vwCAAAAAAP+/")
+}]
 
-[sub_resource type="BoxMesh" id="BoxMesh_MainMass"]
-size = Vector3(48, 1320, 48)
-
-[sub_resource type="BoxMesh" id="BoxMesh_TechBand"]
-size = Vector3(42.24, 192, 42.24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_UpperMass"]
-size = Vector3(37.44, 888, 37.44)
-
-[sub_resource type="BoxMesh" id="BoxMesh_CrownSpire"]
-size = Vector3(10.56, 120, 10.56)
-
-[node name="Twr48x48H2400Rock" type="Node3D"]
+[node name="Twr48x48H2400Rock" type="Node3D" unique_id=707534658]
 metadata/gbx_size = Vector3(48, 2400, 48)
 metadata/gbx_kind = "content"
 metadata/gbx_foundation = "rock"
 
-[node name="Shared" type="Node3D" parent="."]
+[node name="Shared" type="Node3D" parent="." unique_id=162298007]
 
-[node name="Plinth" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -15, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_Plinth")
-
-[node name="MainMass" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 660, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_MainMass")
-
-[node name="TechBand" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1416, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_TechBand")
-
-[node name="UpperMass" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1956, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_UpperMass")
-
-[node name="CrownSpire" type="MeshInstance3D" parent="Shared"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2460, 0)
-material_override = ExtResource("1_mat")
-mesh = SubResource("BoxMesh_CrownSpire")
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=1018041615]
+material_override = ExtResource("1_twjs2")
+mesh = SubResource("ArrayMesh_npsvj")

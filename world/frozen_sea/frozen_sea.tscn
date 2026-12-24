@@ -31,7 +31,7 @@ material_override = SubResource("ShaderMaterial_frozen_sea")
 mesh = SubResource("PlaneMesh_frozen_sea")
 
 [node name="IceStaticBody" type="StaticBody3D" parent="." groups=["floor"]]
-collision_layer = 2
+collision_layer = 3
 collision_mask = 0
 
 [node name="IceCollisionShape" type="CollisionShape3D" parent="IceStaticBody"]
