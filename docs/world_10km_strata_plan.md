@@ -1,6 +1,6 @@
 # World 10 × 10 × 4 km & Strata Expansion Plan
 
-Status: **Approved (2026-12-24)** — Phases 1 & 2 in progress on branch `world-10km-strata`.
+Status: **Approved (2026-12-24)** — Phases 1-5 done on branch `world-10km-strata`; FPS on real hardware still to be measured.
 
 ## Goals & Approved Decisions
 
@@ -9,7 +9,7 @@ Status: **Approved (2026-12-24)** — Phases 1 & 2 in progress on branch `world-
 3. **Frozen sea around the island:** Separate `10 × 10 km` walkable/landing ice shelf at `Y = 45.0` (visual plane `14 × 14 km` fading into dark open water near the outer breakup radius), built outside the 41 MB `world/aogashima/aogashima_island.tscn`. Legacy `OceanSurface` is hidden and `WaterImpassableZone` is disabled cleanly at runtime. Visual style strictly follows `docs/3D_ART_BIBLE.md` (stylized painterly industrial planes, fractured ice plates, dirty brine/oil shore band — no photorealistic snow/mirror).
 4. **320 skyscrapers with ice pilings** (Stan, 2026-12-24: 100 more, uneven, and laid out the way architects do it). Every tower has a reason to stand where it does; the numbers live in `tools/city_generator/city_layout.gd`.
    - **Landmark (1):** Maruyama summit, `3700 m` to the tip of the spire, peak `3920 m`. The line of sight from the spawn point to it is kept clear.
-   - **Core (48):** rings 170–560 m on the island, `1400–3200 m`, rock plinth, `district = "A1"`, each tower off its slot by up to 16 m.
+   - **Core (44):** rings 170–560 m on the island, `1400–3200 m`, rock plinth, `district = "A1"`, each tower off its slot by up to 16 m.
    - **Fingers:** the city grows along five of the six spokes, which are also the tube and metro lines, to unequal lengths; the sixth side is left as an open bay. After [Copenhagen's Finger Plan, 1947](https://observatorio2030.com/sites/default/files/2019-11/BP_98_1947_DK_26_The%20Finger%20Plan.pdf): growth along rail, open land between.
    - **The Axis (north-east):** one finger carries the city 4.4 km out to sea, with quarters branching off at right angles and a second skyline at its end. After [Kenzo Tange's Plan for Tokyo, 1960](https://archeyes.com/plan-tokyo-1960-kenzo-tange/): a linear spine across the bay instead of rings round a centre, housing at right angles to it.
    - **Stations:** a quarter every ~560 m along a finger, tallest beside the stop and stepping down with distance ([tall buildings and transit in Hong Kong](https://www.mdpi.com/2075-5309/12/2/197)). **These are the places for Phase 4 tube stations and Phase 5 metro stops**; `_make_quarters()` holds them.
@@ -49,9 +49,11 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
   stands beside the landmark, the finger shafts beside their first station.
 - **The metro** takes the boulevard and the Axis avenue, **buses** the avenues from the
   shore out, **BRPD** the boulevard.
-- **A BRPD call** goes round the boulevard to the nearest avenue, over the rim and down
-  onto the scene: 20 s on the ice, 1.5 to 2.5 minutes in the caldera, then back the same
-  way. Every stratum answers its own calls.
+- **A BRPD call** takes the shortest way between the towers (`AirRoutes`, one flat map of
+  the whole city, `core/world/navigation/`), over the rim and down onto the scene: 20 s on
+  the near ice, 50 s to the spawn, then back the same way. Every stratum answers its own
+  calls. **Whatever else has to fly somewhere asks `AirRoutes.between()`**; a hover
+  steers straight and stops dead against a wall.
 - **NPCs** go round station platforms. Ground they should walk on has to be a collider
   that stands there before Ring 0: `docs/architecture/npc_and_incidents.md`, Navigation.
 

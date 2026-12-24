@@ -26,10 +26,6 @@ const DIRECT_DISPATCH_RADIUS: float = 450.0
 ## Seconds a cruiser spends at the scene; the way there and back comes on top.
 const DISPATCH_DURATION_SEC: float = 25.0
 const DISPATCH_HOVER_ALTITUDE: float = 28.0
-## Least height over the ground on the way to a scene, metres.
-const DISPATCH_CLEARANCE: float = 60.0
-## Half the width a cruiser needs between towers.
-const DISPATCH_HALF_WIDTH: float = 4.0
 const TRAFFIC_AGENT_COUNT: int = 140
 
 ## The ring boulevard tools/city_generator/city_layout.gd leaves open: the only
@@ -39,7 +35,8 @@ const BOULEVARD_RADIUS: float = 1650.0
 const SHORE_RADIUS: float = 1500.0
 
 var _player: Node3D = null
-var _ground: GroundHeight = null
+## Null until the towers stand.
+var _air: AirRoutes = null
 var _patrol_units: Array[Dictionary] = []   # { hover, controller, stratum }
 var _bus_controllers: Array[AIHoverController] = []
 
@@ -49,7 +46,6 @@ var _traffic_agents: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "CityTrafficAndPatrolSystem"
-	_ground = GroundHeight.new(get_tree())
 	_spawn_hover_buses()
 	_spawn_brpd_patrols()
 	_build_distant_traffic()
@@ -59,6 +55,7 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
+	StreamingSystems.initialized.connect(_on_ring0_spawned)
 	for ctrl: AIHoverController in _bus_controllers:
 		ctrl.set_anchor_reference(_player)
 	for unit: Dictionary in _patrol_units:
@@ -238,10 +235,14 @@ func _create_ai_hover(node_name: String, start_pos: Vector3, waypoints: PackedVe
 	return {"hover": hover, "controller": ctrl}
 
 
+func _on_ring0_spawned(_cell_count: int) -> void:
+	_air = AirRoutes.new(get_tree())
+
+
 ## Every stratum answers its own calls: a cruiser from above the clouds would take
 ## a minute just to come down.
 func _on_incident_reported(incident: Incident) -> void:
-	if incident == null:
+	if incident == null or _air == null:
 		return
 	var inc_pos: Vector3 = incident.position
 	var inc_stratum: WorldSystems.Stratum = WorldSystems.get_stratum_by_height(inc_pos.y)
@@ -265,65 +266,10 @@ func _on_incident_reported(incident: Incident) -> void:
 
 	if best_ctrl != null:
 		var scene: Vector3 = inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0)
-		var route := PackedVector3Array([scene])
-		if inc_stratum == WorldSystems.Stratum.DOGGERLAND:
-			route = _route_through_city(best_hover.global_position, scene)
-		best_ctrl.set_dispatch_route(route, DISPATCH_DURATION_SEC)
+		best_ctrl.set_dispatch_route(
+				_air.between(best_hover.global_position, scene), DISPATCH_DURATION_SEC)
 		print("[CityTrafficAndPatrolSystem] Dispatched BRPD cruiser to %s (witness=%s)"
 				% [inc_pos, str(is_witness_report)])
-
-
-## Along the ring boulevard to the avenue nearest the scene, up over the highest
-## ground on that avenue, along it to where the scene is in plain view, across,
-## and straight down: above open ground there is never a tower.
-func _route_through_city(from: Vector3, scene: Vector3) -> PackedVector3Array:
-	var start := Vector2(from.x, from.z) - SUMMIT_XZ
-	var goal := Vector2(scene.x, scene.z) - SUMMIT_XZ
-	var sector: float = TAU / float(SPOKE_COUNT)
-	var avenue: Vector2 = Vector2.from_angle(roundf(goal.angle() / sector) * sector)
-
-	var route := PackedVector3Array()
-	var sweep: float = start.angle_to(avenue)
-	var arcs: int = maxi(ceili(absf(sweep) / deg_to_rad(10.0)), 1)
-	for i: int in range(1, arcs + 1):
-		var on_ring: Vector2 = start.normalized().rotated(sweep * float(i) / float(arcs)) * BOULEVARD_RADIUS
-		route.append(_over_city(on_ring, from.y))
-
-	var abreast: float = maxf(goal.dot(avenue), 0.0)
-	var altitude: float = maxf(from.y, scene.y)
-	for i: int in 41:
-		var along: float = lerpf(BOULEVARD_RADIUS, abreast, float(i) / 40.0)
-		altitude = maxf(altitude, _ground.at(SUMMIT_XZ + avenue * along) + DISPATCH_CLEARANCE)
-
-	var turn: float = abreast
-	for i: int in 25:
-		@warning_ignore("integer_division")
-		var candidate: float = abreast + 20.0 * float((i + 1) / 2) * (1.0 if i % 2 == 0 else -1.0)
-		if candidate >= 0.0 and _is_clear(
-				_over_city(avenue * candidate, altitude), _over_city(goal, altitude)):
-			turn = candidate
-			break
-
-	route.append(_over_city(avenue * BOULEVARD_RADIUS, altitude))
-	route.append(_over_city(avenue * turn, altitude))
-	route.append(_over_city(goal, altitude))
-	route.append(scene)
-	return route
-
-
-func _over_city(from_summit: Vector2, altitude: float) -> Vector3:
-	return Vector3(SUMMIT_XZ.x + from_summit.x, altitude, SUMMIT_XZ.y + from_summit.y)
-
-
-func _is_clear(from: Vector3, to: Vector3) -> bool:
-	var body := SphereShape3D.new()
-	body.radius = DISPATCH_HALF_WIDTH
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = body
-	query.transform.origin = from
-	query.motion = to - from
-	query.collision_mask = CollisionLayers.WALL
-	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
 func _make_spoke_shuttle_route(finger_idx: int, r_start: float, r_end: float,
