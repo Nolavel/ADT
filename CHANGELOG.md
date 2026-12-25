@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A city without wheels
+
+The streets are gone, the ones on the ice and the one in the caldera. Over the frozen sea people
+walk on decks at the feet of the towers: a promenade beside M1, ways out along the fingers, bridges
+to 166 towers, which now have doors people come out of. Buses glide down to docks and rise
+again, cars stand on landing pads, all of them have engines, and by hand a bus flies too. The metro
+lost its beams and goes through hoops that stand at intervals. `docs/architecture/transit.md`.
+
+> *Колёс и дорог больше нет: по-над льдом палубы и мосты между башнями, автобусы садятся к причалам, метро летит через кольца-опоры.*
+
 ## 2026-12-25 - Tickets, please
 
 A pair of BRPD, a human and a robot, stands behind the gates of some stations, gets into the
