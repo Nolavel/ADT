@@ -3,16 +3,20 @@
 #
 # The movements sit on a chair of their own height. This moves the hips to the seat
 # there is and bends the knees until the feet are back where they were: on the floor.
-# The hands go where whoever drives has them. `influence` is how far down one is. Whoever
-# plays the movement is somebody else.
+# The hands go where whoever drives has them, and where the arms are too short the back
+# comes forward with them. `influence` is how far down one is. Whoever plays the movement
+# is somebody else.
 # =============================================================================
 extends SkeletonModifier3D
 class_name SitPose
 
+const SIDES: Array[String] = ["Left", "Right"]
 ## The hip joints over the seat, metres.
 const HIPS_UP: float = 0.1
 ## From the wrist to the middle of what the hand is closed around, along the hand.
 const GRIP: Vector3 = Vector3(0.0, 0.081, 0.028)
+## The back does not come forward farther than this, radians.
+const MOST_LEAN: float = 0.6
 
 var seat_height: float = 0.46
 ## Left and right, from the skeleton. Empty: as the movement has them.
@@ -39,17 +43,52 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var hips := skeleton.find_bone(&"Hips")
 	var pose := skeleton.get_bone_global_pose(hips)
 	var feet: Array[Transform3D] = []
-	for side: String in ["Left", "Right"]:
+	for side in SIDES:
 		feet.append(skeleton.get_bone_global_pose(skeleton.find_bone(side + "Foot")))
 	pose.origin.y = seat_height + HIPS_UP
 	skeleton.set_bone_global_pose(hips, pose)
 	for i in 2:
-		var side: String = ["Left", "Right"][i]
+		var side: String = SIDES[i]
 		_reach(skeleton, side + "UpperLeg", side + "LowerLeg", side + "Foot", feet[i])
-		if i < hands.size():
-			var hand := skeleton.get_bone_global_pose(skeleton.find_bone(side + "Hand"))
-			hand.origin = hands[i] - hand.basis * GRIP
-			_reach(skeleton, side + "UpperArm", side + "LowerArm", side + "Hand", hand)
+	if hands.size() < 2:
+		return
+	_lean(skeleton)
+	for i in 2:
+		_reach(skeleton, SIDES[i] + "UpperArm", SIDES[i] + "LowerArm", SIDES[i] + "Hand", _get_wrist(skeleton, i))
+
+
+## Where a hand has to be for its palm to be on what it holds.
+func _get_wrist(skeleton: Skeleton3D, i: int) -> Transform3D:
+	var hand := skeleton.get_bone_global_pose(skeleton.find_bone(SIDES[i] + "Hand"))
+	hand.origin = hands[i] - hand.basis * GRIP
+	return hand
+
+
+## From the hips up, by what the arms lack. The head stays as level as it was.
+func _lean(skeleton: Skeleton3D) -> void:
+	var spine := skeleton.find_bone(&"Spine")
+	var neck := skeleton.find_bone(&"Neck")
+	var level := skeleton.get_bone_global_pose(neck).basis
+	var leans := 0.0
+	for attempt in 4:
+		var lacks := 0.0
+		var up := 0.4
+		for i in 2:
+			var shoulder := skeleton.get_bone_global_pose(skeleton.find_bone(SIDES[i] + "UpperArm")).origin
+			var elbow := skeleton.get_bone_global_pose(skeleton.find_bone(SIDES[i] + "LowerArm")).origin
+			var hand := skeleton.get_bone_global_pose(skeleton.find_bone(SIDES[i] + "Hand")).origin
+			var arm := shoulder.distance_to(elbow) + elbow.distance_to(hand) - 0.015
+			lacks = maxf(lacks, shoulder.distance_to(_get_wrist(skeleton, i).origin) - arm)
+			up = maxf(shoulder.y - skeleton.get_bone_global_pose(spine).origin.y, 0.2)
+		if lacks < 0.002 or leans >= MOST_LEAN:
+			break
+		var more := minf(lacks / up, MOST_LEAN - leans)
+		leans += more
+		var back := skeleton.get_bone_global_pose(spine)
+		back.basis = Basis(Vector3.RIGHT, more) * back.basis
+		skeleton.set_bone_global_pose(spine, back)
+	if leans > 0.0:
+		skeleton.set_bone_global_pose(neck, Transform3D(level, skeleton.get_bone_global_pose(neck).origin))
 
 
 ## Puts a foot or a hand somewhere, by the two bones above it.

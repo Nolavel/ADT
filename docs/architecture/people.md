@@ -57,8 +57,9 @@ Modifiers on the skeleton, in this order:
 1. `StridePose` (player): legs where one goes, chest where one looks, the lean of Q and E, and
    with a gun the slope of the line to the target.
 2. `LookAt`: the head.
-3. `SitPose` (whoever has sat): hips to the height of the seat, feet to the floor, hands to
-   `Seats.hands` if there is something to hold.
+3. `SitPose` (whoever has sat): hips to the height of the seat, feet to the floor, palms onto
+   `Seats.hands` if there is something to hold. Where the arms are too short for that the back comes
+   forward by what they lack, so a wheel may stand anywhere within a lean.
 
 ## Adding
 

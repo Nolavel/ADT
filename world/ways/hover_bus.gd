@@ -45,6 +45,7 @@ const TAIL: Color = Color("ff3a30")
 ## Every kind of seat has its own place to stand beside it.
 var benches: Array[Seats] = []
 var driver_seat: Seats
+var _wheel: float = 0.0
 var fares: FareBox
 
 var _wings: Array[MeshInstance3D] = []
@@ -184,8 +185,14 @@ func _add_seats() -> void:
 	driver_seat.beside = Vector3(0.85, 0.0, 0.0)
 	driver_seat.reach = 1.1
 	driver_seat.outside = Vector2(13.0, 3.4)
-	driver_seat.hold_wheel(WHEEL, WHEEL_RADIUS, 0.0)
+	turn_wheel(0.0, 0.0)
 	add_child(driver_seat)
+
+
+## What the driver does with it, -1 to 1: it goes round and their hands with it.
+func turn_wheel(turn: float, delta: float) -> void:
+	_wheel = move_toward(_wheel, -turn * 0.9, 3.5 * delta)
+	driver_seat.hold_wheel(WHEEL, WHEEL_RADIUS, _wheel)
 
 
 static func _get_left_rows() -> PackedFloat32Array:

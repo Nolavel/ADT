@@ -70,6 +70,11 @@ func is_getting_up() -> bool:
 	return _is_getting_up
 
 
+## Where they stood before they sat down, or will stand when they are up: from the seats.
+func get_beside() -> Vector3:
+	return _from
+
+
 ## 0 to 1: how far down the body is, for the camera.
 func get_depth() -> float:
 	return smoothstep(0.0, 1.0, _down)
@@ -129,23 +134,18 @@ func _physics_process(delta: float) -> void:
 				seat.basis.orthonormalized() * Basis(Vector3.UP, PI), part)
 	if _pose != null:
 		_pose.influence = part
-		_put_hands(delta)
+		_put_hands()
 	if _is_getting_up and _down <= 0.0:
 		seats.leave(place, _body)
 		_finish()
 
 
-## On the wheel or the lever, and after it when it turns.
-func _put_hands(delta: float) -> void:
-	const FOLLOW: float = 9.0
+## On the wheel or the lever, wherever that is at the moment.
+func _put_hands() -> void:
 	var to_body := _body.global_transform.affine_inverse() * seats.get_place(place)
-	var is_new := _pose.hands.size() != seats.hands.size()
-	if is_new:
-		_pose.hands = seats.hands.duplicate()
+	_pose.hands.resize(seats.hands.size())
 	for i in seats.hands.size():
-		var at := to_body * seats.hands[i]
-		_pose.hands[i] = at if is_new or is_on_the_way() \
-				else _pose.hands[i].lerp(at, Smoothing.damp_factor(FOLLOW, delta))
+		_pose.hands[i] = to_body * seats.hands[i]
 
 
 ## A body faces +Z, a seat looks along -Z.

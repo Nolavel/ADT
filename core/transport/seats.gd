@@ -53,15 +53,14 @@ func _ready() -> void:
 			_bounds = _bounds.expand(at.origin)
 
 
-## Both hands on a wheel: its middle and its tilt, from what the seats are part of.
-## `turned`: -1 fully to the left, 1 fully to the right.
-func hold_wheel(wheel: Transform3D, radius: float, turned: float) -> void:
-	const RESTS: float = 0.3
-	const TURNS: float = 0.9
+## Both hands on a wheel or a yoke: its middle and its tilt, from what the seats are part
+## of, and how far from the middle the hands are. Radians: how far it is `turned` to the
+## left, and how far above the middle they hold it.
+func hold_wheel(wheel: Transform3D, radius: float, turned: float = 0.0, rests: float = 0.3) -> void:
 	var at := places[0].affine_inverse() * transform.affine_inverse() * wheel
 	hands.resize(2)
 	for i in 2:
-		var angle := (PI - RESTS if i == 0 else RESTS) - turned * TURNS
+		var angle := (PI - rests if i == 0 else rests) + turned
 		hands[i] = at * (Vector3(cos(angle), sin(angle), 0.0) * radius)
 
 

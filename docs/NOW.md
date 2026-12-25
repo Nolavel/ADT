@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`people`, waits for Stan's word)
+Last updated: 2026-12-25 by Claude (`people` on `main`)
 
 ## Current task
 
@@ -8,10 +8,10 @@ Last updated: 2026-12-25 by Claude (`people`, waits for Stan's word)
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After
-five minutes one is hungry. Stan's by eye: how dense, how it handles, prices, what hunger costs.
+five minutes one is hungry. Stan's by eye: doors of the spawn taxi, density, handling, prices, hunger.
 
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
-free. Stan's: whether these are the people of Blackrock, the colours of each role, how it feels.
+free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the

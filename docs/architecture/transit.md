@@ -36,8 +36,8 @@ camera 2 mm against the walls at any frame rate.
   it, for the player and for people. It keeps the body on the seat every tick. The body
   implements `set_seated(bool)` and keeps still.
 - The movements (sitting down, sitting, driving, getting up) are clips; `SitPose` fits them to
-  the seat there is: hips to its height, feet to the floor, hands to `Seats.hands`. A wheel gives
-  them by `Seats.hold_wheel()` and takes the hands round with it.
+  the seat there is: hips to its height, feet to the floor, hands to `Seats.hands`. A wheel or a yoke
+  gives them by `Seats.hold_wheel()` and takes the hands round with it.
 - `SeatComponent` gives the player the interact key at a seat. `SeatedCameraComponent` is
   the view: from the eyes, or (V) from across with the window behind the player, or from
   outside for whoever has the controls.
@@ -170,8 +170,10 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
   hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
-- **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads and
-  beside the path of the caldera. While the player flies, `PlayerState.mode` is `HOVER` and
+- **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads. At rest,
+  the near door lifts as the player approaches on foot and stays up until they are through it, in or
+  out. The yoke follows steering, and the hands follow the yoke. Cars also stand beside the path of
+  the caldera. While the player flies, `PlayerState.mode` is `HOVER` and
   `current_hover` is the car: streaming, navigation, light and the world's edge follow it.
 - **A bus one flies has passengers.** Its doors open by themselves where there is a floor to step
   out on, and at a dock people get off and in (`AirTraffic.get_bus_at`). Its body does not feel

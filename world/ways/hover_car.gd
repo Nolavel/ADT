@@ -22,7 +22,6 @@ const DETAIL_RANGE: float = 320.0
 const HALF: Vector2 = Vector2(1.0, 2.35)
 ## Between the engines, one gets in and out beside them.
 const SEAT: float = 0.30
-const WHEEL: Transform3D = Transform3D(Basis(Vector3.RIGHT, HoverShapes.WHEEL_TILT), HoverShapes.WHEEL_AT)
 
 @export var livery: Color = Color("b98a1e")
 @export var is_taxi: bool = false
@@ -37,6 +36,10 @@ var _metres: float = 0.0
 static var _rented: HoverCar = null
 
 var _driver: CharacterBody3D = null
+var _doors: Array[MeshInstance3D] = []
+var _lift := Vector2.ZERO
+var _yoke: MeshInstance3D
+var _pedestrian: Node3D
 var _beam: SpotLight3D
 ## Nobody is in it and it stands: nothing to work out until somebody gets in.
 var _is_settled: bool = false
@@ -74,6 +77,16 @@ func _ready() -> void:
 	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
 	body.set_instance_shader_parameter(&"livery", livery)
 	body.visibility_range_end = DETAIL_RANGE * 3.0
+	for side: float in [-1.0, 1.0]:
+		var door := HoverShapes.get_door(side, is_taxi).furnish(self)
+		door.position = Vector3(side * HoverShapes.RAIL, HoverShapes.ROOF, 0)
+		door.set_instance_shader_parameter(&"livery", livery)
+		door.visibility_range_end = body.visibility_range_end
+		_doors.append(door)
+	_yoke = HoverShapes.get_yoke().furnish(self)
+	_yoke.position = Vector3(-0.42, 0.66, -0.42)
+	_yoke.rotation.x = -0.35
+	_yoke.visibility_range_end = 35.0
 	_add_seats()
 	_beam = SpotLight3D.new()
 	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y))
@@ -113,10 +126,43 @@ func _physics_process(delta: float) -> void:
 		_drive.steer(throttle, turn, climb, delta)
 		_is_settled = _driver == null and not _drive.is_flying and absf(velocity.y) < 0.02 and is_zero_approx(_drive.speed)
 		_show_to_others(not _is_settled)
-	if _driver != null:
-		driver_seat.hold_wheel(WHEEL, HoverShapes.WHEEL_RADIUS, turn)
 	driver_seat.is_locked = absf(_drive.speed) > GET_OUT_SPEED or _drive.ground_below > GET_OUT_HEIGHT
+	_update_doors(delta)
+	if turn != 0.0 or not is_zero_approx(_yoke.rotation.z):
+		_yoke.rotation.z = move_toward(_yoke.rotation.z, -turn * 0.55, 3.5 * delta)
+	if _driver != null:
+		driver_seat.hold_wheel(_yoke.transform, HoverShapes.YOKE_GRIP.length(), 0.0, HoverShapes.YOKE_GRIP.angle())
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
+
+
+## Only the approached rail lifts. The seat still owns boarding and the exit check.
+func _update_doors(delta: float) -> void:
+	if not is_instance_valid(_pedestrian):
+		_pedestrian = get_tree().get_first_node_in_group("player") as Node3D
+	var side := 0.0
+	if _pedestrian != null and global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
+		side = _get_open_side()
+	if side == 0.0 and _lift == Vector2.ZERO:
+		return
+	for i in 2:
+		var rail := -1.0 if i == 0 else 1.0
+		_lift[i] = move_toward(_lift[i], 1.0 if side == rail else 0.0, delta * 2.2)
+		_doors[i].rotation.z = rail * 1.94 * smoothstep(0.0, 1.0, _lift[i])
+
+
+## -1 the left door, 1 the right one, 0 neither. It is up for whoever stands before it and
+## until they are through it, in or out.
+func _get_open_side() -> float:
+	var sitting := Sitting.of(_pedestrian as CharacterBody3D)
+	if sitting.is_on_the_way() and sitting.seats.get_parent() == self:
+		return signf((sitting.seats.transform * sitting.get_beside()).x)
+	if PlayerState.mode != PlayerState.Mode.ON_FOOT or sitting.is_sitting() or driver_seat.is_locked \
+			or _drive.is_flying or absf(_drive.speed) >= 0.15:
+		return 0.0
+	var at := to_local(_pedestrian.global_position)
+	if absf(at.x) > 0.9 and absf(at.x) < 2.65 and absf(at.z) < 0.96 and absf(at.y) < 1.1:
+		return signf(at.x)
+	return 0.0
 
 
 ## Whoever keeps to a lane looks out for it while it is not parked.

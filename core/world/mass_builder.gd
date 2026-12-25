@@ -83,6 +83,28 @@ func prism(outline: PackedVector2Array, from_z: float, to_z: float, color: Color
 		_triangle(_paint, outline, [0, i + 1, i], from_z)
 
 
+## Two clockwise sections, looking along -Z. Match corners to keep the shoulder creases.
+func loft(front: PackedVector2Array, rear: PackedVector2Array, start: float, end: float, color: Color) -> void:
+	assert(front.size() == rear.size())
+	_has_paint = true
+	_paint.set_color(color.srgb_to_linear())
+	for i in front.size():
+		var j := (i + 1) % front.size()
+		_quad(_paint, frame * Vector3(front[i].x, front[i].y, start),
+				frame * Vector3(front[j].x, front[j].y, start),
+				frame * Vector3(rear[j].x, rear[j].y, end),
+				frame * Vector3(rear[i].x, rear[i].y, end))
+	for i in range(1, front.size() - 1):
+		_triangle(_paint, rear, [0, i, i + 1], end)
+		_triangle(_paint, front, [0, i + 1, i], start)
+
+
+func window(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_has_glass = true
+	_glass.set_color(Color.WHITE)
+	_quad(_glass, frame * a, frame * b, frame * c, frame * d)
+
+
 ## An outline for prism(): round, as far as eight corners go.
 static func get_ring(radius: float) -> PackedVector2Array:
 	var ring := PackedVector2Array()
