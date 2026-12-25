@@ -15,8 +15,8 @@
 #
 # WHERE A TRAIN IS (MetroTrain) costs next to nothing, so all of them run all the
 # time and keep their timetable. WHAT ONE CAN WALK INTO is lent: the cars
-# (MetroCar) go to the trains near the player, everybody else is a shell in one
-# MultiMesh per line.
+# (MetroCar) go to the trains near the player, everybody else is a shell: the outline of the
+# same cars, all of them in two MultiMeshes.
 #
 # The geometry of a line is MetroAxis and MetroRun, its platforms MetroStation.
 # Why it is done this way: docs/living_city_plan.md.
@@ -59,8 +59,12 @@ const DARK: Color = Color("202d35")
 const GUIDE: Color = Color("8ce5df")
 const WARM: Color = Color("ffe2b8")
 
-## { id, title, color, axis, runs, trains, stations, shells, gantries }
+## { id, title, color, axis, runs, trains, stations, gantries, and how many trains the lines
+## before it have: first }
 var _lines: Array[Dictionary] = []
+## Every car from afar, train by train: the two with a cab, and the two between them.
+var _cabs: MultiMesh
+var _middles: MultiMesh
 var _player: Node3D = null
 var _ground: GroundHeight
 ## Sets of four cars nobody is using, by line id.
@@ -82,12 +86,12 @@ func _ready() -> void:
 	_define_ice_ring()
 	_define_axis_express()
 	_define_sky_ring()
-	for line in _lines:
-		_build_supports(line)
-		_build_shells(line)
 	var count := 0
 	for line in _lines:
+		_build_supports(line)
+		line["first"] = count
 		count += line["trains"].size()
+	_build_shells(count)
 	print("[HoverMetroSystem] Ready: %d lines, %d trains" % [_lines.size(), count])
 	_announcer = MetroAnnouncer.new(_lines)
 	add_child(_announcer)
@@ -118,7 +122,7 @@ func _physics_process(delta: float) -> void:
 		if _board_wait <= 0.0:
 			_write_boards(line)
 			for train: MetroTrain in line["trains"]:
-				_write_panels(train)
+				_write_panels(line, train)
 	if _board_wait <= 0.0:
 		_board_wait = BOARD_TIME
 
@@ -127,17 +131,12 @@ func _process(_delta: float) -> void:
 	var left := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 	var frame := Engine.get_process_frames()
 	for line in _lines:
-		var shells: MultiMesh = line["shells"]
 		var trains: Array[MetroTrain] = line["trains"]
 		for t in trains.size():
 			var train := trains[t]
-			if not train.cars.is_empty():
-				continue
-			if _get_distance(train) > NEAR_SHELL and (frame + t) % FAR_SHELL_FRAMES != 0:
-				continue
-			for car in MetroTrain.CARS:
-				shells.set_instance_transform(
-						t * MetroTrain.CARS + car, train.place_car(car, train.speed * left))
+			if train.cars.is_empty() \
+					and ((frame + t) % FAR_SHELL_FRAMES == 0 or _get_distance(train) < NEAR_SHELL):
+				_draw_shells(line, t, train.speed * left)
 
 
 ## Every station with the lift that leads down from it, null where there is none.
@@ -416,7 +415,7 @@ func _lend_or_return(line: Dictionary, train: MetroTrain) -> void:
 			cars[i].place_at(train.place_car(i))
 			cars[i].visible = true
 			cars[i].process_mode = Node.PROCESS_MODE_INHERIT
-			_hide_shell(line, train, i)
+		_hide_shells(line, line["trains"].find(train))
 	elif not train.cars.is_empty() and distance > RETURN_RANGE \
 			and train.cars.all(func(car: MetroCar) -> bool: return car.is_empty()):
 		for car in train.cars:
@@ -442,10 +441,31 @@ func _make_cars(line: Dictionary) -> Array[MetroCar]:
 	return cars
 
 
-func _hide_shell(line: Dictionary, train: MetroTrain, car: int) -> void:
-	var shells: MultiMesh = line["shells"]
-	shells.set_instance_transform(line["trains"].find(train) * MetroTrain.CARS + car,
-			Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
+## A train as one sees it from afar, that much behind where it is.
+func _draw_shells(line: Dictionary, t: int, behind: float) -> void:
+	var train: MetroTrain = line["trains"][t]
+	var livery := (line["color"] as Color).srgb_to_linear()
+	for car in MetroTrain.CARS:
+		var shells := _get_shells(car)
+		var i := _get_shell(line, t, car)
+		## White lamps or red ones (coachwork.gdshader).
+		livery.a = 1.0 if train.is_leading(car) else 0.5
+		shells.set_instance_transform(i, train.place_car(car, behind))
+		shells.set_instance_custom_data(i, livery)
+
+
+func _hide_shells(line: Dictionary, t: int) -> void:
+	for car in MetroTrain.CARS:
+		_get_shells(car).set_instance_transform(_get_shell(line, t, car),
+				Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
+
+
+func _get_shells(car: int) -> MultiMesh:
+	return _cabs if car == 0 or car == MetroTrain.CARS - 1 else _middles
+
+
+func _get_shell(line: Dictionary, t: int, car: int) -> int:
+	return (int(line["first"]) + t) * 2 + (1 if car * 2 >= MetroTrain.CARS else 0)
 
 
 # -- Driving --------------------------------------------------------------
@@ -483,12 +503,16 @@ func _read_controls(train: MetroTrain) -> void:
 
 # -- What the boards say --------------------------------------------------
 
-func _write_panels(train: MetroTrain) -> void:
+func _write_panels(line: Dictionary, train: MetroTrain) -> void:
 	if train.cars.is_empty():
 		return
 	var title := (train.get_stop()["station"] as MetroStation).title
+	## Round a ring a train goes nowhere in particular.
+	var goal: String = line["title"] if train.run.next == null \
+			else (train.run.stops[-1]["station"] as MetroStation).title
 	for car in train.cars:
 		car.set_panels("NEXT   " + title if train.phase == MetroTrain.Phase.RUNNING else title)
+		car.set_front("%s   %s" % [line["id"], goal])
 
 
 func _write_boards(line: Dictionary) -> void:
@@ -733,26 +757,15 @@ func _build_portal(to: MassBuilder) -> void:
 
 # -- Everything that is drawn many times ----------------------------------
 
-## A car from afar: hull, lit windows, stripe.
-func _build_shells(line: Dictionary) -> void:
-	var shell := MassBuilder.new()
-	var long := MetroCar.HALF_LENGTH * 2.0
-	shell.box(Vector3(4.6, 3.4, long), Vector3(0.0, 0.95, 0.0), MetroCar.HULL)
-	shell.box(Vector3(3.5, 0.6, long - 0.4), Vector3(0.0, 2.9, 0.0), MetroCar.HULL.darkened(0.15))
-	shell.lamp(Vector3(4.64, 1.1, long - 0.6), Vector3(0.0, 1.5, 0.0), WARM.darkened(0.25), 1.7)
-	shell.lamp(Vector3(4.7, 0.24, long), Vector3(0.0, 0.68, 0.0), line["color"], 0.6)
-	shell.lamp(Vector3(3.0, 0.1, long - 3.0), Vector3(0.0, -0.8, 0.0), GUIDE, 2.2)
-	var places: Array[Transform3D] = []
-	for train: MetroTrain in line["trains"]:
-		for car in MetroTrain.CARS:
-			places.append(train.place_car(car))
-	var instance := MultiMeshInstance3D.new()
-	instance.name = "%s_Trains" % line["id"]
-	instance.multimesh = shell.multiply(places)
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(instance)
-	line["shells"] = instance.multimesh
+func _build_shells(trains: int) -> void:
+	var finish := HoverFleet.make_outline_finish(MetroCar.BARS_AT)
+	_cabs = HoverFleet.add_copies(self, "Cabs_Trains", MetroCar.get_part(&"CabFar"), trains * 2, finish,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_middles = HoverFleet.add_copies(self, "Middles_Trains", MetroCar.get_part(&"MiddleFar"), trains * 2, finish,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for line in _lines:
+		for t in line["trains"].size():
+			_draw_shells(line, t, 0.0)
 
 
 ## `places` stand on their heads: from the top of a column down, as long as their scale.

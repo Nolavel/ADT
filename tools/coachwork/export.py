@@ -25,12 +25,13 @@ for name,obs in parts.items():
     indices=[]
     for f in me.polygons:
         mat=me.materials[f.material_index]
-        indices.append(int(mat.name=='Glass'))
+        indices.append(int(mat.name in ('Glass','Dusk')))
         rgba=list(mat.diffuse_color)
         if mat.name=='Enamel':
             rgba[3]=.94
         rgba[3]={'Beam':.52,'Stop':.59,'Cool':.77,'Copper':.79,'Lift':.6,'LiftFar':.8,
-            'Warm':.68,'Lit':.87}.get(mat.name,rgba[3])
+            'Warm':.68,'Lit':.87,'Line':.83,'Sign':.815,'Face':.73,'Cove':.84,'Steel':.98,
+            'Dusk':.886,'Unlit':.886}.get(mat.name,rgba[3])
         for loop in f.loop_indices:
             colors.data[loop].color=rgba
     me.materials.clear()

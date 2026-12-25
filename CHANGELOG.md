@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The metro in the new lines
+
+Trains of all three lines from `tools/coachwork/metro.py`: steel, with the nose, the band and the doors in the
+colour of the line, a board that says where the train goes, red lamps at its end. Doors, benches, cab, platforms
+and colliders are where they were. The levers in the cab move, and the driver's hands with them. A train looks
+the same however far off it is; before, it went dark by night when real cars took over at 380 m. Neither it nor
+the bus goes dark any more between 40 and 100 m, where the lamps inside have faded.
+> *Метро сделано заново, в линиях новых машин. Рычаги в кабине живые, на лбу поезда видно, куда он едет.*
+
 ## 2026-12-25 - The bus in the new lines
 
 The last hover built of boxes follows the others: body, room, doors and driver's cab from `tools/coachwork/bus.py`,
