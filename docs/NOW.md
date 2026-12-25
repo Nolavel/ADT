@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Codex (`codex/liftback` on `main`)
+Last updated: 2026-12-25 by Codex (`codex/fastback` on `main`)
 
 ## Current task
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-25 by Codex (`codex/liftback` on `main`)
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After
-five minutes one is hungry. Check roof doors at the spawn taxi. Stan's by eye: how dense, how it handles, prices, what hunger costs.
+five minutes one is hungry. Check both rows of roof doors at the spawn taxi. Stan's by eye: how dense, how it handles, prices, what hunger costs.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
