@@ -236,7 +236,7 @@ def leaves(way):
 
 def wheel():
     n = 20
-    rail([(.18*math.cos(i*math.tau/n),.18*math.sin(i*math.tau/n),0) for i in range(n+1)],.016,'Rubber',6)
+    rail([(.18*math.cos(i*math.tau/n),.18*math.sin(i*math.tau/n),0) for i in range(n+1)],.016,'Aisle',6)
     for a in [math.pi,0,-math.pi/2]:
         rail([(.04*math.cos(a),.04*math.sin(a),-.006),(.172*math.cos(a),.172*math.sin(a),0)],.012,'Alloy',5)
     pod([(-.03,0,0,.05,.05),(.012,0,0,.045,.045)],'Rubber')
