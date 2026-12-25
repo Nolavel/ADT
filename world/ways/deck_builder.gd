@@ -319,3 +319,42 @@ func _build_relay(parent: Node3D, doors: Array[Transform3D]) -> void:
 		pool.distance_fade_begin = 32.0
 		pool.distance_fade_length = 16.0
 		parent.add_child(pool)
+		if station.basis.z.x > 0.99:
+			_build_windbreak(parent, station)
+
+
+## Salvaged sheets on the bridge approach. In door space +X points
+## towards the door's north, +Z points out over the ice.
+func _build_windbreak(parent: Node3D, station: Transform3D) -> void:
+	var body := StaticBody3D.new()
+	body.name = "RelayWindbreak"
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.transform = station
+	parent.add_child(body)
+	var kit := MassBuilder.new()
+	var oxide := Color("b34726")
+	var tin := Color("889b98")
+	var petrol := Color("235057")
+	# Keep the opening between the two runs real, including for sight rays.
+	for run: Vector2 in [Vector2(-27.0, 3.0), Vector2(-21.5, 4.5)]:
+		var left := run.x
+		var count := roundi(run.y / 1.5)
+		for i in count:
+			var x := left + 1.5 * i
+			var repaired := count == 3 and i == 1
+			var finish := oxide if repaired else (petrol if i == 0 else tin)
+			var h := 2.02 if repaired else 2.34
+			kit.block(Vector3(1.5, h, 0.1), Vector3(x + 0.75, 0.14 + h * 0.5, 3.48), finish)
+			for j in 7:
+				kit.box(Vector3(0.06, h - 0.18, 0.16), Vector3(x + 0.15 + j * 0.2, 0.14 + h * 0.5, 3.48), finish)
+			for y: float in [0.48, 1.86]:
+				kit.box(Vector3(1.5, 0.08, 0.21), Vector3(x + 0.75, y, 3.48), STEEL)
+		for i in count + 1:
+			var x := left + 1.5 * i
+			kit.block(Vector3(0.12, 2.64, 0.22), Vector3(x, 1.32, 3.45), DARK)
+			kit.box(Vector3(0.2, 0.32, 0.25), Vector3(x, 0.3, 3.45), oxide)
+			if i == 0 or i == count:
+				kit.lamp(Vector3(0.14, 0.16, 0.24), Vector3(x, 2.44, 3.45), MARK, 2.3)
+		kit.box(Vector3(run.y + 0.15, 0.12, 0.26), Vector3(left + run.y * 0.5, 2.62, 3.45), DARK)
+	kit.furnish(body, body)

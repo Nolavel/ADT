@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A break in the wind (Codex)
+
+DeckBuilder mounts two patched screens on the outer rail at Relay Three.
+The bridge sees through the opening. No witness logic or routes changed.
+*У Relay Three щиты закрывают обзор с моста, а в просвете Сида снова видно.*
+
 ## 2026-12-25 - Relay Three on the ice walk (Codex)
 
 DeckBuilder fits the four crowd doors of one tower with a three-bar blade, patched
