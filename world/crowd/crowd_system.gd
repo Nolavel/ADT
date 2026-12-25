@@ -29,8 +29,12 @@ const KEEP_RANGE: float = 60.0
 const LENT_AT_ONCE: int = 3
 const LEND_TICKS: int = 6
 const VENUE_TICKS: int = 15
-## A lift that comes down no farther than this from a pavement belongs to it, metres.
-const BESIDE_THE_LIFT: float = 9.0
+## A lift that comes down no farther than this from the middle of a way belongs to it,
+## and a way that ends no farther than that from another leads on to it, metres.
+const BESIDE_THE_LIFT: float = 18.0
+const BETWEEN_WAYS: float = 40.0
+## On bare ground a picture asks how high it is every so many metres.
+const STEP_ON_GROUND: float = 4.0
 const MANNERS_TICKS: int = 4
 ## Whoever is nearer than this in front is somebody to mind, metres, and nearer than
 ## that one waits.
@@ -57,7 +61,7 @@ const ACQUAINTANCE: float = 0.05
 const SOME_TIME: float = 180.0
 
 var player: CharacterBody3D
-var traffic: StreetTraffic
+var traffic: AirTraffic
 var metro: HoverMetroSystem
 var random := RandomNumberGenerator.new()
 
@@ -67,6 +71,7 @@ var _incidents: IncidentRegistry
 var _memories: ActorMemoryRegistry
 var _figures: Figures
 var _venues: Array[CrowdVenue] = []
+var inspection: Inspection
 var _promenades: Array[Promenade] = []
 var _platforms: Array[PlatformCrowd] = []
 var _rides: Dictionary[Carriage, Ride] = {}
@@ -77,7 +82,7 @@ var _spare: Array[NPCBase] = []
 var _placed: Array[NPCBase] = []
 ## Seconds somebody has been kept waiting by whoever is in front of them.
 var _waited: Dictionary[Citizen, float] = {}
-var _crossing: Dictionary[Citizen, bool] = {}
+var _ground: GroundHeight
 ## Seconds the player has been pushing against somebody.
 var _pressed: Dictionary[NPCBase, float] = {}
 var _bodies: Array[NPCBase] = []
@@ -101,15 +106,18 @@ func on_world_ready(context: WorldContext) -> void:
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_incidents = context.get_system(IncidentRegistry) as IncidentRegistry
 	_memories = context.get_system(ActorMemoryRegistry) as ActorMemoryRegistry
-	traffic = context.get_system(StreetTraffic) as StreetTraffic
+	traffic = context.get_system(AirTraffic) as AirTraffic
 	metro = context.get_system(HoverMetroSystem) as HoverMetroSystem
 	for node in get_tree().get_nodes_in_group(&"lockable"):
 		if node is NPCBase and not _bodies.has(node):
 			_placed.append(node)
 	_wayside = Wayside.new(self)
 	_venues.append(_wayside)
-	_open_streets(context.get_system(StreetSystem) as StreetSystem)
+	_ground = GroundHeight.new(get_tree())
+	_open_ways(context.get_system(WaySystem) as WaySystem)
 	_open_metro()
+	inspection = Inspection.new(self)
+	_venues.append(inspection)
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
 
 
@@ -125,8 +133,6 @@ func _physics_process(delta: float) -> void:
 		citizen.tick(_now)
 	if tick % LEND_TICKS == 0:
 		_lend_bodies()
-	if tick % StreetTraffic.LOOK_TICKS == 0:
-		_tell_the_traffic()
 	if tick % MANNERS_TICKS == 1:
 		_mind_each_other(MANNERS_TICKS * delta)
 		_make_way_for_the_player(MANNERS_TICKS * delta)
@@ -143,22 +149,36 @@ func _process(_delta: float) -> void:
 
 # -- Where people are -----------------------------------------------------
 
-func _open_streets(streets: StreetSystem) -> void:
-	for street in StreetMap.STREETS:
-		if street.road_half <= 0.0:
-			continue
-		var shelters := streets.get_shelters(street)
-		for side: int in [1, -1]:
-			var promenade := Promenade.new(self, street, side)
-			if side < 0:
-				promenade.opposite = _promenades[-1]
-				_promenades[-1].opposite = promenade
+func _open_ways(ways: WaySystem) -> void:
+	for way in WayMap.WAYS:
+		if way.kind != WayLine.Kind.WALK:
+			var promenade := Promenade.new(self, way)
 			_promenades.append(promenade)
 			_venues.append(promenade)
-			for i in street.stops.size():
-				var stop := StopCrowd.new(self, shelters[i * 2 + (0 if side > 0 else 1)], promenade)
-				promenade.add_stop(stop)
-				_venues.append(stop)
+	for airway in WayMap.AIRWAYS:
+		for dock in ways.get_docks(airway):
+			_venues.append(StopCrowd.new(self, dock, get_promenade(dock.global_position)))
+	## Where one way ends beside another, people go on along that.
+	for promenade in _promenades:
+		if promenade.way.is_ring:
+			continue
+		for end: float in [0.0, promenade.way.get_length()]:
+			var at := promenade.way.get_point(end)
+			var other := get_promenade(at, promenade)
+			if other != null and other.get_distance(at) < BETWEEN_WAYS:
+				_join(promenade, other, at)
+				_join(other, promenade, at)
+	_venues.append(DoorsCrowd.new(self))
+
+
+func _join(from: Promenade, to: Promenade, at: Vector3) -> void:
+	from.add_branch(at, 0.35, func(citizen: Citizen) -> bool:
+			if not to.is_open():
+				return false
+			var there := to.way.get_point(to.way.find(at))
+			citizen.go(there)
+			to.take_over(citizen)
+			return true)
 
 
 func _open_metro() -> void:
@@ -175,16 +195,16 @@ func _open_metro() -> void:
 				if other != platform and other.station.global_position.distance_to(lift.global_position) < MetroStation.HALF_LENGTH:
 					by_lift.lower = other
 			if by_lift.lower == null:
-				var beside := _get_promenade(lift.global_position)
+				var beside := get_promenade(lift.global_position)
 				if beside != null and beside.get_distance(lift.global_position) < BESIDE_THE_LIFT:
 					by_lift.pavement = beside
 				by_lift.set_gates(metro.get_sky_gates(lift))
 			platform.way_out = by_lift
 		elif platform.station.stairs_foot != Vector3.INF:
 			var foot := platform.station.global_transform * platform.station.stairs_foot
-			for street in StreetMap.STREETS:
-				if street.road_half <= 0.0 and StreetMap.get_room_beside(street, foot) < 6.0:
-					platform.way_out = StairsCrowd.new(self, platform, street, _get_promenade(street.get_point(INF)))
+			for way in WayMap.WAYS:
+				if way.kind == WayLine.Kind.WALK and WayMap.get_room_beside(way, foot) < 6.0:
+					platform.way_out = StairsCrowd.new(self, platform, way, get_promenade(way.get_point(INF)))
 		if platform.way_out != null:
 			_venues.append(platform.way_out)
 
@@ -213,10 +233,13 @@ func _look_who_rides() -> void:
 			return
 
 
-func _get_promenade(at: Vector3) -> Promenade:
+## The nearest way with people on it.
+func get_promenade(at: Vector3, but: Promenade = null) -> Promenade:
 	var best: Promenade = null
 	var nearest := INF
 	for promenade in _promenades:
+		if promenade == but:
+			continue
 		var away := promenade.get_distance(at)
 		if away < nearest:
 			nearest = away
@@ -224,28 +247,70 @@ func _get_promenade(at: Vector3) -> Promenade:
 	return best
 
 
-## Cars look out for whoever crosses the street, body or not, and for whoever has a
-## body and does not keep to where they were going.
-func _tell_the_traffic() -> void:
-	traffic.walkers.clear()
-	for citizen: Citizen in _crossing.keys():
-		if citizen.venue == null or citizen.body != null and citizen.is_astray():
-			_crossing.erase(citizen)
-		elif citizen.body == null:
-			traffic.walkers.append(citizen.get_position(_now))
-	for body in _bodies:
-		var citizen := _get_owner(body)
-		body.is_kept_off_the_road = citizen != null and not citizen.is_astray() and not _crossing.has(citizen)
-
-
 # -- For the venues -------------------------------------------------------
 
-## Somebody steps onto the road, or is over it.
-func set_crossing(citizen: Citizen, is_on_it: bool) -> void:
-	if is_on_it:
-		_crossing[citizen] = true
-	else:
-		_crossing.erase(citizen)
+## The same place, on the ground there.
+func put_on_ground(at: Vector3) -> Vector3:
+	return Vector3(at.x, _ground.at(Vector2(at.x, at.z)), at.z)
+
+
+## On the deck if it lies near one, or else on the ground.
+func put_on_floor(at: Vector3) -> Vector3:
+	return at if absf(at.y - WorldSystems.DECK_LEVEL) < 1.0 else put_on_ground(at)
+
+
+## On foot from one place to another, round whatever stands between, or nothing when
+## there is no way or it is too long. Only near the player: elsewhere is no navmesh.
+func find_way(from: Vector3, to: Vector3, longest: float) -> PackedVector3Array:
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return PackedVector3Array()
+	var points := NavigationServer3D.map_get_path(map, from, to, true)
+	var long := 0.0
+	for i in range(1, points.size()):
+		long += points[i].distance_to(points[i - 1])
+	if points.is_empty() or long > longest or points[-1].distance_to(to) > 3.0 or points[0].distance_to(from) > 3.0:
+		return PackedVector3Array()
+	points[-1] = to
+	return points
+
+
+## Along such a way, not all of them in one track.
+func send_along(citizen: Citizen, points: PackedVector3Array) -> void:
+	var before := points[0]
+	for i in range(1, points.size()):
+		var to := points[i]
+		if i < points.size() - 1:
+			to += Vector3(random.randf_range(-0.35, 0.35), 0.0, random.randf_range(-0.35, 0.35))
+		if absf(to.y - WorldSystems.DECK_LEVEL) < 1.0:
+			to.y = WorldSystems.DECK_LEVEL
+			citizen.go(to)
+		else:
+			var steps := maxi(ceili(before.distance_to(to) / STEP_ON_GROUND), 1)
+			for k in steps:
+				citizen.go(put_on_ground(before.lerp(to, float(k + 1) / steps)))
+		before = to
+
+
+## No body for them from now on: they go where none can.
+func keep_out_of_reach(citizen: Citizen) -> void:
+	citizen.is_out_of_reach = true
+	if citizen.body != null:
+		_take_back(citizen)
+
+
+## Gone once whoever called this is done with them.
+func dismiss_later(citizen: Citizen) -> void:
+	(func() -> void:
+		if citizen.venue != null:
+			dismiss(citizen)).call_deferred()
+
+
+func get_platform(station: MetroStation) -> PlatformCrowd:
+	for platform in _platforms:
+		if platform.station == station:
+			return platform
+	return null
 
 
 func get_ride(room: Carriage) -> Ride:
@@ -262,7 +327,7 @@ func take_in_stray(citizen: Citizen, now: float) -> void:
 		if platform.has_point(at):
 			platform.go_and_wait(citizen, 1 if random.randf() < 0.5 else -1)
 			return
-	var promenade := _get_promenade(at)
+	var promenade := get_promenade(at)
 	if promenade != null and promenade.is_open() and promenade.get_distance(at) < 25.0:
 		promenade.take_over(citizen)
 	else:
@@ -289,6 +354,15 @@ func remove_venue(venue: CrowdVenue) -> void:
 
 
 ## Somebody new, or an old acquaintance.
+## Somebody of a kind, not whoever comes along.
+func make_somebody(kind: NPCArchetypeData) -> Citizen:
+	var citizen := Citizen.new()
+	citizen.archetype = kind
+	citizen.tone = random.randi() % NPCBase.FACES.size()
+	_people.append(citizen)
+	return citizen
+
+
 func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
 	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
@@ -379,8 +453,11 @@ func _lend_bodies() -> void:
 	var having: Array[Array] = []
 	for citizen: Citizen in _people.duplicate():
 		var distance := citizen.get_position(_now).distance_to(here)
+		## Whoever is after the player goes first.
+		if citizen.venue == inspection:
+			distance *= 0.3
 		if citizen.body == null:
-			if distance < LEND_RANGE:
+			if distance < LEND_RANGE and not citizen.is_out_of_reach:
 				wanting.append([distance, citizen])
 			continue
 		var is_busy := citizen.body.is_knocked_down() or (citizen._controller as IdleNPCController).is_reacting()

@@ -81,6 +81,7 @@ func on_world_ready(context: WorldContext) -> void:
 	## not there any more.
 	_stamina_gauge.bind(context.player)
 	($KeyHintsPanel as KeyHintsPanel).bind(context.player)
+	($StatusStack/PurseReadout as PurseReadout).bind(context.player)
 
 
 ## The ammo row needs BOTH components, and they answer different halves of

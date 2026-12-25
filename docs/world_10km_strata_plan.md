@@ -44,13 +44,17 @@ hangs below the clouds keeps to them; every other circle or straight line throug
 city goes through towers. `core/world/ground/ground_height.gd` gives the height of the
 ground before physics can answer, and `lay_over()` lifts a line over the hills.
 
-- **Tubes** climb the caldera rim. A station stands on the ground under its line and is
-  joined to it by a riser; in the sky it is a platform with a parapet. The Maruyama hub
-  stands beside the landmark, the finger shafts beside their first station.
+- **Tubes** climb the caldera rim. A station stands on the ground under its line, or on the deck
+  over it, and is joined to it by a riser; in the sky it is a platform with a parapet. The Maruyama
+  hub stands beside the landmark, the finger shafts beside their first station.
 - **The metro** takes the boulevard (M1, `Y 92`) and the Axis avenue (M2, `Y 121`). M2 starts
   in the Caldera 100 m from the spawn and passes under the rim in a tunnel. Out on the ice it
-  lies 7.5 m to the right of the avenue's middle: the tube has that. **Buses** take the
-  avenues from the shore out, **BRPD** the boulevard.
+  lies 7.5 m to the right of the avenue's middle: the tube has that. No track: hoops at intervals.
+- **The sea is empty.** People walk on decks at `Y 82.5` (`docs/architecture/transit.md`): beside
+  M1, along every finger, round the towers and over the bridges between them.
+- **Over the decks**: finger lanes at `Y 98`, bus B2 at `Y 106`, the ring lanes at `Y 114`. **Under
+  them**: a ring lane at `Y 62`. In the caldera bus B1 at `Y 137` and cars at `Y 147`. **BRPD** has
+  the boulevard from `Y 195` up.
 - **A BRPD call** takes the shortest way between the towers (`AirRoutes`, one flat map of
   the whole city, `core/world/navigation/`), over the rim and down onto the scene: 20 s on
   the near ice, 50 s to the spawn, then back the same way. Every stratum answers its own

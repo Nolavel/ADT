@@ -23,9 +23,9 @@
 extends RefCounted
 class_name Incident
 
-## What happened. One value today — see the file header on why this isn't
-## pre-populated with kinds nothing reports yet.
-enum Kind { ASSAULT }
+## What happened. Only kinds somebody reports — see the file header. Saved as a number:
+## a new one goes to the end. A THEFT makes no noise, only whoever sees it knows of it.
+enum Kind { ASSAULT, THEFT }
 
 ## HOW the city came to know, which is a different question from what
 ## happened and from who did it. DIRECT is the act itself entering the

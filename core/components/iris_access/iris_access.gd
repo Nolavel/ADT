@@ -1,0 +1,112 @@
+# =============================================================================
+# iris_access.gd — IrisAccess: something in the city that reads eyes and wants paying.
+#
+# A gate, the door of a bus, a tube, a car. Looking is all it takes: whoever passes is
+# read, charged and written down without being asked. The answer stands on its own sign,
+# and that is the only place where the player learns how they stand (IrisRecords).
+#
+# People of the crowd have no account. For them it only lights up.
+# =============================================================================
+extends Node3D
+class_name IrisAccess
+
+const EYE: Color = Color("8ce5df")
+const BRASS: Color = Color("edac45")
+const GOOD: Color = Color("7fe08a")
+const BAD: Color = Color("ff5a3c")
+## Seconds an answer stays up.
+const SHOWN_FOR: float = 2.8
+
+var price: int = 0
+## What the sign says while nobody is being read.
+var idle_text: String = ""
+var idle_color: Color = EYE
+## Both optional: whatever it is mounted on may have a sign of its own.
+var label: Label3D = null
+var lamp: GeometryInstance3D = null
+
+var _shown: float = 0.0
+
+static var _lights: Dictionary[Color, StandardMaterial3D] = {}
+
+
+func _ready() -> void:
+	rest()
+
+
+func _process(delta: float) -> void:
+	_shown -= delta
+	if _shown <= 0.0:
+		rest()
+
+
+## Reads whoever has an account and takes the price.
+func read(body: Node3D) -> IrisRecords.Answer:
+	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	var identity: StringName = body.get_actor_id()
+	var before := records.get_credit(identity)
+	var answer := records.charge(identity, price)
+	match answer:
+		IrisRecords.Answer.PASS:
+			var left := records.get_credit(identity)
+			say("-%d   %d LEFT" % [before - left, left], GOOD)
+		IrisRecords.Answer.NO_CREDIT:
+			say("NO CREDIT", BAD)
+		IrisRecords.Answer.OWES:
+			say("OWES %d" % records.get_owed(identity), BAD)
+	return answer
+
+
+## They went by without paying, and it has seen who it was.
+func note_unpaid(body: Node3D) -> void:
+	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	records.note_unpaid(body.get_actor_id())
+	say("UNPAID", BAD)
+
+
+## Somebody of the crowd.
+func wave_through() -> void:
+	say("-%d" % price, GOOD, 0.7)
+
+
+func say(text: String, color: Color, seconds: float = SHOWN_FOR) -> void:
+	_put(text, color)
+	_shown = seconds
+	set_process(true)
+
+
+func rest() -> void:
+	_put(idle_text, idle_color)
+	set_process(false)
+
+
+func _put(text: String, color: Color) -> void:
+	if label != null:
+		label.text = text
+		label.modulate = color
+	if lamp != null:
+		lamp.material_override = get_light(color)
+
+
+static func get_light(color: Color) -> StandardMaterial3D:
+	if not _lights.has(color):
+		var light := StandardMaterial3D.new()
+		light.albedo_color = color
+		light.emission_enabled = true
+		light.emission = color
+		light.emission_energy_multiplier = 2.4
+		_lights[color] = light
+	return _lights[color]
+
+
+## A line of text on something, read from its +Z side.
+static func make_sign(text: String, pixel: float, seen_from: float) -> Label3D:
+	var writing := Label3D.new()
+	writing.text = text
+	writing.font_size = 72
+	writing.outline_size = 0
+	writing.pixel_size = pixel
+	writing.double_sided = false
+	writing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	writing.visibility_range_end = seen_from
+	return writing

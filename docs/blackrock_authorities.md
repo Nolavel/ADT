@@ -2,7 +2,8 @@
 
 **Design specification with implemented nature, Votive and walking-pair seams.**
 Actor nature, the perception ceiling and the two walking BRPD pairs described
-below are built; BRMA / `IrisAccess` remain design. Named here so the larger shape is decided before anything is
+below are built; BRMA / most of `IrisAccess` remain design: the reader charges people (`docs/architecture/money.md`), that
+it also observes them is not built. Named here so the larger shape is decided before anything is
 written against it, the same way `docs/attribution.md` §5 records Attribution
 without scheduling it. Where this describes something that already exists, it
 says so and names the file.
@@ -104,6 +105,9 @@ These are BRPD already, they simply have no word for the organisation:
 **Always two: one human and one robot.** That is a fiction rule with a
 mechanical consequence, which is why it is worth holding rather than decorating
 with.
+
+The pair that asks for tickets in the metro is built the same way (`docs/architecture/money.md`):
+without the robot nobody reads anything.
 
 **A BRPD pair is one witness who can see your face and one who can read your
 iris.** Being seen by the human half and being seen by the pair are therefore

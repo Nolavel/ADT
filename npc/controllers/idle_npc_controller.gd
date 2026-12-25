@@ -1198,6 +1198,9 @@ func _on_incident_reported(incident: Incident) -> void:
 			and _npc.archetype.responds_by_approaching
 	if vision.distance > earshot_radius and not dispatched:
 		return
+	## A pocket is emptied without a sound.
+	if incident.kind == Incident.Kind.THEFT and not vision.is_seen and not dispatched:
+		return
 	telemetry.in_hearing_range += 1
 
 	## DIRECT only. A WITNESS_REPORT arrives seconds after the act, at the
@@ -1300,7 +1303,7 @@ func _call_it_in(incident: Incident) -> void:
 	## one fact reported twice. See Incident.Source's own comment.
 	_incident_registry.report(
 		StringName(player_node.call(&"get_actor_id")),
-		Incident.Kind.ASSAULT,
+		incident.kind,
 		incident.position,
 		Incident.Source.WITNESS_REPORT
 	)
@@ -1773,7 +1776,7 @@ func _commit_witness_report() -> void:
 			_try_spawn_comic_effect(&"npc_transmit")
 		if incident_telemetry_enabled:
 			print(
-				"%s transmission committed: %s, observation %s, registry ASSAULT" % [
+				"%s transmission committed: %s, observation %s" % [
 					INCIDENT_TELEMETRY_PREFIX, _npc.name,
 					WitnessReport.ObservationLevel.keys()[_current_witness_report.observation_level],
 				]

@@ -9,9 +9,8 @@
 #   collision_layer = CollisionLayers.TRANSPORT_TRIGGERS
 #   collision_mask  = CollisionLayers.CHARACTERS
 #
-# `requires_iris_check` reserves the future IrisAccess seam for Manifold/Glare
-# inter-stratum stations (docs/blackrock_authorities.md §4) without wiring an
-# unbuilt dependency today.
+# It reads the eye of whoever boards and wants its price (IrisAccess). Tokens are no
+# good here: the tube is how one gets above the clouds, and nobody does so unread.
 # =============================================================================
 class_name TubeStation
 extends Area3D
@@ -35,7 +34,7 @@ const EXIT_OFFSET: Vector3 = Vector3(0.0, 0.3, 1.9)
 @export var destination_hint: String = ""
 @export var curve_offset: float = 0.0
 @export var exit_position: Vector3 = Vector3.ZERO
-@export var requires_iris_check: bool = false
+@export var price: int = 0
 @export var interact_hold_time: float = 0.45
 @export var accent_color: Color = Color(0.90, 0.66, 0.26, 1.0)
 ## How far the platform reaches down: the slab, and on a slope the ground
@@ -50,6 +49,7 @@ var _hold_committed: bool = false
 var _prompt: HoldPrompt = null
 var _hud: HUDComponent = null
 var _anchor: Marker3D = null
+var _reader := IrisAccess.new()
 
 
 func _ready() -> void:
@@ -112,6 +112,9 @@ func on_interact_held(duration: float) -> void:
 		return
 
 	_hold_committed = true
+	if _reader.read(_player) != IrisRecords.Answer.PASS:
+		_end_hold()
+		return
 	var rider: CharacterBody3D = _player
 	_end_hold()
 	_hide_affordance()
@@ -233,6 +236,16 @@ func _build_kiosk_visuals() -> void:
 	sign_label.visibility_range_end = SIGN_RANGE
 	sign_label.double_sided = false
 	add_child(sign_label)
+
+	_reader.price = price
+	_reader.idle_text = "EYE   %d" % price
+	## On the arch at the height of a face: higher up the end of the tube is before it.
+	_reader.label = IrisAccess.make_sign("", 0.0022, 60.0)
+	_reader.label.position = Vector3(0.0, 1.75, -0.68)
+	if bridge_width > 0.0:
+		_reader.label.position = Vector3(0.0, 2.6, PLATFORM_HALF - 0.05)
+	_reader.add_child(_reader.label)
+	add_child(_reader)
 
 
 ## A box in the mesh, and in the body as well when there is one.

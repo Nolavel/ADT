@@ -1,6 +1,7 @@
 # Riding, sitting, driving
 
-What carries people, how they sit in it and drive it: the metro, the streets, the bus, cars.
+What carries people, how they sit in it and fly it: the metro, the decks and docks, the bus, cars.
+There are no wheels in this world and no roads (`CLAUDE.md`, Hard constraints).
 The plan and what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`,
 Transport.
 
@@ -72,54 +73,79 @@ ramp counts as a wall.
 - Everything built in code out of plain masses goes through `MassBuilder`: one painted
   surface (`painted_mass.gdshader`), glass, and shapes shared between the copies.
 
-**M3 runs over M1**, at y 1578, because the ring boulevard is the only circle no tower stands
+- **Trains fly.** What keeps them in their track stands at intervals (`_build_supports()`): a
+  hoop round either track on one column, every 115 m, nothing between two of them. Above the
+  clouds the hoops of M3 fly themselves, and its platforms hang on engines.
+
+**M3 runs over M1**, at y 1578, because the ring of radius 1650 is the only circle no tower stands
 on. The lift of each of its three stations comes down to the transfer bridge of the tube
-(`TubeNetworkSystem`, `METRO_GAP` in its rail). So the way up is: tube from the ice, F for the
+(`TubeNetworkSystem`, `METRO_GAP` in its rail). So the way up is: tube from the deck, F for the
 middle stop, across the bridge, lift.
 
-## Streets (`core/world/street/`, `world/street/`, `data/streets/`)
+**Every platform one enters from outside has a line of gates** (`FareGates`, `docs/architecture/money.md`)
+between its trains and its lift or stairs.
 
-- **`StreetLine`** is a street as data: points, widths, stops, and how much drives there. Bus,
-  traffic, lamps and people come with it, whatever street it is. `StreetPlanner` finds the ring
-  round Maruyama its way between the towers and lays the boulevard on the ice, ten kilometres
-  beside the columns of M1, where the lifts of its stations come down. **Run it again after the
-  city has been generated anew**:
-  `godot --headless --script res://tools/street_planner/plan_streets_cli.gd`.
-- **`StreetMap`** says where the streets are. Whoever puts a pylon, a pier or a building
-  somewhere asks `get_room()` or `keep_off()`. A stop of the tube beside a street faces it.
-- **Nothing stands in a street**: `tools/street_planner/check_streets_cli.gd` looks at every
-  triangle drawn over the roads and walkways and at everything solid there. CI runs it. Asking
-  the physics alone is not enough: an arch may be a mesh people walk through.
-- **`GroundGrading`** cuts the terrain to the streets and shows the collider's own grid. It
-  runs in `StreetSystem._ready()`, so that system stands before everyone who asks
-  `GroundHeight` for anything. Until 2026-12-25 the picture was a second, 8-bit map: 0.7 m
-  below the collider on average, up to 4 m off, and without normals.
-- `StreetSystem` lays the street, puts up lamps (they burn with
-  `EnvironmentLightingSystem.city_lights`), walls against the hill, railings, shelters.
+## Where people walk (`core/world/ways/`, `world/ways/`, `data/ways/`)
 
-## Traffic (`world/street/street_traffic.gd`)
+- **The frozen sea is empty.** The city over it stands on piles, and people walk 37 m above it,
+  at `WorldSystems.DECK_LEVEL`, at the feet of the towers. The tubes run just below that, M1
+  9.5 m above.
+- **`WayLine`** is a line people walk, as data. `Kind.PATH`: nothing is built, the ground is as it
+  is (the ring through the caldera). `WALK`: slabs, and `GroundGrading` cuts the terrain to them
+  (the way up from the caldera to the lodging and the metro). `DECK`: hangs between the towers
+  (the promenade along M1, a way out along every finger).
+- **`DeckPlates`** is everything else one walks on over the ice: squares under the stations,
+  bridges, the walk round the foot of every tower, piers, landing pads. With it come the railings,
+  piles, doors into the towers and the service lifts down to the ice.
+- **`WayMap`** has all of it, before any system is there. Whoever puts a column somewhere asks
+  `keep_off()`. **`WayMap.plates` is a static var, not a constant**: GDScript folds the properties
+  of a constant resource while it compiles, before `DeckPlates` exists.
+- **`WayPlanner` and `DeckPlanner` write it.** The net of bridges is a minimum spanning tree over
+  the gaps between facing walls plus every shortcut under 40 m: 166 of the 204 towers on the ice
+  hang together. **Run it again after the city has been generated anew or a station has moved**:
+  `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
+- **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
+  lane, way down to a dock and track of the metro with boxes and looks at every triangle drawn
+  there and at everything solid. It also finds a deck nothing leads to and a railing across a
+  passage. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
+  through.
+- **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`): a mesh and a shape for every 240 m, the
+  railings as MultiMeshes that are drawn up close. By night the edges glow
+  (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
+  nearest of 1300 lamps.
+- `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
+  `GroundGrading` cuts the terrain in its `_ready()` and shows the collider's own grid.
 
-- A vehicle is a `RoadUser` on a `TrafficLane`: metres along it and a speed, following the
-  Intelligent Driver Model. Nobody overtakes. Farther than 700 m along the street from the
-  player a vehicle takes one long step for eight short ones: 174 of them cost 0.16 to 0.25 ms a
-  tick.
-- `BusUser` serves the stops of its street, `StreetBus` is the `Carriage` lent to it near the
-  player. Cars are one MultiMesh a kind (`CarShapes`) and get a solid box near the player.
-- **Whoever stands in the road is a standing vehicle to them**: people from the group
-  `Carriage.PASSENGERS`, anything else from `StreetTraffic.ROAD_OBSTACLES`.
+## What flies between the towers (`world/ways/air_traffic.gd`)
 
-## Driving
+- **`Airway`** is a `WayLine` in the air, closed, with one lane or two, how many cars and buses,
+  and the docks its buses come down to. `Dock` is the shelter there: over the ice with gates in
+  the railing that open with the doors of the bus, in the caldera with a level floor of its own.
+- A hover is a `Flyer` on an `AirLane`: metres along it and a speed, following the Intelligent
+  Driver Model. Nobody overtakes; before a bend everybody slows (`get_limit()`) and leans into it.
+  Farther than 700 m along the airway from the player it takes one long step for eight short ones:
+  250 of them cost 0.2 ms a tick.
+- **`BusFlyer`** serves the docks: over to the side, a glide down, doors, straight up again, back
+  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars are one MultiMesh a
+  kind (`HoverShapes`: body, cabin and four engines, each a mass of its own) and get a solid box
+  near the player.
+- Somebody's car in a lane is a standing hover to them (`AirTraffic.AIR_OBSTACLES`).
 
-- **`RoadDrive`** drives a `CharacterBody3D` along the ground like a car: the nose turns, the
-  body follows the ground under its four corners. The bus and `HoverCar` both use it.
-- **`HoverCar`** is the car one gets into: the taxi at the spawn, those parked along the
-  streets (`StreetLine.parked`). On the road it is a car, Space takes it into the air. While the player drives,
-  `PlayerState.mode` is `HOVER` and `current_hover` is the car: streaming, navigation, light
-  and the world's edge follow it.
-- **A bus one drives has passengers.** Stand at a stop, open the doors, and people get off
-  and in (`StreetTraffic.get_bus_at`). Its body does not feel people, they walk in and out
-  of it; `RoadDrive.has_people_inside` looks for them before the bumper.
-- **How many cars drive goes by the hour** (`CityRhythm.traffic`); the rest stand in a garage.
-- **A bus one sits down in front of leaves its lane** (`_driven`). Left near a lane it goes on
-  by itself, left anywhere else it stands there until nobody sees how it gets back.
+## Flying by hand
+
+- **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
+  hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
+  and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
+- **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads and
+  beside the path of the caldera. While the player flies, `PlayerState.mode` is `HOVER` and
+  `current_hover` is the car: streaming, navigation, light and the world's edge follow it.
+- **A bus one flies has passengers.** Its doors open by themselves where there is a floor to step
+  out on, and at a dock people get off and in (`AirTraffic.get_bus_at`). Its body does not feel
+  people, they walk in and out of it; `HoverDrive.has_people_inside` looks for them before the
+  bumper.
+- **How many cars fly goes by the hour** (`CityRhythm.traffic`); the rest are in a garage.
+- **A bus one sits down in front of leaves its lane** (`_driven`). Four seconds after its driver
+  has got up it closes the doors, rises to the nearest bus lane and goes on
+  (`BusFlyer.set_out()`), if there is nothing in the way up. If there is, it stays until nobody
+  sees how it gets back.
 - Running somebody over is `take_hit()` for them and `Player.run_over` for the record.

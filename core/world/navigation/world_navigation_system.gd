@@ -18,6 +18,9 @@
 #   buildings  group "wall", box by box, so people walk between the pilings of
 #              a tower on the ice. A box blocks a little below itself too, see
 #              MIN_PASSAGE.
+#   decks      what WayMap has over the ice, with nothing under the edge: the
+#              navmesh keeps off it by itself. It is a second floor, 37 m above
+#              the first.
 #   the rest   static colliders on the floor layer under StreamContainer
 #              (LodgingRoom), parsed by the engine.
 # All of it is permanent, so a chunk is baked once. Block CONTENT carries no
@@ -63,7 +66,7 @@ const MERGE_CELL_SCALE: float = 0.25
 const TOP_Y: float = 520.0
 ## A building this close above the ground stands on it: what is left open is the
 ## slope falling away from its foot, not a passage. The 34 m under a tower on
-## pilings is one, and so are the 5.7 m under a crossing over a street.
+## pilings is one.
 const MIN_PASSAGE: float = 4.0
 
 var _player: Node3D = null
@@ -144,6 +147,9 @@ func _start_bake(chunk: Vector2i) -> void:
 	var navigation_mesh := _make_navigation_mesh(area)
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(_ground_faces(area), _terrain.global_transform)
+	var decks := _deck_faces(area)
+	if not decks.is_empty():
+		source.add_faces(decks, Transform3D.IDENTITY)
 	source.merge(_obstacles)
 	NavigationServer3D.bake_from_source_geometry_data_async(
 		navigation_mesh, source, _on_chunk_baked.bind(chunk, navigation_mesh)
@@ -255,3 +261,41 @@ func _ground_faces(area: Rect2) -> PackedVector3Array:
 				points[a], points[a + 1], points[c], points[a + 1], points[c + 1], points[c],
 			])
 	return faces
+
+
+## The floors over the ice that reach into an area, two triangles each.
+func _deck_faces(area: Rect2) -> PackedVector3Array:
+	const STRETCH: float = 8.0
+	var faces := PackedVector3Array()
+	var middle := area.get_center()
+	var half := area.size * 0.5
+	var plates := WayMap.plates
+	for i in plates.get_between(area):
+		var size := plates.sizes[i] * 0.5
+		_add_floor(faces, plates.places[i] * Vector3(-size.x, 0.0, -size.y), plates.places[i] * Vector3(size.x, 0.0, -size.y),
+				plates.places[i] * Vector3(size.x, 0.0, size.y), plates.places[i] * Vector3(-size.x, 0.0, size.y))
+	for way in WayMap.WAYS:
+		if way.kind != WayLine.Kind.DECK:
+			continue
+		var along := way.find(Vector3(middle.x, 0.0, middle.y))
+		var near := way.get_point(along)
+		var reach := half.length() + way.half_width
+		if Vector2(near.x, near.z).distance_to(middle) > reach:
+			continue
+		var from := along - reach - STRETCH
+		var to := along + reach + STRETCH
+		if not way.is_ring:
+			from = maxf(from, 0.0)
+			to = minf(to, way.get_length())
+		var count := ceili((to - from) / STRETCH)
+		for i in count:
+			var a := way.place(lerpf(from, to, float(i) / count))
+			var b := way.place(lerpf(from, to, float(i + 1) / count))
+			var out := Vector3(way.half_width, 0.0, 0.0)
+			_add_floor(faces, b * -out, b * out, a * out, a * -out)
+	return faces
+
+
+## Clockwise as seen from above, from the far left.
+func _add_floor(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	faces.append_array([a, b, c, a, c, d])

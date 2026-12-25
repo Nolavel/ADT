@@ -61,16 +61,17 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	WorldBorderGuardSystem,
 	IncidentRegistry,            # ← what the city has on record; actors report, don't remember
 	ActorMemoryRegistry,         # ← what one actor personally remembers; NOT the city's record, different lifetime
+	IrisRecords,                 # ← what the city holds an eye to be good for: credit, debts
 	LodgingSystem,                # ← durable per-room record; survives block unloading like IncidentRegistry
 	WorldNavigationSystem,       # ← navmesh chunks around the player; what NPCs walk by
 	PlayerPersistenceSystem,     # ← the route the player's own components take into a save; SaveSystem never walks the scene tree
 	SaveSystem,                  # ← walks the systems above and moves dictionaries to/from disk; last on purpose
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
-	StreetSystem,                # ← streets of the caldera; cuts the ground, so it stands before everyone who asks how high that is
+	WaySystem,                   # ← paths, decks over the ice, docks; cuts the ground, so it stands before everyone who asks how high that is
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
-	StreetTraffic,               # ← line B1 and everybody else on the caldera ring
+	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols and MultiMesh sky-lane traffic
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh

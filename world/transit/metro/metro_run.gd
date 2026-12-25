@@ -86,6 +86,12 @@ func get_distance(at: float, to: float) -> float:
 	return fposmod(to - at, axis.length) if axis.is_ring else to - at
 
 
+## Whether trains go over from one side to the other there.
+func is_crossing(along_axis: float) -> bool:
+	var at := axis.length - along_axis if is_backwards else along_axis
+	return absf(absf(_aside(at)) - gauge) > 0.05
+
+
 func _aside(at: float) -> float:
 	if axis.is_ring:
 		return gauge

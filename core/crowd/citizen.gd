@@ -43,6 +43,7 @@ const PATIENCE: float = 7.0
 const NEAR: float = 0.45
 
 var archetype: NPCArchetypeData
+var nature: ActorBase.Nature = ActorBase.Nature.HUMAN
 ## Index in NPCBase.FACES.
 var tone: int = 0
 ## Metres a second.
@@ -50,6 +51,8 @@ var pace: float = 1.3
 ## Nobody in particular until a record names them, see ActorBase.ensure_actor_id().
 var actor_id: StringName = &""
 var health: float = 100.0
+## Tokens on them, -1 while nobody has looked.
+var pocket: int = -1
 ## On the clock of the crowd, for whoever may be met again.
 var last_seen: float = 0.0
 var venue: CrowdVenue
@@ -68,6 +71,8 @@ var haste: float = 1.0
 var sidestep: Vector3 = Vector3.ZERO
 var shove: Vector3 = Vector3.ZERO
 
+## Behind a door or in it: a picture however near the player is.
+var is_out_of_reach: bool = false
 ## In `_figures`, or -1. Figures sees to it.
 var slot: int = -1
 
@@ -328,7 +333,8 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	_settle(now)
 	_hide()
 	body = new_body
-	body.become(archetype, tone, actor_id, health)
+	body.nature = nature
+	body.become(archetype, tone, actor_id, health, pocket)
 	body.global_position = frame.global_transform * _at if frame != null else _at
 	body.global_rotation = Vector3(0.0, _yaw + _get_frame_yaw(), 0.0)
 	body.reset_physics_interpolation()
@@ -350,6 +356,7 @@ func give_body_back(now: float) -> NPCBase:
 	_settle(now)
 	actor_id = body.actor_id
 	health = body.get_health()
+	pocket = body.get_pocket()
 	if frame is Carriage:
 		(frame as Carriage).release(body)
 	Sitting.of(body).fall_off()

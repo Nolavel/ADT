@@ -186,6 +186,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
+| `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
@@ -199,6 +200,13 @@ one is how this file drifted four times.
 
 ## Hard constraints — do not suggest changing these
 
+- **A world without wheels** (Stan, 2026-12-25). Every vehicle is a hover: it flies, and its
+  name, shape and movement say so. Nothing drives along the ground, so nothing is built for
+  it either: no carriageway, kerb, lane marking, zebra crossing or parking beside one. Streets
+  are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
+- **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
+  the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
+  belong up there. On the ice itself stand pilings.
 - **Renderer: Forward+.** No `renderer/rendering_method` override is set, so the
   Forward+ default applies. The performance target is low-end integrated
   graphics at ~55 FPS — the budget is tight and every effect is a real cost, but
@@ -245,6 +253,10 @@ one is how this file drifted four times.
   before them. Not the engine's platforms, not reparenting. A character sits only
   through `Sitting` and walks only through `StepClimber.move_and_slide()`.
   → `docs/architecture/transit.md`
+- **Money is credit or tokens, and the difference is who remembers.** Whatever wants paying by
+  eye is an `IrisAccess` and asks `IrisRecords`; tokens are an item nobody writes down. How one
+  pays follows from where one goes, never from a menu.
+  → `docs/architecture/money.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**
   `NPCBase.patrol_partner_id` links exactly one human leader to one robot
   follower; the follower holds a 1.5 m side slot, the leader waits across a

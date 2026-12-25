@@ -1,8 +1,8 @@
 # =============================================================================
-# stairs_crowd.gd — StairsCrowd: people between the street and a station with stairs.
+# stairs_crowd.gd — StairsCrowd: people between a path and a station with stairs.
 #
-# From the pavement up the walk that branches off it, up the stairs, and the other
-# way. On the pavement they belong to its Promenade.
+# From the path up the walk that branches off it, up the stairs, and the other way. On
+# the path they belong to its Promenade.
 # =============================================================================
 extends WayOut
 class_name StairsCrowd
@@ -12,12 +12,12 @@ const ASIDE: float = 1.1
 
 var _promenade: Promenade
 var _platform: PlatformCrowd
-var _walk: StreetLine
+var _walk: WayLine
 ## Metres along the walk where the stairs come down beside it.
 var _branch: float
 
 
-func _init(of_crowd: CrowdSystem, platform: PlatformCrowd, walk: StreetLine, promenade: Promenade) -> void:
+func _init(of_crowd: CrowdSystem, platform: PlatformCrowd, walk: WayLine, promenade: Promenade) -> void:
 	super._init(of_crowd)
 	_platform = platform
 	_walk = walk
@@ -32,7 +32,7 @@ func send_somebody_up() -> void:
 func take_down(citizen: Citizen) -> void:
 	welcome(citizen)
 	var station := _platform.station
-	var aside := crowd.random.randf_range(0.4, 1.5)
+	var aside := -crowd.random.randf_range(0.4, 1.5)
 	citizen.go(Vector3(aside, 0.0, MetroStation.HALF_LENGTH + 0.1))
 	citizen.go(station.stairs_foot + Vector3(aside, 0.0, 0.3)).enter(null)
 	citizen.go(_walk.place(_branch, _get_foot_side() * 2.0).origin)
@@ -46,7 +46,7 @@ func find_way_back(citizen: Citizen, now: float) -> void:
 
 func _go_up(citizen: Citizen) -> void:
 	welcome(citizen)
-	var aside := crowd.random.randf_range(0.4, 1.5)
+	var aside := -crowd.random.randf_range(0.4, 1.5)
 	_follow_walk(citizen, _walk.get_length(), _branch, -1.0)
 	citizen.go(_walk.place(_branch, _get_foot_side() * 2.0).origin)
 	citizen.enter(_platform.station)

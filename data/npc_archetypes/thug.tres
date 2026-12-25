@@ -6,6 +6,8 @@
 script = ExtResource("1_archdata")
 archetype_name = "Thug"
 worth_taking = false
+pocket = Vector2i(0, 1)
+pays_by_eye = false
 alert = true
 placeholder_color = Color(0.05, 0.05, 0.05, 1)
 walk_speed_multiplier = 0.9

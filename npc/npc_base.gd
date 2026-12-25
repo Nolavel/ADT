@@ -251,12 +251,13 @@ var _comic_effects: ComicEffectSystem = null
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
 var _is_seated: bool = false
-## Whoever leads this body answers for it not being in the road: traffic need not look.
-var is_kept_off_the_road: bool = false
 ## Index in FACES, or -1 to go by the id.
 var _face_tone: int = -1
 ## walk_speed as the scene has it, before any archetype.
 var _own_walk_speed: float = 0.0
+
+## Tokens on them. -1 until somebody looks.
+var _pocket: int = -1
 
 ## Paint is shared: the pool changes people all the time.
 static var _paints: Dictionary[Color, StandardMaterial3D] = {}
@@ -303,7 +304,8 @@ func set_inspection(enabled: bool) -> void:
 
 ## This body is somebody else from now on: a pooled one, lent to the next person of
 ## the crowd. `tone` is 0 to 2, see FACES.
-func become(who: NPCArchetypeData, tone: int, id: StringName, health: float) -> void:
+func become(who: NPCArchetypeData, tone: int, id: StringName, health: float, pocket: int = -1) -> void:
+	_pocket = pocket
 	archetype = who
 	actor_id = id
 	_face_tone = tone
@@ -318,7 +320,10 @@ func become(who: NPCArchetypeData, tone: int, id: StringName, health: float) -> 
 		_health.reset()
 		_health.apply_damage(_health.max_health - health)
 	if _votive:
-		_votive.go_idle()
+		if has_votive():
+			_votive.go_idle()
+		else:
+			_votive.go_dark()
 	_update_actor_info_label()
 
 
@@ -331,6 +336,23 @@ func set_asleep(is_asleep_now: bool) -> void:
 
 func is_asleep() -> bool:
 	return process_mode == Node.PROCESS_MODE_DISABLED
+
+
+func has_unsearched_pocket() -> bool:
+	return _pocket != 0
+
+
+func get_pocket() -> int:
+	return _pocket
+
+
+## What they carried, the first time.
+func empty_pocket() -> int:
+	var found := _pocket
+	if found < 0:
+		found = randi_range(archetype.pocket.x, archetype.pocket.y) if archetype else 0
+	_pocket = 0
+	return found
 
 
 func get_health() -> float:

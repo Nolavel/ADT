@@ -27,8 +27,8 @@
 # Where everything stands:
 #   - Lines keep to the avenues and are laid over the ground (GroundHeight), so
 #     they climb the caldera rim instead of running through it.
-#   - A station stands on the ground under its line, joined to it by a riser.
-#     In the sky it is a platform with a parapet.
+#   - A station stands on the ground under its line, or on the deck over it,
+#     joined to it by a riser. In the sky it is a platform with a parapet.
 #   - The Maruyama hub stands beside the landmark, whose walls are 36 m from
 #     the summit.
 # =============================================================================
@@ -66,8 +66,8 @@ const METRO_GAP: float = 3.0
 const PYLON_SPACING: float = 110.0
 ## A station's riser carries the tube there; a pylon would stand in its platform.
 const PYLON_STATION_GAP: float = 12.0
-## A stop no farther than this from the edge of a street belongs to it.
-const BESIDE_A_STREET: float = 20.0
+## A stop no farther than this from the edge of a way belongs to it.
+const BESIDE_A_WAY: float = 20.0
 
 const TUBE_SIDES: int = 10
 const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
@@ -182,7 +182,7 @@ func _define_routes() -> void:
 	]
 	for sd: Dictionary in shaft_defs:
 		var xz: Vector2 = sd["xz"]
-		var foot: float = _ground.under(xz, TubeStation.PLATFORM_HALF).y
+		var foot: float = _get_floor(xz).y
 		var pts := PackedVector3Array([
 			_on_map(xz, foot + TUBE_OVER_PLATFORM),
 			_on_map(xz, MANIFOLD_RING_Y),
@@ -403,10 +403,11 @@ func _build_stations() -> void:
 				station.station_name = "Sky Ring   /   F%d" % TRANSFER_FINGERS[s_i]
 			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
 			station.curve_offset = offset
-			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
+			station.price = IrisRecords.FARES.shaft if data.id.begins_with("shaft_") or data.id == "manifold_ring" \
+					else IrisRecords.FARES.tube
 			station.accent_color = data.accent_color
 
-			var ground: Vector2 = _ground.under(Vector2(pt.x, pt.z), TubeStation.PLATFORM_HALF)
+			var ground: Vector2 = _get_floor(Vector2(pt.x, pt.z))
 			station.position = Vector3(pt.x, ground.y, pt.z)
 			station.foundation_depth += ground.y - ground.x
 			if pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP:
@@ -415,7 +416,7 @@ func _build_stations() -> void:
 				station.has_parapet = true
 				if is_equal_approx(pt.y, MANIFOLD_RING_Y):
 					_face_transfer(station, Vector2(pt.x, pt.z))
-			elif pt.y - ground.y > TUBE_OVER_PLATFORM + 1.0:
+			elif absf(pt.y - ground.y) > TUBE_OVER_PLATFORM + 1.0:
 				var riser := Curve3D.new()
 				riser.add_point(station.position)
 				riser.add_point(pt)
@@ -425,20 +426,35 @@ func _build_stations() -> void:
 				## sign and the way out look down it.
 				var street: Vector3 = WorldSystems.spawn_point - station.position
 				station.rotation.y = atan2(street.x, street.z)
+			elif data.id.begins_with("shaft_finger") or data.id.begins_with("shaft_axis"):
+				if station.position.y < WorldSystems.STRATUM_DOGGERLAND_TOP:
+					## Across the finger, to where everybody comes past.
+					var out := (Vector2(pt.x, pt.z) - SUMMIT_XZ).angle()
+					var across := -Vector2.from_angle(snappedf(out, TAU / SPOKE_COUNT)).orthogonal()
+					station.rotation.y = atan2(across.x, across.y)
 			else:
-				_face_street(station)
+				_face_way(station)
 			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
 			station.boarding_requested.connect(_on_boarding_requested)
 			add_child(station)
 			stations_list.append(station)
 
 
-## A stop beside a street shows it the sign and the way out. The arch behind it would
-## otherwise stand wherever north happens to be, on the walkway for one.
-func _face_street(station: TubeStation) -> void:
-	for street in StreetMap.STREETS:
-		var near := street.get_point(street.find(station.position)) - station.position
-		if absf(near.y) < 3.0 and StreetMap.get_room_beside(street, station.position) < BESIDE_A_STREET:
+## Lowest and highest floor under a platform: the ground, or the deck over the ice.
+func _get_floor(xz: Vector2) -> Vector2:
+	const STEP: float = 0.16
+	var ground := _ground.under(xz, TubeStation.PLATFORM_HALF)
+	if ground.y > WorldSystems.SEA_LEVEL + 1.0:
+		return ground
+	return Vector2.ONE * (WorldSystems.DECK_LEVEL + STEP)
+
+
+## A stop beside a way shows it the sign and the way out. The arch behind it would
+## otherwise stand wherever north happens to be.
+func _face_way(station: TubeStation) -> void:
+	for way in WayMap.WAYS:
+		var near := way.get_point(way.find(station.position)) - station.position
+		if absf(near.y) < 3.0 and WayMap.get_room_beside(way, station.position) < BESIDE_A_WAY:
 			station.rotation.y = atan2(near.x, near.z)
 			return
 
@@ -568,7 +584,6 @@ func _build_support_pylons() -> void:
 				return absf(station.curve_offset - d) < PYLON_STATION_GAP)
 			if is_at_station:
 				continue
-			d = StreetMap.keep_off(curve.sample_baked, d, 1.5)
 			var pos: Vector3 = curve.sample_baked(d)
 			if pos.y > 420.0:
 				continue

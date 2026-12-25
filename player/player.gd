@@ -62,6 +62,8 @@ signal shot_landed(position: Vector3)
 ## Emitted when a vehicle this character drives has knocked somebody down. The
 ## third way into the record, same subscriber, same Kind.ASSAULT.
 signal run_over(position: Vector3)
+## Something was taken out of the pocket of somebody lying there. Kind.THEFT.
+signal robbed(position: Vector3)
 
 ## --- Movement State ---
 enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
@@ -251,6 +253,8 @@ var wants_to_run: bool = false  # the player wants to run (even if they can't)
 
 ## --- Punch state (COMBAT only) ---
 var _is_punching: bool = false
+## Somebody else's push, see be_shoved().
+var _shove: Vector3 = Vector3.ZERO
 var _punch_timer: float = 0.0
 var _punch_hit_resolved: bool = false
 ## Same role as _reload_gesture_seen, for the punch one-shot.
@@ -308,6 +312,8 @@ var _sitting: Sitting = null
 const SITTING_DROP: float = 0.31
 ## Health taken by a vehicle for every metre a second it goes.
 const RUN_OVER_DAMAGE: float = 5.0
+## How fast a push wears off, metres a second every second.
+const SHOVE_FADES: float = 15.0
 
 ## --- Fall damage tracking ---
 ## is_on_floor() as of the end of the PREVIOUS physics frame's
@@ -379,6 +385,9 @@ func _ready() -> void:
 	add_to_group("player")
 	add_to_group(Carriage.PASSENGERS)
 	_sitting = Sitting.of(self)
+	var search_component := SearchComponent.new()
+	search_component.name = "SearchComponent"
+	add_child(search_component)
 	var seat_component := SeatComponent.new()
 	seat_component.name = "SeatComponent"
 	add_child(seat_component)
@@ -493,6 +502,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_apply_direct_movement(delta)
 
+	if _shove != Vector3.ZERO:
+		velocity.x = _shove.x
+		velocity.z = _shove.z
+		_shove = _shove.move_toward(Vector3.ZERO, SHOVE_FADES * delta)
 	_pre_move_vertical_speed = velocity.y
 	_legs.move_and_slide()
 	_check_fall_damage()
@@ -1066,6 +1079,22 @@ func play_pickup_gesture(object_position: Vector3) -> void:
 	var clip := PlayerAnimationComponent.ANIM_PICKUP_BODY if height >= pickup_ground_height \
 			else PlayerAnimationComponent.ANIM_PICKUP_GROUND
 	_animation_component.play_weapon_gesture(clip)
+
+
+## Somebody lays hands on them. A push for a third of a second or so, whatever the keys say.
+func be_shoved(push: Vector3, damage: float) -> void:
+	if Sitting.of(self).is_sitting():
+		Sitting.of(self).stand()
+	_shove = push
+	if damage > 0.0:
+		_health.apply_damage(damage)
+
+
+## SearchComponent has been through a pocket.
+func finish_search(position: Vector3, found: int) -> void:
+	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
+	if found > 0:
+		robbed.emit(position)
 
 
 func store_item(item: ItemResource) -> bool:

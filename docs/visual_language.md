@@ -177,6 +177,11 @@ Current events, and the character each pool is written to:
 | `player_winded` | Out of wind, not out of fight |
 | `player_spent` | Nothing left to spend |
 | `player_combat` | Fists up. The statement, not the fight |
+| `npc_inspects` | Somebody is asked for a ticket |
+| `npc_lets_go` | And has one |
+| `npc_throws_off` | And has none |
+| `player_takes` | Brass out of somebody else's pocket |
+| `player_finds_nothing` | An empty pocket |
 
 ---
 
