@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The new car in the lanes
+
+Cars in the lanes and on the arteries are the one from Blender, within 170 m of the player from its two
+exterior meshes, farther off by its profile in the shared far mesh (`HoverFleet`, `HoverShapes`). Vans and
+trucks are as they were. A hover keeps its colour all the way in, and all of them are drawn: at rush hour up
+to 30 of 94 cars near the player were not.
+> *В потоке между башнями летит новая машина. Ховеры больше не меняют цвет при подлёте и не пропадают в час пик.*
+
 ## 2026-12-25 - The old car's code goes
 
 With the car from Blender nothing built the earlier one any more: 300 lines of `HoverShapes` and four
