@@ -19,12 +19,13 @@ var _colors: PackedColorArray
 var _indices: PackedInt32Array
 var _cache: Dictionary[String, ArrayMesh] = {}
 var _crowns: Dictionary[String, Array] = {}
+var _walks: Array[float] = []
 var _unit: Array = BoxMesh.new().get_mesh_arrays()
 
 
 ## Ring 0 already has a closed, collision-tested mass behind each skin. Use
 ## its actual setbacks instead of reproducing the city generator's ratios.
-func fit(tower: Node3D, id: String) -> void:
+func fit(tower: Node3D, id: String, base_y: float) -> void:
 	if tower.get_meta(&"gbx_kind", "") != "silhouette":
 		return
 	var body := tower.get_node_or_null("StaticBody3D") as StaticBody3D
@@ -33,8 +34,14 @@ func fit(tower: Node3D, id: String) -> void:
 		return
 	var family := 3 if id == "landmark" else int(id.hash() % 3)
 	var key := "%s/%d" % [tower.scene_file_path, family]
+	var size: Vector3 = tower.get_meta(&"gbx_size")
+	_walks.clear()
+	for level: float in [WorldSystems.MANIFOLD_LEVEL, WorldSystems.GLARE_LEVEL]:
+		var local_y := level - base_y
+		if local_y > 0.0 and local_y < size.y:
+			_walks.append(local_y)
+			key += "/%.4f" % local_y
 	if not _cache.has(key):
-		var size: Vector3 = tower.get_meta(&"gbx_size")
 		var band := body.get_node("Col_TechBand") as CollisionShape3D
 		var spire := body.get_node_or_null("Col_CrownSpire") as CollisionShape3D
 		var roof := size.y
@@ -150,10 +157,28 @@ func _fin(crown: Array, size: Vector3, at: Vector3, finish: int, turn: Basis) ->
 	var shape := BoxShape3D.new()
 	shape.size = size
 	crown.append({"shape": shape, "at": Transform3D(turn, at)})
-	_box(size, at, finish, turn)
+	_emit_box(size, at, finish, turn)
 
 
 func _box(size: Vector3, at: Vector3, finish: int, basis: Basis = Basis.IDENTITY) -> void:
+	# The walk follows the actual wall at each altitude, including setbacks.
+	# Stop the upright below the slab and resume above the door canopy.
+	var bottom := at.y - size.y * 0.5
+	var top := at.y + size.y * 0.5
+	for walk: float in _walks:
+		if bottom >= walk + 5.0 or top <= walk - 1.5:
+			continue
+		var cut := walk - 1.5
+		if cut - bottom > 0.01:
+			_emit_box(Vector3(size.x, cut - bottom, size.z),
+					Vector3(at.x, (bottom + cut) * 0.5, at.z), finish, basis)
+		bottom = walk + 5.0
+	if top - bottom > 0.01:
+		_emit_box(Vector3(size.x, top - bottom, size.z),
+				Vector3(at.x, (bottom + top) * 0.5, at.z), finish, basis)
+
+
+func _emit_box(size: Vector3, at: Vector3, finish: int, basis: Basis) -> void:
 	var first := _points.size()
 	var corners: PackedVector3Array = _unit[Mesh.ARRAY_VERTEX]
 	var directions: PackedVector3Array = _unit[Mesh.ARRAY_NORMAL]

@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Break uprights at both high walks (Codex)
+
+StreamingSystems passes base elevation into TowerShell. Trim stops below the slab and resumes above the canopy.
+*Рёбра обрываются у пешеходных палуб Manifold и Glare, в том числе на уступах.*
+
 ## 2026-12-25 - Leave the Manifold apron clear (Codex)
 
 TowerShell limits lower trim to 18 cm along the main wall. The flight openings alone did not cover foot traffic.

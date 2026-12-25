@@ -78,7 +78,9 @@ Hold Shift while confirming a ride to descend at a middle landing.
 ### Tower shells and sight lines
 
 `world/city_lights/tower_shell.gd` fits the baked wall, using the actual transfer deck,
-technical floor and spire heights. The cache key is scene path plus structural family.
+technical floor and spire heights. The cache keys on scene path, structural family
+and the local elevations of the Manifold and Glare walks that cross this tower.
+Stop decorative uprights 1.5 m below each upper deck and resume 5 m above it.
 One opaque surface carries three index sets. From afar keep the original openings and
 the roof fins, then add the machinery and uprights, then narrow reveals at street level.
 Only the large fins add shapes to the existing wall body. Trim is decorative.

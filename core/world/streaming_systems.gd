@@ -273,7 +273,7 @@ func _spawn_ring0() -> void:
 			continue
 		var sil := packed.instantiate() as Node3D
 		sil.name = cell.id + "_silhouette"
-		shells.fit(sil, cell.id)
+		shells.fit(sil, cell.id, cell.position.y)
 		_stream_container.add_child(sil)
 		sil.global_position  = cell.position
 		# Just added, then moved: without this the silhouette spends its first
