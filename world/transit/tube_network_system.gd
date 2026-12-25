@@ -365,20 +365,7 @@ func _build_collar_clamps() -> void:
 	mat.metallic = 0.55
 	mat.roughness = 0.58
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = torus
-	mm.instance_count = transforms.size()
-	for i: int in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
-
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "TubeCollars"
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(mmi)
+	Copies.add(self, "TubeCollars", Copies.make_mesh(torus.get_mesh_arrays()), transforms, mat)
 
 
 func _build_stations() -> void:
@@ -614,20 +601,7 @@ func _build_support_pylons() -> void:
 	mat.metallic = 0.45
 	mat.roughness = 0.68
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = pylon_mesh
-	mm.instance_count = transforms.size()
-	for i: int in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
-
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "TubeSupportPylons"
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(mmi)
+	Copies.add(self, "TubeSupportPylons", pylon_mesh, transforms, mat)
 
 
 func _build_ambient_capsules() -> void:

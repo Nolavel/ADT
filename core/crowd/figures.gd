@@ -13,6 +13,11 @@ class_name Figures
 
 const SHEET: FigureSheet = preload("res://data/crowd/passerby.res")
 const SHADER: Shader = preload("res://vfx/shaders/figure.gdshader")
+## How far off their shape may be, metres. Nobody sees a picture from nearer than 20 m,
+## and one farther than FAR is a dozen pixels tall.
+const OFF: float = 0.1
+const OFF_FAR: float = 0.25
+const FAR: float = 90.0
 const NOWHERE: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 static var _material: ShaderMaterial = null
@@ -21,13 +26,13 @@ static var _material: ShaderMaterial = null
 var _shown: Array[Citizen] = []
 
 
-func _init(capacity: int, seen_from: float) -> void:
+func _init(capacity: int, seen_from: float, off: float = OFF) -> void:
 	name = "Figures"
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
-	multimesh.mesh = SHEET.mesh
+	multimesh.mesh = SHEET.get_mesh(off)
 	multimesh.instance_count = capacity
 	multimesh.visible_instance_count = 0
 	material_override = _get_material()

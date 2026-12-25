@@ -4,10 +4,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 uniform sampler2D heightmap : hint_default_black, filter_linear, repeat_disable;
 uniform float height_range = 500.0;
 uniform float sea_level = 0.0;
-// Corners of the heightmap when it holds metres, one for every vertex
-// (GroundGrading), and the metres between two of them.
-uniform vec2 grid = vec2(0.0);
-uniform float cell = 6.84;
+// In the game the mesh has its heights itself (GroundPicture). The flat plane that the
+// editor shows reads them from the image.
+uniform bool has_heights = false;
 
 // Цветовые палитры рельефа
 uniform vec4 land_color : source_color = vec4(0.18, 0.38, 0.12, 1.0);
@@ -25,24 +24,12 @@ uniform vec2 tunnel_half = vec2(0.0);
 varying float v_height;
 varying vec3 v_world_pos;
 
-float height_at(vec2 uv) {
-	// Выборка нормализованной высоты [0.0, 1.0] из красного канала
-	return texture(heightmap, uv).r * height_range;
-}
-
 void vertex() {
-	vec2 uv = grid.x > 0.0 ? (UV * (grid - 1.0) + 0.5) / grid : UV;
-	v_height = height_at(uv);
-	if (grid.x > 0.0) {
-		vec2 step_uv = 1.0 / grid;
-		NORMAL = normalize(vec3(
-				height_at(uv - vec2(step_uv.x, 0.0)) - height_at(uv + vec2(step_uv.x, 0.0)),
-				2.0 * cell,
-				height_at(uv - vec2(0.0, step_uv.y)) - height_at(uv + vec2(0.0, step_uv.y))));
+	if (!has_heights) {
+		// Нормализованная высота [0.0, 1.0] из красного канала
+		VERTEX.y = texture(heightmap, UV).r * height_range;
 	}
-	
-	// Смещение вершины по вертикали Y
-	VERTEX.y = v_height;
+	v_height = VERTEX.y;
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

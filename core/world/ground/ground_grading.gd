@@ -68,20 +68,16 @@ static func _cut(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Trans
 		heights[corner] = clampf(heights[corner], bed_level - room if fills_up else -INF, bed_level + room)
 
 
-## One vertex of the picture for every corner of the grid.
+## In the place of the flat plane of the scene, which is what the editor shows.
 static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, heights: PackedFloat32Array) -> void:
-	var picture := terrain.get_parent().get_parent().get_node_or_null(^"TerrainVisual") as MeshInstance3D
-	var material := picture.material_override as ShaderMaterial if picture != null else null
-	var plane := picture.mesh as PlaneMesh if picture != null else null
-	if material == null or plane == null:
+	var preview := terrain.get_parent().get_parent().get_node_or_null(^"TerrainVisual") as MeshInstance3D
+	var material := preview.material_override as ShaderMaterial if preview != null else null
+	if material == null:
 		push_warning("[GroundGrading] no TerrainVisual beside the collider: ways will lie buried")
 		return
-	plane.subdivide_width = shape.map_width - 2
-	plane.subdivide_depth = shape.map_depth - 2
-	var image := Image.create_from_data(
-			shape.map_width, shape.map_depth, false, Image.FORMAT_RF, heights.to_byte_array())
-	material.set_shader_parameter("heightmap", ImageTexture.create_from_image(image))
-	material.set_shader_parameter("height_range", 1.0)
-	material.set_shader_parameter("grid", Vector2(shape.map_width, shape.map_depth))
-	material.set_shader_parameter("cell", terrain.global_basis.get_scale().x)
+	preview.mesh = null
+	material.set_shader_parameter("heightmap", null)
+	material.set_shader_parameter("has_heights", true)
+	var picture := GroundPicture.new(heights, shape.map_width, terrain.global_transform, material)
+	preview.add_child(picture)
 	picture.global_position.y = terrain.global_position.y - PICTURE_UNDER

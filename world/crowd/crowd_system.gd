@@ -69,7 +69,9 @@ var _now: float = 0.0
 var _clock: GameClockSystem
 var _incidents: IncidentRegistry
 var _memories: ActorMemoryRegistry
+## Of those near the player and of those farther than Figures.FAR.
 var _figures: Figures
+var _far_figures: Figures
 var _venues: Array[CrowdVenue] = []
 var inspection: Inspection
 var _promenades: Array[Promenade] = []
@@ -97,8 +99,11 @@ func _ready() -> void:
 	process_physics_priority = Carriage.BEFORE_PASSENGERS + 10
 	random.randomize()
 	_figures = Figures.new(PICTURES, 0.0)
-	_figures.custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
-	add_child(_figures)
+	_far_figures = Figures.new(PICTURES, 0.0, Figures.OFF_FAR)
+	_far_figures.name = "FarFigures"
+	for figures: Figures in [_figures, _far_figures]:
+		figures.custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
+		add_child(figures)
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -354,7 +359,6 @@ func remove_venue(venue: CrowdVenue) -> void:
 	_venues.erase(venue)
 
 
-## Somebody new, or an old acquaintance.
 ## Somebody of a kind, not whoever comes along.
 func make_somebody(kind: NPCArchetypeData) -> Citizen:
 	var citizen := Citizen.new()
@@ -364,6 +368,7 @@ func make_somebody(kind: NPCArchetypeData) -> Citizen:
 	return citizen
 
 
+## Somebody new, or an old acquaintance.
 func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
 	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
@@ -392,12 +397,12 @@ func dismiss(citizen: Citizen) -> void:
 
 
 ## What draws people who are in there. A carriage has its own, they move with it.
-func get_figures(frame: Node3D) -> Figures:
+func get_figures(frame: Node3D, are_far: bool) -> Figures:
 	if frame is Carriage:
 		var figures := frame.get_node_or_null(^"Figures") as Figures
 		if figures != null:
 			return figures
-	return _figures
+	return _far_figures if are_far else _figures
 
 
 func is_far(point: Vector3, distance: float) -> bool:
@@ -454,6 +459,7 @@ func _lend_bodies() -> void:
 	var having: Array[Array] = []
 	for citizen: Citizen in _people.duplicate():
 		var distance := citizen.get_position(_now).distance_to(here)
+		citizen.set_far(distance > Figures.FAR)
 		## Whoever is after the player goes first.
 		if citizen.venue == inspection:
 			distance *= 0.3

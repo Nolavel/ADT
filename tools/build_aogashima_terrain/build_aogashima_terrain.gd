@@ -7,6 +7,9 @@ extends EditorScript
 const HEIGHTMAP_PATH := "res://world/aogashima/aogashima_heightmap_16bit.png"
 const SHADER_PATH := "res://vfx/shaders/aogashima_terrain.gdshader"
 const OUTPUT_SCENE_PATH := "res://world/aogashima/aogashima_island.tscn"
+# Высоты лежат отдельным двоичным файлом: текстом внутри сцены они вместе с картинкой
+# занимали 42 МБ, и каждый запуск читал их пять секунд.
+const HEIGHTS_PATH := "res://world/aogashima/aogashima_heights.res"
 
 const MAP_SIZE_M := 3500.0        # Размер острова по оси X/Z в метрах
 const HEIGHT_RANGE_M := 500.0     # Максимальная высота (65535 = 500m)
@@ -35,7 +38,7 @@ func _run() -> void:
 	root_node.name = "AogashimaIsland"
 
 	# 1. Создание визуального меша ландшафта (PlaneMesh + Shader)
-	var terrain_mesh_inst := _create_terrain_visuals(img)
+	var terrain_mesh_inst := _create_terrain_visuals()
 	root_node.add_child(terrain_mesh_inst)
 	terrain_mesh_inst.owner = root_node
 
@@ -66,7 +69,7 @@ func _run() -> void:
 		push_error("[Terrain Builder] Ошибка упаковки сцены: " + str(pack_err))
 
 
-func _create_terrain_visuals(img: Image) -> MeshInstance3D:
+func _create_terrain_visuals() -> MeshInstance3D:
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.name = "TerrainVisual"
 	
@@ -76,7 +79,7 @@ func _create_terrain_visuals(img: Image) -> MeshInstance3D:
 	plane_mesh.subdivide_depth = 512
 	mesh_inst.mesh = plane_mesh
 
-	var height_tex := ImageTexture.create_from_image(img)
+	var height_tex := load(HEIGHTMAP_PATH) as Texture2D
 	var shader := load(SHADER_PATH) as Shader
 	var shader_mat := ShaderMaterial.new()
 	shader_mat.shader = shader
@@ -127,6 +130,10 @@ func _create_terrain_collision(img: Image) -> StaticBody3D:
 			map_data[z * COLLISION_GRID_RES + x] = h_m
 
 	height_shape.map_data = map_data
+	var save_err := ResourceSaver.save(
+			height_shape, HEIGHTS_PATH, ResourceSaver.FLAG_COMPRESS | ResourceSaver.FLAG_CHANGE_PATH)
+	if save_err != OK:
+		push_error("[Terrain Builder] Ошибка сохранения высот: " + str(save_err))
 	col_shape.shape = height_shape
 
 	# Центрирование и масштабирование коллизии относительно размера карты

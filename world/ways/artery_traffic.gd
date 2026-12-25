@@ -5,8 +5,8 @@
 # hovers on their way from one tower to another, through all three strata
 # (ArteryNetwork, data/ways/arteries.res).
 #
-# They follow a timetable, so nothing is simulated. THE WHOLE CITY is one MultiMesh whose
-# shader works out from the clock where each of them is. NEAR THE PLAYER the same sum is
+# They follow a timetable, so nothing is simulated. THE WHOLE CITY is a few MultiMeshes
+# whose shader works out from the clock where each of them is. NEAR THE PLAYER the same sum is
 # done here: they get their proper shapes, they are solid, and they go over whoever
 # stands in their lane.
 #
@@ -27,12 +27,17 @@ const NEAR: float = 170.0
 const SOLID: float = 55.0
 const LOOK_TICKS: int = 6
 const TABLE_WIDTH: int = 512
+## The stream is drawn by regions of the map so many metres across, for the engine to
+## leave out those behind one. A hover and its trail reach that far round where it is.
+const REGION: float = 1800.0
+const ROUND_THEM: float = 45.0
 const MOST_NEAR: int = 64
 ## Never quite empty, not even at four in the morning.
 const LEAST_SHARE: float = 0.22
 ## How high they go over somebody, how far ahead they see them, metres.
 const OVER: float = 5.5
-const SEES: float = 60.0
+const SEES: float = 75.0
+const MIND_TICKS: int = 4
 
 const DARK: Color = Color("202d35")
 const STEEL: Color = Color("384856")
@@ -47,7 +52,7 @@ var _materials: Array[ShaderMaterial] = []
 ## Seconds since the city began to move.
 var _now: float = 0.0
 var _share: float = 1.0
-## Everybody near: flight and departure to { flight, departure, kind, tint, lift, body }.
+## Everybody near: flight and departure to { flight, left, kind, tint, lift, wanted, body }.
 var _near: Dictionary[Vector2i, Dictionary] = {}
 var _shapes: Array[MultiMesh] = []
 var _spare: Array[StaticBody3D] = []
@@ -168,23 +173,37 @@ func _look_at(flight: int, from: int, to: int, eye: Vector3, seen: Dictionary[Ve
 			_near[id] = {
 				"flight": flight, "left": departure * ArteryNetwork.PERIOD + NETWORK.leaves[flight],
 				"kind": 0 if kind < 0.62 or is_high else (1 if kind < 0.85 else 2),
-				"tint": Color(tint.srgb_to_linear(), 1.0), "lift": 0.0, "body": null,
+				"tint": Color(tint.srgb_to_linear(), 1.0), "lift": 0.0, "wanted": 0.0, "body": null,
 			}
 
 
-## Up and over whatever is in their way.
+## Up and over whatever is in their way. Everybody looks along their own way, which may
+## wind round a tower, and not all of them in the same tick.
 func _make_way(delta: float) -> void:
 	var others := get_tree().get_nodes_in_group(AirTraffic.AIR_OBSTACLES)
+	var turn := Engine.get_physics_frames() % MIND_TICKS
 	for id in _near:
 		var hover := _near[id]
-		var wanted := 0.0
-		for other: Node3D in others:
-			var place := get_place(hover["flight"], _now - float(hover["left"]))
-			var at := place.affine_inverse() * other.global_position
-			if at.z > -SEES and at.z < 9.0 and absf(at.x) < 4.5 and absf(at.y) < 4.5:
-				wanted = OVER + at.y
+		if posmod(id.x + id.y, MIND_TICKS) == turn:
+			hover["wanted"] = _get_lift_over(others, hover["flight"], _now - float(hover["left"]))
+		var wanted: float = hover["wanted"]
 		if wanted > 0.0 or float(hover["lift"]) > 0.0:
 			hover["lift"] = move_toward(hover["lift"], wanted, (9.0 if wanted > 0.0 else 3.0) * delta)
+
+
+func _get_lift_over(others: Array[Node], flight: int, since: float) -> float:
+	const APART: float = 0.2
+	const LOOKS: int = 8
+	const ROOM: float = 5.4
+	var here := NETWORK.get_point(flight, since)
+	for other: Node3D in others:
+		if here.distance_squared_to(other.global_position) > SEES * SEES:
+			continue
+		for k in range(-1, LOOKS):
+			var off := other.global_position - NETWORK.get_point(flight, since + k * APART)
+			if absf(off.y) < ROOM and Vector2(off.x, off.z).length_squared() < ROOM * ROOM:
+				return OVER + off.y
+	return 0.0
 
 
 func _lend_or_return(hover: Dictionary) -> void:
@@ -232,39 +251,60 @@ func _build_stream() -> void:
 	var image := Image.create_from_data(
 			TABLE_WIDTH, table.size() / TABLE_WIDTH, false, Image.FORMAT_RGBF, table.to_byte_array())
 	var texture := ImageTexture.create_from_image(image)
-	var custom := PackedFloat32Array()
+	## By where on the map the middle of a stretch is: the stretches there, and all the
+	## room they take.
+	var custom: Dictionary[Vector3i, PackedFloat32Array] = {}
+	var rooms: Dictionary[Vector3i, AABB] = {}
 	for flight in NETWORK.flights.size():
-		var several := ceili((NETWORK.lengths[flight] - 1) / ArteryNetwork.PERIOD)
-		for k in several:
-			custom.append_array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0,
-				NETWORK.flights[flight], NETWORK.lengths[flight] - 1, NETWORK.leaves[flight], k + several * 64])
-	_add_stream("Stream", _make_far_shape(), SHADER, texture, custom).set_shader_parameter("near", NEAR)
-	## The trail of somebody near is still there: a light behind them and not a thing.
-	_add_stream("Trails", _make_trail(), TRAIL_SHADER, texture, custom).set_shader_parameter("near", 14.0)
+		var last := NETWORK.lengths[flight] - 1
+		for k in ceili(last / ArteryNetwork.PERIOD):
+			var from := NETWORK.flights[flight] + int(k * ArteryNetwork.PERIOD)
+			var to := mini(from + int(ArteryNetwork.PERIOD), NETWORK.flights[flight] + last)
+			var room := AABB(NETWORK.points[from], Vector3.ZERO)
+			for i in range(from, to + 1, 3):
+				room = room.expand(NETWORK.points[i])
+			room = room.expand(NETWORK.points[to]).grow(ROUND_THEM)
+			var region := Vector3i((room.get_center() / REGION).floor())
+			rooms[region] = rooms[region].merge(room) if rooms.has(region) else room
+			if not custom.has(region):
+				custom[region] = PackedFloat32Array()
+			custom[region].append_array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0,
+				NETWORK.flights[flight], last, NETWORK.leaves[flight], k])
+	## Farther off than that a hover is a pixel, and its trail is all there is of it. And
+	## the trail of somebody near is still there: a light behind them and not a thing.
+	_add_stream("Stream", HoverShapes.get_far_mesh(), SHADER, texture, NEAR, custom, rooms, 3000.0)
+	_add_stream("Trails", _make_trail(), TRAIL_SHADER, texture, 14.0, custom, rooms)
 
 
-func _add_stream(title: String, mesh: Mesh, shader: Shader, table: Texture2D, custom: PackedFloat32Array) -> ShaderMaterial:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = custom.size() / 16
-	multimesh.buffer = custom
+func _add_stream(title: String, mesh: Mesh, shader: Shader, table: Texture2D, near: float,
+		custom: Dictionary[Vector3i, PackedFloat32Array], rooms: Dictionary[Vector3i, AABB],
+		seen_from: float = 0.0) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("table", table)
 	material.set_shader_parameter("period", ArteryNetwork.PERIOD)
+	material.set_shader_parameter("near", near)
 	_materials.append(material)
-	var instance := MultiMeshInstance3D.new()
-	instance.name = title
-	instance.multimesh = multimesh
-	instance.material_override = material
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	## Where they are only the shader knows.
-	instance.custom_aabb = AABB(Vector3(-6000.0, 0.0, -6000.0), Vector3(12000.0, 4500.0, 12000.0))
-	add_child(instance)
-	return material
+	var root := Node3D.new()
+	root.name = title
+	add_child(root)
+	for region in custom:
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_custom_data = true
+		multimesh.mesh = mesh
+		multimesh.instance_count = custom[region].size() / 16
+		multimesh.buffer = custom[region]
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "Region_%d_%d_%d" % [region.x, region.y, region.z]
+		instance.multimesh = multimesh
+		instance.material_override = material
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		## Where they are only the shader knows.
+		instance.custom_aabb = rooms[region]
+		instance.visibility_range_end = seen_from
+		root.add_child(instance)
 
 
 ## A unit wide and a unit long, behind.
@@ -279,33 +319,6 @@ func _make_trail() -> ArrayMesh:
 	for i in PARTS:
 		for index: int in [0, 1, 2, 1, 3, 2]:
 			surface.add_index(i * 2 + index)
-	return surface.commit()
-
-
-## A hover from afar: a hull, a cabin, engines, lamps.
-func _make_far_shape() -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var add := func(size: Vector3, at: Vector3, what: Color) -> void:
-		var box := BoxMesh.new()
-		box.size = size
-		var arrays := box.get_mesh_arrays()
-		for index: int in arrays[Mesh.ARRAY_INDEX]:
-			surface.set_color(what)
-			surface.set_uv(Vector2(at.x, at.y))
-			surface.set_uv2(Vector2(at.z, 0.0))
-			surface.set_normal(arrays[Mesh.ARRAY_NORMAL][index])
-			surface.add_vertex(arrays[Mesh.ARRAY_VERTEX][index] + at)
-	var livery := Color(1.0, 0.0, 0.0, 0.0)
-	var dark := Color(0.0, 0.0, 0.0, 0.0)
-	add.call(Vector3(1.96, 0.6, 4.8), Vector3(0.0, 0.64, 0.0), livery)
-	add.call(Vector3(1.6, 0.55, 2.4), Vector3(0.0, 1.18, 0.45), dark)
-	for side: float in [-1.0, 1.0]:
-		add.call(Vector3(0.52, 0.5, 4.3), Vector3(side * 1.32, 0.66, 0.0), livery)
-		add.call(Vector3(0.2, 0.05, 3.2), Vector3(side * 1.32, 0.40, 0.0), Color(0.0, 0.0, 0.0, 0.7))
-	add.call(Vector3(1.7, 0.18, 0.08), Vector3(0.0, 0.66, -2.42), Color(0.0, 1.0, 0.0, 0.0))
-	add.call(Vector3(1.7, 0.15, 0.08), Vector3(0.0, 0.74, 2.42), Color(0.0, 0.0, 1.0, 0.0))
-	surface.index()
 	return surface.commit()
 
 
@@ -338,7 +351,7 @@ func _build_bays() -> void:
 	bay.box(Vector3(HALF.x * 2.0 + 1.6, 0.7, 5.0), Vector3(0.0, 0.6 - HALF.y - 0.35, 2.5), DARK)
 	for x: float in [-3.4, -1.1, 1.1, 3.4]:
 		bay.lamp(Vector3(0.24, 0.06, 4.4), Vector3(x, 0.62 - HALF.y, 2.5), ICE, 3.0)
-	_add_copies("Bays", bay, NETWORK.bays)
+	Copies.add(self, "Bays", bay.get_mesh(), NETWORK.bays)
 
 
 ## Two buoys to either side of a line, every so often: what holds it in the air.
@@ -351,13 +364,4 @@ func _build_marks() -> void:
 		mark.box(Vector3(1.3, 0.5, 2.4), Vector3(x, -1.5, 0.0), DARK)
 		mark.lamp(Vector3(0.9, 0.08, 1.8), Vector3(x, -1.8, 0.0), ICE, 4.0)
 		mark.lamp(Vector3(0.16, 3.4, 0.5), Vector3(x - side * 0.3, 1.0, 0.0), AMBER, 5.0)
-	_add_copies("Marks", mark, NETWORK.marks)
-
-
-func _add_copies(title: String, what: MassBuilder, places: Array[Transform3D]) -> void:
-	var instance := MultiMeshInstance3D.new()
-	instance.name = title
-	instance.multimesh = what.multiply(places)
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(instance)
+	Copies.add(self, "Marks", mark.get_mesh(), NETWORK.marks)

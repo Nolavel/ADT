@@ -87,14 +87,28 @@ func get_mesh() -> ArrayMesh:
 	if _mesh == null:
 		_mesh = ArrayMesh.new()
 		if _has_paint:
-			_paint.index()
-			_paint.commit(_mesh)
-			_mesh.surface_set_material(_mesh.get_surface_count() - 1, PAINT)
+			_add_surface(_paint, PAINT)
 		if _has_glass:
-			_glass.index()
-			_glass.commit(_mesh)
-			_mesh.surface_set_material(_mesh.get_surface_count() - 1, GLASS)
+			_add_surface(_glass, GLASS)
 	return _mesh
+
+
+## From afar the engine draws it coarser (Copies), but never without its lamps: they are
+## small, and at night they are what one sees.
+func _add_surface(surface: SurfaceTool, material: Material) -> void:
+	surface.index()
+	var arrays := surface.commit_to_arrays()
+	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var plain := PackedInt32Array()
+	var lamps := PackedInt32Array()
+	for i in range(0, all.size(), 3):
+		(lamps if colors[all[i]].a < 0.999 else plain).append_array(all.slice(i, i + 3))
+	arrays[Mesh.ARRAY_INDEX] = plain
+	var coarser := Copies.get_coarser(arrays, lamps)
+	arrays[Mesh.ARRAY_INDEX] = all
+	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], coarser)
+	_mesh.surface_set_material(_mesh.get_surface_count() - 1, material)
 
 
 ## Puts a copy into `parent`, and what is solid of it into `body`.
@@ -107,7 +121,8 @@ func furnish(parent: Node3D, body: CollisionObject3D = null) -> MeshInstance3D:
 	return instance
 
 
-## The same thing in many places, for one draw call a surface.
+## The same thing in many places, for one draw call a surface. All of them near each
+## other or on the move: what is spread over the map is for Copies.
 func multiply(places: Array[Transform3D]) -> MultiMesh:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

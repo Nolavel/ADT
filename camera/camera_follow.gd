@@ -203,6 +203,9 @@ func _switch_active_component(mode) -> void:
 
 
 func _on_player_state_mode_changed(old_mode, new_mode) -> void:
+	# The world goes away with somebody at the wheel: they get out, nobody looks on.
+	if not is_inside_tree():
+		return
 	if new_mode == PlayerState.Mode.MENU:
 		_transition_to_menu()
 		if player_animation_player:
