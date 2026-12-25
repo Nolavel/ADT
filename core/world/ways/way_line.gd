@@ -89,8 +89,13 @@ func _find_nearest(point: Vector3, from: int, to: int, step: int) -> int:
 	return best
 
 
+## Past an end it goes straight on, or the metres near it would be shorter than others.
 func _corner(i: int) -> Vector3:
-	return points[posmod(i, points.size())] if is_ring else points[clampi(i, 0, points.size() - 1)]
+	if is_ring:
+		return points[posmod(i, points.size())]
+	if i < 0:
+		return points[0] * 2.0 - points[1]
+	return points[i] if i < points.size() else points[-1] * 2.0 - points[-2]
 
 
 func _work_out() -> void:

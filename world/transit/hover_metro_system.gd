@@ -259,7 +259,7 @@ const LANDING_AT: float = -3.6
 
 
 ## A deck before the lift and a way across to the bridge of the tube, seen from the
-## lift: its door is at -Z, the tube at -X.
+## lift: its door is at -Z, the tube at -X. At +X the square begins (DeckPlanner).
 func _build_sky_landing(lift: Lift) -> void:
 	const HALF: float = 2.2
 	const WAY: float = 1.5
@@ -279,7 +279,6 @@ func _build_sky_landing(lift: Lift) -> void:
 		## Beside the way across, and the far edges of the landing.
 		var beside := Vector3(-HALF + 0.06, 0.0, LANDING_AT + side * (HALF + WAY) * 0.5)
 		to.block(Vector3(0.12, 1.1, HALF - WAY), beside + Vector3.UP * 0.55, STEEL)
-	to.block(Vector3(0.12, 1.1, HALF * 2.0), Vector3(HALF - 0.06, 0.55, LANDING_AT), STEEL)
 	to.block(Vector3(HALF * 2.0, 1.1, 0.12), Vector3(0.0, 0.55, LANDING_AT - HALF + 0.06), STEEL)
 	var body := StaticBody3D.new()
 	body.name = "SkyLanding"
@@ -579,17 +578,11 @@ func _is_at_a_platform(line: Dictionary, along: float) -> bool:
 
 ## Platforms above the clouds are carried by engines of their own.
 func _add_lifters(line: Dictionary) -> void:
-	var pod := MassBuilder.new()
-	var down := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
-	pod.frame = down
-	HoverShapes.add_engine(pod, Vector3.ZERO, 1.5, 4.2, STEEL)
-	pod.frame = Transform3D.IDENTITY
-	pod.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), GUIDE, 6.0)
 	var places: Array[Transform3D] = []
 	for station: MetroStation in line["stations"]:
 		for along: float in [-30.0, 0.0, 30.0]:
 			places.append(station.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, BEAM_TOP - 2.6, along)))
-	_add_multimesh("%s_Lifters" % line["id"], pod, places)
+	_add_multimesh("%s_Lifters" % line["id"], HoverShapes.get_lifter(), places)
 
 
 # -- The tunnel through the rim -------------------------------------------

@@ -37,6 +37,9 @@ const AMBER: Color = Color("ffba67")
 ## Of the car one gets into: radius and length of an engine, and how far from the middle.
 const ENGINES: Vector3 = Vector3(0.24, 1.25, 1.62)
 
+## In `_built`, beside the kinds.
+const LIFTER: int = 100
+
 static var _built: Dictionary[int, MassBuilder] = {}
 
 
@@ -83,6 +86,18 @@ static func add_engine(to: MassBuilder, at: Vector3, radius: float, long: float,
 	to.box(Vector3(radius * 1.5, radius * 1.5, 0.05), Vector3(0.0, 0.0, -long * 0.5 - 0.005), GLASS)
 	to.lamp(Vector3(radius * 0.8, 0.05, long * 0.52), Vector3(0.0, -radius * 0.93, 0.03), ICE, 2.6)
 	to.frame = before
+
+
+## What holds a platform in the air: an engine that points down.
+static func get_lifter() -> MassBuilder:
+	if not _built.has(LIFTER):
+		var pod := MassBuilder.new()
+		pod.frame = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+		add_engine(pod, Vector3.ZERO, 1.5, 4.2, IRON)
+		pod.frame = Transform3D.IDENTITY
+		pod.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), ICE, 6.0)
+		_built[LIFTER] = pod
+	return _built[LIFTER]
 
 
 ## Clockwise as seen from +Z, for MassBuilder.prism().

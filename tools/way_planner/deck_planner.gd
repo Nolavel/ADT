@@ -1,18 +1,21 @@
 # =============================================================================
-# deck_planner.gd — DeckPlanner: what one walks on over the ice, and where one flies
-# there.
+# deck_planner.gd — DeckPlanner: what one walks on between the towers in one stratum.
 #
-# Everything lies at WorldSystems.DECK_LEVEL: a promenade beside the ring line of the
-# metro, a way out along every finger beside its tube, a square under every station,
-# and from those bridges to the towers, a walk round the foot of each and on to the
-# next. Straight bridges only, for the towers stand square to the map.
+# DOGGERLAND, over the ice, at the feet of the towers: a promenade beside the ring line
+# of the metro, a way out along every finger beside its tube, a square under every
+# station. THE MANIFOLD, beside the ring of the tube: a ring through the core, squares at
+# the three stations of M3 and a bus from one to the other. THE GLARE, over the second
+# clouds: a crown round Maruyama and a terrace at the head of every shaft.
+#
+# From those lead bridges to the towers, a walk round each and on to the next. Straight
+# bridges only, for the towers stand square to the map, and none through the helix that
+# winds round Maruyama.
 #
 # Part of WayPlanner, which writes it all to data/ways/.
 # =============================================================================
 extends RefCounted
 class_name DeckPlanner
 
-const LEVEL: float = WorldSystems.DECK_LEVEL
 const RING_RADIUS: float = HoverMetroSystem.BOULEVARD_RADIUS - 12.0
 const RING_HALF: float = 5.0
 const FINGER_HALF: float = 4.0
@@ -41,26 +44,58 @@ const CARS_LOW: float = 62.0
 const FINGER_CARS: float = 98.0
 const FINGER_LANE: float = 12.5
 
+## In the upper strata.
+const MANIFOLD_RADIUS: float = 237.0
+const CROWN_RADIUS: float = 122.0
+const SKY_FINGERS: Array[int] = [0, 2, 5]
+## The stops of the tube and the metro up there take that much round them.
+const AT_A_STOP: float = 24.0
+const SQUARE_HALF: float = 6.5
+const SQUARE_LONG: float = 52.0
+## Over the decks of the Manifold: under M3, over everybody's heads.
+const B3_OVER: float = 23.5
+## Beyond the end of a square the bus turns round, metres from Maruyama.
+const B3_TURN: float = 1627.0
+const B3_DOCK: float = 1611.0
+const B3_CORE_DOCKS: Dictionary[int, String] = {60: "MARUYAMA SOUTH", 180: "MARUYAMA WEST", 268: "MARUYAMA NORTH"}
+
 var plates := DeckPlates.new()
 var ways: Dictionary[String, WayLine] = {}
 var airways: Dictionary[String, Airway] = {}
 
+var level: float
+
 var _summit: Vector2
-## Rect2 of the foot of every tower on the ice.
+## What every tower of this level measures there. Over the ice, those that stand on it.
 var _towers: Array[Rect2] = []
+## Stops of the tube and landings of lifts a deck leads up to: { at, reach }. There is a
+## floor there that is not in the plan.
+var _stops: Array[Dictionary] = []
+## Null in Doggerland: the helix does not come down that far.
+var _helix: ArteryPlanner = null
 
 
-func _init(towers: Array[Dictionary]) -> void:
+func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = WorldSystems.DECK_LEVEL,
+		helix: ArteryPlanner = null) -> void:
+	level = at_level
+	_helix = helix
 	_summit = HoverMetroSystem.SUMMIT_XZ
 	for tower in towers:
-		if not String(tower["district"]).begins_with("ICE"):
-			continue
+		var footprint: Vector2 = tower["footprint"]
 		var middle := Vector2(tower["position"].x, tower["position"].z)
-		_towers.append(Rect2(middle - tower["footprint"] * 0.5, tower["footprint"]))
+		if level == WorldSystems.DECK_LEVEL:
+			if String(tower["district"]).begins_with("ICE"):
+				_towers.append(Rect2(middle - footprint * 0.5, footprint))
+			continue
+		for part: Dictionary in layout._build_mass_parts(Vector3(footprint.x, tower["height"], footprint.y), tower["foundation"]):
+			var size: Vector3 = part["size"]
+			var up := level - (tower["position"] as Vector3).y - (part["pos"] as Vector3).y
+			if part["name"] in ["MainMass", "TechBand", "UpperMass"] and absf(up) < size.y * 0.5 - 6.0:
+				_towers.append(Rect2(middle - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z)))
 
 
-func plan(stations: Dictionary[MetroStation, Lift]) -> void:
-	ways["ring_deck"] = _circle(WayLine.new(), RING_RADIUS, LEVEL)
+func plan_doggerland(stations: Dictionary[MetroStation, Lift]) -> void:
+	ways["ring_deck"] = _circle(WayLine.new(), RING_RADIUS, level)
 	ways["ring_deck"].title = "RING PROMENADE"
 	ways["ring_deck"].half_width = RING_HALF
 	ways["ring_deck"].lamp_step = 34.0
@@ -69,11 +104,47 @@ func plan(stations: Dictionary[MetroStation, Lift]) -> void:
 			_plan_finger(finger)
 	_plan_ring_airways()
 	_plan_squares(stations)
+	_finish("Doggerland")
+
+
+func plan_manifold(stations: Dictionary[MetroStation, Lift]) -> void:
+	_add_ring("manifold_ring", "MANIFOLD RING", MANIFOLD_RADIUS, RING_HALF, 30.0)
+	var asides: Dictionary[int, float] = {}
+	for station in stations:
+		if station.position.y < 1000.0:
+			continue
+		## In from the landing before the lift, whose far side is open there.
+		var landing := stations[station].transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, HoverMetroSystem.LANDING_AT))
+		var inward := landing.basis.x
+		_stops.append({"at": Vector2(landing.origin.x, landing.origin.z), "reach": 3.1})
+		var from := landing.origin + inward * 2.25
+		var finger := posmod(roundi(Vector2(from.x - _summit.x, from.z - _summit.y).angle() / TAU * 6.0), 6)
+		_add_square("sky_square_%d" % finger, "SKY %s" % HoverMetroSystem.FINGER_NAMES[finger], from, inward)
+		var middle := from + inward * SQUARE_LONG * 0.5
+		asides[finger] = Vector2(middle.x - _summit.x, middle.z - _summit.y).dot(Vector2.from_angle(TAU * finger / 6.0 + PI * 0.5))
+	_plan_b3(asides)
+	_link_shaft()
+	_finish("the Manifold")
+
+
+func plan_glare() -> void:
+	_add_ring("glare_crown", "GLARE CROWN", CROWN_RADIUS, FINGER_HALF, 24.0)
+	for finger in SKY_FINGERS:
+		var out := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
+		var on_map := _summit + out * (TubeNetworkSystem.MANIFOLD_RING_RADIUS - TubeStation.PLATFORM_HALF - 0.14) \
+				+ out.orthogonal() * TubeNetworkSystem.SHAFT_ASIDE_M
+		_stops.append({"at": on_map + out * (TubeStation.PLATFORM_HALF + 0.14), "reach": 3.6})
+		_add_square("glare_head_%d" % finger, "GLARE HEAD %d" % finger, Vector3(on_map.x, level, on_map.y), Vector3(-out.x, 0.0, -out.y))
+	_link_shaft()
+	_finish("the Glare")
+
+
+func _finish(name: String) -> void:
 	var bridged := _plan_bridges()
 	_plan_pads()
 	_plan_rails()
 	_plan_piles()
-	print("[DeckPlanner] %d plates, %d of %d towers bridged" % [plates.places.size(), bridged, _towers.size()])
+	print("[DeckPlanner] %s: %d plates, %d of %d towers bridged" % [name, plates.places.size(), bridged, _towers.size()])
 
 
 # -- Ways -----------------------------------------------------------------
@@ -104,7 +175,7 @@ func _plan_finger(finger: int) -> void:
 	var count := roundi((reach - FINGER_FROM) / POINT_STEP)
 	for i in count + 1:
 		var point := _on_finger(finger, lerpf(FINGER_FROM, reach, float(i) / count), FINGER_ASIDE)
-		way.points.append(Vector3(point.x, LEVEL, point.y))
+		way.points.append(Vector3(point.x, level, point.y))
 	ways["finger_deck_%d" % finger] = way
 
 	## Out on the right, back on the left, over everybody's heads.
@@ -146,7 +217,7 @@ func _plan_ring_airways() -> void:
 	b2.pace = 1.6
 	for finger in HoverMetroSystem.SPOKE_COUNT:
 		var along := TAU * finger / HoverMetroSystem.SPOKE_COUNT * B2_RADIUS - DOCK_BEHIND
-		b2.add_dock(HoverMetroSystem.FINGER_NAMES[finger], 1, fposmod(along, b2.get_length()), B2_SHIFT, B2_HEIGHT - LEVEL - Dock.STEP)
+		b2.add_dock(HoverMetroSystem.FINGER_NAMES[finger], 1, fposmod(along, b2.get_length()), B2_SHIFT, B2_HEIGHT - level - Dock.STEP)
 	airways["air_b2"] = b2
 	for is_high: bool in [true, false]:
 		var air := _circle(Airway.new(), HoverMetroSystem.BOULEVARD_RADIUS, CARS_HIGH if is_high else CARS_LOW) as Airway
@@ -156,6 +227,94 @@ func _plan_ring_airways() -> void:
 		air.cars = 26 if is_high else 20
 		air.pace = 1.8 if is_high else 1.4
 		airways["air_ring_high" if is_high else "air_ring_low"] = air
+
+
+# -- In the upper strata --------------------------------------------------
+
+func _add_ring(key: String, title: String, radius: float, half_width: float, lamp_step: float) -> void:
+	ways[key] = _circle(WayLine.new(), radius, level)
+	ways[key].title = title
+	ways[key].half_width = half_width
+	ways[key].lamp_step = lamp_step
+
+
+## A short wide way, with landing pads at its far end.
+func _add_square(key: String, title: String, from: Vector3, along: Vector3) -> void:
+	var way := WayLine.new()
+	way.title = title
+	way.kind = WayLine.Kind.DECK
+	way.half_width = SQUARE_HALF
+	way.lamp_step = 17.0
+	for i in 6:
+		var point := from + along * SQUARE_LONG * i / 5.0
+		way.points.append(Vector3(point.x, level, point.z))
+	ways[key] = way
+	var beyond := from + along * (SQUARE_LONG + 4.0)
+	for side: float in [-3.3, 3.3]:
+		var middle := beyond + along.cross(Vector3.UP) * side
+		_add(DeckPlates.Kind.PAD, Vector2(middle.x, middle.z), Vector2(along.x, along.z), Vector2(6.4, 8.4))
+
+
+## Out to one square, round behind it, back, on along the ring and out to the next. It
+## keeps the squares and the ring to its right, where its doors are.
+func _plan_b3(asides: Dictionary[int, float]) -> void:
+	const BESIDE: float = HoverBus.HALF_WIDTH + 0.06
+	const CORNER: float = 34.0
+	var core := MANIFOLD_RADIUS + RING_HALF + BESIDE
+	var line := PackedVector2Array()
+	for k in SKY_FINGERS.size():
+		var finger := SKY_FINGERS[k]
+		var out_at := asides[finger] - SQUARE_HALF - BESIDE
+		var in_at := asides[finger] + SQUARE_HALF + BESIDE
+		var angle := TAU * finger / HoverMetroSystem.SPOKE_COUNT
+		_curve(line, _summit + Vector2.from_angle(angle + (out_at - CORNER) / core) * core, _on_finger(finger, core, out_at), _on_finger(finger, core + CORNER, out_at))
+		for r in range(int(core + CORNER) + 20, int(B3_TURN), 20):
+			line.append(_on_finger(finger, r, out_at))
+		for i in 9:
+			var half_turn := Vector2.from_angle(-PI * 0.5 + PI * i / 8.0) * (in_at - out_at) * 0.5
+			line.append(_on_finger(finger, B3_TURN + half_turn.x, (out_at + in_at) * 0.5 + half_turn.y))
+		for r in range(int(B3_TURN) - 10, int(core + CORNER), -20):
+			line.append(_on_finger(finger, r, in_at))
+		_curve(line, _on_finger(finger, core + CORNER, in_at), _on_finger(finger, core, in_at), _summit + Vector2.from_angle(angle + (in_at + CORNER) / core) * core)
+		var next := TAU * SKY_FINGERS[(k + 1) % 3] / HoverMetroSystem.SPOKE_COUNT + (TAU if k == 2 else 0.0)
+		var from := angle + (in_at + CORNER) / core
+		var to := next + (asides[SKY_FINGERS[(k + 1) % 3]] - SQUARE_HALF - BESIDE - CORNER) / core
+		for i in range(1, int((to - from) * core / 12.0)):
+			line.append(_summit + Vector2.from_angle(from + i * 12.0 / core) * core)
+	var b3 := Airway.new()
+	b3.title = "B3 AIR"
+	b3.bus_line = "B3  MANIFOLD"
+	b3.kind = WayLine.Kind.DECK
+	b3.is_ring = true
+	b3.lanes = PackedInt32Array([1])
+	b3.lane_aside = 0.0
+	b3.half_width = 2.0
+	b3.buses = 6
+	b3.pace = 2.1
+	for point in WayPlanner.respace(line, LOOP_STEP):
+		b3.points.append(Vector3(point.x, level + B3_OVER, point.y))
+	for finger in SKY_FINGERS:
+		var at := _on_finger(finger, B3_DOCK, asides[finger] - SQUARE_HALF - BESIDE)
+		b3.add_dock("SKY %s" % HoverMetroSystem.FINGER_NAMES[finger], 1, b3.find(Vector3(at.x, 0.0, at.y)), 0.0, B3_OVER - Dock.STEP)
+	for degree: int in B3_CORE_DOCKS:
+		var at := _summit + Vector2.from_angle(deg_to_rad(degree)) * core
+		b3.add_dock(B3_CORE_DOCKS[degree], 1, b3.find(Vector3(at.x, 0.0, at.y)), 0.0, B3_OVER - Dock.STEP)
+	airways["air_b3"] = b3
+
+
+func _curve(line: PackedVector2Array, from: Vector2, corner: Vector2, to: Vector2) -> void:
+	for i in 9:
+		var part := i / 8.0
+		line.append(from.lerp(corner, part).lerp(corner.lerp(to, part), part))
+
+
+## From the walk round Maruyama over to the stop of its shaft.
+func _link_shaft() -> void:
+	var tower := _towers[0]
+	var from := Vector2(tower.end.x + APRON - 1.0, TubeNetworkSystem.HUB_SHAFT_XZ.y)
+	var to := Vector2(TubeNetworkSystem.HUB_SHAFT_XZ.x - TubeStation.PLATFORM_HALF + 0.1, from.y)
+	_add(DeckPlates.Kind.BRIDGE, (from + to) * 0.5, Vector2(1.0, 0.0), Vector2(BRIDGE, from.distance_to(to)))
+	_stops.append({"at": TubeNetworkSystem.HUB_SHAFT_XZ, "reach": 3.8})
 
 
 # -- Under the stations ---------------------------------------------------
@@ -174,9 +333,9 @@ func _plan_squares(stations: Dictionary[MetroStation, Lift]) -> void:
 			if not is_open_bay:
 				## Beside the square, not through it.
 				var lift_place := station.transform * Transform3D(Basis.IDENTITY, Vector3(-14.4, 0.0, 28.4 + Lift.HALF + 0.3))
-				lift_place.origin.y = LEVEL
+				lift_place.origin.y = level
 				plates.lifts.append(lift_place)
-		elif lift.rise > 30.0 and lift.position.y < 60.0 or lift.position.y > LEVEL - 1.0 and lift.position.y < LEVEL + 1.0:
+		elif lift.rise > 30.0 and lift.position.y < 60.0 or lift.position.y > level - 1.0 and lift.position.y < level + 1.0:
 			_add_rect(DeckPlates.Kind.SQUARE, station.transform, -13.4, 4.4, 36.0, 48.0)
 	## Piers, square to the bus that comes down beside them.
 	var b2 := airways["air_b2"]
@@ -195,14 +354,14 @@ func _plan_squares(stations: Dictionary[MetroStation, Lift]) -> void:
 ## In the terms of a station: metres to its right and behind it.
 func _add_rect(kind: DeckPlates.Kind, station: Transform3D, from_x: float, to_x: float, from_z: float, to_z: float) -> void:
 	var place := station * Transform3D(Basis.IDENTITY, Vector3((from_x + to_x) * 0.5, 0.0, (from_z + to_z) * 0.5))
-	place.origin.y = LEVEL - SINK[kind]
+	place.origin.y = level - SINK[kind]
 	plates.add(kind, place, Vector2(to_x - from_x, to_z - from_z))
 
 
 ## `size` is across and along `along`.
 func _add(kind: DeckPlates.Kind, middle: Vector2, along: Vector2, size: Vector2) -> void:
 	var basis := Basis.looking_at(Vector3(along.x, 0.0, along.y), Vector3.UP)
-	plates.add(kind, Transform3D(basis, Vector3(middle.x, LEVEL - SINK[kind], middle.y)), size)
+	plates.add(kind, Transform3D(basis, Vector3(middle.x, level - SINK[kind], middle.y)), size)
 
 
 # -- To the towers --------------------------------------------------------
@@ -307,6 +466,14 @@ func _find_between(i: int, j: int) -> Dictionary:
 
 ## Nothing but the two it joins stands in the way of a bridge.
 func _is_free(from: Vector2, to: Vector2, i: int, j: int) -> bool:
+	if _helix != null:
+		for part in 41:
+			var on_map := from.lerp(to, part / 40.0)
+			if _helix.is_in_helix(Vector3(on_map.x, level + 1.0, on_map.y), 12.5):
+				return false
+			for finger in SKY_FINGERS:
+				if on_map.distance_to(_on_finger(finger, TubeNetworkSystem.MANIFOLD_RING_RADIUS - 6.0, -6.0)) < AT_A_STOP:
+					return false
 	for k in _towers.size():
 		if k == i or k == j:
 			continue
@@ -317,13 +484,15 @@ func _is_free(from: Vector2, to: Vector2, i: int, j: int) -> bool:
 	return true
 
 
-## The bus of the ring comes down there.
+## A bus comes down there.
 func _is_at_a_dock(from: Vector2, to: Vector2) -> bool:
-	for finger in HoverMetroSystem.SPOKE_COUNT:
-		var angle := TAU * finger / HoverMetroSystem.SPOKE_COUNT - DOCK_BEHIND / B2_RADIUS
-		var berth := _summit + Vector2.from_angle(angle) * (B2_RADIUS - B2_SHIFT)
-		if Geometry2D.get_closest_point_to_segment(berth, from, to).distance_to(berth) < 18.0:
-			return true
+	for title in airways:
+		var airway := airways[title]
+		for i in airway.dock_at.size():
+			var at := airway.place_berth(i).origin
+			var berth := Vector2(at.x, at.z)
+			if Geometry2D.get_closest_point_to_segment(berth, from, to).distance_to(berth) < 18.0:
+				return true
 	return false
 
 
@@ -337,6 +506,8 @@ func _plan_pads() -> void:
 		var way := ways[title]
 		var side := 1.0 if way.is_ring else -1.0
 		var along := 90.0
+		if _helix != null and way.get_length() > 1000.0:
+			along = 40.0
 		while along < way.get_length() - 60.0:
 			var place := way.place(along, side * (way.half_width + PAD.x * 0.5 - 0.2))
 			var middle := Vector2(place.origin.x, place.origin.z)
@@ -410,6 +581,9 @@ func _is_floor(point: Vector3, but: WayLine, but_plate: int) -> bool:
 	for tower in _towers:
 		if tower.has_point(Vector2(point.x, point.z)):
 			return true
+	for stop in _stops:
+		if Vector2(point.x, point.z).distance_to(stop["at"]) < float(stop["reach"]):
+			return true
 	for plate in plates.get_near(point):
 		if plate != but_plate and plates.get_room_beside(plate, point) < 0.0:
 			return true
@@ -420,13 +594,14 @@ func _is_floor(point: Vector3, but: WayLine, but_plate: int) -> bool:
 	return false
 
 
-## Where the doors of the bus of the ring come to stand.
+## Where the doors of a bus come to stand.
 func _is_berth_door(point: Vector3) -> bool:
-	var b2 := airways["air_b2"]
-	for i in b2.dock_at.size():
-		var at := b2.place(b2.dock_at[i], b2.dock_shift[i]).affine_inverse() * point
-		if absf(at.x) < 3.0 and (absf(at.z - HoverBus.DOORS[0]) < 0.95 or absf(at.z - HoverBus.DOORS[1]) < 0.95):
-			return true
+	for title in airways:
+		var airway := airways[title]
+		for i in airway.dock_at.size():
+			var at := airway.place_berth(i).affine_inverse() * point
+			if absf(at.x) < 3.0 and HoverBus.DOORS.any(func(door: float) -> bool: return absf(at.z - door) < 0.95):
+				return true
 	return false
 
 
@@ -463,12 +638,12 @@ func _plan_piles() -> void:
 func _add_pile(top: Vector3) -> void:
 	var on_map := Vector2(top.x, top.z)
 	var away := absf(on_map.distance_to(_summit) - HoverMetroSystem.BOULEVARD_RADIUS)
-	if absf(away - airways["air_ring_low"].lane_aside) < 2.8:
+	if airways.has("air_ring_low") and absf(away - airways["air_ring_low"].lane_aside) < 2.8:
 		return
 	for tower in _towers:
 		if tower.grow(1.0).has_point(on_map):
 			return
-	plates.piles.append(Vector3(top.x, LEVEL - 1.0, top.z))
+	plates.piles.append(Vector3(top.x, level - 1.0, top.z))
 
 
 func _add_doors(tower: Rect2) -> void:
@@ -476,4 +651,4 @@ func _add_doors(tower: Rect2) -> void:
 	for turn in 4:
 		var out := Vector2.from_angle(turn * PI * 0.5)
 		var on_wall := middle + out * tower.size * 0.5
-		plates.doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(on_wall.x, LEVEL, on_wall.y)))
+		plates.doors.append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(on_wall.x, level, on_wall.y)))

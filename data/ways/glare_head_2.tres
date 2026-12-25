@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "GLARE HEAD 2"
+kind = 2
+points = PackedVector3Array(-822.56384, 2697.5, 1482.0941, -817.36383, 2697.5, 1473.0874, -812.1638, 2697.5, 1464.0808, -806.96387, 2697.5, 1455.0741, -801.76385, 2697.5, 1446.0675, -796.56384, 2697.5, 1437.0608)
+half_width = 6.5
+lamp_step = 17.0
