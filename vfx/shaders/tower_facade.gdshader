@@ -279,6 +279,17 @@ void fragment() {
 					(1.0 - smoothstep(0.45, 0.7 + span, band)) / (1.0 + span);
 		}
 		rough = 0.52;
+	} else if (face == FACE_PILING) {
+		// The bottom twenty metres of a piling are buried below the shelf.
+		float h = UV.y - 20.0;
+		float tide = h + 0.12 * sin(UV.x * 3.6 + tower * 12.0) + 0.04 * sin(UV.x * 17.0);
+		float stain = 1.0 - smoothstep(0.14, 1.36, tide);
+		float rim = 1.0 - smoothstep(0.08, 0.34, tide);
+		float run = hash(vec2(floor(UV.x * 4.0), tower), seed);
+		day *= 1.0 - 0.24 * run * (1.0 - smoothstep(0.8, 4.0, h));
+		day = mix(day, vec3(0.028,0.049,0.055), stain * 0.68);
+		day = mix(day, vec3(0.39,0.54,0.59), rim * (0.23 + 0.61 * run));
+		rough = mix(0.86, 0.43, stain);
 	} else if (face == FACE_UNDERSIDE || face >= FACE_PORTAL) {
 		day *= 0.54;
 	}

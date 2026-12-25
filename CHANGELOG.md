@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Ice against concrete and rock (Codex)
+
+FrozenSea follows terrain crossings and actual support footprints. Wind crust breaks into
+brine, radial fissures and fractured slabs. Tower pilings carry the matching tide mark.
+*Наледь и трещины повторяют форму свай, а мокрая кромка огибает берег острова.*
+
 ## 2026-12-25 - Blackrock speaks
 
 The metro and the buses announce their stops, doors and trains (`Speaker`, `MetroAnnouncer`), one voice
