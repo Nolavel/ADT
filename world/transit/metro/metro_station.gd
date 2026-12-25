@@ -51,6 +51,10 @@ var way_out: float = Lift.HALF + 0.3
 ## Where a lift from another platform comes down through the roof, metres along
 ## the axis from the middle. NAN for none.
 var shaft_at: float = NAN
+## What it costs to get to the trains from outside, in credit. 0 where one has paid
+## already, and then there are no gates.
+var fare: int = 0
+var takes_tokens: bool = false
 
 var benches: Seats
 ## Between the platform and the way out, or null where one comes from another platform.
@@ -88,6 +92,8 @@ func _ready() -> void:
 	add_child(benches)
 	_add_signs()
 	_add_lights()
+	if fare > 0:
+		_add_gates()
 
 
 ## Opens the glass on one side to a part of its width, 0 to 1.
@@ -126,8 +132,8 @@ func get_waiting_places(side: int) -> Array[Transform3D]:
 
 ## A line of gates before the way out, and beside it a machine for whoever has tokens
 ## if they are good for anything here.
-func add_gates(price: int, takes_tokens: bool) -> void:
-	gates = FareGates.new(price, takes_tokens)
+func _add_gates() -> void:
+	gates = FareGates.new(fare, takes_tokens)
 	gates.transform = _slice(-GATES_AT)
 	add_child(gates)
 	if takes_tokens:
@@ -190,7 +196,7 @@ func set_board(side: int, text: String) -> void:
 
 func _get_part(what: String, build: Callable) -> MassBuilder:
 	var bend := axis.get_heading(along + 1.0) - axis.get_heading(along)
-	var key := "%s %s %s %s %.6f" % [what, color.to_html(), way_out, shaft_at, bend]
+	var key := "%s %s %s %s %s %.6f" % [what, color.to_html(), way_out, shaft_at, fare > 0, bend]
 	if not _built.has(key):
 		var builder := MassBuilder.new()
 		build.call(builder)
@@ -238,7 +244,7 @@ func _build_walls(to: MassBuilder) -> void:
 		# -Z is ahead: the first car stands at the far end.
 		var shaft := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING - shaft_at
 		_build_roof(to, MetroTrain.SPACING + 0.02, shaft)
-		_build_furniture(to, shaft))
+		_build_furniture(to, shaft, fare > 0 and car == MetroTrain.CARS - 1))
 	for side: float in [-1.0, 1.0]:
 		to.frame = _slice(-HALF_LENGTH - 0.05)
 		to.lamp(Vector3(0.14, 5.0, 0.14), Vector3(side * (HALF_WIDTH + 0.2), 2.4, 0.0), color, 3.0)
@@ -329,10 +335,11 @@ func _get_seats() -> Array[Transform3D]:
 	return places
 
 
-## Columns with benches between them. Nothing stands within CLEARING of a lift.
-func _build_furniture(to: MassBuilder, shaft: float) -> void:
+## Columns with benches between them. Nothing stands within CLEARING of a lift, nor right
+## behind the gates.
+func _build_furniture(to: MassBuilder, shaft: float, is_at_gates: bool) -> void:
 	for z: float in [-6.0, 6.0]:
-		if not absf(shaft - z) < CLEARING * 0.6:
+		if not absf(shaft - z) < CLEARING * 0.6 and not (is_at_gates and z > 0.0):
 			to.block(Vector3(0.5, ROOF, 0.7), Vector3(0.0, ROOF * 0.5, z), STEEL)
 			to.box(Vector3(0.54, 0.5, 0.74), Vector3(0.0, 1.6, z), color.darkened(0.2))
 	for bench in _get_benches(shaft):

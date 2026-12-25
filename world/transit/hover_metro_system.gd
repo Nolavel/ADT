@@ -157,12 +157,13 @@ func _define_ice_ring() -> void:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 48.0))
 	for finger: int in SPOKE_COUNT:
 		var station := _add_station(line, FINGER_NAMES[finger], axis.length * finger / SPOKE_COUNT)
+		station.fare = IrisRecords.FARES.metro
+		station.takes_tokens = true
 		if finger == AXIS_FINGER:
 			station.shaft_at = AXIS_ASIDE
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, station.transform.origin.y - WorldSystems.SEA_LEVEL)
-		station.add_gates(IrisRecords.FARES.metro, true)
 	_add_trains(line, 4)
 
 
@@ -200,12 +201,13 @@ func _define_axis_express() -> void:
 	for i in names.size():
 		var radius := minf(BOULEVARD_RADIUS + 560.0 * (i + 1), 4350.0)
 		_add_station(line, names[i], axis.find(SUMMIT_XZ + finger * radius + right * AXIS_ASIDE))
+	for station: MetroStation in line["stations"]:
+		## One comes to the gate from the platform of the ice ring and has paid there.
+		station.fare = IrisRecords.FARES.metro if station != gate else 0
+		station.takes_tokens = true
 	_open_stations(line)
 	caldera.add_stairs(_ground)
 	for station: MetroStation in line["stations"]:
-		## One comes to the gate from the platform of the ice ring and has paid there.
-		if station != gate:
-			station.add_gates(IrisRecords.FARES.metro, true)
 		if station == gate:
 			_add_lift(station, station.position.y - 92.0)
 		elif station != caldera:
@@ -224,12 +226,10 @@ func _define_sky_ring() -> void:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 58.0))
 	for finger in TubeNetworkSystem.TRANSFER_FINGERS:
 		_add_station(line, "SKY %s" % FINGER_NAMES[finger],
-				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD)
+				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD).fare = IrisRecords.FARES.sky
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, SKY_LIFT)
-		## Up here a token is a piece of brass.
-		station.add_gates(IrisRecords.FARES.sky, false)
 		_build_sky_landing(get_node("Lift_" + station.name) as Lift)
 	_add_trains(line, 4)
 
