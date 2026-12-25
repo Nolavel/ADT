@@ -6,6 +6,7 @@
 script = ExtResource("1_archdata")
 archetype_name = "Vagrant"
 worth_taking = false
+pays_by_eye = false
 alert = false
 placeholder_color = Color(0.4, 0.26, 0.15, 1)
 walk_speed_multiplier = 0.7

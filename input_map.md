@@ -16,7 +16,7 @@ differing only in framing).
 methods. Exceptions: `core/map_source/`, `map_camera/` — editor tooling that
 reads raw `KEY_*` deliberately.
 
-Action count: **36** — 32 live, 4 reserved and unread.
+Action count: **36** — 33 live, 3 reserved and unread.
 
 ---
 
@@ -75,11 +75,11 @@ view is embedded in the editor.
 
 | Action | Key | Description | RU |
 |---|---|---|---|
-| `interact` | `F` | Pick up / drop item, activate object; **hold** to board a hover; **hold** at a seat to sit down, on it to get up | Взаимодействие |
+| `interact` | `F` | Pick up / drop item, activate object; **hold** to board a hover; **hold** at a seat to sit down, on it to get up; **hold** at a slot to drop a token, beside somebody lying there to search them | Взаимодействие |
 | `toggle_view` | `V` | Toggle framing `TPS` ⇄ `TPS_WIDE` | Смена кадра |
 | `inventory` | `I` | Inventory | Инвентарь |
 | `map` | `M` | Map | Карта |
-| `status` | `X` | Status | Статус |
+| `status` | `X` | What is on the eye and in the pocket, for a few seconds (`PurseReadout`) | Кредит и жетоны на несколько секунд |
 | `toggle_stance` | `T` | Toggle `PlayerState.Stance` PEACE ⇄ COMBAT | Смена стойки |
 | `draw_holster` | `Tab` | Draw / holster — **cycles** through the drawable items on the body (`EquipmentComponent`) | Достать / убрать — перебор по предметам |
 | `weapon_reload` | `R` | Refill the drawn weapon's magazine (`WeaponComponent`) | Перезарядка магазина |

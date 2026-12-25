@@ -36,8 +36,10 @@ the player in the front seat.
   the lift. Hit one and it is an ordinary witness and victim, in a car at 140 km/h too. Drive the
   bus and they are your passengers. Crowd and traffic follow the clock. All of it together with
   Jolt costs less than the 36 people of the lane did before.
-- [ ] **5. What a ride costs.** Money, `IrisAccess` at the gates of the metro, who gets thrown off.
-  Stan's call: the wallet is not designed yet.
+- [x] **5. What a ride costs** (2026-12-25, `docs/architecture/money.md`). Credit on the eye and
+  tokens out of pockets. Gates in the metro, an eye at the front door of a bus and a box at the
+  rear one, a meter in the car. Drivers get wages.
+- [ ] **5a. Who gets thrown off.** A pair of BRPD goes through the car and reads eyes.
 - [ ] **6. Sound.** Stan's call, see `NOW.md`.
 
 ## How it is checked

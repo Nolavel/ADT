@@ -58,6 +58,8 @@ var _ground: GroundHeight
 ## Sets of four cars nobody is using, by line id.
 var _spare: Dictionary[String, Array] = {}
 var _board_wait: float = 0.0
+## The last stop the player was paid for as a driver.
+var _paid_stop: Dictionary = {}
 
 
 func _ready() -> void:
@@ -155,6 +157,8 @@ func _define_ice_ring() -> void:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 48.0))
 	for finger: int in SPOKE_COUNT:
 		var station := _add_station(line, FINGER_NAMES[finger], axis.length * finger / SPOKE_COUNT)
+		station.fare = IrisRecords.FARES.metro
+		station.takes_tokens = true
 		if finger == AXIS_FINGER:
 			station.shaft_at = AXIS_ASIDE
 	_open_stations(line)
@@ -197,6 +201,10 @@ func _define_axis_express() -> void:
 	for i in names.size():
 		var radius := minf(BOULEVARD_RADIUS + 560.0 * (i + 1), 4350.0)
 		_add_station(line, names[i], axis.find(SUMMIT_XZ + finger * radius + right * AXIS_ASIDE))
+	for station: MetroStation in line["stations"]:
+		## One comes to the gate from the platform of the ice ring and has paid there.
+		station.fare = IrisRecords.FARES.metro if station != gate else 0
+		station.takes_tokens = true
 	_open_stations(line)
 	caldera.add_stairs(_ground)
 	for station: MetroStation in line["stations"]:
@@ -218,7 +226,7 @@ func _define_sky_ring() -> void:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 58.0))
 	for finger in TubeNetworkSystem.TRANSFER_FINGERS:
 		_add_station(line, "SKY %s" % FINGER_NAMES[finger],
-				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD)
+				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD).fare = IrisRecords.FARES.sky
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, SKY_LIFT)
@@ -388,6 +396,7 @@ func _change_driver(car: MetroCar, body: CharacterBody3D) -> void:
 			var i := train.cars.find(car)
 			if i >= 0 and (body == null or train.is_leading(i) and body.is_in_group(&"player")):
 				train.driver = body
+				_paid_stop = train.get_stop() if train.phase != MetroTrain.Phase.RUNNING else {}
 				car.set_desk("")
 
 
@@ -396,6 +405,10 @@ func _read_controls(train: MetroTrain) -> void:
 	train.lever = -InputSystems.get_move_axis().y
 	if InputSystems.is_jump_just_pressed():
 		train.toggle_doors()
+	if train.phase == MetroTrain.Phase.OPEN and _paid_stop != train.get_stop():
+		_paid_stop = train.get_stop()
+		(get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords).pay_in(
+				train.driver.get_actor_id(), IrisRecords.FARES.train_driver)
 	if Engine.get_physics_frames() % 6 != 0:
 		return
 	var distance := train.get_distance_to_stop()

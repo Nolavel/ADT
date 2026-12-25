@@ -1,0 +1,70 @@
+# =============================================================================
+# search_component.gd — SearchComponent: going through the pockets of whoever lies there.
+#
+# Beside somebody who is down, F is held until their pocket is empty. They are back on
+# their feet a few seconds after a fall unless they are dead, so one has to be quick.
+# Nobody hears it, but whoever sees it has seen a theft (Incident.Kind.THEFT).
+#
+# Tokens go into the inventory like any other thing. The credit on their eye stays
+# where it is: it is not in the pocket (docs/architecture/money.md).
+# =============================================================================
+extends Node
+class_name SearchComponent
+
+const TOKEN: ItemResource = preload("res://data/items/token.tres")
+const HOLD: float = 0.9
+const REACH: float = 1.7
+const LOOK_TICKS: int = 6
+
+var _player: CharacterBody3D
+var _body: NPCBase = null
+var _spot := HoldSpot.new()
+
+
+func _ready() -> void:
+	_player = get_parent() as CharacterBody3D
+	_spot.name = "Pocket"
+	_spot.reach = REACH
+	_spot.hold_time = HOLD
+	_spot.is_wanted = func() -> bool: return _can_be_searched(_body)
+	_spot.begun.connect(func(player: CharacterBody3D) -> void: player.play_pickup_gesture(_spot.global_position))
+	_spot.used.connect(_on_searched)
+	add_child(_spot)
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.get_physics_frames() % LOOK_TICKS != 0:
+		return
+	if not _can_be_searched(_body) or _get_distance(_body) > REACH:
+		_body = _find_somebody()
+	if _body != null:
+		_spot.global_position = _body.global_position
+
+
+func _find_somebody() -> NPCBase:
+	var best: NPCBase = null
+	var nearest := REACH
+	for node in get_tree().get_nodes_in_group(Carriage.PASSENGERS):
+		var body := node as NPCBase
+		if _can_be_searched(body) and _get_distance(body) < nearest:
+			nearest = _get_distance(body)
+			best = body
+	return best
+
+
+func _can_be_searched(body: NPCBase) -> bool:
+	return is_instance_valid(body) and body.is_knocked_down() and body.has_unsearched_pocket()
+
+
+func _get_distance(body: NPCBase) -> float:
+	return body.global_position.distance_to(_player.global_position)
+
+
+func _on_searched(player: CharacterBody3D) -> void:
+	if not _can_be_searched(_body):
+		return
+	var found := _body.empty_pocket()
+	var inventory := player.get_node(^"InventoryComponent") as InventoryComponent
+	for i in found:
+		inventory.try_add(TOKEN)
+	player.finish_search(_body.global_position, found)

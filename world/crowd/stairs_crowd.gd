@@ -32,7 +32,7 @@ func send_somebody_up() -> void:
 func take_down(citizen: Citizen) -> void:
 	welcome(citizen)
 	var station := _platform.station
-	var aside := crowd.random.randf_range(0.4, 1.5)
+	var aside := -crowd.random.randf_range(0.4, 1.5)
 	citizen.go(Vector3(aside, 0.0, MetroStation.HALF_LENGTH + 0.1))
 	citizen.go(station.stairs_foot + Vector3(aside, 0.0, 0.3)).enter(null)
 	citizen.go(_walk.place(_branch, _get_foot_side() * 2.0).origin)
@@ -46,7 +46,7 @@ func find_way_back(citizen: Citizen, now: float) -> void:
 
 func _go_up(citizen: Citizen) -> void:
 	welcome(citizen)
-	var aside := crowd.random.randf_range(0.4, 1.5)
+	var aside := -crowd.random.randf_range(0.4, 1.5)
 	_follow_walk(citizen, _walk.get_length(), _branch, -1.0)
 	citizen.go(_walk.place(_branch, _get_foot_side() * 2.0).origin)
 	citizen.enter(_platform.station)

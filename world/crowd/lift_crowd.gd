@@ -109,9 +109,14 @@ func take_down(citizen: Citizen) -> void:
 
 func _queue(citizen: Citizen, level: int) -> void:
 	var aside := crowd.random.randf_range(-1.0, 1.0)
+	var back := crowd.random.randf() * 1.4
+	if level == 1 and upper.station.gates != null:
+		## Out of the way of those who go in.
+		aside = crowd.random.randf_range(-2.4, -0.5)
+		back *= 0.6
 	citizen.along = 0.0
 	citizen.way = level
-	citizen.go(_at(level, Vector3(aside, 0.0, LANDING - crowd.random.randf() * 1.4)))
+	citizen.go(_at(level, Vector3(aside, 0.0, LANDING - back)))
 	citizen.then(func(who: Citizen) -> void: who.along = WAITING)
 	citizen.wait_until(func() -> bool: return lift.is_open_at(level) and _cabin.people.size() < CABIN,
 			citizen.pick_posture(), lift.global_rotation.y)

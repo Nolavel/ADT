@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Money
+
+Credit on the eye, which the city keeps, and tokens in the pocket, which nobody does. Gates in
+the metro, an eye at the front door of a bus and a box at the rear one, the tube and the car
+charge. Hold F beside somebody who is down for what they carry: a new kind of incident that is
+seen, not heard. Drivers of buses and trains earn. `docs/architecture/money.md`.
+
+> *Появились деньги: кредит на глазу помнит город, жетоны не помнит никто. За проезд платят, водителю платят, карманы можно обыскать.*
+
 ## 2026-12-25 - Nothing stands in a street
 
 Two stops of the tube had their arch on the walkway of the new boulevard, and people walked

@@ -77,6 +77,9 @@ on. The lift of each of its three stations comes down to the transfer bridge of 
 (`TubeNetworkSystem`, `METRO_GAP` in its rail). So the way up is: tube from the ice, F for the
 middle stop, across the bridge, lift.
 
+**Every platform one enters from outside has a line of gates** (`FareGates`, `docs/architecture/money.md`)
+between its trains and its lift or stairs.
+
 ## Streets (`core/world/street/`, `world/street/`, `data/streets/`)
 
 - **`StreetLine`** is a street as data: points, widths, stops, and how much drives there. Bus,

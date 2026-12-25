@@ -154,6 +154,8 @@ func on_world_ready(context: WorldContext) -> void:
 		_player.connect(&"shot_landed", _on_punch_landed)
 	if _player and _player.has_signal(&"run_over"):
 		_player.connect(&"run_over", _on_punch_landed)
+	if _player and _player.has_signal(&"robbed"):
+		_player.connect(&"robbed", _on_robbed)
 
 
 ## Records a fact: the actor behind perpetrator_id did kind at position, now.
@@ -284,6 +286,10 @@ func _on_punch_landed(position: Vector3) -> void:
 		push_warning("[IncidentRegistry] player has no get_actor_id() — punch not reported")
 		return
 	report(StringName(_player.call(&"get_actor_id")), Incident.Kind.ASSAULT, position)
+
+
+func _on_robbed(position: Vector3) -> void:
+	report(StringName(_player.call(&"get_actor_id")), Incident.Kind.THEFT, position)
 
 
 ## "Now" for every timestamp this registry stamps or compares against — game

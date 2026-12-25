@@ -23,6 +23,10 @@ const ROOF: float = 4.4
 const CLEARING: float = 4.5
 ## Higher than people step (StepClimber): a bench is not a stair.
 const BENCH_SOLID: float = StepClimber.MAX_STEP + 0.12
+## Where the gates stand, from the middle towards the way out, and how much before them
+## stays clear on the platform.
+const GATES_AT: float = 38.1
+const GATES_CLEAR: float = 1.8
 const DETAIL_RANGE: float = 700.0
 const SIGN_RANGE: float = 90.0
 ## The board is worked out again this often, seconds.
@@ -47,8 +51,14 @@ var way_out: float = Lift.HALF + 0.3
 ## Where a lift from another platform comes down through the roof, metres along
 ## the axis from the middle. NAN for none.
 var shaft_at: float = NAN
+## What it costs to get to the trains from outside, in credit. 0 where one has paid
+## already, and then there are no gates.
+var fare: int = 0
+var takes_tokens: bool = false
 
 var benches: Seats
+## Between the platform and the way out, or null where one comes from another platform.
+var gates: FareGates = null
 ## Per side, -1 left and 1 right of the axis.
 var _leaves: Dictionary[int, Array] = {-1: [], 1: []}
 var _shutters: Dictionary[int, Array] = {-1: [], 1: []}
@@ -82,6 +92,8 @@ func _ready() -> void:
 	add_child(benches)
 	_add_signs()
 	_add_lights()
+	if fare > 0:
+		_add_gates()
 
 
 ## Opens the glass on one side to a part of its width, 0 to 1.
@@ -111,11 +123,23 @@ func get_waiting_places(side: int) -> Array[Transform3D]:
 		for door in MetroCar.DOORS:
 			for beside: float in [-1.0, 1.0]:
 				var ahead := middle - door + beside * (DOOR_WIDTH * 0.5 + 0.5)
-				if absf(ahead - shaft_at) < CLEARING:
+				if absf(ahead - shaft_at) < CLEARING or gates != null and -ahead > GATES_AT - GATES_CLEAR:
 					continue
 				var at := get_place(side * 2.62, ahead)
 				places.append(Transform3D(at.basis * Basis(Vector3.UP, -PI * 0.5 * side), at.origin))
 	return places
+
+
+## A line of gates before the way out, and beside it a machine for whoever has tokens
+## if they are good for anything here.
+func _add_gates() -> void:
+	gates = FareGates.new(fare, takes_tokens)
+	gates.transform = _slice(-GATES_AT)
+	add_child(gates)
+	if takes_tokens:
+		var machine := ExchangeMachine.new()
+		machine.transform = get_place(SCREEN - 0.34, -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)
+		add_child(machine)
 
 
 ## The foot of the stairs in the platform's own terms, INF without any.
@@ -172,7 +196,7 @@ func set_board(side: int, text: String) -> void:
 
 func _get_part(what: String, build: Callable) -> MassBuilder:
 	var bend := axis.get_heading(along + 1.0) - axis.get_heading(along)
-	var key := "%s %s %s %s %.6f" % [what, color.to_html(), way_out, shaft_at, bend]
+	var key := "%s %s %s %s %s %.6f" % [what, color.to_html(), way_out, shaft_at, fare > 0, bend]
 	if not _built.has(key):
 		var builder := MassBuilder.new()
 		build.call(builder)
@@ -220,7 +244,7 @@ func _build_walls(to: MassBuilder) -> void:
 		# -Z is ahead: the first car stands at the far end.
 		var shaft := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING - shaft_at
 		_build_roof(to, MetroTrain.SPACING + 0.02, shaft)
-		_build_furniture(to, shaft))
+		_build_furniture(to, shaft, fare > 0 and car == MetroTrain.CARS - 1))
 	for side: float in [-1.0, 1.0]:
 		to.frame = _slice(-HALF_LENGTH - 0.05)
 		to.lamp(Vector3(0.14, 5.0, 0.14), Vector3(side * (HALF_WIDTH + 0.2), 2.4, 0.0), color, 3.0)
@@ -311,10 +335,11 @@ func _get_seats() -> Array[Transform3D]:
 	return places
 
 
-## Columns with benches between them. Nothing stands within CLEARING of a lift.
-func _build_furniture(to: MassBuilder, shaft: float) -> void:
+## Columns with benches between them. Nothing stands within CLEARING of a lift, nor right
+## behind the gates.
+func _build_furniture(to: MassBuilder, shaft: float, is_at_gates: bool) -> void:
 	for z: float in [-6.0, 6.0]:
-		if not absf(shaft - z) < CLEARING * 0.6:
+		if not absf(shaft - z) < CLEARING * 0.6 and not (is_at_gates and z > 0.0):
 			to.block(Vector3(0.5, ROOF, 0.7), Vector3(0.0, ROOF * 0.5, z), STEEL)
 			to.box(Vector3(0.54, 0.5, 0.74), Vector3(0.0, 1.6, z), color.darkened(0.2))
 	for bench in _get_benches(shaft):

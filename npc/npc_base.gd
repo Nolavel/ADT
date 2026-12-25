@@ -258,6 +258,9 @@ var _face_tone: int = -1
 ## walk_speed as the scene has it, before any archetype.
 var _own_walk_speed: float = 0.0
 
+## Tokens on them. -1 until somebody looks.
+var _pocket: int = -1
+
 ## Paint is shared: the pool changes people all the time.
 static var _paints: Dictionary[Color, StandardMaterial3D] = {}
 
@@ -303,7 +306,8 @@ func set_inspection(enabled: bool) -> void:
 
 ## This body is somebody else from now on: a pooled one, lent to the next person of
 ## the crowd. `tone` is 0 to 2, see FACES.
-func become(who: NPCArchetypeData, tone: int, id: StringName, health: float) -> void:
+func become(who: NPCArchetypeData, tone: int, id: StringName, health: float, pocket: int = -1) -> void:
+	_pocket = pocket
 	archetype = who
 	actor_id = id
 	_face_tone = tone
@@ -331,6 +335,23 @@ func set_asleep(is_asleep_now: bool) -> void:
 
 func is_asleep() -> bool:
 	return process_mode == Node.PROCESS_MODE_DISABLED
+
+
+func has_unsearched_pocket() -> bool:
+	return _pocket != 0
+
+
+func get_pocket() -> int:
+	return _pocket
+
+
+## What they carried, the first time.
+func empty_pocket() -> int:
+	var found := _pocket
+	if found < 0:
+		found = randi_range(archetype.pocket.x, archetype.pocket.y) if archetype else 0
+	_pocket = 0
+	return found
 
 
 func get_health() -> float:

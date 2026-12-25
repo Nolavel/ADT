@@ -186,6 +186,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
+| `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
@@ -245,6 +246,10 @@ one is how this file drifted four times.
   before them. Not the engine's platforms, not reparenting. A character sits only
   through `Sitting` and walks only through `StepClimber.move_and_slide()`.
   → `docs/architecture/transit.md`
+- **Money is credit or tokens, and the difference is who remembers.** Whatever wants paying by
+  eye is an `IrisAccess` and asks `IrisRecords`; tokens are an item nobody writes down. How one
+  pays follows from where one goes, never from a menu.
+  → `docs/architecture/money.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**
   `NPCBase.patrol_partner_id` links exactly one human leader to one robot
   follower; the follower holds a 1.5 m side slot, the leader waits across a

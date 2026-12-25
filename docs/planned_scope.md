@@ -67,7 +67,7 @@ Implemented components today: `nav_component`, `stamina_component`,
 |---|---|
 | Health | Needed once damage exists. Damage does not exist. |
 | Hunger, sleep | Physiology. Deliberately not surfaced as permanent on-screen bars; state is shown at threshold crossings, on request, or when it blocks an action. |
-| Wallet, progression | Economy is tied to identity, which is a core theme rather than a numbers system. Design not settled. |
+| Progression | Tied to identity, which is a core theme rather than a numbers system. Design not settled. Money exists since 2026-12-25: `docs/architecture/money.md`. |
 | Save (player route) | The remaining gap. See its own section below. |
 
 ---
@@ -161,9 +161,9 @@ Named here so the absence is deliberate rather than overlooked:
 Swept deliberately rather than recalled, because two of these had been
 discussed and then dropped out of every subsequent conversation.
 
-- **`IrisAccess` has two sides:** a mechanical READER mountable anywhere (door,
-  terminal, camera, vending machine, hover door, bus, metro, pneumatic tube) and
-  a CREDENTIAL every character carries. Neither derives from the other.
+- **`IrisAccess` as an observation.** The reader exists since 2026-12-25 and charges
+  (`docs/architecture/money.md`). That a reading is also a sighting at `IRIS` quality, with a
+  place and a time somebody can ask for, is not built.
 - **Law-enforcement remainder.** BRPD drones and two walking HUMAN + ROBOT
   Patrolman pairs exist; static cameras do not. BRMA (marshals as detectives,
   the actor for `attribution.md` §5's deferred Attribution) and `IrisAccess`
