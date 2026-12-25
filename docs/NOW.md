@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`inspectors-on-a-bus` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`own-eyes` on `world-10km-strata`)
 
 ## Current task
 

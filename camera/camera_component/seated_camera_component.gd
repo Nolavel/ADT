@@ -67,6 +67,7 @@ func enter() -> void:
 
 
 func exit() -> void:
+	_show_votive(true)
 	camera.fov = _fov_before
 	on_foot.look_along(camera.global_rotation.y)
 
@@ -95,6 +96,7 @@ func update(delta: float) -> void:
 	_pitch = clampf(_pitch - look.y * on_foot.look_sensitivity_y
 			* (-1.0 if on_foot.invert_look_y else 1.0), -pitch_limit, pitch_limit)
 
+	_show_votive(_view != View.EYES)
 	_left = maxf(_left - delta / blend_time, 0.0)
 	var part := smoothstep(0.0, 1.0, 1.0 - _left)
 	_heading = lerp_angle(_heading, _get_heading(sitting), Smoothing.damp_factor(outside_turn_rate, delta))
@@ -105,6 +107,12 @@ func update(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, fov + outside_fov_kick * sitting.seats.pace, part)
 	camera.h_offset = lerpf(camera.h_offset, 0.0, part)
 	camera.v_offset = lerpf(camera.v_offset, 0.0, part)
+
+
+## Their own Votive hangs a hand's breadth before their eyes, and that is where the camera
+## is: it would blink in and out of the picture with every breath.
+func _show_votive(is_shown: bool) -> void:
+	(target.get_node(^"%VotiveProjector") as Node3D).visible = is_shown
 
 
 ## The camera in the seat's space, -Z along the look of whoever sits.
