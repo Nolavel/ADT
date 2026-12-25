@@ -4,6 +4,17 @@
 [ext_resource type="AnimationLibrary" path="res://assets/people/moves/common.res" id="2_rbupr"]
 [ext_resource type="AnimationLibrary" path="res://assets/people/moves/man.res" id="3_ywg87"]
 [ext_resource type="Script" path="res://core/components/votive_projector/votive_projector.gd" id="4_qa44x"]
+[ext_resource type="ArrayMesh" path="res://assets/people/looks/man_hood.res" id="5_mesh"]
+[ext_resource type="Shader" path="res://vfx/shaders/person.gdshader" id="6_shader"]
+[ext_resource type="Texture2D" path="res://assets/people/looks/man_hood.webp" id="7_painted"]
+[ext_resource type="Texture2D" path="res://assets/people/looks/man_hood_worn.png" id="8_worn"]
+[ext_resource type="Skin" path="res://assets/people/man_skin.res" id="9_skin"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_editor"]
+render_priority = 0
+shader = ExtResource("6_shader")
+shader_parameter/painted = ExtResource("7_painted")
+shader_parameter/worn = ExtResource("8_worn")
 
 [node name="PersonRig" type="Node3D" unique_id=1746071486]
 script = ExtResource("1_is4fi")
@@ -468,6 +479,9 @@ bones/55/skin_scale = Vector3(1, 1, 1)
 
 [node name="Body" type="MeshInstance3D" parent="GeneralSkeleton" unique_id=1189585053]
 unique_name_in_owner = true
+mesh = ExtResource("5_mesh")
+skin = ExtResource("9_skin")
+surface_material_override/0 = SubResource("ShaderMaterial_editor")
 
 [node name="LookAt" type="LookAtModifier3D" parent="GeneralSkeleton" unique_id=1409386559]
 unique_name_in_owner = true

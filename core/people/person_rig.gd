@@ -7,7 +7,8 @@
 #   own/…  how this frame moves: a man and a woman have the same names in it
 #   all/…  what is the same for both: fights, weapons, ladders
 #
-# wear() makes somebody else of them. Nothing is created or freed for it.
+# wear() makes somebody else of them. Nothing is created or freed for it. The man in the
+# scene is there for the editor: to fit a thing into a hand one has to see the hand.
 # =============================================================================
 extends Node3D
 class_name PersonRig

@@ -3,7 +3,7 @@
 #
 #   godot --headless --script res://tools/people_kit/make_looks.gd -- <sources>
 #
-# Writes assets/people/man.res and woman.res (PersonFrame), a mesh a person into
+# Writes assets/people/man.res and woman.res (PersonFrame) with their skins, a mesh a person into
 # assets/people/looks/ and the PersonLook that names it into data/people/. Into
 # <sources>/cut/ goes what paint_looks.py has to know: which triangle of the picture is
 # on which part of the body. So this one goes first and that one second.
@@ -15,6 +15,8 @@ extends SceneTree
 
 const LIST: String = "res://tools/people_kit/people.json"
 const FRAME: String = "res://assets/people/%s.res"
+## By itself, so that person_rig.tscn can name it: that is the body one sees in the editor.
+const SKIN: String = "res://assets/people/%s_skin.res"
 const MESH: String = "res://assets/people/looks/%s.res"
 const AFAR: String = "res://assets/people/looks/%s_afar.res"
 const FARTHER: String = "res://assets/people/looks/%s_farther.res"
@@ -86,10 +88,12 @@ func _make_frame(called: String, from: String) -> float:
 	scene.free()
 	var frame := PersonFrame.new()
 	frame.hips = rest.hips
-	frame.skin = Skin.new()
+	var skin := Skin.new()
 	for bone in _bones.names.size():
 		frame.joints.append(_bones.get_joint(rest, bone))
-		frame.skin.add_named_bind(_bones.names[bone], _bones.get_built(rest, bone).affine_inverse())
+		skin.add_named_bind(_bones.names[bone], _bones.get_built(rest, bone).affine_inverse())
+	ResourceSaver.save(skin, SKIN % called, ResourceSaver.FLAG_COMPRESS)
+	frame.skin = load(SKIN % called)
 	frame.moves = load("res://assets/people/moves/%s.res" % called)
 	ResourceSaver.save(frame, FRAME % called, ResourceSaver.FLAG_COMPRESS)
 	print("[make_looks] %s: hips at %.3f m" % [called, rest.hips])
