@@ -342,13 +342,14 @@ func _park_cars() -> void:
 			along += 9.0
 
 
+## Nor from where somebody eats.
 func _is_far_from_docks(point: Vector3) -> bool:
 	for airway in WayMap.AIRWAYS:
 		for i in airway.dock_at.size():
 			var berth := airway.place_berth(i).origin
 			if Vector2(berth.x - point.x, berth.z - point.z).length() < 20.0:
 				return false
-	return true
+	return WayMap.levels[0].stalls.all(func(stall: Transform3D) -> bool: return stall.origin.distance_to(point) > 9.0)
 
 
 func _park_car(place: Transform3D, random: RandomNumberGenerator) -> void:

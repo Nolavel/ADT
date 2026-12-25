@@ -199,6 +199,11 @@ func is_dead() -> bool:
 # Data, not nodes; no engine uptime. Game time lives in GameClockSystem and is
 # saved there — health only needs its own numbers.
 
+## Only the player's is ever saved (PlayerPersistenceSystem).
+func get_save_key() -> StringName:
+	return &"health"
+
+
 func get_save_data() -> Dictionary:
 	return {
 		"current_health": current_health,

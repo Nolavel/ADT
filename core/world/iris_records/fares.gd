@@ -17,6 +17,14 @@ class_name Fares
 ## Another one for every so many metres at the wheel.
 @export var car_metres: float = 500.0
 
+@export_group("The body, in credit")
+## A bowl at a stall: over the ice and in the caldera, in the Manifold, in the Glare.
+@export var meal: int = 3
+@export var meal_high: int = 6
+@export var meal_glare: int = 12
+## A night, however long. What is not there is owed: nobody is turned away.
+@export var bed: int = 10
+
 @export_group("Money")
 ## On the eye of somebody the city has not seen before.
 @export var start_credit: int = 30

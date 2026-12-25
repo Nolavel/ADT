@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/ammo_indicator/ammo_indicator.tscn" id="5_ammo"]
 [ext_resource type="PackedScene" path="res://ui/hud/stamina_gauge/stamina_gauge.tscn" id="6_stamina"]
 [ext_resource type="Script" path="res://ui/hud/purse_readout/purse_readout.gd" id="7_purse"]
+[ext_resource type="Script" path="res://ui/hud/needs_readout/needs_readout.gd" id="8_needs"]
 
 [node name="PlayerHUD" type="Control"]
 layout_mode = 3
@@ -29,6 +30,10 @@ size_flags_vertical = 4
 
 [node name="StanceIndicator" parent="StatusStack/HealthRow" instance=ExtResource("4_stance")]
 layout_mode = 2
+
+[node name="NeedsReadout" type="HBoxContainer" parent="StatusStack"]
+layout_mode = 2
+script = ExtResource("8_needs")
 
 [node name="AmmoIndicator" parent="StatusStack" instance=ExtResource("5_ammo")]
 layout_mode = 2

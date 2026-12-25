@@ -38,6 +38,7 @@ var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 func _init(world: Node3D) -> void:
 	_world = world
 	_fill_ways()
+	_fill_stalls()
 	_fill_airways()
 	_fill_tracks()
 
@@ -76,6 +77,14 @@ func _fill_ways() -> void:
 				continue
 			_add_box(plates.places[i].translated_local(Vector3.UP * up),
 					Vector3(plates.sizes[i].x * 0.5 - 0.3, half_height, plates.sizes[i].y * 0.5 - 0.3), "plate %d" % i, false)
+
+
+## Room to stand before a counter and to eat beside it.
+func _fill_stalls() -> void:
+	for plates in WayMap.levels:
+		for place in plates.stalls:
+			_add_box(place * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.75)),
+					Vector3(4.0, 0.95, 1.5), "a stall", WorldSystems.find_deck_level(place.origin.y) < 0)
 
 
 func _fill_airways() -> void:

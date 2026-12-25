@@ -340,6 +340,9 @@ var _comic_effects: ComicEffectSystem = null
 ## streak is a shot that still happened.
 var _shot_effects: ShotEffectSystem = null
 
+## Health that comes back with every hour of sleep.
+const HEALED_PER_HOUR: float = 6.0
+
 ## Last health reading seen through health_changed, so a DECREASE can be
 ## told from a heal or from the initial paint. HealthComponent has no
 ## "damaged" signal of its own, and adding one for a decoration would be
@@ -352,6 +355,7 @@ var _last_health_seen: float = -1.0
 @onready var animation_player: AnimationPlayer = $player_base_mesh/AnimationPlayer
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
 @onready var _health: HealthComponent = $HealthComponent
+@onready var _needs: NeedsComponent = $NeedsComponent
 
 ## The two places a picked-up item can end up. The player holds both because
 ## the ORDER between them — worn first, carried second — is a decision about
@@ -526,6 +530,10 @@ func on_world_ready(context: WorldContext) -> void:
 	## player.gd owns both, so it's the only place the tie belongs. See
 	## _on_health_band_changed()'s own comment for why.
 	_health.band_changed.connect(_on_health_band_changed)
+	_needs.setup(clock)
+	_needs.band_changed.connect(_on_need_band_changed)
+	_needs.ate.connect(func() -> void: _try_spawn_comic_effect(&"player_eats"))
+	(context.get_system(LodgingSystem) as LodgingSystem).slept.connect(_on_slept)
 	## Same reason player_hud.gd fires its own initial paint: HealthComponent
 	## already reached full health in its own _ready(), before this
 	## subscription existed, so the first signal would otherwise only arrive
@@ -1094,7 +1102,12 @@ func be_shoved(push: Vector3, damage: float) -> void:
 func finish_search(position: Vector3, found: int) -> void:
 	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
 	if found > 0:
-		robbed.emit(position)
+		take_without_paying(position)
+
+
+## Whoever sees that has seen a theft (IncidentRegistry).
+func take_without_paying(position: Vector3) -> void:
+	robbed.emit(position)
 
 
 func store_item(item: ItemResource) -> bool:
@@ -1162,12 +1175,24 @@ func _try_spawn_comic_effect(id: StringName) -> void:
 func _on_health_band_changed(band: HealthComponent.Band) -> void:
 	if not stamina_manager:
 		return
-	if band == HealthComponent.Band.CRITICAL:
-		stamina_manager.set_capacity_ratio(stamina_manager.critical_capacity_ratio)
-		stamina_manager.set_sprint_blocked(true)
-	else:
-		stamina_manager.set_capacity_ratio(1.0)
-		stamina_manager.set_sprint_blocked(false)
+	var is_critical := band == HealthComponent.Band.CRITICAL
+	stamina_manager.set_capacity_ratio(minf(
+			stamina_manager.critical_capacity_ratio if is_critical else 1.0, _needs.get_capacity()))
+	stamina_manager.set_sprint_blocked(is_critical)
+
+
+## Hunger and want of sleep lower the same ceiling, and the body says it once.
+func _on_need_band_changed(need: NeedsComponent.Need, band: NeedsComponent.Band) -> void:
+	_on_health_band_changed(_health.get_band())
+	if band != NeedsComponent.Band.FINE:
+		_try_spawn_comic_effect(&"player_hungry" if need == NeedsComponent.Need.FOOD else &"player_tired")
+
+
+## A night is what heals. An open wound or a broken bone lets it get only so far.
+func _on_slept(_room_id: StringName, hours: float) -> void:
+	_needs.sleep(hours)
+	var is_hurt := _health.has_any_condition()
+	_health.heal(hours * HEALED_PER_HOUR, _health.max_health * (HealthComponent.BAND_IMPAIRED_RATIO if is_hurt else 1.0))
 
 
 ## --- Punch (COMBAT only) ---
