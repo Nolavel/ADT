@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`city-sound` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`city-sound` on `main`)
 
 ## Current task
 
@@ -25,9 +25,9 @@ round a corner reads, and whether people brushing past each other look right.
 **World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits Stan**:
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
-**Night city and one concrete**: windows and beacons on 320 towers, driven by the
-clock; `docs/world_10km_strata_plan.md`, The city at night. Stan's by eye: how dark the
-caldera should be, how the evening reads in motion.
+**Tower shells and night city**: 320 towers share geometry between streaming states.
+Relay Three on the ice walk (1535.72, 82.5, 285.38). Check sight from the east bridge.
+Counters and camera positions in `docs/postmortems/tower_shells.md`.
 
 ## Decided this week, not yet in CLAUDE.md
 

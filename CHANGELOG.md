@@ -21,6 +21,40 @@ three metro lines, hoops going by, payments, blows, the carbine. Three sliders i
 sounds, CC0 or made by `tools/sound_kit`. Contracts in `docs/architecture/sound.md`.
 > *Город звучит: ховеры, метро, артерии, лавки, толпа, шаги, двери, удары; у каждого яруса свой гул, в салоне город глуше. Громкость в настройках.*
 
+## 2026-12-25 - A break in the wind (Codex)
+
+DeckBuilder mounts two patched screens on the outer rail at Relay Three.
+The bridge sees through the opening. No witness logic or routes changed.
+*У Relay Three щиты закрывают обзор с моста, а в просвете Сида снова видно.*
+
+## 2026-12-25 - Relay Three on the ice walk (Codex)
+
+DeckBuilder fits the four crowd doors of one tower with a three-bar blade, patched
+ductwork, cable loops and short-range pools of warm light. No change to access.
+*У одной башни появились ориентир из трёх полос, вентиляция и свет на настиле.*
+
+## 2026-12-25 - Blackrock districts (Codex)
+
+TowerShell steps plant rooms against selected spires. The facade groups floors into
+glazed wings and galleries, with warmer clerestories over the ice walks.
+*У центра и окраин разное остекление. На крышах появились ступенчатые технические корпуса.*
+
+## 2026-12-25 - Break uprights at both high walks (Codex)
+
+StreamingSystems passes base elevation into TowerShell. Trim stops below the slab and resumes above the canopy.
+*Рёбра обрываются у пешеходных палуб Manifold и Glare, в том числе на уступах.*
+
+## 2026-12-25 - Leave the Manifold apron clear (Codex)
+
+TowerShell limits lower trim to 18 cm along the main wall. The flight openings alone did not cover foot traffic.
+*Утопил рёбра фасада вдоль проходов Manifold, не меняя проверку маршрутов.*
+
+## 2026-12-25 - Steel, glass and the walk home (Codex, parallel with audio)
+
+StreamingSystems fits tower shells with mesh LODs, solid roof fins and inset occluders around the flight openings.
+Tower and way shaders separate cladding from glass and worn steel. DeckBuilder shelters crowd doors and simplifies piles.
+*Башни получили рельеф и разные завершения, входы — навесы. Город отсекает скрытые за башнями объекты.*
+
 ## 2026-12-25 - Three things found on the way
 
 Through one's own eyes, on any seat, one's own Votive blinked in and out of the picture: it hangs where

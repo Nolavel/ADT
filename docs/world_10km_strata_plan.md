@@ -75,12 +75,55 @@ Only the edge facing that span opens. Station signs show the current and next
 finger in ring order. The Maruyama shaft has no direct connection to the ring.
 Hold Shift while confirming a ride to descend at a middle landing.
 
+### Tower shells and sight lines
+
+`world/city_lights/tower_shell.gd` fits the baked wall, using the actual transfer deck,
+technical floor and spire heights. The cache keys on scene path, structural family
+and the local elevations of the Manifold and Glare walks that cross this tower.
+Stop decorative uprights 1.5 m below each upper deck and resume 5 m above it.
+One opaque surface carries three index sets. From afar keep the original openings and
+the roof fins, then add the machinery and uprights, then narrow reveals at street level.
+The fins and stepped plant rooms add shapes to the existing wall body. Trim is decorative.
+Content borrows this mesh from Ring 0, retaining its own material override.
+
+`TowerCores` is a single static occluder made from the split main and upper wall boxes,
+inset 40 cm per side. Never occlude a passage, undercroft or bridge with the tower AABB.
+Streaming restores the viewport's previous culling setting at reset. Check both a dense
+flight corridor and the open deck when profiling. On a clear horizon little is hidden.
+Door canopies follow `DeckPlates.doors` used by the crowd. They share its existing
+door batch and add neither a light nor a player prompt.
+
+The facade shader groups towers by 380 m neighbourhoods in world XZ. The balance
+shifts from smoked glass to pale panels between radii 750 and 1550 m. Glazed wings
+and mechanical galleries span several floors so they remain readable as individual
+windows fade. Clerestories above the lower deck use the existing dusk signal.
+
+### Relay Three
+
+Follow the walk to (1535.72, 82.5, 285.38). Look along the wall for three amber
+bars above the canopy, then approach the warm patch on the floor. The blade faces
+both ways. Only the four door transforms pointing out from the tower centred at
+(1507.721, 82.5, 285.378) carry this treatment. If the tower moves, update the
+anchor in DeckBuilder. Fittings share one opaque MultiMesh per occupied cell,
+visible to 240 m. Each door has one shadowless cone fading from 32 to 48 m.
+Keep the door itself on the crowd route and free of player prompts.
+
+The east walk has two runs of corrugated windbreak on its outer rail. The shorter
+repair panel and mismatched paint face the walk. The 2.5 m opening is a sight
+line over the existing rail, never a way off the deck. Keep the sheets on WALL.
+
+Sight check in a disposable world instance: face a witness at (1541, 82.5, 315.2)
+towards yaw -2.7 radians. Keep the player standing at X 1537.4 on the deck.
+Call PerceptionComponent.observe_player() at Z 311.8, 306.5, 302.0 and back.
+Expect visible, hidden, visible, hidden, visible. This tests immediate perception
+from one angle. Existing reports and other observers are unaffected.
+
 ### The city at night
 
 - **Windows are drawn, not lit**: `vfx/shaders/tower_facade.gdshader` gives them emission,
   no light sources, no extra draw calls. `city_layout.gd` bakes into every tower mesh
   where on which face a point is (UV and UV2 in metres, COLOR.r the kind of face). A new
-  part of a tower stays dark until `SIDE_FACES` says what it is.
+  part needs a face tag in `SIDE_FACES` or the runtime shell (tags 7–11).
 - **The lower, the darker** (`docs/core_loop.md` §10): on the ground about one window in
   six is lit, sodium and tungsten; at the top two in three, cold white, all night.
 - **The clock**: `city_lights_curve` in `EnvironmentLightingSettings`. First windows at
@@ -106,7 +149,7 @@ materials the same, or blocks pop when they load).
 | 400 / 500 | 349–400 m, over 5 s ahead | 7 / 22 ms | 34 |
 | 600 / 750 | 550–600 m | 12 / 35 ms | 67 |
 
-The pipeline is nowhere near its budget, and content is still the same grey box as its silhouette, so a larger radius only doubles what is live. Ask again when interiors land; the question then is load time times 65 m/s, not the size of the map.
+The pipeline is nowhere near its budget, and content shares its silhouette mesh, so a larger radius only doubles what is live. Ask again when interiors land; the question then is load time times 65 m/s, not the size of the map.
 
 ## Implementation Phases
 
