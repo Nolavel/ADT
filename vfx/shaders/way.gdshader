@@ -1,0 +1,55 @@
+shader_type spatial;
+
+// The floor one walks on (world/ways/), all from where on it a point is:
+//   UV     metres across and along
+//   UV2.x  0 the floor, 1 what is below its edge
+// Slabs on the ground, steel plates on a deck. Nothing here is a texture, and joints
+// fade out before they shimmer.
+
+uniform float is_deck = 0.0;
+uniform vec3 slab : source_color = vec3(0.47, 0.485, 0.50);
+uniform vec3 steel : source_color = vec3(0.30, 0.345, 0.375);
+uniform vec3 amber : source_color = vec3(0.83, 0.60, 0.24);
+
+float patch_id(vec2 cell) {
+	vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float wash(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	return mix(mix(patch_id(i), patch_id(i + vec2(1.0, 0.0)), f.x),
+			mix(patch_id(i + vec2(0.0, 1.0)), patch_id(i + 1.0), f.x), f.y);
+}
+
+void fragment() {
+	vec2 p = UV;
+	vec2 pixel = max(fwidth(p), vec2(1e-4));
+	float detail = 1.0 - smoothstep(0.02, 0.25, max(pixel.x, pixel.y));
+	float broad = wash(p * vec2(0.33, 0.12) + 7.0);
+	vec3 color;
+	float rough;
+	if (UV2.x > 0.5) {
+		color = mix(slab, steel, is_deck) * (0.50 + 0.18 * wash(vec2(p.y * 0.6, p.x * 2.0)));
+		rough = 0.85;
+	} else {
+		vec2 size = mix(vec2(1.05), vec2(1.6, 3.2), is_deck);
+		vec2 cell = p / size;
+		cell.y += 0.5 * mod(floor(cell.x), 2.0);
+		vec2 edge = (0.5 - abs(fract(cell) - 0.5)) * size;
+		float shade = patch_id(floor(cell));
+		color = mix(slab, steel, is_deck) * (0.62 + 0.22 * shade + 0.20 * broad);
+		color *= 1.0 - 0.5 * detail * (1.0 - smoothstep(0.012, 0.03, min(edge.x, edge.y)));
+		// Rivets along the plates of a deck, and paint worn off them.
+		float rivet = length((fract(p / 0.4) - 0.5) * 0.4) - 0.022;
+		color *= 1.0 + 0.35 * is_deck * detail * (1.0 - smoothstep(0.0, 0.01, rivet)) * (1.0 - step(0.12, min(edge.x, edge.y)));
+		color = mix(color, amber * 0.7, 0.35 * is_deck * smoothstep(0.80, 0.88, wash(p * vec2(0.21, 0.09) + 91.0)));
+		float wet = 0.7 * smoothstep(0.70, 0.80, wash(p * vec2(0.7, 0.35) + 51.0));
+		rough = mix(mix(0.84, 0.62, is_deck), 0.2, wet);
+	}
+	ALBEDO = color;
+	ROUGHNESS = rough;
+	SPECULAR = 0.4;
+}

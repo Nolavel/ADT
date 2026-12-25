@@ -1,6 +1,6 @@
 # The crowd
 
-Who fills the pavements, the stops, the platforms and everything that drives. The people
+Who fills the paths, the decks, the docks, the platforms and everything that flies. The people
 placed by hand in the lane are not part of it. What each archetype means:
 `docs/npc_archetypes.md`. How anybody walks, sees and remembers: `npc_and_incidents.md`.
 
@@ -8,6 +8,8 @@ placed by hand in the lane are not part of it. What each archetype means:
 
 - **`Citizen`** (`core/crowd/citizen.gd`) is a list of steps: go there, wait, get in, sit,
   get off. It knows the step it is on and what it is measured in, the world or the carriage.
+- Two of them are `Inspection`, the pair that asks for tickets (`money.md`). They get a body
+  before anybody else.
 - **Far from the player it is a picture.** `Figures` draws any number of people in one call.
   A step is written down once; `figure.gdshader` walks it by itself until the next one.
 - **Near the player it has a body.** `CrowdSystem` makes 24 once and lends them to whoever is
@@ -26,8 +28,9 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 
 | Venue | People |
 |---|---|
-| `Promenade` | one walkway of a street, 170 m either way of the player |
-| `StopCrowd` | a bus stop; whoever drives the bus there, the timetable or the player |
+| `Promenade` | one `WayLine`, a path or a deck, 170 m either way of the player |
+| `DoorsCrowd` | out of a door of a tower, over the bridges, into another or onto a way |
+| `StopCrowd` | a dock; whoever flies the bus there, the timetable or the player |
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
 | `Ride` | everybody in one car, bus or lift |
@@ -37,6 +40,10 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
   a body holds a seat (`Seats.hold`) and calls a lift (`Lift.guests`) all the same.
 - **How many there are goes by the clock**: `CityRhythm` (`data/city_rhythm.tres`), the same
   day for walkers, passengers and cars. **Who they are**: `CrowdMix` (`data/crowd/`).
+- **Where something branches off a way people turn off**: a venue beside it asks for the next one
+  who comes past (`Promenade.expect_turn_off`) or takes one in so many (`add_branch`).
+- **Between places they walk where the navmesh leads** (`CrowdSystem.find_way`), so nobody has to
+  say which bridge joins what. It exists around the player only, like the crowd.
 - New kinds of places are new venues. Nothing else has to change.
 
 ## Manners
@@ -47,8 +54,8 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
   (`CrowdSystem._mind_each_other`).
 - **They make way for the player**, are pushed along where there is no aside, and are
   squeezed past after a second.
-- They cross at the zebra crossings, look first, and cars brake for them, body or not
-  (`StreetTraffic.walkers`).
+- In a door of a tower they are pictures however near the player is
+  (`Citizen.is_out_of_reach`): nobody has a body where the wall is.
 - On a platform and in a car one can run no farther than its end (`Errand.get_refuge`).
 
 ## Who they are to the record

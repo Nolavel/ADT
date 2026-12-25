@@ -251,8 +251,6 @@ var _comic_effects: ComicEffectSystem = null
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
 var _is_seated: bool = false
-## Whoever leads this body answers for it not being in the road: traffic need not look.
-var is_kept_off_the_road: bool = false
 ## Index in FACES, or -1 to go by the id.
 var _face_tone: int = -1
 ## walk_speed as the scene has it, before any archetype.
@@ -322,7 +320,10 @@ func become(who: NPCArchetypeData, tone: int, id: StringName, health: float, poc
 		_health.reset()
 		_health.apply_damage(_health.max_health - health)
 	if _votive:
-		_votive.go_idle()
+		if has_votive():
+			_votive.go_idle()
+		else:
+			_votive.go_dark()
 	_update_actor_info_label()
 
 

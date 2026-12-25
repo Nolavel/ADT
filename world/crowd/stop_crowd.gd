@@ -1,14 +1,14 @@
 # =============================================================================
-# stop_crowd.gd — StopCrowd: the people at a bus stop.
+# stop_crowd.gd — StopCrowd: the people at a dock.
 #
-# They come from the pavement and wait, on the bench or on their feet. When a bus
+# They come from the way beside it and wait, on the bench or on their feet. When a bus
 # stands open they get in at the front while others get off behind and walk away.
 # Whoever pays with a token gets in behind as well, after them (FareBox).
 # =============================================================================
 extends CrowdVenue
 class_name StopCrowd
 
-## In the shelter: x from the back wall, z along it, the buses go to -Z.
+## At the dock: x from the back wall, z along it, the buses go to -Z.
 const PLACES: Array[Vector3] = [
 	Vector3(-0.5, 0.0, -1.75), Vector3(-1.05, 0.0, -1.5), Vector3(-0.5, 0.0, -0.95),
 	Vector3(-1.1, 0.0, -0.6), Vector3(-1.1, 0.0, 1.8), Vector3(-0.7, 0.0, 2.75),
@@ -20,41 +20,54 @@ const GET_OFF: float = 0.3
 ## Between two people in one door, seconds.
 const APART: float = 0.9
 const FULL: int = 24
+## One in so many who come past waits there, while there is room.
+const TAKES_THE_BUS: float = 0.4
 
-var shelter: BusShelter
+var dock: Dock
 
 var _promenade: Promenade
 var _taken: Dictionary[int, Citizen] = {}
+var _is_open: bool = false
 ## The bus that has been served already.
-var _served: BusUser = null
+var _served: BusFlyer = null
 
 
-func _init(of_crowd: CrowdSystem, at: BusShelter, promenade: Promenade) -> void:
+func _init(of_crowd: CrowdSystem, at: Dock, promenade: Promenade) -> void:
 	super._init(of_crowd)
-	shelter = at
+	dock = at
 	_promenade = promenade
+	_promenade.add_branch(dock.get_approach()[0], TAKES_THE_BUS, _come)
 
 
 func wants_more() -> bool:
-	return _promenade.has_in_view(shelter.global_position) and people.size() < roundi((PLACES.size() + shelter.bench.places.size())
+	return _promenade.has_in_view(dock.global_position) and people.size() < roundi((PLACES.size() + dock.bench.places.size())
 			* crowd.get_share(crowd.RHYTHM.travellers))
 
 
-## Somebody on the pavement makes up their mind to wait here.
+## Somebody who came past makes up their mind to wait here.
+func _come(citizen: Citizen) -> bool:
+	if not wants_more():
+		return false
+	for point in dock.get_approach():
+		citizen.go(crowd.put_on_floor(point))
+	take_in(citizen)
+	return true
+
+
 func take_in(citizen: Citizen, at_once: bool = false) -> void:
 	welcome(citizen)
 	if crowd.random.randf() < 0.45:
-		for place in shelter.bench.places.size():
-			if shelter.bench.hold(place, citizen):
-				var front := shelter.bench.get_front(place)
+		for place in dock.bench.places.size():
+			if dock.bench.hold(place, citizen):
+				var front := dock.bench.get_front(place)
 				if not at_once:
 					citizen.go(_get_front(front)).go(front)
-				citizen.sit(shelter.bench, place)
+				citizen.sit(dock.bench, place)
 				return
 	for i in PLACES.size():
 		if not _taken.has(i) or _taken[i].venue != self:
 			_taken[i] = citizen
-			var at := shelter.global_transform * PLACES[i]
+			var at := dock.global_transform * PLACES[i]
 			if at_once:
 				citizen.place_at(at, 0.0, crowd.get_now())
 			else:
@@ -64,10 +77,15 @@ func take_in(citizen: Citizen, at_once: bool = false) -> void:
 
 
 func look_after(_now: float) -> void:
-	if not _promenade.has_in_view(shelter.global_position):
+	if not _promenade.has_in_view(dock.global_position):
 		dismiss_all()
+		_is_open = false
 		return
-	var bus := crowd.traffic.get_bus_at(shelter)
+	if not _is_open:
+		_is_open = true
+		while wants_more():
+			take_in(crowd.make_citizen(PlatformCrowd.MIX), true)
+	var bus := crowd.traffic.get_bus_at(dock)
 	if bus == null:
 		_served = null
 	elif bus != _served:
@@ -83,7 +101,7 @@ func direct(citizen: Citizen, _now: float) -> void:
 		_leave(citizen)
 		return
 	citizen.along = -1.0
-	var road := shelter.global_rotation.y - PI * 0.5
+	var road := dock.global_rotation.y - PI * 0.5
 	citizen.wait(crowd.random.randf_range(PATIENCE.x, PATIENCE.y),
 			citizen.pick_posture(), road + crowd.random.randf_range(-0.2, 0.9))
 
@@ -96,21 +114,31 @@ func _leave(citizen: Citizen) -> void:
 	if citizen.is_seated():
 		citizen.rise()
 	citizen.go(_get_front(citizen.get_position(crowd.get_now())))
+	_walk_off(citizen)
+
+
+## From the floor of the dock back to the way.
+func _walk_off(citizen: Citizen) -> void:
+	var points := dock.get_approach()
+	points.reverse()
+	for point in points:
+		citizen.go(crowd.put_on_floor(point))
 	citizen.then(func(who: Citizen) -> void: _promenade.take_over(who))
 
 
-func _exchange(bus: BusUser) -> void:
+func _exchange(bus: BusFlyer) -> void:
 	var ride := crowd.get_ride(bus.body as Carriage)
 	if ride == null:
 		return
-	var room := ride.room as StreetBus
+	var room := ride.room as HoverBus
 	var delay := 0.2
 	for rider: Citizen in ride.people.duplicate():
 		if crowd.random.randf() < GET_OFF:
-			ride.let_out(rider, Vector3(StreetBus.HALF_WIDTH, 0.0, StreetBus.DOORS[1]), delay,
+			ride.let_out(rider, Vector3(HoverBus.HALF_WIDTH, 0.0, HoverBus.DOORS[1]), delay,
 					func(who: Citizen) -> void:
+						welcome(who)
 						who.enter(null)
-						_promenade.take_over(who))
+						_walk_off(who))
 			delay += APART
 	## At the front by eye. Behind, once the others are out, with a token.
 	var next := PackedFloat32Array([0.8, delay + 0.8])
@@ -128,10 +156,10 @@ func _get_boarding(next: PackedFloat32Array, delay: float) -> int:
 	return roundi((next[0] - 0.8 + next[1] - delay - 0.8) / APART)
 
 
-func _get_in(citizen: Citizen, ride: Ride, room: StreetBus, by: int, delay: float) -> void:
-	var door := Vector3(StreetBus.HALF_WIDTH, 0.0, StreetBus.DOORS[by])
+func _get_in(citizen: Citizen, ride: Ride, room: HoverBus, by: int, delay: float) -> void:
+	var door := Vector3(HoverBus.HALF_WIDTH, 0.0, HoverBus.DOORS[by])
 	var outside := room.global_transform * (door + Vector3(0.75, 0.0, 0.0))
-	outside.y = shelter.global_position.y
+	outside.y = dock.global_position.y
 	citizen.drop_plans(crowd.get_now())
 	citizen.wait(delay)
 	if citizen.is_seated():
@@ -145,7 +173,7 @@ func _get_in(citizen: Citizen, ride: Ride, room: StreetBus, by: int, delay: floa
 			take_in(who))
 
 
-## Out of the shelter, on the kerb.
+## Out of the dock, on the kerb.
 func _get_front(at: Vector3) -> Vector3:
-	var inside := shelter.global_transform.affine_inverse() * at
-	return shelter.global_transform * Vector3(FRONT, 0.0, inside.z)
+	var inside := dock.global_transform.affine_inverse() * at
+	return dock.global_transform * Vector3(FRONT, 0.0, inside.z)

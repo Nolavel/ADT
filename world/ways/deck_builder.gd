@@ -1,0 +1,244 @@
+# =============================================================================
+# deck_builder.gd — DeckBuilder: what DeckPlates look like and how solid they are.
+#
+# Everything near each other is one mesh and one shape: a square of the map holds a
+# mesh of floors, and MultiMeshes of railings that are only drawn up close. What one
+# sees from afar, by night, is the line of light along every edge.
+# =============================================================================
+extends RefCounted
+class_name DeckBuilder
+
+const CELL: float = 240.0
+const THICKNESS: float = WayBuilder.SIDE_DEPTH
+const RAILING: float = WayBuilder.RAILING
+const POST_STEP: float = 2.5
+const RAIL_RANGE: float = 650.0
+const EDGE_FAR: float = 340.0
+const POST_RANGE: float = 220.0
+const DOOR_RANGE: float = 1200.0
+const PILE_RADIUS: float = 0.95
+## A door into a tower.
+const DOOR: Vector2 = Vector2(2.2, 2.7)
+
+const EDGE_SHADER: Shader = preload("res://vfx/shaders/edge_light.gdshader")
+const STEEL: Color = Color("384856")
+const DARK: Color = Color("202d35")
+const MARK: Color = Color("edac45")
+const WARM: Color = Color("ffe2b8")
+
+var _plates: DeckPlates
+## By square of the map: which plates, which rails (the first of their two points),
+## which doors.
+var _floors: Dictionary[Vector2i, PackedInt32Array] = {}
+var _rails: Dictionary[Vector2i, PackedInt32Array] = {}
+var _doors: Dictionary[Vector2i, PackedInt32Array] = {}
+
+
+func _init(plates: DeckPlates) -> void:
+	_plates = plates
+	for i in plates.places.size():
+		_sort_in(_floors, plates.places[i].origin, i)
+	for i in range(0, plates.rails.size(), 2):
+		_sort_in(_rails, plates.rails[i], i)
+	for i in plates.doors.size():
+		_sort_in(_doors, plates.doors[i].origin, i)
+
+
+func build(parent: Node3D, material: Material) -> void:
+	var floors := Node3D.new()
+	floors.name = "Floors"
+	parent.add_child(floors)
+	for cell in _floors:
+		_build_floors(floors, cell, material)
+	var edges := Node3D.new()
+	edges.name = "Edges"
+	parent.add_child(edges)
+	for cell in _rails:
+		_build_rails(edges, cell)
+	for cell in _doors:
+		_build_doors(edges, cell)
+	_build_piles(parent)
+
+
+func _sort_in(cells: Dictionary[Vector2i, PackedInt32Array], at: Vector3, index: int) -> void:
+	var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+	if not cells.has(cell):
+		cells[cell] = PackedInt32Array()
+	cells[cell].append(index)
+
+
+# -- What one walks on ----------------------------------------------------
+
+func _build_floors(parent: Node3D, cell: Vector2i, material: Material) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var zones := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for i in _floors[cell]:
+		var place := _plates.places[i]
+		var half := Vector3(_plates.sizes[i].x * 0.5, THICKNESS, _plates.sizes[i].y * 0.5)
+		for face in 6:
+			var corner := points.size()
+			for turn: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var at: Vector3
+				match face:
+					0: at = Vector3(turn.x * half.x, 0.0, turn.y * half.z)
+					1: at = Vector3(-turn.x * half.x, -half.y, turn.y * half.z)
+					2: at = Vector3(turn.x * half.x, -half.y * (0.5 - turn.y * 0.5), half.z)
+					3: at = Vector3(-turn.x * half.x, -half.y * (0.5 - turn.y * 0.5), -half.z)
+					4: at = Vector3(half.x, -half.y * (0.5 - turn.y * 0.5), -turn.x * half.z)
+					5: at = Vector3(-half.x, -half.y * (0.5 - turn.y * 0.5), turn.x * half.z)
+				points.append(place * at)
+				uvs.append(Vector2(at.x, at.z) if face < 2 else Vector2(at.y, at.x + at.z))
+				zones.append(Vector2(0.0 if face == 0 else 1.0, 0.0))
+			var normal: Vector3 = [Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT][face]
+			for _k in 4:
+				normals.append(place.basis * normal)
+			var is_turned := face >= 2
+			for index: int in ([0, 2, 1, 0, 3, 2] if is_turned else [0, 1, 2, 0, 2, 3]):
+				indices.append(corner + index)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = zones
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var instance := MeshInstance3D.new()
+	instance.name = "Floor_%d_%d" % [cell.x, cell.y]
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	_add_body(instance, CollisionLayers.FLOOR, mesh.create_trimesh_shape())
+
+
+func _add_body(parent: Node3D, layer: int, shape: Shape3D) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	parent.add_child(body)
+
+
+# -- What keeps one from falling ------------------------------------------
+
+func _build_rails(parent: Node3D, cell: Vector2i) -> void:
+	var bars: Array[Transform3D] = []
+	var posts: Array[Transform3D] = []
+	var faces := PackedVector3Array()
+	for i in _rails[cell]:
+		var from := _plates.rails[i]
+		var to := _plates.rails[i + 1]
+		var long := from.distance_to(to)
+		var basis := Basis.looking_at(to - from, Vector3.UP)
+		bars.append(Transform3D(basis * Basis.from_scale(Vector3(1.0, 1.0, long)), (from + to) * 0.5))
+		var count := maxi(roundi(long / POST_STEP), 1)
+		for k in count:
+			posts.append(Transform3D(basis, from.lerp(to, (k + 0.5) / count)))
+		var up := Vector3.UP * RAILING
+		faces.append_array([from, to, to + up, from, to + up, from + up])
+	var bar := MassBuilder.new()
+	bar.box(Vector3(0.09, 0.08, 1.0), Vector3(0.0, RAILING, 0.0), MARK.darkened(0.25))
+	bar.box(Vector3(0.04, 0.34, 1.0), Vector3(0.0, 0.62, 0.0), STEEL)
+	var node := _add_copies(parent, bar, bars, RAIL_RANGE)
+	node.name = "Rails_%d_%d" % [cell.x, cell.y]
+	## Up close it lies on the floor. From afar the railing would be before it, so there
+	## it runs along the top of that.
+	_add_edge(node, bars, 0.05).visibility_range_end = EDGE_FAR
+	_add_edge(node, bars, RAILING + 0.08).visibility_range_begin = EDGE_FAR
+	var post := MassBuilder.new()
+	post.box(Vector3(0.1, RAILING, 0.12), Vector3(0.0, RAILING * 0.5, 0.0), DARK)
+	_add_copies(node, post, posts, POST_RANGE)
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	_add_body(node, CollisionLayers.WALL, shape)
+
+
+func _add_edge(parent: Node3D, places: Array[Transform3D], height: float) -> MultiMeshInstance3D:
+	var edge := MassBuilder.new()
+	edge.box(Vector3(0.1, 0.1, 1.0), Vector3(0.0, height, 0.0), Color.WHITE)
+	var material := ShaderMaterial.new()
+	material.shader = EDGE_SHADER
+	material.set_shader_parameter("height", height)
+	var instance := _add_copies(parent, edge, places, 0.0)
+	instance.material_override = material
+	return instance
+
+
+func _add_copies(parent: Node3D, what: MassBuilder, places: Array[Transform3D], seen_from: float) -> MultiMeshInstance3D:
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = what.multiply(places)
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.visibility_range_end = seen_from
+	parent.add_child(instance)
+	return instance
+
+
+# -- What it stands on, and where it leads --------------------------------
+
+func _build_piles(parent: Node3D) -> void:
+	var foot := WorldSystems.SEA_LEVEL - 1.5
+	var shape := CylinderShape3D.new()
+	shape.radius = PILE_RADIUS
+	shape.height = _plates.piles[0].y - foot
+	var pile := CylinderMesh.new()
+	pile.top_radius = PILE_RADIUS
+	pile.bottom_radius = PILE_RADIUS * 1.15
+	pile.height = shape.height
+	pile.radial_segments = 8
+	pile.rings = 1
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = pile
+	multimesh.instance_count = _plates.piles.size()
+	var body := StaticBody3D.new()
+	body.name = "Piles"
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	for i in _plates.piles.size():
+		var place := Transform3D(Basis.IDENTITY, _plates.piles[i] + Vector3.DOWN * shape.height * 0.5)
+		multimesh.set_instance_transform(i, place)
+		var owner_id := body.create_shape_owner(body)
+		body.shape_owner_set_transform(owner_id, place)
+		body.shape_owner_add_shape(owner_id, shape)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "PileShapes"
+	instance.multimesh = multimesh
+	instance.material_override = _make_pile_material()
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(instance)
+	parent.add_child(body)
+
+
+func _make_pile_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.17, 0.20, 0.225)
+	material.roughness = 0.8
+	return material
+
+
+func _build_doors(parent: Node3D, cell: Vector2i) -> void:
+	var places: Array[Transform3D] = []
+	for i in _doors[cell]:
+		places.append(_plates.doors[i])
+	var door := MassBuilder.new()
+	var half := DOOR.x * 0.5
+	for side: float in [-1.0, 1.0]:
+		door.box(Vector3(0.28, DOOR.y + 0.3, 0.34), Vector3(side * (half + 0.14), (DOOR.y + 0.3) * 0.5, 0.17), STEEL)
+		door.lamp(Vector3(0.05, DOOR.y - 0.1, 0.05), Vector3(side * (half - 0.03), DOOR.y * 0.5, 0.2), WARM, 2.2)
+	door.box(Vector3(DOOR.x + 0.9, 0.36, 0.9), Vector3(0.0, DOOR.y + 0.36, 0.45), DARK)
+	door.lamp(Vector3(DOOR.x + 0.3, 0.07, 0.5), Vector3(0.0, DOOR.y + 0.15, 0.55), WARM, 4.0)
+	door.lamp(Vector3(DOOR.x, DOOR.y, 0.04), Vector3(0.0, DOOR.y * 0.5, 0.03), WARM.darkened(0.45), 0.55)
+	for x: float in [-0.36, 0.36]:
+		door.box(Vector3(0.05, DOOR.y, 0.06), Vector3(x * DOOR.x, DOOR.y * 0.5, 0.05), DARK)
+	door.box(Vector3(DOOR.x + 0.2, 0.03, 0.7), Vector3(0.0, 0.02, 0.4), MARK.darkened(0.2))
+	_add_copies(parent, door, places, DOOR_RANGE).name = "Doors_%d_%d" % [cell.x, cell.y]

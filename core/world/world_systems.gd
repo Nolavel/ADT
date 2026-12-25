@@ -42,6 +42,9 @@ const GAMEPLAY_HEIGHT: float = 4000.0
 
 ## World Y elevation of the ocean / frozen sea shelf.
 const SEA_LEVEL: float = 45.0
+## Where people walk over the ice: at the feet of the towers, whose piles leave 34 m open
+## under them. The tubes run just below it, the ring line of the metro 9.5 m above.
+const DECK_LEVEL: float = 82.5
 
 ## Side length of the centered Aogashima island terrain mesh.
 const ISLAND_EXTENT_M: float = 3500.0

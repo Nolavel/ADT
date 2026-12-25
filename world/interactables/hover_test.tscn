@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://tfirmx15wush"]
 
-[ext_resource type="Script" path="res://world/street/hover_car.gd" id="1_car"]
+[ext_resource type="Script" path="res://world/ways/hover_car.gd" id="1_car"]
 
 [node name="HoverTest" type="CharacterBody3D" unique_id=17550472]
 script = ExtResource("1_car")

@@ -255,6 +255,7 @@ func _build_shaft() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Shaft"
 	body.collision_layer = CollisionLayers.WALL
+	body.add_to_group(&"wall")
 	for level: int in 2:
 		var y := rise * level
 		var jamb := out - DOOR_WIDTH * 0.5

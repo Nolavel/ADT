@@ -1,0 +1,312 @@
+# =============================================================================
+# way_checker.gd — WayChecker: does anything stand where people walk or hovers fly?
+#
+# Fills every way, every bridge, every track of the metro and every lane of an airway, the
+# ways down to the docks included, with boxes that have to stay empty. Then it looks at every triangle drawn in
+# the finished world and asks the physics as well, whichever system put it there. Solid
+# things alone do not do: an arch or a sign may be nothing but a mesh.
+#
+# And of the decks themselves: is each of them joined to the others, and does no railing
+# stand across a passage.
+#
+# RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
+#   godot --headless --script res://tools/way_planner/check_ways_cli.gd
+# =============================================================================
+extends RefCounted
+class_name WayChecker
+
+## From over a low step to over one's head, metres above a floor.
+const LOWEST: float = 0.3
+const HIGHEST: float = 2.6
+const WALK_STEP: float = 6.0
+## Half of what a hover takes in its lane, and how far below and above it.
+const LANE_HALF: float = 2.6
+const LANE_BELOW: float = 1.3
+const LANE_ABOVE: float = 4.4
+const LANE_STEP: float = 12.0
+const BUS: Vector3 = Vector3(3.0, 3.6, 10.8)
+const CELL: float = 40.0
+## Who belongs there.
+const AT_HOME: Array[String] = ["WaySystem", "AirTraffic", "CrowdSystem"]
+
+var _world: Node3D
+## What has to be empty: { place, half, what, is_ground }.
+var _boxes: Array[Dictionary] = []
+var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
+
+
+func _init(world: Node3D) -> void:
+	_world = world
+	_fill_ways()
+	_fill_airways()
+	_fill_tracks()
+
+
+## What is wrong, by what it is about, and where.
+func look() -> Dictionary[String, Vector3]:
+	var found: Dictionary[String, Vector3] = {}
+	for node in _world.find_children("*", "GeometryInstance3D", true, false):
+		if not _is_at_home(node):
+			_look_at(node as GeometryInstance3D, found)
+	_ask_physics(found)
+	_look_at_decks(found)
+	return found
+
+
+func get_count() -> int:
+	return _boxes.size()
+
+
+# -- What has to be empty -------------------------------------------------
+
+func _fill_ways() -> void:
+	var up := (LOWEST + HIGHEST) * 0.5
+	var half_height := (HIGHEST - LOWEST) * 0.5
+	for way in WayMap.WAYS:
+		var count := ceili(way.get_length() / WALK_STEP)
+		var long := way.get_length() / count
+		for i in count:
+			_add_box(way.place((i + 0.5) * long, 0.0, up), Vector3(way.half_width - 0.1, half_height, long * 0.5 - 0.05),
+					way.title, way.kind == WayLine.Kind.PATH)
+	var plates := WayMap.plates
+	for i in plates.places.size():
+		if plates.kinds[i] == DeckPlates.Kind.BRIDGE or plates.kinds[i] == DeckPlates.Kind.APRON:
+			_add_box(plates.places[i].translated_local(Vector3.UP * up),
+					Vector3(plates.sizes[i].x * 0.5 - 0.3, half_height, plates.sizes[i].y * 0.5 - 0.3), "plate %d" % i, false)
+
+
+func _fill_airways() -> void:
+	for airway in WayMap.AIRWAYS:
+		for way in airway.lanes:
+			var lane := AirLane.new(airway, way)
+			var count := ceili(lane.length / LANE_STEP)
+			for i in count:
+				_add_box(lane.place((i + 0.5) * LANE_STEP, 0.0, (LANE_ABOVE - LANE_BELOW) * 0.5),
+						Vector3(LANE_HALF, (LANE_ABOVE + LANE_BELOW) * 0.5, LANE_STEP * 0.5), airway.title, false)
+			if airway.buses > 0:
+				_follow_a_bus(lane)
+
+
+## Where the trains fly: through hoops, along platforms, between towers. In the tunnel
+## the hill is round them.
+func _fill_tracks() -> void:
+	const LONG: float = 4.0
+	const HALF: Vector3 = Vector3(2.25, 1.9, 1.95)
+	for metro: HoverMetroSystem in _world.find_children("*", "HoverMetroSystem", true, false):
+		for run in metro.get_runs():
+			for i in int(run.get_length() / LONG):
+				_add_box(run.place((i + 0.5) * LONG).translated_local(Vector3.UP * 1.15), HALF, "a track of the metro", false)
+				_boxes[-1]["mask"] = CollisionLayers.WALL
+
+
+## Once round with a bus, for the ways down to the docks and up again.
+func _follow_a_bus(lane: AirLane) -> void:
+	const TICK: float = 0.05
+	var bus := BusFlyer.new()
+	bus.length = HoverBus.LENGTH
+	bus.wanted_speed = 16.0
+	for i in lane.airway.dock_at.size():
+		if lane.airway.dock_lanes[i] == lane.way:
+			bus.stops.append({
+				"at": lane.get_at(lane.airway.dock_at[i]), "shift": lane.airway.dock_shift[i], "drop": lane.airway.dock_drop[i],
+			})
+	bus.stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+	lane.add(bus)
+	bus.start(0.0)
+	var served := 0
+	var was := bus.phase
+	var last := Vector3.INF
+	while served <= bus.stops.size():
+		bus.tick(TICK, null)
+		if bus.phase == BusFlyer.Phase.OPENING and was != bus.phase:
+			served += 1
+		was = bus.phase
+		var place := bus.place()
+		if (absf(bus.drop) > 0.4 or absf(bus.shift) > 0.4) and not place.origin.distance_to(last) < 1.6:
+			last = place.origin
+			## Its side is next to the dock, its floor next to that of the dock.
+			_add_box(place.translated_local(Vector3(0.0, 1.35, 0.0)), Vector3(BUS.x * 0.5 - 0.05, BUS.y * 0.5, BUS.z * 0.5),
+					"%s, way to a dock" % lane.airway.title, false)
+
+
+func _add_box(place: Transform3D, half: Vector3, what: String, is_ground: bool) -> void:
+	var index := _boxes.size()
+	_boxes.append({"place": place, "half": half, "what": what, "is_ground": is_ground})
+	var reach := Vector2(half.x, half.z).length()
+	_for_cells(place.origin.x - reach, place.origin.z - reach, place.origin.x + reach, place.origin.z + reach,
+			func(cell: Vector2i) -> void:
+				if not _cells.has(cell):
+					_cells[cell] = PackedInt32Array()
+				_cells[cell].append(index))
+
+
+func _for_cells(from_x: float, from_z: float, to_x: float, to_z: float, what: Callable) -> void:
+	for x in range(floori(from_x / CELL), floori(to_x / CELL) + 1):
+		for z in range(floori(from_z / CELL), floori(to_z / CELL) + 1):
+			what.call(Vector2i(x, z))
+
+
+# -- What one sees --------------------------------------------------------
+
+func _is_at_home(node: Node) -> bool:
+	while node != _world:
+		if node is CharacterBody3D or node is MetroCar or String(node.name) in AT_HOME or String(node.name).ends_with("_Trains"):
+			return true
+		node = node.get_parent()
+	return false
+
+
+func _look_at(drawn: GeometryInstance3D, found: Dictionary[String, Vector3]) -> void:
+	var mesh: Mesh = null
+	var places: Array[Transform3D] = [drawn.global_transform]
+	if drawn is MeshInstance3D:
+		mesh = (drawn as MeshInstance3D).mesh
+	elif drawn is MultiMeshInstance3D and (drawn as MultiMeshInstance3D).multimesh != null:
+		var many := (drawn as MultiMeshInstance3D).multimesh
+		mesh = many.mesh
+		places.clear()
+		for i in many.instance_count:
+			places.append(drawn.global_transform * many.get_instance_transform(i))
+	if mesh == null:
+		return
+	var faces := PackedVector3Array()
+	for place in places:
+		var bounds := place * mesh.get_aabb()
+		if bounds.size.x > 1500.0:
+			## The island, the sea: what they do under a way is up to GroundGrading.
+			continue
+		for index in _get_boxes_in(bounds):
+			if faces.is_empty():
+				faces = mesh.get_faces()
+			var box := _boxes[index]
+			if _is_in(faces, (box["place"] as Transform3D).affine_inverse() * place, box["half"]):
+				found["%s, in %s" % [_world.get_path_to(drawn), box["what"]]] = (box["place"] as Transform3D).origin
+				break
+
+
+## Boxes that may touch an upright one.
+func _get_boxes_in(bounds: AABB) -> Array:
+	var near: Dictionary[int, bool] = {}
+	_for_cells(bounds.position.x, bounds.position.z, bounds.end.x, bounds.end.z, func(cell: Vector2i) -> void:
+			for index in _cells.get(cell, PackedInt32Array()):
+				if near.has(index) or _boxes[index]["is_ground"]:
+					continue
+				var place: Transform3D = _boxes[index]["place"]
+				var half: Vector3 = _boxes[index]["half"]
+				if (place * AABB(-half, half * 2.0)).intersects(bounds):
+					near[index] = true)
+	return near.keys()
+
+
+func _is_in(faces: PackedVector3Array, into: Transform3D, half: Vector3) -> bool:
+	for i in range(0, faces.size(), 3):
+		if _is_cut(into * faces[i], into * faces[i + 1], into * faces[i + 2], half):
+			return true
+	return false
+
+
+## Whether a triangle reaches into a box round the origin: no axis tells them apart
+## (Akenine-Möller 2001).
+static func _is_cut(a: Vector3, b: Vector3, c: Vector3, half: Vector3) -> bool:
+	for i in 3:
+		if minf(a[i], minf(b[i], c[i])) > half[i] or maxf(a[i], maxf(b[i], c[i])) < -half[i]:
+			return false
+	var normal := (b - a).cross(c - a)
+	if absf(normal.dot(a)) > half.dot(normal.abs()):
+		return false
+	for edge: Vector3 in [b - a, c - b, a - c]:
+		for side: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+			var axis := side.cross(edge)
+			var reach := half.dot(axis.abs())
+			var on := Vector3(a.dot(axis), b.dot(axis), c.dot(axis))
+			if on[on.min_axis_index()] > reach or on[on.max_axis_index()] < -reach:
+				return false
+	return true
+
+
+# -- What one bumps into --------------------------------------------------
+
+func _ask_physics(found: Dictionary[String, Vector3]) -> void:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	query.shape = shape
+	for box in _boxes:
+		shape.size = (box["half"] as Vector3) * 2.0
+		query.transform = box["place"]
+		query.collision_mask = box.get("mask", CollisionLayers.WALL if box["is_ground"] else CollisionLayers.WALL | CollisionLayers.FLOOR)
+		for hit in _world.get_world_3d().direct_space_state.intersect_shape(query, 16):
+			var body := hit["collider"] as Node
+			if not _is_at_home(body):
+				found["%s, in %s" % [_world.get_path_to(body), box["what"]]] = query.transform.origin
+
+
+# -- The decks ------------------------------------------------------------
+
+func _look_at_decks(found: Dictionary[String, Vector3]) -> void:
+	var plates := WayMap.plates
+	var reached: Dictionary[int, bool] = {}
+	var next: Array[int] = []
+	## From the ways, and from there on over every plate that lies on one already reached.
+	for i in plates.places.size():
+		for way in WayMap.WAYS:
+			if way.kind == WayLine.Kind.DECK and not reached.has(i) and _touches_way(plates, i, way):
+				reached[i] = true
+				next.append(i)
+	while not next.is_empty():
+		var plate: int = next.pop_back()
+		for other in plates.get_near(plates.places[plate].origin) + _get_neighbours(plates, plate):
+			if not reached.has(other) and (_touch(plates, plate, other) or _touch(plates, other, plate)):
+				reached[other] = true
+				next.append(other)
+	for i in plates.places.size():
+		if not reached.has(i):
+			found["no way to plate %d" % i] = plates.places[i].origin
+	for i in range(0, plates.rails.size(), 2):
+		var from := plates.rails[i]
+		var to := plates.rails[i + 1]
+		var out := (to - from).normalized().cross(Vector3.UP) * 0.5
+		## Its ends may stick out half a metre: that is how finely they are cut.
+		for k in range(1, int(from.distance_to(to) / 0.5) - 1):
+			var at := from.move_toward(to, (k + 0.5) * 0.5)
+			if _is_floor(plates, at + out) and _is_floor(plates, at - out):
+				found["a railing across a passage"] = at
+	for door in plates.doors:
+		if absf(door.origin.y - WorldSystems.DECK_LEVEL) < 1.0 and not _is_floor(plates, door * Vector3(0.0, 0.0, 1.3)):
+			found["a door over nothing"] = door.origin
+
+
+## All over a plate and a hand beyond its edges.
+func _get_edge_points(plates: DeckPlates, plate: int) -> PackedVector3Array:
+	var half := plates.sizes[plate] * 0.5 + Vector2.ONE * 0.12
+	var points := PackedVector3Array()
+	for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for z: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			points.append(plates.places[plate] * Vector3(x * half.x, 0.0, z * half.y))
+	return points
+
+
+func _get_neighbours(plates: DeckPlates, plate: int) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	for point in _get_edge_points(plates, plate):
+		found.append_array(plates.get_near(point))
+	return found
+
+
+func _touch(plates: DeckPlates, plate: int, other: int) -> bool:
+	return Array(_get_edge_points(plates, plate)).any(func(point: Vector3) -> bool:
+			return plates.get_room_beside(other, point) < 0.0)
+
+
+func _touches_way(plates: DeckPlates, plate: int, way: WayLine) -> bool:
+	if WayMap.get_room_beside(way, plates.places[plate].origin) > plates.sizes[plate].length():
+		return false
+	return Array(_get_edge_points(plates, plate)).any(func(point: Vector3) -> bool:
+			return WayMap.get_room_beside(way, point) < 0.0)
+
+
+func _is_floor(plates: DeckPlates, point: Vector3) -> bool:
+	for plate in plates.get_near(point):
+		if plates.get_room_beside(plate, point) < -0.1:
+			return true
+	return WayMap.WAYS.any(func(way: WayLine) -> bool:
+			return way.kind == WayLine.Kind.DECK and WayMap.get_room_beside(way, point) < -0.1)
