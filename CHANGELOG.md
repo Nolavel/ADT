@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - HoverCar (Codex)
+
+HoverShapes uses tapered MassBuilder sections for the bonnet and thrust housings.
+HoverCar lifts the near door and turns the yoke. Seats, fares and flight keep their rules.
+*У ховера новые крылья и кабина. Дверь поднимается со стороны подхода, штурвал поворачивается.*
+
 ## 2026-12-25 - Ice against concrete and rock (Codex)
 
 FrozenSea follows terrain crossings and actual support footprints. Wind crust breaks into
