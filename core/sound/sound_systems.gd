@@ -16,6 +16,7 @@
 # Buses, default_bus_layout.tres:
 #   Master <- Outside <- City    what is out there, with the echo of the towers
 #                     <- Beds    the hum of a stratum, the wind
+#                     <- Words   what is said out there, without the echo
 #          <- Here               in the same place as the player, with the echo of that
 #          <- Cabin              what one hears of a ride from inside
 #          <- Signs              on the glass of the eye and in the menu; pauses for nothing
@@ -42,6 +43,10 @@ const SAVED_AFTER: float = 0.4
 ## that, dB.
 const MADE_OUT: float = 0.75
 const WALLED_OFF: float = 6.0
+## So much quieter is the city while somebody speaks, dB: through the hum of an artery a
+## radio at five metres is a noise and no words.
+const STEPS_BACK: float = 7.0
+const OUT_THERE: Array[StringName] = [&"City", &"Words"]
 ## Milliseconds. The engine lets go of a sound a few mixes after it was stopped, and what it still
 ## holds when the game closes it reports as an error.
 const LAST_MIX: int = 150
@@ -72,6 +77,8 @@ var _since: Dictionary[Node, float] = {}
 var _aboard: Dictionary[AudioStreamPlayer3D, Vector3] = {}
 var _volumes: Dictionary[Part, float] = {Part.ALL: 1.0, Part.CITY: 1.0, Part.OWN: 1.0}
 var _outside: float = 0.0
+var _speaks_until: float = 0.0
+var _stepped_back: float = 0.0
 var _now: float = 0.0
 ## Seconds until a slider that has come to rest is written down, 0 when nothing waits.
 var _until_saved: float = 0.0
@@ -104,6 +111,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_now += delta
+	_step_back(delta)
 	for speaker in _aboard:
 		if speaker.playing and is_instance_valid(cabin):
 			speaker.position = cabin.get_global_transform_interpolated() * _aboard[speaker]
@@ -165,7 +173,7 @@ func play_at(id: StringName, at: Vector3, softer: float = 0.0) -> void:
 	speaker.position = at
 	var line: VoiceLine = _line_of.get(speaker.stream)
 	if line != null and can_make_out(at, def.reach):
-		line_begun.emit(line, line.stream.get_length())
+		begin_line(line)
 	if is_in_cabin(at):
 		_aboard[speaker] = cabin.global_transform.affine_inverse() * at
 	else:
@@ -198,7 +206,21 @@ func pick_line(first: String) -> StringName:
 
 ## What is in the same cabin as the player is not behind the wall of it.
 func get_bus(def: SoundDef, at: Vector3) -> StringName:
-	return &"Here" if def.bus == &"City" and is_in_cabin(at) else def.bus
+	return &"Here" if def.bus in OUT_THERE and is_in_cabin(at) else def.bus
+
+
+## Somebody near enough to be made out says something. The city steps back for as long.
+func begin_line(line: VoiceLine) -> void:
+	_speaks_until = maxf(_speaks_until, _now + line.stream.get_length())
+	line_begun.emit(line, line.stream.get_length())
+
+
+func _step_back(delta: float) -> void:
+	var wanted := STEPS_BACK if _now < _speaks_until else 0.0
+	if is_equal_approx(_stepped_back, wanted):
+		return
+	_stepped_back = move_toward(_stepped_back, wanted, delta * STEPS_BACK / 0.25)
+	_apply()
 
 
 ## Whether a word said there is understood: not from far, and not through a wall.
@@ -238,7 +260,9 @@ func _apply() -> void:
 	var own := _to_db(_volumes[Part.OWN])
 	_set_bus(&"Master", _to_db(_volumes[Part.ALL]))
 	_set_bus(&"Outside", city - _outside)
-	_set_bus(&"Cabin", city)
+	_set_bus(&"Cabin", city - _stepped_back)
+	_set_bus(&"City", -_stepped_back)
+	_set_bus(&"Beds", -_stepped_back)
 	_set_bus(&"Here", own)
 	_set_bus(&"Signs", own)
 

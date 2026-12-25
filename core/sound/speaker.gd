@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	_wait = BREATH
 	play()
 	if SoundSystems.can_make_out(global_position, _def.reach):
-		SoundSystems.line_begun.emit(line, stream.get_length())
+		SoundSystems.begin_line(line)
 
 
 ## One after another, `after` so many seconds. True when there is anybody to hear it.

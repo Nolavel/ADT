@@ -223,42 +223,48 @@ most = 2
 [sub_resource type="Resource" id="Resource_mml52"]
 script = ExtResource("2_kucic")
 id = &"pa_train"
+bus = &"Words"
 loudness = -10.0
 reach = 26.0
 
 [sub_resource type="Resource" id="Resource_yjurq"]
 script = ExtResource("2_kucic")
 id = &"pa_station"
-loudness = -9.0
+bus = &"Words"
+loudness = -11.0
 near = 9.0
 reach = 75.0
 
 [sub_resource type="Resource" id="Resource_lnbrb"]
 script = ExtResource("2_kucic")
 id = &"pa_drone"
-loudness = -8.0
-near = 7.0
+bus = &"Words"
+loudness = -6.0
+near = 9.0
 
 [sub_resource type="Resource" id="Resource_cr7uw"]
 script = ExtResource("2_kucic")
 id = &"radio"
-loudness = -12.0
-near = 2.2
-reach = 15.0
+bus = &"Words"
+loudness = -6.0
+near = 3.2
+reach = 17.0
 
 [sub_resource type="Resource" id="Resource_dkjct"]
 script = ExtResource("2_kucic")
 id = &"hailer"
-loudness = -6.0
-near = 26.0
+bus = &"Words"
+loudness = -4.0
+near = 30.0
 reach = 520.0
 
 [sub_resource type="Resource" id="Resource_aua0y"]
 script = ExtResource("2_kucic")
 id = &"npc_inspects"
 streams = Array[AudioStream]([ExtResource("12_upu4g"), ExtResource("13_jt1fg")])
-loudness = -11.0
-near = 1.8
+bus = &"Words"
+loudness = -8.0
+near = 2.4
 reach = 14.0
 most = 1
 gap = 2.0
@@ -267,8 +273,9 @@ gap = 2.0
 script = ExtResource("2_kucic")
 id = &"npc_lets_go"
 streams = Array[AudioStream]([ExtResource("14_pcmyd"), ExtResource("15_nsodo")])
-loudness = -11.0
-near = 1.8
+bus = &"Words"
+loudness = -8.0
+near = 2.4
 reach = 14.0
 most = 1
 
@@ -276,8 +283,9 @@ most = 1
 script = ExtResource("2_kucic")
 id = &"npc_throws_off"
 streams = Array[AudioStream]([ExtResource("16_tu6ku"), ExtResource("17_c02d3")])
-loudness = -11.0
-near = 1.8
+bus = &"Words"
+loudness = -8.0
+near = 2.4
 reach = 14.0
 most = 1
 gap = 5.0

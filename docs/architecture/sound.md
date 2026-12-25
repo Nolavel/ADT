@@ -69,6 +69,9 @@ written line, the bank and the record against each other.
 - **Subtitles** (`ui/hud/subtitles/`) show whatever begins near enough to be made out:
   `SoundSystems.line_begun`. The settings can do without them.
 
+**A line that is clear by itself may be noise in the street.** The first radio was: whoever hears it
+back has to hear it in the mix of the game as well, from where a player stands.
+
 To add a line: write it in `voice_lines.py`, `make_voices.py <model> <name>`, then
 **`listen_to_voices.py <name>`**, which hears it back and says what cannot be made out. It found every
 "Foot" to be a "Foota" before anybody had to. A name the model reads wrong gets its sounds in `SPOKEN`.
@@ -80,6 +83,7 @@ To add a line: write it in `voice_lines.py`, `make_voices.py <model> <name>`, th
 | `Outside` | Master | all that a wall keeps out | low-pass |
 | `City` | Outside | things out there | echo |
 | `Beds` | Outside | the hum of a stratum, the wind | |
+| `Words` | Outside | what is said out there: no echo on it, and the city steps back 7 dB for it | |
 | `Here` | Master | in the same place as the player, or in the same cabin | echo |
 | `Cabin` | Master | a ride from inside | |
 | `Signs` | Master | menu, glass of the eye; pauses for nothing | |

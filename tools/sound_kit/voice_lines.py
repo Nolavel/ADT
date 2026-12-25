@@ -90,8 +90,8 @@ def _radio() -> dict[str, tuple[str, str]]:
     said = {}
     for where, name in DESKS.items():
         desk = "desk_" + where
-        said["%s_assault" % desk] = (desk, "All units. Somebody has been hit.")
-        said["%s_theft" % desk] = (desk, "All units. Something has been taken.")
+        said["%s_assault" % desk] = (desk, "All units. Somebody has been attacked.")
+        said["%s_theft" % desk] = (desk, "All units. Something has been stolen.")
         for sector, words in SECTORS.items():
             said["%s_at_%s" % (desk, sector)] = (desk, "%s, %s. Go to the place." % (name, words))
         said["%s_told" % desk] = (desk, "Somebody called it in. A face, no name.")

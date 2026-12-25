@@ -339,7 +339,7 @@ stream = ExtResource("cruiser_there_1")
 script = ExtResource("line")
 id = &"desk_glare_assault"
 speaker = "DESK"
-text = "All units. Somebody has been hit."
+text = "All units. Somebody has been attacked."
 stream = ExtResource("desk_glare_assault")
 
 [sub_resource type="Resource" id="line_desk_glare_at_east"]
@@ -430,7 +430,7 @@ stream = ExtResource("desk_glare_seen")
 script = ExtResource("line")
 id = &"desk_glare_theft"
 speaker = "DESK"
-text = "All units. Something has been taken."
+text = "All units. Something has been stolen."
 stream = ExtResource("desk_glare_theft")
 
 [sub_resource type="Resource" id="line_desk_glare_told"]
@@ -444,7 +444,7 @@ stream = ExtResource("desk_glare_told")
 script = ExtResource("line")
 id = &"desk_low_assault"
 speaker = "DESK"
-text = "All units. Somebody has been hit."
+text = "All units. Somebody has been attacked."
 stream = ExtResource("desk_low_assault")
 
 [sub_resource type="Resource" id="line_desk_low_at_east"]
@@ -535,7 +535,7 @@ stream = ExtResource("desk_low_seen")
 script = ExtResource("line")
 id = &"desk_low_theft"
 speaker = "DESK"
-text = "All units. Something has been taken."
+text = "All units. Something has been stolen."
 stream = ExtResource("desk_low_theft")
 
 [sub_resource type="Resource" id="line_desk_low_told"]
@@ -549,7 +549,7 @@ stream = ExtResource("desk_low_told")
 script = ExtResource("line")
 id = &"desk_sky_assault"
 speaker = "DESK"
-text = "All units. Somebody has been hit."
+text = "All units. Somebody has been attacked."
 stream = ExtResource("desk_sky_assault")
 
 [sub_resource type="Resource" id="line_desk_sky_at_east"]
@@ -640,7 +640,7 @@ stream = ExtResource("desk_sky_seen")
 script = ExtResource("line")
 id = &"desk_sky_theft"
 speaker = "DESK"
-text = "All units. Something has been taken."
+text = "All units. Something has been stolen."
 stream = ExtResource("desk_sky_theft")
 
 [sub_resource type="Resource" id="line_desk_sky_told"]
