@@ -102,6 +102,15 @@ itself, where there is a licence in it. Nobody has to be named; they are, with t
 | Storm Arwen 2022 | Tsorthan Grove | <https://opengameart.org/content/storm-arwen-2022> |
 | Underwater or space engine rumble | gmason | <https://opengameart.org/content/underwater-or-space-engine-rumble> |
 
+### Voices
+
+`assets/voices/` is synthetic speech made by `tools/sound_kit/make_voices.py` with **Kokoro-82M** by
+hexgrad, Apache License 2.0 (<https://huggingface.co/hexgrad/Kokoro-82M>), in the export of
+onnx-community (<https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped>, Apache 2.0),
+voices `bf_emma`, `bm_george`, `af_heart`, `af_bella`, `af_nicole`, `af_kore`, `af_sarah`, `am_michael`,
+`am_fenrir`, `am_puck` (<https://github.com/thewh1teagle/kokoro-onnx>, MIT). They are nobody's voices:
+no person was recorded or imitated for this game. The model is not in the repository and not in a build.
+
 ---
 
 ## Shipping these credits

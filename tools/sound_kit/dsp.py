@@ -209,17 +209,17 @@ def loudness(x: np.ndarray, window: float = 0.0) -> float:
     return -0.691 + 10.0 * np.log10(mean + 1e-12)
 
 
-def _write_ogg(path: str, x: np.ndarray) -> None:
+def write_ogg(path: str, x: np.ndarray, quality: str = "") -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(len(x)), "-i", "-",
             "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis",
-            "-q:a", "4" if len(x) == 2 else "3", path], input=x.T.astype(np.float32).tobytes(), check=True)
+            "-q:a", quality or ("4" if len(x) == 2 else "3"), path], input=x.T.astype(np.float32).tobytes(), check=True)
 
 
 def save_loop(path: str, x: np.ndarray, lufs: float = -23.0) -> str:
     x = np.atleast_2d(x) * db(lufs - loudness(x))
     x = np.tanh(x * 0.9) / 0.9 if np.abs(x).max() > 0.9 else x
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    _write_ogg(path, x)
+    write_ogg(path, x)
     return "%-26s %5.2f s  %5.1f LUFS  peak %5.1f" % (os.path.basename(path), x.shape[-1] / SR, loudness(x),
             20.0 * np.log10(np.abs(x).max()))
 
@@ -235,7 +235,7 @@ def save_once(path: str, x: np.ndarray, lufs: float = -18.0, out: float = 0.03) 
     os.makedirs(os.path.dirname(path), exist_ok=True)
     path += ".wav" if len(x) < SR else ".ogg"
     if path.endswith(".ogg"):
-        _write_ogg(path, x[None])
+        write_ogg(path, x[None])
     else:
         with wave.open(path, "wb") as file:
             file.setparams((1, 2, SR, 0, "NONE", ""))
