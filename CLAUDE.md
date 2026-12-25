@@ -205,6 +205,10 @@ one is how this file drifted four times.
   name, shape and movement say so. Nothing drives along the ground, so nothing is built for
   it either: no carriageway, kerb, lane marking, zebra crossing or parking beside one. Streets
   are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
+- **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
+  states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim
+  projects at most 18 cm. Trim breaks at the Manifold and Glare walks, including
+  the narrower upper wall. A canopy marks a crowd doorway only.
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
   belong up there. On the ice itself stand pilings.

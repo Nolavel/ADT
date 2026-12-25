@@ -20,6 +20,13 @@ const int FACE_UNDERSIDE = 4;  // the deck seen from below, with lamps
 const int FACE_PORTAL = 5;     // inside a way through a tower: UV along it and up
 const int FACE_RIM = 6;        // the frame round the mouth of one
 
+// Extra faces are built once per shell, sharing this same surface.
+const int FACE_STEEL = 7;
+const int FACE_OXIDE = 8;
+const int FACE_SCREEN = 9;
+const int FACE_GLASS = 10;
+const int FACE_TRANSFER = 11;
+
 const float BAY = 4.0;
 const float STOREY = 4.0;
 /// One dark or crowded part of a facade, in bays and storeys.
@@ -57,6 +64,7 @@ varying flat int face;
 varying flat vec2 extent;
 varying flat float foot;   // world height of the foot of the face
 varying flat float tower;  // 0..1, one for the whole tower
+varying flat float family;
 varying flat float seed;   // one for the face
 
 float hash(vec2 p, float salt) {
@@ -124,7 +132,11 @@ vec3 windows(vec2 at, float dusk) {
 	vec2 fine = exp2(floor(level));
 	vec2 merge = smoothstep(0.25, 1.0, fract(level));
 	vec3 light = windows_at(grid, pixel, fine, dusk);
-	if (max(level.x, level.y) > 0.0) {
+	if (merge.x > 0.0 && merge.y == 0.0) {
+		light = mix(light, windows_at(grid, pixel, fine * vec2(2.0, 1.0), dusk), merge.x);
+	} else if (merge.y > 0.0 && merge.x == 0.0) {
+		light = mix(light, windows_at(grid, pixel, fine * vec2(1.0, 2.0), dusk), merge.y);
+	} else if (merge.x > 0.0) {
 		light = mix(
 				mix(light, windows_at(grid, pixel, fine * vec2(2.0, 1.0), dusk), merge.x),
 				mix(windows_at(grid, pixel, fine * vec2(1.0, 2.0), dusk),
@@ -147,28 +159,106 @@ void vertex() {
 	extent = UV2;
 	foot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - UV.y;
 	tower = hash(floor(origin.xz), 0.0);
+	family = floor(tower * 3.0);
 	seed = fract(tower + dot(NORMAL, vec3(0.317, 0.0, 0.634)) + UV2.y * 0.0137);
 }
 
 void fragment() {
 	// Lamps outside come on early and burn all night.
 	float dusk = smoothstep(0.0, 0.25, city_lights);
-	// Broad, cool concrete bays. Filter the glazing out before it aliases.
-	vec3 day = mix(vec3(0.085, 0.112, 0.142), vec3(0.186, 0.193, 0.181), tower);
+	// Cores, housing and workshops have different structural rhythms.
+	// A continuous service riser faces the street. The side returns are blind.
+	vec3 concrete = mix(vec3(0.085,0.117,0.135), vec3(0.243,0.232,0.183), tower);
+	vec3 iron = vec3(0.026,0.041,0.057);
+	vec3 accent = family == 0.0 ? vec3(0.052,0.186,0.177) :
+			(family == 1.0 ? vec3(0.355,0.081,0.031) : vec3(0.42,0.245,0.068));
+	vec3 day = concrete;
+	float emission_mask = 1.0;
+	float rough = 0.87;
+	vec3 navigation = vec3(0.0);
 	if (show_streaming) {
 		day = texture(albedo_texture, UV).rgb;
-	} else if (face == FACE_WALL && dusk < 1.0) {
+	} else if (face == FACE_WALL) {
 		vec2 grid = vec2((UV.x - mod(extent.x, BAY) * 0.5) / BAY, UV.y / STOREY);
-		vec2 pixel = max(fwidth(grid), vec2(1e-4));
-		vec2 pane = covered(fract(grid), pixel, PANE_FROM, PANE_TO);
-		float visible = 1.0 - smoothstep(0.18, 0.52, max(pixel.x, pixel.y));
-		float inside = step(BAY, min(UV.x, extent.x - UV.x)) * step(2.0 * STOREY, extent.y - UV.y);
-		day *= 1.0 - 0.46 * pane.x * pane.y * visible * inside;
-	} else if (face == FACE_BAND || face == FACE_UNDERSIDE || face >= FACE_PORTAL) {
+		vec2 px = max(fwidth(grid), vec2(1e-4));
+		float clear = 1.0 - smoothstep(0.18, 0.60, max(px.x, px.y));
+		float edge = min(UV.x, extent.x - UV.x);
+		float across = seed < 0.5 ? UV.x : extent.x - UV.x;
+		float run = family == 0.0 ? 48.0 : (family == 1.0 ? 76.0 : 104.0);
+		float lift = family == 0.0 ? 0.20 : (family == 1.0 ? 0.62 : 0.76);
+		float riser = abs(across - lift * extent.x);
+		float service = mod(UV.y, run);
+		float floor_px = px.y * STOREY;
+		float panel = 1.0 - smoothstep(1.6, 1.75 + floor_px, service);
+		panel *= 1.0 - smoothstep(1.5, 6.0, floor_px);
+		// The light edge and deep reveal stay on opposite sides of each pane.
+		vec2 at = fract(grid);
+		vec2 start = family == 0.0 ? vec2(0.063,0.15) :
+				(family == 1.0 ? vec2(0.19,0.11) : vec2(0.045,0.33));
+		vec2 end = family == 0.0 ? vec2(0.937,0.84) :
+				(family == 1.0 ? vec2(0.81,0.91) : vec2(0.955,0.81));
+		vec2 pane = covered(at, px, start, end);
+		float inner = step(3.8, edge) * step(5.0, extent.y - UV.y);
+		float glass = pane.x * pane.y * inner * clear;
+		float sky = smoothstep(-0.56, 0.72, -(mat3(INV_VIEW_MATRIX) * VIEW).y);
+		vec3 reflection = mix(vec3(0.019,0.036,0.048), vec3(0.093,0.174,0.21), sky);
+		float soffit = smoothstep(0.12,0.68,at.y);
+		day = mix(concrete, reflection * (1.0 - 0.64 * soffit), glass);
+		rough = mix(rough, 0.32, glass);
+		float beam = abs(fract(grid.x / 3.0) - 0.5);
+		day *= 1.0 - (1.0 - smoothstep(0.022,0.051,beam)) * clear * 0.46;
+		day *= 1.0 - 0.36 * exp(-service * 0.22);
+		day = mix(day, iron, panel);
+		float spine = 1.0 - smoothstep(2.9, 3.2 + 2.0 * px.x, riser);
+		float rail = 1.0 - smoothstep(0.36, 0.65 + px.x, abs(riser - 2.05));
+		day = mix(day, mix(iron, accent, 0.22 + 0.78 * rail), spine);
+		day = mix(iron, day, smoothstep(0.6, 2.5, edge));
+		emission_mask = (1.0 - spine) * (1.0 - panel);
+		// A group of floors for people at the foot, machinery directly above it.
+		float plinth = 1.0 - smoothstep(9.0, 10.0 + floor_px, UV.y);
+		day = mix(day, mix(iron, accent, 0.52 * rail + 0.14), plinth);
+		day *= 0.65 + 0.35 * smoothstep(0.0, 5.0, UV.y);
+		float sill = (1.0 - smoothstep(0.23, 0.33 + floor_px, abs(UV.y - 6.7))) * inner;
+		navigation = sodium * (sill + rail * spine * panel * 1.7) * (0.48 + dusk);
+		emission_mask *= 1.0 - plinth;
+	} else if (face == FACE_TRANSFER) {
+		// Cladding, expansion joints and a continuous intake above the entrance.
+		vec2 pitch = vec2(2.0, 1.0);
+		vec2 tile = UV / pitch;
+		vec2 px = max(fwidth(tile), vec2(0.001));
+		vec2 joint = covered(fract(tile), px, vec2(0.014), vec2(0.986));
+		float patina = hash(floor(tile), seed);
+		float height = UV.y / extent.y;
+		float pier = 1.0 - smoothstep(0.33, 0.47 + px.x, abs(mod(UV.x, 8.0) - 4.0));
+		float vent = smoothstep(0.81, 0.83, height) * (1.0 - smoothstep(0.93, 0.95, height));
+		float grill = (1.0 - smoothstep(0.04, 0.22, px.y)) * cos(UV.y * 30.0);
+		day = concrete * (0.36 + joint.x * joint.y * (0.39 + patina * 0.42));
+		day = mix(day, iron * (0.8 + grill * 0.55), vent);
+		day = mix(day, mix(iron, accent, 0.24), pier);
+		day *= 0.52 + 0.48 * smoothstep(0.32, 0.48, height);
+		rough = 0.68;
+	} else if (face == FACE_BAND || face >= FACE_STEEL) {
+		float span = max(fwidth(UV.y), 0.001);
+		float rib = smoothstep(0.31, 0.47, abs(fract(UV.y / 2.6) - 0.5));
+		rib *= 1.0 - smoothstep(0.2, 1.4, span);
+		day = mix(iron, concrete, face == FACE_STEEL ? 0.45 : 0.08);
+		if (face == FACE_OXIDE) {
+			day = accent;
+		} else if (face == FACE_SCREEN || face == FACE_BAND) {
+			day += concrete * 0.48 * rib;
+		} else if (face == FACE_GLASS) {
+			day += vec3(0.018,0.067,0.085);
+			float band = mod(UV.y, 19.0);
+			navigation = mix(sodium, cold_white, tower) * dusk *
+					(1.0 - smoothstep(0.45, 0.7 + span, band)) / (1.0 + span);
+		}
+		rough = 0.52;
+	} else if (face == FACE_UNDERSIDE || face >= FACE_PORTAL) {
 		day *= 0.54;
 	}
-	ALBEDO = mix(day, night_wall, dusk);
-	ROUGHNESS = 1.0;
+	ALBEDO = mix(day, night_wall, dusk * 0.88);
+	ROUGHNESS = rough;
+	EMISSION = navigation;
 
 	if (face == FACE_PORTAL) {
 		// It is dark in there at noon too. Lamps run along it in rows, and each lights the
@@ -193,7 +283,7 @@ void fragment() {
 
 		if (face == FACE_WALL) {
 			float carry = 1.0 + window_carry * smoothstep(1000.0, 3000.0, length(VERTEX));
-			EMISSION = windows(UV, dusk) * carry + lamp * washed(UV.x, below_top, 14.0)
+			EMISSION = navigation + windows(UV, dusk) * carry * emission_mask + lamp * washed(UV.x, below_top, 14.0)
 					* smoothstep(1500.0, 2400.0, foot + extent.y);
 		} else if (face == FACE_BAND) {
 			float powered = step(fract(tower * 3.77), mix(0.6, 1.0, high));

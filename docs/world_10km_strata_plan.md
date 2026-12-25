@@ -75,12 +75,30 @@ Only the edge facing that span opens. Station signs show the current and next
 finger in ring order. The Maruyama shaft has no direct connection to the ring.
 Hold Shift while confirming a ride to descend at a middle landing.
 
+### Tower shells and sight lines
+
+`world/city_lights/tower_shell.gd` fits the baked wall, using the actual transfer deck,
+technical floor and spire heights. The cache keys on scene path, structural family
+and the local elevations of the Manifold and Glare walks that cross this tower.
+Stop decorative uprights 1.5 m below each upper deck and resume 5 m above it.
+One opaque surface carries three index sets. From afar keep the original openings and
+the roof fins, then add the machinery and uprights, then narrow reveals at street level.
+Only the large fins add shapes to the existing wall body. Trim is decorative.
+Content borrows this mesh from Ring 0, retaining its own material override.
+
+`TowerCores` is a single static occluder made from the split main and upper wall boxes,
+inset 40 cm per side. Never occlude a passage, undercroft or bridge with the tower AABB.
+Streaming restores the viewport's previous culling setting at reset. Check both a dense
+flight corridor and the open deck when profiling. On a clear horizon little is hidden.
+Door canopies follow `DeckPlates.doors` used by the crowd. They share its existing
+door batch and add neither a light nor a player prompt.
+
 ### The city at night
 
 - **Windows are drawn, not lit**: `vfx/shaders/tower_facade.gdshader` gives them emission,
   no light sources, no extra draw calls. `city_layout.gd` bakes into every tower mesh
   where on which face a point is (UV and UV2 in metres, COLOR.r the kind of face). A new
-  part of a tower stays dark until `SIDE_FACES` says what it is.
+  part needs a face tag in `SIDE_FACES` or the runtime shell (tags 7–11).
 - **The lower, the darker** (`docs/core_loop.md` §10): on the ground about one window in
   six is lit, sodium and tungsten; at the top two in three, cold white, all night.
 - **The clock**: `city_lights_curve` in `EnvironmentLightingSettings`. First windows at
@@ -106,7 +124,7 @@ materials the same, or blocks pop when they load).
 | 400 / 500 | 349–400 m, over 5 s ahead | 7 / 22 ms | 34 |
 | 600 / 750 | 550–600 m | 12 / 35 ms | 67 |
 
-The pipeline is nowhere near its budget, and content is still the same grey box as its silhouette, so a larger radius only doubles what is live. Ask again when interiors land; the question then is load time times 65 m/s, not the size of the map.
+The pipeline is nowhere near its budget, and content shares its silhouette mesh, so a larger radius only doubles what is live. Ask again when interiors land; the question then is load time times 65 m/s, not the size of the map.
 
 ## Implementation Phases
 

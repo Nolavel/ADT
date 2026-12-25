@@ -12,6 +12,22 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Break uprights at both high walks (Codex)
+
+StreamingSystems passes base elevation into TowerShell. Trim stops below the slab and resumes above the canopy.
+*Рёбра обрываются у пешеходных палуб Manifold и Glare, в том числе на уступах.*
+
+## 2026-12-25 - Leave the Manifold apron clear (Codex)
+
+TowerShell limits lower trim to 18 cm along the main wall. The flight openings alone did not cover foot traffic.
+*Утопил рёбра фасада вдоль проходов Manifold, не меняя проверку маршрутов.*
+
+## 2026-12-25 - Steel, glass and the walk home (Codex, parallel with audio)
+
+StreamingSystems fits tower shells with mesh LODs, solid roof fins and inset occluders around the flight openings.
+Tower and way shaders separate cladding from glass and worn steel. DeckBuilder shelters crowd doors and simplifies piles.
+*Башни получили рельеф и разные завершения, входы — навесы. Город отсекает скрытые за башнями объекты.*
+
 ## 2026-12-25 - Three things found on the way
 
 Through one's own eyes, on any seat, one's own Votive blinked in and out of the picture: it hangs where

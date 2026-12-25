@@ -203,7 +203,10 @@ func _build_piles(parent: Node3D) -> void:
 	pile.bottom_radius = PILE_RADIUS * 1.15
 	pile.height = shape.height
 	pile.radial_segments = 8
-	pile.rings = 1
+	# Straight taper, no intermediate ring. Both caps are buried in deck and ice.
+	pile.rings = 0
+	pile.cap_top = false
+	pile.cap_bottom = false
 	var places: Array[Transform3D] = []
 	var body := StaticBody3D.new()
 	body.name = "Piles"
@@ -243,6 +246,12 @@ func _build_doors(parent: Node3D, cell: Vector2i) -> void:
 	for side: float in [-1.0, 1.0]:
 		door.box(Vector3(0.28, DOOR.y + 0.3, 0.34), Vector3(side * (half + 0.14), (DOOR.y + 0.3) * 0.5, 0.17), STEEL)
 		door.lamp(Vector3(0.05, DOOR.y - 0.1, 0.05), Vector3(side * (half - 0.03), DOOR.y * 0.5, 0.2), WARM, 2.2)
+		# Paired hangers carry the canopy, above the pedestrian envelope.
+		door.box(Vector3(0.16, 0.18, 2.75), Vector3(side * 1.55, 4.12, 1.23),
+				STEEL, Basis(Vector3.RIGHT, 0.46))
+	door.box(Vector3(4.8, 0.26, 2.8), Vector3(0.0, 3.5, 1.4), STEEL)
+	door.box(Vector3(4.9, 0.22, 0.23), Vector3(0.0, 3.43, 2.78), MARK)
+	door.lamp(Vector3(3.25, 0.08, 0.21), Vector3(0.0, 3.32, 2.5), WARM, 2.5)
 	door.box(Vector3(DOOR.x + 0.9, 0.36, 0.9), Vector3(0.0, DOOR.y + 0.36, 0.45), DARK)
 	door.lamp(Vector3(DOOR.x + 0.3, 0.07, 0.5), Vector3(0.0, DOOR.y + 0.15, 0.55), WARM, 4.0)
 	door.lamp(Vector3(DOOR.x, DOOR.y, 0.04), Vector3(0.0, DOOR.y * 0.5, 0.03), WARM.darkened(0.45), 0.55)

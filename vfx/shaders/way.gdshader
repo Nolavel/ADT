@@ -8,7 +8,7 @@ shader_type spatial;
 
 uniform float is_deck = 0.0;
 uniform vec3 slab : source_color = vec3(0.47, 0.485, 0.50);
-uniform vec3 steel : source_color = vec3(0.30, 0.345, 0.375);
+uniform vec3 steel : source_color = vec3(0.415, 0.45, 0.465);
 uniform vec3 amber : source_color = vec3(0.83, 0.60, 0.24);
 
 float patch_id(vec2 cell) {
@@ -43,9 +43,14 @@ void fragment() {
 		color = mix(slab, steel, is_deck) * (0.62 + 0.22 * shade + 0.20 * broad);
 		color *= 1.0 - 0.5 * detail * (1.0 - smoothstep(0.012, 0.03, min(edge.x, edge.y)));
 		// Rivets along the plates of a deck, and paint worn off them.
-		float rivet = length((fract(p / 0.4) - 0.5) * 0.4) - 0.022;
-		color *= 1.0 + 0.35 * is_deck * detail * (1.0 - smoothstep(0.0, 0.01, rivet)) * (1.0 - step(0.12, min(edge.x, edge.y)));
-		color = mix(color, amber * 0.7, 0.35 * is_deck * smoothstep(0.80, 0.88, wash(p * vec2(0.21, 0.09) + 91.0)));
+		if (is_deck > 0.5) {
+			if (detail > 0.0) {
+				float rivet = length((fract(p / 0.4) - 0.5) * 0.4) - 0.022;
+				color *= 1.0 + 0.35 * detail * (1.0 - smoothstep(0.0, 0.01, rivet))
+						* (1.0 - step(0.12, min(edge.x, edge.y)));
+			}
+			color = mix(color, amber * 0.7, 0.35 * smoothstep(0.80, 0.88, wash(p * vec2(0.21, 0.09) + 91.0)));
+		}
 		float wet = 0.7 * smoothstep(0.70, 0.80, wash(p * vec2(0.7, 0.35) + 51.0));
 		rough = mix(mix(0.84, 0.62, is_deck), 0.2, wet);
 	}

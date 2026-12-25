@@ -100,6 +100,8 @@ class StreamCell:
 
 # ── Состояние ─────────────────────────────────────────────────────────────────
 
+var _cores: OccluderInstance3D
+var _previous_culling: bool
 var _world_data:          WorldData
 var _cells:               Dictionary = {}   # id: String -> StreamCell
 var _queue:               Array[StreamCell] = []
@@ -193,6 +195,10 @@ func force_update() -> void:
 
 
 func reset() -> void:
+	if is_instance_valid(_cores):
+		_cores.queue_free()
+	if _initialized:
+		get_viewport().use_occlusion_culling = _previous_culling
 	for cell: StreamCell in _cells.values():
 		_unload_content(cell)
 		if is_instance_valid(cell.silhouette_node):
@@ -260,12 +266,14 @@ func _register_cell(cell: StreamCell) -> void:
 
 ## Ring 0: силуэты создаются синхронно один раз и живут до reset().
 func _spawn_ring0() -> void:
+	var shells := preload("res://world/city_lights/tower_shell.gd").new()
 	for cell: StreamCell in _cells.values():
 		var packed := _load_silhouette(cell)
 		if packed == null:
 			continue
 		var sil := packed.instantiate() as Node3D
 		sil.name = cell.id + "_silhouette"
+		shells.fit(sil, cell.id, cell.position.y)
 		_stream_container.add_child(sil)
 		sil.global_position  = cell.position
 		# Just added, then moved: without this the silhouette spends its first
@@ -273,6 +281,10 @@ func _spawn_ring0() -> void:
 		# project-wide). Same reason on the content path in _add_content().
 		sil.reset_physics_interpolation()
 		cell.silhouette_node = sil
+	_previous_culling = get_viewport().use_occlusion_culling
+	_cores = shells.make_occluder(_stream_container)
+	if _cores != null:
+		get_viewport().use_occlusion_culling = true
 
 
 ## Силуэт берётся из пути, уже лежащего в ячейке. До снятия плит земли
@@ -403,6 +415,13 @@ func _activate_immediately(cell: StreamCell) -> void:
 func _add_content(cell: StreamCell, packed: PackedScene) -> void:
 	var instance := packed.instantiate() as Node3D
 	instance.name = cell.id
+	# Both sides of this streaming boundary carry exactly the same outline.
+	# Only share geometry, so the diagnostic materials stay independent.
+	if instance.get_meta(&"gbx_kind", "") == "content" and is_instance_valid(cell.silhouette_node):
+		var shell := cell.silhouette_node.get_node_or_null("Mesh") as MeshInstance3D
+		var front := instance.get_node_or_null("Shared/Mesh") as MeshInstance3D
+		if shell != null and front != null and shell.has_meta(&"fitted_skin"):
+			front.mesh = shell.mesh
 	_stream_container.add_child(instance)
 	instance.global_position = cell.position
 	instance.reset_physics_interpolation()   # see _spawn_ring0() for why
