@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`own-eyes` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`city-sound` on `world-10km-strata`)
 
 ## Current task
 
@@ -43,8 +43,8 @@ caldera should be, how the evening reads in motion.
 - 6b (memory surviving an encounter) is therefore the month's main substantive
   work, not a second half of 6.
 - **Sound is reinforcement, not duplication** (Stan, 2026-09-04). The comic word
-  survives audio; `ComicEffectDef` still grows no sound field. `SoundSystems`
-  as an autoload is the remaining gate and needs an argued amendment.
+  survives audio; `ComicEffectDef` still grows no sound field. The city is heard
+  since 2026-12-25 (`docs/architecture/sound.md`); by ear it is all Stan's.
 
 ## Found, not fixed
 
