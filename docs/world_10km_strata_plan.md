@@ -108,6 +108,16 @@ anchor in DeckBuilder. Fittings share one opaque MultiMesh per occupied cell,
 visible to 240 m. Each door has one shadowless cone fading from 32 to 48 m.
 Keep the door itself on the crowd route and free of player prompts.
 
+The east walk has two runs of corrugated windbreak on its outer rail. The shorter
+repair panel and mismatched paint face the walk. The 2.5 m opening is a sight
+line over the existing rail, never a way off the deck. Keep the sheets on WALL.
+
+Sight check in a disposable world instance: face a witness at (1541, 82.5, 315.2)
+towards yaw -2.7 radians. Keep the player standing at X 1537.4 on the deck.
+Call PerceptionComponent.observe_player() at Z 311.8, 306.5, 302.0 and back.
+Expect visible, hidden, visible, hidden, visible. This tests immediate perception
+from one angle. Existing reports and other observers are unaffected.
+
 ### The city at night
 
 - **Windows are drawn, not lit**: `vfx/shaders/tower_facade.gdshader` gives them emission,

@@ -211,6 +211,8 @@ one is how this file drifted four times.
   the narrower upper wall. A canopy marks a crowd doorway only.
   Relay Three marks one ice tower. Its wall fittings clear pedestrian space and
   its canopy lights fade by 48 m. The three bars carry no interaction state.
+  The Relay Three windbreak uses solid wall panels. Keep the sight gap between
+  runs clear of collision and leave recognition to ordinary perception.
   Roof plant shares the crown collision and remains visible at every mesh LOD.
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
