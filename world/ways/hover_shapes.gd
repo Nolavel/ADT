@@ -246,36 +246,81 @@ static func _section(width: float, low: float, high: float) -> PackedVector2Arra
 		Vector2(width * 0.78, low), Vector2(-width * 0.78, low)])
 
 
-## The centre of the body is open between the sills and the roof.
-## Keep each station symmetric, running clockwise from the left rocker.
+## Outer skin from the glass down to the rocker, shared by wings and doors.
+static func _flank(w: float, h: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(minf(0.95, w * 0.94), h * 0.98),
+			Vector2(w * 0.977, h * 0.95), Vector2(w, h * 0.872),
+			Vector2(w - 0.008, h * 0.8), Vector2(w - 0.049, h * 0.51),
+			Vector2(w - 0.059, h * 0.426), Vector2(w - 0.035, h * 0.36),
+			Vector2(w - 0.063, 0.144)])
+
+
 static func _skin(w: float, h: float) -> PackedVector2Array:
-	return PackedVector2Array([
-		Vector2(-w * 0.82, 0.04), Vector2(-w * 0.965, 0.19),
-		Vector2(-w, h * 0.74), Vector2(-w * 0.975, h * 0.92),
-		Vector2(-w * 0.87, h), Vector2(-w * 0.68, h * 1.008),
-		Vector2(0, h * 1.019), Vector2(w * 0.68, h * 1.008),
-		Vector2(w * 0.87, h), Vector2(w * 0.975, h * 0.92),
-		Vector2(w, h * 0.74), Vector2(w * 0.965, 0.19), Vector2(w * 0.82, 0.04)])
+	var right := _flank(w, h)
+	var outline := PackedVector2Array([Vector2(-w * 0.81, 0.04)])
+	for i in range(right.size() - 1, -1, -1):
+		outline.append(Vector2(-right[i].x, right[i].y))
+	outline.append_array(PackedVector2Array([Vector2(-w * 0.73, h * 1.018),
+			Vector2(-w * 0.54, h * 0.977), Vector2(0, h * 0.992),
+			Vector2(w * 0.54, h * 0.977), Vector2(w * 0.73, h * 1.018)]))
+	outline.append_array(right)
+	outline.append(Vector2(w * 0.81, 0.04))
+	return outline
+
+
+## A tucked waist between the two wider shoulders.
+static func _width(z: float) -> float:
+	return 1.008 + 0.041 * smoothstep(0.1, 1.45, absf(z)) + 0.02 * smoothstep(0.5, 1.55, z)
+
+
+static func _door_skin(to: MassBuilder, side: float, start: float, end: float) -> void:
+	var rings: Array[PackedVector2Array] = []
+	var depths := PackedFloat32Array()
+	for i in 5:
+		var z := lerpf(start, end, i / 4.0)
+		var panel := PackedVector2Array([Vector2(0.864, 0.144), Vector2(0.864, 0.784)])
+		panel.append_array(_flank(_width(z), 0.8))
+		if side < 0:
+			for j in panel.size():
+				panel[j].x *= -1
+			panel.reverse()
+		rings.append(panel)
+		depths.append(z)
+	to.sweep(rings, depths, LIVERY)
+
+
+## Project trim onto the sloping face below the shoulder.
+static func _trim(to: MassBuilder, side: float, z: float, y: float, length: float, height: float) -> void:
+	var slope := 0.041 / 0.232
+	var x := _width(z) - 0.008 + slope * (y - 0.64)
+	var yaw := side * (_width(z + 0.01) - _width(z - 0.01)) / 0.02
+	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * atan(slope))
+	var centre := Vector3(side * (x + 0.006), y, z)
+	var across := turn.z * length * -side * 0.5
+	var up := turn.y * height * 0.5
+	to.patch(centre - across - up, centre - across + up, centre + across + up, centre + across - up, DARK)
 
 
 static func _stations(to: MassBuilder, stations: Array[Vector3]) -> void:
+	var rings: Array[PackedVector2Array] = [_skin(stations[0].x, stations[0].y)]
+	var depths := PackedFloat32Array([stations[0].z])
 	for i in range(1, stations.size()):
 		var a := stations[i - 1]
 		var b := stations[i]
 		var before := stations[maxi(0, i - 2)]
 		var after := stations[mini(stations.size() - 1, i + 1)]
-		var prev := a
-		for step in range(1, 4):
-			var at := a.cubic_interpolate(b, before, after, step / 3.0)
-			to.loft(_skin(prev.x, prev.y), _skin(at.x, at.y), prev.z, at.z, LIVERY)
-			prev = at
+		for step in range(1, 3):
+			var at := a.cubic_interpolate(b, before, after, step / 2.0)
+			rings.append(_skin(at.x, at.y))
+			depths.append(at.z)
+	to.sweep(rings, depths, LIVERY)
 
 
 static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
 	_stations(to, [Vector3(0.81, 0.468, -2.46), Vector3(0.963, 0.552, -2.32),
-			Vector3(1.045, 0.69, -2.02), Vector3(1.065, 0.763, -1.65),
-			Vector3(1.01, 0.80, -1.15)])
-	_stations(to, [Vector3(1.01, 0.80, 1.36), Vector3(1.09, 0.89, 1.69),
+			Vector3(1.045, 0.69, -2.02), Vector3(1.075, 0.795, -1.65),
+			Vector3(_width(-1.15), 0.80, -1.15)])
+	_stations(to, [Vector3(_width(1.36), 0.80, 1.36), Vector3(1.097, 0.867, 1.69),
 			Vector3(1.088, 0.879, 1.99), Vector3(1.01, 0.797, 2.31),
 			Vector3(0.907, 0.702, 2.46)])
 	to.loft(_section(0.9, -0.04, 0.148), _section(0.93, -0.04, 0.148), -2.27, 2.31, DARK)
@@ -300,11 +345,11 @@ static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
 		_post(to, back, tail, DARK)
 		_post(to, Vector3(side * 0.95, 0.783, 0.258), Vector3(side * RAIL, 1.36, 0.258), DARK)
 		to.window(Vector3(side * 0.815, 1.146, 1.36), tail, Vector3(side * 0.95, 0.795, 1.36), Vector3(side * 0.8825, 0.9705, 1.36))
-		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.925, 0, 0))
-		to.prism(PackedVector2Array([Vector2(-1.88, 0.0), Vector2(-1.37, 0.294),
-				Vector2(0.1, 0.202), Vector2(1.37, 0.176), Vector2(1.81, 0.004)]), -0.058, 0.058, DARK)
+		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.95, 0, 0))
+		to.prism(PackedVector2Array([Vector2(-1.88, 0.0), Vector2(-1.37, 0.198),
+				Vector2(0.1, 0.189), Vector2(1.37, 0.187), Vector2(1.81, 0.004)]), -0.058, 0.058, DARK)
 		to.frame = Transform3D.IDENTITY
-		to.box(Vector3(0.125, 0.65, 0.052), Vector3(side * 0.935, 0.467, 0.258), DARK)
+		to.box(Vector3(0.11, 0.65, 0.052), Vector3(side * 0.905, 0.467, 0.258), DARK)
 		to.lamp(Vector3(0.491, 0.046, 0.022), Vector3(side * 0.546, 0.396, -2.484), HEAD, 3.4)
 		to.lamp(Vector3(0.206, 0.041, 0.025), Vector3(side * 0.852, 0.396, -2.414), HEAD, 3.4, Basis(Vector3.UP, -side * 0.764))
 		to.lamp(Vector3(0.31, 0.025, 0.014), Vector3(side * 0.665, 0.525, 2.477), TAIL, 3.0)
@@ -331,14 +376,7 @@ static func get_door(side: float, rear: bool, is_taxi: bool) -> MassBuilder:
 	var start := 0.286 if rear else -1.142
 	var end := 1.352 if rear else 0.23
 	to.frame = Transform3D(Basis.IDENTITY, Vector3(-side * RAIL, -ROOF, 0))
-	var panel := PackedVector2Array([Vector2(0.872, 0.18), Vector2(0.872, 0.785),
-			Vector2(0.954, 0.785), Vector2(1.007, 0.702), Vector2(0.996, 0.57),
-			Vector2(0.966, 0.315), Vector2(0.951, 0.18)])
-	if side < 0:
-		for i in panel.size():
-			panel[i].x *= -1
-		panel.reverse()
-	to.prism(panel, start, end, LIVERY)
+	_door_skin(to, side, start, end)
 	var a := Vector3(side * 0.952, 0.782, start)
 	var b := Vector3(side * RAIL, 1.36 if rear else 1.28, start if rear else -0.43)
 	var c := Vector3(side * RAIL, 1.295 if rear else 1.36, 1.035 if rear else end)
@@ -357,12 +395,11 @@ static func get_door(side: float, rear: bool, is_taxi: bool) -> MassBuilder:
 		to.window(c, corner, d, split)
 		_post(to, c, corner, DARK)
 		_post(to, corner, d, DARK)
-	to.box(Vector3(0.024, 0.034, 0.216), Vector3(side * 1.003, 0.663, end - 0.207), DARK)
+	_trim(to, side, end - 0.207, 0.607, 0.194, 0.031)
 	if is_taxi:
 		var count := floori((end - start) / 0.06)
 		for i in count:
-			to.box(Vector3(0.012, 0.06, 0.06), Vector3(side * (0.984 + 0.007 * (i % 2)),
-					0.446 + 0.06 * (i % 2), start + 0.036 + i * 0.06), DARK)
+			_trim(to, side, start + 0.036 + i * 0.06, 0.456 + 0.059 * (i % 2), 0.06, 0.06)
 	to.frame = Transform3D.IDENTITY
 	return to
 

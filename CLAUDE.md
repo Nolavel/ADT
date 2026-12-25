@@ -208,6 +208,7 @@ one is how this file drifted four times.
   it either: no carriageway, kerb, lane marking, zebra crossing or parking beside one. Streets
   are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
 - Boardable hovercars have four roof-hinged doors that lift upward only and a flight yoke.
+  Doors and wings share the same cross-section along the shoulder.
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim
   projects at most 18 cm. Trim breaks at the Manifold and Glare walks, including

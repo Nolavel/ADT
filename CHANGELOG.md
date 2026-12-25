@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Hover shoulders (Codex)
+
+HoverShapes shares a waist and shoulder profile across wings and opening doors.
+MassBuilder sweeps the rails with end caps only. Body and four doors total 3,408 triangles
+for a taxi and 3,212 for a private car, excluding the separate yoke.
+*Крылья и двери ховера получили общий профиль. Убраны внутренние перегородки между сечениями.*
+
 ## 2026-12-25 - New people
 
 Everybody is a new body: 24 people from Microsoft Rocketbox (MIT), 277 movements from there and from
