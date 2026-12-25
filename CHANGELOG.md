@@ -21,6 +21,12 @@ player runs aside and back under a level chest, and the barrel lies on the line 
 body and its clips are gone: nothing said where some of them came from. `docs/architecture/people.md`.
 > *Все люди новые: одежда, походка и цвет по роли, 277 движений, руки на руле, ствол смотрит туда, куда целишься.*
 
+## 2026-12-25 - Four-door fastback (Codex)
+
+HoverShapes narrows the flight body around the cabin, tucks the engines aft and reshapes the side colliders.
+HoverCar selects four roof doors by side and row. Seat and fare rules stay in place.
+*У ховера единый силуэт и четыре отдельные подъёмные двери. У средней стойки открываются обе двери борта.*
+
 ## 2026-12-25 - HoverCar (Codex)
 
 HoverShapes uses tapered MassBuilder sections for the bonnet and thrust housings.

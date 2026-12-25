@@ -37,7 +37,7 @@ static var _rented: HoverCar = null
 
 var _driver: CharacterBody3D = null
 var _doors: Array[MeshInstance3D] = []
-var _lift := Vector2.ZERO
+var _lift := Vector4.ZERO
 var _yoke: MeshInstance3D
 var _pedestrian: Node3D
 var _beam: SpotLight3D
@@ -77,8 +77,9 @@ func _ready() -> void:
 	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
 	body.set_instance_shader_parameter(&"livery", livery)
 	body.visibility_range_end = DETAIL_RANGE * 3.0
-	for side: float in [-1.0, 1.0]:
-		var door := HoverShapes.get_door(side, is_taxi).furnish(self)
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var door := HoverShapes.get_door(side, i >= 2, is_taxi).furnish(self)
 		door.position = Vector3(side * HoverShapes.RAIL, HoverShapes.ROOF, 0)
 		door.set_instance_shader_parameter(&"livery", livery)
 		door.visibility_range_end = body.visibility_range_end
@@ -139,30 +140,32 @@ func _physics_process(delta: float) -> void:
 func _update_doors(delta: float) -> void:
 	if not is_instance_valid(_pedestrian):
 		_pedestrian = get_tree().get_first_node_in_group("player") as Node3D
-	var side := 0.0
+	var at := Vector2.ZERO
 	if _pedestrian != null and global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
-		side = _get_open_side()
-	if side == 0.0 and _lift == Vector2.ZERO:
+		at = _get_doorway()
+	if at.x == 0.0 and _lift == Vector4.ZERO:
 		return
-	for i in 2:
-		var rail := -1.0 if i == 0 else 1.0
-		_lift[i] = move_toward(_lift[i], 1.0 if side == rail else 0.0, delta * 2.2)
+	for i in 4:
+		var rail := -1.0 if i % 2 == 0 else 1.0
+		var near_row := at.y > 0.20 if i >= 2 else at.y < 0.33
+		_lift[i] = move_toward(_lift[i], 1.0 if at.x == rail and near_row else 0.0, delta * 2.2)
 		_doors[i].rotation.z = rail * 1.94 * smoothstep(0.0, 1.0, _lift[i])
 
 
-## -1 the left door, 1 the right one, 0 neither. It is up for whoever stands before it and
-## until they are through it, in or out.
-func _get_open_side() -> float:
+## Before which door somebody stands: -1 on the left, 1 on the right, 0 nowhere, and how far
+## back along that side. It is the door of their seat until they are through it, in or out.
+func _get_doorway() -> Vector2:
 	var sitting := Sitting.of(_pedestrian as CharacterBody3D)
 	if sitting.is_on_the_way() and sitting.seats.get_parent() == self:
-		return signf((sitting.seats.transform * sitting.get_beside()).x)
+		var from := sitting.seats.transform * sitting.get_beside()
+		return Vector2(signf(from.x), sitting.seats.places[0].origin.z)
 	if PlayerState.mode != PlayerState.Mode.ON_FOOT or sitting.is_sitting() or driver_seat.is_locked \
 			or _drive.is_flying or absf(_drive.speed) >= 0.15:
-		return 0.0
+		return Vector2.ZERO
 	var at := to_local(_pedestrian.global_position)
-	if absf(at.x) > 0.9 and absf(at.x) < 2.65 and absf(at.z) < 0.96 and absf(at.y) < 1.1:
-		return signf(at.x)
-	return 0.0
+	if absf(at.x) > 0.9 and absf(at.x) < 2.65 and at.z > -1.12 and at.z < 1.39 and absf(at.y) < 1.1:
+		return Vector2(signf(at.x), at.z)
+	return Vector2.ZERO
 
 
 ## Whoever keeps to a lane looks out for it while it is not parked.
