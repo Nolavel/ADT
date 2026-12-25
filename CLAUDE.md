@@ -200,6 +200,13 @@ one is how this file drifted four times.
 
 ## Hard constraints — do not suggest changing these
 
+- **A world without wheels** (Stan, 2026-12-25). Every vehicle is a hover: it flies, and its
+  name, shape and movement say so. Nothing drives along the ground, so nothing is built for
+  it either: no carriageway, kerb, lane marking, zebra crossing or parking beside one. Streets
+  are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
+- **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
+  the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
+  belong up there. On the ice itself stand pilings.
 - **Renderer: Forward+.** No `renderer/rendering_method` override is set, so the
   Forward+ default applies. The performance target is low-end integrated
   graphics at ~55 FPS — the budget is tight and every effect is a real cost, but

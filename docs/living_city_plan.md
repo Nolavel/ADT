@@ -18,18 +18,35 @@ anybody looks or not, and the board on the platform says when the next one comes
 **What one drives is what others ride.** There is one train and one bus, with or without
 the player in the front seat.
 
+## Rebuilding it without wheels (2026-12-25)
+
+Stan stopped the streets: Blackrock is a world of hovers, and above the ice there are ways and
+platforms between the towers, not a road on it. What had been built was a present-day city. The
+rule stands in `CLAUDE.md`, Hard constraints. The order of work:
+
+1. [ ] **Decks over the ice**, 34 m up at the feet of the towers: a promenade along the metro
+   ring, ways out along the fingers, bridges from them to the towers and from tower to tower.
+   The lifts of the metro and the stops of the tube stand on them. The road on the ice goes.
+2. [ ] **Traffic in the air**: lanes between the towers above and below the decks, nobody on the
+   ground. Buses come down to docks. Cars stand on landing pads. Hovers look like hovers.
+3. [ ] **The caldera without a street**: no carriageway, the ground as it is, people in the gaps
+   between the towers, line B1 in the air with docks.
+4. [ ] The crowd, money and the checks on all of that.
+
+What stays: the metro, its lifts and cars, `Carriage`, seats, the crowd, money.
+
 ## Stages
 
 - [x] **1. Metro** (2026-12-25). M1 round the island with six stops and lifts to the ice, M2 from
   the Caldera, 100 m from the spawn, through the rim and out to the skyline on the sea. Seats,
   a cab one can drive from. M3 above the clouds, a lift away from the bridges of the tube.
-- [x] **2. A street and a bus** (2026-12-25). A ring street round Maruyama between the towers, 2.3 km,
+- [x] **2. A street and a bus** (2026-12-25, being rebuilt, see above). A ring street round Maruyama between the towers, 2.3 km,
   with a walk down to it from the feeder lane past the metro. Line B1: seven stops, a bus every
   two and a half minutes each way, a driver's seat.
 - [x] **3. Cars** (2026-12-25). Thirty in traffic that keeps its distance (IDM, the Intelligent Driver
   Model that SUMO uses) and brakes for people. Fourteen parked ones and the taxi to get into: on
   the road a car, in the air a hover.
-- [x] **3a. A boulevard on the ice** (2026-12-25), 10.3 km under M1 with bus B2, a stop at each of
+- [x] **3a. A boulevard on the ice** (2026-12-25, wrong and being taken away, see above), 10.3 km under M1 with bus B2, a stop at each of
   the six lifts. The avenues along the fingers would be six more `StreetLine`s.
 - [x] **4. Life** (2026-12-25, contracts in `docs/architecture/crowd.md`). People walk the pavements,
   cross at the zebras, wait at stops and on platforms, get in, sit, get off, take the stairs and
