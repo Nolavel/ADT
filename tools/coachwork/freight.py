@@ -10,41 +10,6 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import *
 
-def lerp(a, b, t):
-    return a+(b-a)*t
-
-def crisp(ob, angle=34):
-    """Planes meet in an edge, only a crown is round."""
-    ob.data.set_sharp_from_angle(angle=math.radians(angle))
-    return ob
-
-def loft(rows, mat, angle=34):
-    """Along z, from sections given by their right half, from the middle above to the middle below."""
-    rings = [[(x,y,z) for x,y in q]+[(-x,y,z) for x,y in q[-2:0:-1]] for z,q in rows]
-    return crisp(sweep(rings, mat, 0, True), angle)
-
-def plate(corners, mat, facing):
-    """A single face that looks one way."""
-    ob = make(corners, [list(range(len(corners)))], mat)
-    if ob.data.polygons[0].normal.dot(xyz(facing)) < 0:
-        ob.data.flip_normals()
-    return ob
-
-def mouth(z, x, h, w, b, mat):
-    """The open end of a pod: a flat face of its section, before or behind it by the sign of its width."""
-    ring = [(-.96,-.66),(-1,.25),(-.88,.78),(-.58,.99),(.58,.99),(.88,.78),(1,.25),(.96,-.66),(.68,-1),(-.68,-1)]
-    plate([(x+abs(w)*i,h+b*j,z) for i,j in ring],mat,(0,0,math.copysign(1,w)))
-
-def pads(places, x, size, apart, outline):
-    """What holds it up, seen from the decks below: three slats, or from far off one light half as bright."""
-    w,d = size
-    for z in places:
-        for s in [-1,1]:
-            for j in [0] if outline else [-1,0,1]:
-                half = d/2+(apart if outline else 0)
-                plate([(s*x+i*w/2,-.131,z+apart*j+k*half) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],
-                      'LiftFar' if outline else 'Lift',(0,-1,0))
-
 def low(w, top, bottom, plain=False):
     """The lower body: a crowned deck, a shoulder, a side that leans in to the sill."""
     if plain:
@@ -64,10 +29,6 @@ def side(p, h):
     wb,hb,wt,ht = p
     t = max(0,min(1,(h-hb-.05)/(ht-.2-hb)))
     return lerp(wb,wt,t)+.012*4*t*(1-t)+.004
-
-def slab(a, b, mat):
-    """A plain body between two sections, each its z, middle height, half width and half height."""
-    crisp(sweep([[(i*w,h+j*b,z) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]] for z,h,w,b in [a,b]], mat, 0, True))
 
 def pillar(glass, r):
     """Along the edge of the windscreen, where its glass turns to the side."""
