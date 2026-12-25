@@ -131,6 +131,8 @@ func _physics_process(delta: float) -> void:
 	_update_doors(delta)
 	if turn != 0.0 or not is_zero_approx(_yoke.rotation.z):
 		_yoke.rotation.z = move_toward(_yoke.rotation.z, -turn * 0.55, 3.5 * delta)
+	if _driver != null:
+		driver_seat.hold_wheel(_yoke.transform, HoverShapes.YOKE_GRIP.length(), 0.0, HoverShapes.YOKE_GRIP.angle())
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
 
 
@@ -138,21 +140,32 @@ func _physics_process(delta: float) -> void:
 func _update_doors(delta: float) -> void:
 	if not is_instance_valid(_pedestrian):
 		_pedestrian = get_tree().get_first_node_in_group("player") as Node3D
-	var side := 0.0
-	var along := 0.0
-	if _pedestrian != null and PlayerState.mode == PlayerState.Mode.ON_FOOT and not driver_seat.is_locked and not _drive.is_flying and absf(_drive.speed) < 0.15:
-		if global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
-			var at := to_local(_pedestrian.global_position)
-			if absf(at.x) > 0.9 and absf(at.x) < 2.65 and at.z > -1.12 and at.z < 1.39 and absf(at.y) < 1.1:
-				side = signf(at.x)
-				along = at.z
-	if side == 0.0 and _lift == Vector4.ZERO:
+	var at := Vector2.ZERO
+	if _pedestrian != null and global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
+		at = _get_doorway()
+	if at.x == 0.0 and _lift == Vector4.ZERO:
 		return
 	for i in 4:
 		var rail := -1.0 if i % 2 == 0 else 1.0
-		var near_row := along > 0.20 if i >= 2 else along < 0.33
-		_lift[i] = move_toward(_lift[i], 1.0 if side == rail and near_row else 0.0, delta * 2.2)
+		var near_row := at.y > 0.20 if i >= 2 else at.y < 0.33
+		_lift[i] = move_toward(_lift[i], 1.0 if at.x == rail and near_row else 0.0, delta * 2.2)
 		_doors[i].rotation.z = rail * 1.94 * smoothstep(0.0, 1.0, _lift[i])
+
+
+## Before which door somebody stands: -1 on the left, 1 on the right, 0 nowhere, and how far
+## back along that side. It is the door of their seat until they are through it, in or out.
+func _get_doorway() -> Vector2:
+	var sitting := Sitting.of(_pedestrian as CharacterBody3D)
+	if sitting.is_on_the_way() and sitting.seats.get_parent() == self:
+		var from := sitting.seats.transform * sitting.get_beside()
+		return Vector2(signf(from.x), sitting.seats.places[0].origin.z)
+	if PlayerState.mode != PlayerState.Mode.ON_FOOT or sitting.is_sitting() or driver_seat.is_locked \
+			or _drive.is_flying or absf(_drive.speed) >= 0.15:
+		return Vector2.ZERO
+	var at := to_local(_pedestrian.global_position)
+	if absf(at.x) > 0.9 and absf(at.x) < 2.65 and at.z > -1.12 and at.z < 1.39 and absf(at.y) < 1.1:
+		return Vector2(signf(at.x), at.z)
+	return Vector2.ZERO
 
 
 ## Whoever keeps to a lane looks out for it while it is not parked.

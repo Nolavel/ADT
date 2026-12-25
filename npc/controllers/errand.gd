@@ -48,8 +48,8 @@ func get_focus() -> Vector3:
 
 
 ## How one stands about.
-func get_idle_clip() -> StringName:
-	return NPCAnimationComponent.ANIM_IDLE
+func get_posture() -> PersonManner.Posture:
+	return PersonManner.Posture.STAND
 
 
 ## Where to get away to from there, INF to run wherever there is room.

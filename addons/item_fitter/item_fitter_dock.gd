@@ -5,11 +5,10 @@
 # the item, pick the hand, pick and scrub an animation, drag the mesh in the
 # viewport with the ordinary gizmo, save.
 #
-# THE PREVIEW IS A REAL NODE, parented to the same GripPivot the game uses at
-# runtime. That is the whole trick — the editor's own move/rotate gizmo works
-# on it for free, and because the pivot cancels the rig's 0.38763407 scale,
-# the numbers under the gizmo are in metres and mean exactly what HeldFit
-# stores. Nothing here re-implements a transform editor.
+# THE PREVIEW IS A REAL NODE, parented to the same grip (PersonRig) the game
+# uses at runtime. That is the whole trick — the editor's own move/rotate gizmo
+# works on it for free, and the numbers under the gizmo are in metres and mean
+# exactly what HeldFit stores. Nothing here re-implements a transform editor.
 #
 # It is spawned with `owner = null`, which is what keeps it out of the saved
 # scene: Godot serialises a node only if it is owned by the scene root. So
@@ -29,8 +28,8 @@ extends Control
 ## rather than exported so the dock works on any character scene that follows
 ## the same convention, and fails with a readable message on one that does
 ## not.
-const RIGHT_GRIP_HINT: String = "RightHandAttachment/GripPivot"
-const LEFT_GRIP_HINT: String = "LeftHandAttachment/GripPivot"
+const RIGHT_GRIP_HINT: String = "RightHand/RightGrip"
+const LEFT_GRIP_HINT: String = "LeftHand/LeftGrip"
 
 var _item: ItemResource = null
 var _preview: MeshInstance3D = null
@@ -122,10 +121,8 @@ func _apply_fit_to_preview() -> void:
 	_preview.scale = fit.scale
 
 
-## The GripPivot for a hand, searched by path suffix rather than an absolute
-## path: the attachments sit deep under a retarget skeleton whose path is
-## long and rig-specific, and a suffix match keeps this working on a rig
-## whose intermediate nodes are named differently.
+## The grip in a hand, searched by path suffix rather than an absolute path,
+## which keeps this working whatever the rig is a child of.
 func _find_grip(hand: int) -> Node3D:
 	var root := _edited_root()
 	if root == null:

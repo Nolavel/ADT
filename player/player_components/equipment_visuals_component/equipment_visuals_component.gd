@@ -27,33 +27,8 @@
 extends Node
 class_name EquipmentVisualsComponent
 
-## The skeleton every visible mesh is actually skinned to. NOT GeneralSkeleton
-## — that one drives the animation and indexes its bones differently
-## (Head is 6 there and 5 here). Getting this wrong is the easiest mistake in
-## this file.
-@export var skeleton_path: NodePath = ^"../player_base_mesh/GeneralSkeleton/RetargetModifier3D/OriginalSkeleton"
-
 ## The equipment this reflects. Sibling by default.
 @export var equipment_path: NodePath = ^"../EquipmentComponent"
-
-## Where a drawn item is parented — the GripPivot inside each hand, NOT the
-## BoneAttachment3D itself and NOT the body root. The prop has to follow the
-## hand through the animation, and it has to do so at its real size:
-##
-## player.tscn's player_base_mesh carries a uniform 0.38763407 scale, and it
-## is the only scale between the player and the hand bones. A mesh parented
-## straight to the attachment therefore renders at 38.8% — a 73 cm carbine
-## as 28 cm — and every offset written for it is silently in skeleton units
-## rather than metres. That is not a thing to tune around; it is why the
-## GripPivot nodes exist and why they carry the reciprocal scale
-## (2.5797526). Everything below a pivot is in world metres, which is what
-## makes a fit value mean what it says.
-##
-## The pivot is also the only per-CHARACTER half of the pose: where the palm
-## is. How an object sits in that palm is per-item and lives on the item —
-## see HeldFit.
-@export var right_grip_path: NodePath = ^"../player_base_mesh/GeneralSkeleton/RetargetModifier3D/OriginalSkeleton/RightHandAttachment/GripPivot"
-@export var left_grip_path: NodePath = ^"../player_base_mesh/GeneralSkeleton/RetargetModifier3D/OriginalSkeleton/LeftHandAttachment/GripPivot"
 
 ## Seconds between a draw starting and the item appearing in the hand.
 ## Roughly a third of the draw clip, so the two land together. Set to 0 for
@@ -85,20 +60,17 @@ var _held_muzzle_offset: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
-	_skeleton = get_node_or_null(skeleton_path)
+	## A drawn item is a child of the grip inside a hand and not of the hand itself: the
+	## grip is where the palm is, which is the character's; how a thing sits in that palm
+	## is the thing's own, see HeldFit.
+	var rig: PersonRig = get_parent().get_node(^"Rig")
+	_skeleton = rig.skeleton
+	_right_grip = rig.right_grip
+	_left_grip = rig.left_grip
 	_equipment = get_node_or_null(equipment_path) as EquipmentComponent
-	if _skeleton == null:
-		push_warning("[EquipmentVisuals] no skeleton at %s — clothing will not update" % skeleton_path)
 	if _equipment == null:
 		push_warning("[EquipmentVisuals] no EquipmentComponent at %s — inert" % equipment_path)
 		return
-
-	_right_grip = get_node_or_null(right_grip_path) as Node3D
-	_left_grip = get_node_or_null(left_grip_path) as Node3D
-	if _right_grip == null:
-		push_warning("[EquipmentVisuals] no grip pivot at %s — held items stay invisible" % right_grip_path)
-	_check_grip_scale(_right_grip, "right")
-	_check_grip_scale(_left_grip, "left")
 
 	_collect_garment_mesh_names()
 	_equipment.slot_changed.connect(_on_slot_changed)
@@ -201,9 +173,7 @@ func _grip_for(fit: HeldFit) -> Node3D:
 
 
 ## The item's own pose inside the pivot. Applied AFTER the reparent, not
-## before: setting position/rotation on an orphan node and then adding it
-## works, but scale and transform order stop being obvious the moment a
-## parent has its own — and this parent has a 2.58 counter-scale.
+## before.
 ##
 ## A null fit is not a failure. It means nobody has fitted this item yet, and
 ## the pivot's own origin is the honest place for it until someone does.
@@ -214,32 +184,6 @@ func _apply_fit(instance: MeshInstance3D, fit: HeldFit) -> void:
 	instance.position = fit.offset
 	instance.rotation_degrees = fit.rotation_deg
 	instance.scale = fit.scale
-
-
-## A grip pivot exists to cancel the rig's own scale, so its GLOBAL scale
-## must be 1: that is the whole contract, and it is the difference between an
-## offset in metres and an offset in whatever units the rig happens to use.
-##
-## Checked rather than assumed because the failure is silent. Every held item
-## in the project rendered at 38.8% for as long as the mesh was parented to
-## the bone attachment directly, and nothing said a word — it just looked
-## like the offsets needed tuning.
-func _check_grip_scale(grip: Node3D, side: String) -> void:
-	if grip == null:
-		return
-	## A loose tolerance on purpose. An animated bone's pose basis is not
-	## exactly orthonormal — measured up to 2% per axis on this rig with the
-	## locomotion running — so a tight threshold would warn every time the
-	## character moved. What this is actually guarding against is off by a
-	## factor of 2.6 in one direction or 0.39 in the other, which clears any
-	## threshold in this range by a mile.
-	var scale_error: float = (grip.global_basis.get_scale() - Vector3.ONE).length()
-	if scale_error > 0.1:
-		push_warning(
-			"[EquipmentVisuals] %s grip pivot has global scale %s, not 1 — held items will be "
-			% [side, grip.global_basis.get_scale()]
-			+ "the wrong size and every HeldFit offset is in the wrong units"
-		)
 
 
 func _on_slot_changed(slot_path: StringName, _item_id: StringName) -> void:

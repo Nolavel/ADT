@@ -386,7 +386,7 @@ func tell(heard: Heard) -> void:
 
 ## There are no rails to knock under the player. What they hear is each hoop go by.
 func _pass_hoops(line: Dictionary, train: MetroTrain) -> void:
-	var car := train.cars.find(Carriage.carrying(_player))
+	var car := train.cars.find(Carriage.carrying(_player) as MetroCar)
 	if car < 0:
 		return
 	var from_middle := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING

@@ -186,6 +186,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
 | `docs/architecture/sound.md` | `SoundSystems`, `SoundscapeSystem`, the bank, who hums and how, buses, how to add a sound |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
+| `docs/architecture/people.md` | What a body is, wears and moves by: frames, looks, dyes, manners, `PersonRig`, `tools/people_kit/` |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
 | `docs/architecture/needs.md` | Hunger and sleep, stalls, what a night does |
@@ -285,9 +286,12 @@ one is how this file drifted four times.
   drones are separate units, not the robotic half of these pairs.
 - **The crowd is `Citizen`s**: a list of steps, walked by a picture far off and by one of
   24 pooled bodies near the player. Nobody instantiates or frees a person at runtime. New
-  places for people are new `CrowdVenue`s. After changing npc.tscn or its clips bake
-  `data/crowd/passerby.res` again.
+  places for people are new `CrowdVenue`s.
   → `docs/architecture/crowd.md`
+- **Everybody is a `PersonRig`, the player too**: two skeletons, a man's and a woman's, and looks,
+  colours and movements that are data (`data/people/`, `data/npc_archetypes/`). Ask the rig, never a
+  path into it. After a manner changes run `tools/people_kit/bake_crowd_moves.gd`.
+  → `docs/architecture/people.md`
 - **The hand-placed 36 NPCs of the lane** (12 Vagrant / 10 Thug / 6 Commuter / 4 Clerk /
   4 Patrolman) are staged and come on top of the crowd; far from the player they sleep. Every
   NPC carries an inspection-only `ActorInfoLabel`.

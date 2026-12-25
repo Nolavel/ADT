@@ -1,6 +1,37 @@
-[gd_resource type="Resource" script_class="NPCArchetypeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="NPCArchetypeData" format=3]
 
 [ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://core/people/person_dye.gd" id="3_dye"]
+[ext_resource type="Resource" path="res://data/people/manners/clerk.tres" id="4_manner"]
+[ext_resource type="Resource" path="res://data/people/man_suit.tres" id="man_suit"]
+[ext_resource type="Resource" path="res://data/people/man_suit_2.tres" id="man_suit_2"]
+[ext_resource type="Resource" path="res://data/people/woman_suit.tres" id="woman_suit"]
+[ext_resource type="Resource" path="res://data/people/woman_suit_2.tres" id="woman_suit_2"]
+
+[sub_resource type="Resource" id="dye_1"]
+script = ExtResource("3_dye")
+upper = Color(0.1725, 0.2902, 0.451, 1)
+lower = Color(0.149, 0.2157, 0.3529, 1)
+accent = Color(0.851, 0.8235, 0.7529, 1)
+
+[sub_resource type="Resource" id="dye_2"]
+script = ExtResource("3_dye")
+upper = Color(0.1216, 0.2078, 0.3216, 1)
+lower = Color(0.1098, 0.1647, 0.251, 1)
+accent = Color(0.8118, 0.8392, 0.8627, 1)
+
+[sub_resource type="Resource" id="dye_3"]
+script = ExtResource("3_dye")
+upper = Color(0.2157, 0.349, 0.4784, 1)
+lower = Color(0.1647, 0.2039, 0.2588, 1)
+accent = Color(0.8863, 0.8627, 0.7961, 1)
+
+[sub_resource type="Resource" id="dye_4"]
+script = ExtResource("3_dye")
+upper = Color(0.2392, 0.3098, 0.4, 1)
+lower = Color(0.1333, 0.1725, 0.2275, 1)
+accent = Color(0.7882, 0.7255, 0.5608, 1)
 
 [resource]
 script = ExtResource("1_archdata")
@@ -8,7 +39,6 @@ archetype_name = "Clerk"
 worth_taking = true
 pocket = Vector2i(2, 5)
 alert = true
-placeholder_color = Color(0.12, 0.28, 0.65, 1)
 walk_speed_multiplier = 0.85
 postures = Array[int]([2])
 vision_range = 16.0
@@ -16,3 +46,6 @@ vision_angle_deg = 100.0
 flee_probability = 0.3
 responds_by_approaching = false
 is_witness_caller = true
+looks = Array[ExtResource("2_look")]([ExtResource("man_suit"), ExtResource("man_suit_2"), ExtResource("woman_suit"), ExtResource("woman_suit_2")])
+dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3"), SubResource("dye_4")])
+manner = ExtResource("4_manner")

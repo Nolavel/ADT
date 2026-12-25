@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PersonManner" format=3]
+
+[ext_resource type="Script" path="res://core/people/person_manner.gd" id="1_manner"]
+
+[resource]
+script = ExtResource("1_manner")
+walks = Array[StringName]([&"walk_neutral", &"walk_slow"])
+runs = Array[StringName]([&"run_slow"])
+stands = Array[StringName]([&"idle_2", &"idle_dust", &"idle_6"])
+waits = Array[StringName]([&"idle_2", &"idle_6"])
+sits = Array[StringName]([&"sit_1", &"sit_easy"])
+ready = Array[StringName]([&"idle_nervous_1"])
+works = Array[StringName]([&"work_table"])

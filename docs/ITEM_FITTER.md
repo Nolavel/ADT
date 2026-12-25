@@ -24,26 +24,26 @@ to install.
 It needs a scene open that actually contains a hand. Concretely, the edited
 scene's tree must contain a node path ending in:
 
-- `RightHandAttachment/GripPivot`, or
-- `LeftHandAttachment/GripPivot`
+- `RightHand/RightGrip`, or
+- `LeftHand/LeftGrip`
 
 In this project that means **`player/player.tscn`**. Open it before using the
 dock, or the item will have nowhere to go and the status line will say so.
 
 ## Step by step
 
-1. **Open `player/player.tscn`** (any scene with the grip pivots above).
+1. **Open `player/player.tscn`** (any scene with the grips above).
 2. Find the **Item Fitter** dock — bottom-right dock area, next to the
    Inspector.
 3. **Item**: pick the `ItemResource` you are fitting, e.g.
    `data/items/carbine.tres`. The dock reads `item.held_mesh` and spawns a
-   preview under the grip pivot. It knows no item by name — a new weapon,
+   preview under the grip. It knows no item by name — a new weapon,
    tool or torch works with nothing changed in the addon.
-4. **Hand**: right or left. The preview moves to that grip pivot.
+4. **Hand**: right or left. The preview moves to that grip.
 5. **Animation** *(optional but this is the point)*: pick a clip and drag the
    **time slider**. The skeleton poses to that moment, and the preview rides
    the bone. Fit against the pose the item is actually seen in — an idle-only
-   fit looks wrong the moment the character aims.
+   fit looks wrong the moment the character aims. For a long gun that is `all/rifle_fire`.
 6. **Move it.** The preview is an ordinary node in the viewport: use the
    normal translate / rotate / scale gizmo until it sits in the hand.
 7. **Save.** Writes the preview's local transform into the item's `HeldFit`
@@ -63,13 +63,12 @@ dock, or the item will have nowhere to go and the status line will say so.
 ## Gotchas
 
 - **Nothing appears after picking an item** — the open scene has no
-  `…HandAttachment/GripPivot`, or the item has no `held_mesh`. The status
+  `RightHand/RightGrip`, or the item has no `held_mesh`. The status
   line distinguishes the two.
-- **The item is the wrong size.** Scale belongs to the grip pivot, not to the
-  fit: `player.tscn`'s `GripPivot` nodes carry a reciprocal scale that undoes
-  `player_base_mesh`'s own 0.38, and `EquipmentVisualsComponent` warns at
-  runtime if that reciprocal has drifted. Do not compensate for a size
-  problem inside `HeldFit` — fix the pivot.
+- **The item is the wrong size.** Then its mesh is: nothing above the grip is scaled. A
+  factor for the one item is `scale` in its `HeldFit`.
+- **A gun aims beside the point.** How the barrel lies in the hand is two numbers in
+  `PlayerAnimationComponent`, `LOOKS_ASIDE` and `LOOKS_DOWN`: `docs/architecture/player_and_camera.md`.
 - **Switching scenes** keeps the dock alive but drops the preview; pick the
   item again.
 

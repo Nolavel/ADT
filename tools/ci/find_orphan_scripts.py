@@ -52,6 +52,9 @@ ALLOWED_ORPHANS = {
     # --- A SceneTree script, run with `godot --script`, same situation. ---
     "tools/city_generator/generate_city_cli.gd",          # the CLI half of generate_city
     "tools/render_probe/frame_cost_cli.gd",               # what a frame costs, by system
+    "tools/people_kit/make_moves.gd",                     # the kit behind assets/people/, by hand
+    "tools/people_kit/make_looks.gd",                     # the same, after it
+    "tools/people_kit/bake_crowd_moves.gd",               # the same, last; again when a manner changes
     # --- Open, not settled. ---
     # A Resource schema with class_name MapData and neither producer nor
     # consumer. It sits in core/map_source/, the level-design tool set CLAUDE.md
