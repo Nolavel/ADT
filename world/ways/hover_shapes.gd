@@ -230,76 +230,155 @@ static func _build_sedan(to: MassBuilder) -> void:
 	_lamps(to, 0.98, 2.42, 0.62)
 
 
+const IVORY := Color("dacfb4")
+const RAIL := 0.88
+const ROOF := 1.33
+
+
+static func _section(width: float, low: float, high: float) -> PackedVector2Array:
+	var cut := (high - low) * 0.24
+	return PackedVector2Array([
+		Vector2(-width, low + cut), Vector2(-width, high - cut),
+		Vector2(-width * 0.72, high), Vector2(width * 0.72, high),
+		Vector2(width, high - cut), Vector2(width, low + cut),
+		Vector2(width * 0.78, low), Vector2(-width * 0.78, low)])
+
+
 static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
-	const HALF: float = 1.0
-	# The tub: floor, sides up to the elbow, bow and stern.
-	to.box(Vector3(1.9, 0.14, 4.4), Vector3(0.0, 0.0, 0.0), DARK)
+	to.loft(_section(0.85, -0.09, 0.13), _section(1.0, -0.09, 0.13), -2.39, 2.32, DARK)
+	to.loft(_section(1.02, 0.04, 0.46), _section(1.01, 0.04, 0.69), -2.38, -0.88, LIVERY)
+	to.loft(_section(1.0, 0.08, 0.7), _section(0.97, 0.02, 0.63), 1.48, 2.37, LIVERY)
+	to.loft(_section(0.36, 0.4, 0.51), _section(0.55, 0.5, 0.72), -2.22, -1.09, LIVERY)
+	to.loft(_section(1.21, -0.003, 0.099), _section(1.34, -0.055, 0.156), -2.393, -1.86, DARK)
+	to.box(Vector3(1.92, 0.21, 0.09), Vector3(0, 0.275, -2.395), GLASS)
+	to.box(Vector3(1.97, 0.044, 0.09), Vector3(0, 0.14, -2.406), CHROME)
+	for i in 4:
+		to.box(Vector3(0.89, 0.013, 0.03), Vector3(0, 0.2 + i * 0.048, -2.445), IRON)
+	to.box(Vector3(1.9, 0.19, 0.08), Vector3(0, 0.41, 2.37), GLASS)
+	to.lamp(Vector3(1.83, 0.032, 0.02), Vector3(0, 0.46, 2.415), TAIL, 3.0)
 	for side: float in [-1.0, 1.0]:
-		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * (HALF - 0.05), 0.0, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(-2.35, 0.02), Vector2(-2.45, 0.42), Vector2(-1.9, 0.66), Vector2(1.0, 0.62), Vector2(2.3, 0.40), Vector2(2.45, 0.20), Vector2(2.2, -0.04),
-		]), -0.05, 0.05, LIVERY)
+		_nacelles(to, side)
+		var x := side * RAIL
+		_post(to, Vector3(x, 0.65, -0.92), Vector3(x, ROOF, -0.22), DARK)
+		_post(to, Vector3(x, 0.65, 1.56), Vector3(x, ROOF, 1.12), DARK)
+		to.window(Vector3(x, 0.65, 0.86), Vector3(x, ROOF, 0.86),
+				Vector3(x, ROOF, 1.12), Vector3(x, 0.65, 1.56))
+		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.94, 0, 0))
+		to.prism(PackedVector2Array([Vector2(-1.6, 0.08), Vector2(-1.6, 0.66),
+				Vector2(-0.86, 0.66), Vector2(-0.86, 0.08)]), -0.06, 0.06, LIVERY)
 		to.frame = Transform3D.IDENTITY
-		to.box(Vector3(0.05, 0.08, 2.5), Vector3(side * (HALF - 0.02), 0.6, 0.35), DARK)
-		to.box(Vector3(0.03, 0.5, 0.03), Vector3(side * (HALF + 0.005), 0.32, -0.45), DARK)
-		to.box(Vector3(0.03, 0.5, 0.03), Vector3(side * (HALF + 0.005), 0.32, 0.72), DARK)
-		to.box(Vector3(0.05, 0.04, 0.2), Vector3(side * (HALF + 0.02), 0.5, 0.55), CHROME)
-	_hull(to, PackedVector2Array([
-		Vector2(0.95, -0.04), Vector2(0.95, 0.62), Vector2(2.3, 0.40), Vector2(2.45, 0.20), Vector2(2.2, -0.04),
-	]), HALF - 0.08, LIVERY)
-	_hull(to, PackedVector2Array([
-		Vector2(-2.35, 0.02), Vector2(-2.45, 0.42), Vector2(-1.9, 0.66), Vector2(-1.45, 0.64), Vector2(-1.45, 0.02),
-	]), HALF - 0.08, LIVERY)
+	to.pane(Vector3(1.76, 0.98, 0.015), Vector3(0, 0.99, -0.57), Basis(Vector3.RIGHT, 0.8))
+	to.pane(Vector3(1.76, 0.81, 0.015), Vector3(0, 0.99, 1.34), Basis(Vector3.RIGHT, -0.575))
+	to.loft(_section(0.89, 1.31, 1.42), _section(0.9, 1.31, 1.405),
+			-0.25, 1.16, IVORY if is_taxi else LIVERY)
+	if is_taxi:
+		to.box(Vector3(0.7, 0.2, 0.26), Vector3(0, 1.52, 0.45), DARK)
+		to.lamp(Vector3(0.62, 0.14, 0.28), Vector3(0, 1.52, 0.45), AMBER, 1.5)
+	_add_belly(to, 0.9, 4.0, -0.07)
+	to.frame = Transform3D(Basis.IDENTITY, Vector3(0, -0.38, 0))
+	_add_skids(to, 0.62, 2.4, 0.34)
+	to.frame = Transform3D.IDENTITY
+	_cockpit(to)
 
-	# The roof on its posts, glass between them.
-	_hull(to, PackedVector2Array([
-		Vector2(-1.25, 1.30), Vector2(-1.1, 1.40), Vector2(0.0, 1.42), Vector2(0.25, 1.33),
-	]), HALF - 0.14, LIVERY)
+
+static func _nacelles(to: MassBuilder, side: float) -> void:
+	to.frame = Transform3D(Basis.IDENTITY, Vector3(side * 1.06, 0, 0))
+	var shoulder := _section(0.43, 0.04, 0.745)
+	to.loft(_section(0.32, 0.1, 0.49), shoulder, -2.34, -1.54, LIVERY)
+	to.loft(shoulder, _section(0.23, 0.17, 0.57), -1.54, -0.94, LIVERY)
+	to.prism(_section(0.3, 0.17, 0.41), -2.365, -2.33, GLASS)
+	for i in 2:
+		to.lamp(Vector3(0.216, 0.081, 0.025), Vector3(side * (i * 0.258 - 0.129), 0.31, -2.368), HEAD, 4.0)
+		to.lamp(Vector3(0.155, 0.068, 0.024), Vector3(side * (-0.48 + 0.2 * i), 0.275, -2.455), HEAD, 3.0)
+	to.lamp(Vector3(0.047, 0.052, 0.38), Vector3(side * 0.389, 0.395, -1.78), AMBER, 2.0, Basis(Vector3.UP, side * 0.136))
+	for i in 5:
+		to.box(Vector3(0.36, 0.025, 0.05), Vector3(0, 0.644 + i * 0.025, -1.88 + i * 0.078), DARK, Basis(Vector3.RIGHT, -0.31))
+	add_engine(to, Vector3(side * 0.18, 0.31, 1.69), 0.238, 1.56, IRON)
+	to.loft(_section(0.32, 0.33, 0.68), _section(0.43, 0.4, 0.95), 0.91, 2.25, LIVERY)
+	to.prism(_section(0.26, 0.395, 0.608), 0.89, 0.92, GLASS)
+	for i in 3:
+		to.box(Vector3(0.4, 0.019, 0.035), Vector3(0, 0.44 + i * 0.061, 0.89), IRON)
+	to.lamp(Vector3(0.64, 0.073, 0.04), Vector3(0, 0.78, 2.26), TAIL, 3.0)
+	to.frame = Transform3D.IDENTITY
+
+
+## Local origin on the roof rail. The complete window travels with its sill.
+static func get_door(side: float, is_taxi: bool) -> MassBuilder:
+	var key := 110 + int(side > 0) + 2 * int(is_taxi)
+	if _built.has(key):
+		return _built[key]
+	var to := MassBuilder.new()
+	_built[key] = to
+	to.frame = Transform3D(Basis.IDENTITY, Vector3(0, -ROOF, 0))
+	to.prism(_section(0.086, 0.095, 0.66), -0.877, 0.851, LIVERY)
+	to.box(Vector3(0.13, 0.047, 1.72), Vector3(side * 0.05, 0.625, -0.01), DARK)
+	to.box(Vector3(0.035, 0.035, 1.71), Vector3(side * 0.09, 0.19, -0.01), CHROME)
+	to.box(Vector3(0.04, 0.047, 0.24), Vector3(side * 0.09, 0.548, 0.61), DARK)
+	to.window(Vector3(0, 0.64, -0.87), Vector3(0, ROOF, -0.19),
+			Vector3(0, ROOF, 0.83), Vector3(0, 0.64, 0.83))
+	_post(to, Vector3(0, 0.64, -0.82), Vector3(0, 1.3, -0.166), IRON)
+	to.box(Vector3(0.06, 0.054, 1.05), Vector3(0, 1.3, 0.33), DARK)
+	for z: float in [-0.09, 0.73]:
+		to.box(Vector3(0.094, 0.09, 0.16), Vector3(0, ROOF, z), IRON)
+	to.box(Vector3(0.06, 0.72, 0.055), Vector3(0, 0.975, 0.826), DARK)
+	if is_taxi:
+		to.box(Vector3(0.01, 0.16, 1.68), Vector3(side * 0.087, 0.39, 0), IVORY)
+		for i in 21:
+			to.box(Vector3(0.01, 0.08, 0.08), Vector3(side * 0.093, 0.35 + 0.08 * (i % 2), (i - 10) * 0.08), GLASS)
+	to.frame = Transform3D.IDENTITY
+	return to
+
+
+static func get_yoke() -> MassBuilder:
+	const KEY := 120
+	if _built.has(KEY):
+		return _built[KEY]
+	var to := MassBuilder.new()
+	_built[KEY] = to
+	to.prism(_section(0.087, -0.057, 0.043), -0.05, 0.039, IRON)
+	to.prism(_section(0.068, -0.043, 0.031), 0.039, 0.045, GLASS)
+	to.lamp(Vector3(0.052, 0.006, 0.006), Vector3(0, 0, 0.046), ICE, 1.3)
 	for side: float in [-1.0, 1.0]:
-		var x := side * (HALF - 0.12)
-		_post(to, Vector3(x, 0.60, -1.02), Vector3(x * 0.98, 1.33, -0.22), DARK)
-		_post(to, Vector3(x, 0.62, 0.42), Vector3(x * 0.98, 1.36, 0.36), DARK)
-		_post(to, Vector3(x, 0.64, 1.75), Vector3(x * 0.98, 1.33, 1.18), DARK)
-		to.pane(Vector3(0.015, 0.7, 1.05), Vector3(x, 0.98, -0.08))
-		to.pane(Vector3(0.015, 0.7, 0.95), Vector3(x, 0.98, 0.92))
-	to.pane(Vector3(1.72, 1.08, 0.015), Vector3(0.0, 0.97, -0.62), Basis(Vector3.RIGHT, 0.83))
-	to.pane(Vector3(1.72, 0.9, 0.015), Vector3(0.0, 0.98, 1.46), Basis(Vector3.RIGHT, -0.69))
+		var grip := Basis(Vector3.BACK, -side * 0.15)
+		to.box(Vector3(0.155, 0.042, 0.046), Vector3(side * 0.125, -0.044, 0), CHROME, Basis(Vector3.BACK, -side * 0.32))
+		to.box(Vector3(0.05, 0.18, 0.057), Vector3(side * 0.191, 0.012, 0), DARK, grip)
+		to.box(Vector3(0.076, 0.063, 0.075), Vector3(side * 0.19, 0.097, 0), IRON, grip)
+		to.lamp(Vector3(0.025, 0.018, 0.009), Vector3(side * 0.178, 0.096, 0.039), AMBER if side < 0 else TAIL, 1.0, grip)
+	return to
 
-	# Inside: four seats, a desk, a wheel.
+
+static func _cockpit(to: MassBuilder) -> void:
 	for x: float in [-0.42, 0.42]:
 		for z: float in [0.12, 1.05]:
+			for edge: float in [-0.246, 0.246]:
+				to.box(Vector3(0.085, 0.63, 0.17), Vector3(x + edge, 0.615, z + 0.308), RUST.darkened(0.3), Basis(Vector3.RIGHT, 0.2))
+			to.box(Vector3(0.31, 0.13, 0.108), Vector3(x, 1.02, z + 0.41), DARK)
 			to.box(Vector3(0.56, 0.16, 0.52), Vector3(x, 0.27, z), RUST)
 			to.box(Vector3(0.54, 0.66, 0.12), Vector3(x, 0.62, z + 0.34), RUST, Basis(Vector3.RIGHT, 0.2))
 	to.box(Vector3(0.2, 0.2, 1.2), Vector3(0.0, 0.2, 0.0), IRON)
 	to.box(Vector3(1.78, 0.2, 0.42), Vector3(0.0, 0.56, -0.86), DARK)
-	to.box(Vector3(0.42, 0.13, 0.06), Vector3(-0.42, 0.69, -0.72), IRON, Basis(Vector3.RIGHT, -0.3))
-	for i in 4:
-		to.lamp(Vector3(0.07, 0.05, 0.02), Vector3(-0.56 + i * 0.09, 0.69, -0.685), ICE if i % 2 == 0 else AMBER, 0.8, Basis(Vector3.RIGHT, -0.3))
-	to.lamp(Vector3(0.3, 0.09, 0.02), Vector3(0.12, 0.6, -0.645), AMBER, 0.35)
-	for turn in 8:
-		var angle := TAU * turn / 8.0
-		var tilt := Basis(Vector3.RIGHT, -0.35)
-		to.box(Vector3(0.135, 0.028, 0.028),
-				Vector3(-0.42, 0.66, -0.42) + tilt * Vector3(cos(angle) * 0.155, sin(angle) * 0.155, 0.0),
-				CHROME, tilt * Basis(Vector3.BACK, angle + PI * 0.5))
-	to.box(Vector3(0.03, 0.03, 0.26), Vector3(-0.42, 0.62, -0.55), DARK, Basis(Vector3.RIGHT, -0.35))
-
-	# What it flies on, and what it stands on.
-	_add_jets(to, HALF, JET, JET_AT.y, JET_AT.z, 0.52)
-	_add_wings(to, HALF, WING, WING_AT.y, -WING_AT.z)
-	_add_belly(to, 0.9, 4.0, -0.07)
-	to.frame = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.38, 0.0))
-	_add_skids(to, 0.62, 2.4, 0.34)
-	to.frame = Transform3D.IDENTITY
+	to.frame = Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(-0.42, 0.705, -0.694))
+	to.box(Vector3(0.49, 0.147, 0.088), Vector3.ZERO, IRON)
+	to.box(Vector3(0.468, 0.13, 0.009), Vector3(0, 0, 0.045), GLASS)
+	to.box(Vector3(0.5, 0.017, 0.152), Vector3(0, 0.078, 0.024), DARK)
 	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.42, 0.11, 0.06), Vector3(side * 0.62, 0.24, -2.40), HEAD, 6.0)
-		to.lamp(Vector3(0.38, 0.1, 0.06), Vector3(side * 0.62, 0.36, 2.44), TAIL, 4.0)
-	if is_taxi:
-		to.box(Vector3(0.7, 0.2, 0.26), Vector3(0.0, 1.52, 0.45), DARK)
-		to.lamp(Vector3(0.62, 0.14, 0.28), Vector3(0.0, 1.52, 0.45), AMBER, 3.0)
-		for i in 9:
-			for side: float in [-1.0, 1.0]:
-				to.box(Vector3(0.012, 0.09, 0.13), Vector3(side * (HALF + 0.004), 0.42 + 0.09 * (i % 2), -0.95 + i * 0.26), DARK)
+		var centre := Vector3(side * 0.145, -0.019, 0.052)
+		for i in 13:
+			var dial := Basis(Vector3.BACK, (i - 6) * 0.27)
+			to.lamp(Vector3(0.004, 0.009 if i % 3 else 0.018, 0.003),
+					centre + dial.y * 0.067, AMBER if i < 3 else ICE, 1.25, dial)
+		var needle := Basis(Vector3.BACK, side * 0.65)
+		to.lamp(Vector3(0.004, 0.059, 0.003), centre + needle.y * 0.029, TAIL, 1.5, needle)
+	for i in 7:
+		to.lamp(Vector3(0.082 if i % 3 == 0 else 0.049, 0.004, 0.003),
+				Vector3(0, 0.043 - i * 0.013, 0.052), ICE, 0.95)
+	to.frame = Transform3D.IDENTITY
+	to.box(Vector3(0.34, 0.185, 0.035), Vector3(0.12, 0.58, -0.64), IRON)
+	to.box(Vector3(0.307, 0.084, 0.013), Vector3(0.12, 0.61, -0.62), GLASS)
+	for i in 10:
+		to.lamp(Vector3(0.018, 0.034, 0.006), Vector3(i * 0.028, 0.61, -0.612), AMBER, 1.1 if i < 6 else 0.12)
+		to.box(Vector3(0.019, 0.027, 0.028), Vector3(i * 0.028, 0.53, -0.61), DARK if i < 8 else RUST)
+	to.box(Vector3(0.074, 0.072, 0.29), Vector3(-0.42, 0.615, -0.54), IRON, Basis(Vector3.RIGHT, -0.35))
 
 
 ## A post from one point to another.

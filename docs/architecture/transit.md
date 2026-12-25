@@ -169,7 +169,8 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
   hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
-- **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads and
+- **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads. At rest,
+  the near door lifts as the player approaches on foot. The yoke follows steering. Cars also stand
   beside the path of the caldera. While the player flies, `PlayerState.mode` is `HOVER` and
   `current_hover` is the car: streaming, navigation, light and the world's edge follow it.
 - **A bus one flies has passengers.** Its doors open by themselves where there is a floor to step
