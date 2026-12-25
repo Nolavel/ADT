@@ -142,7 +142,10 @@ effects on it is a page with none" is the same arithmetic whether the effects
 are drawn or heard. Audio inherits those gates; it does not get its own,
 looser set.
 
-**Still open, and not decided here:** sounds with no word at all — footsteps,
+**It has arrived** (2026-12-25, `docs/architecture/sound.md`), and keeps to this: the
+word and the sound of one event go out through the same gates, under the same name.
+
+**Decided there and not here:** sounds with no word at all — footsteps,
 the carbine's report, ambience per stratum. They need no comic effect and must
 never be given one to "keep the systems symmetrical"; they belong to the audio
 design pass `planned_scope.md` names, not to this document.

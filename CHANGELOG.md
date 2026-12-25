@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The city is heard
+
+`SoundSystems` (autoload, Stan's word) and `SoundscapeSystem`: hovers, buses, trains, arteries, stalls,
+shafts, drones and talk hum and are lent a voice when they are near; every stratum has a bed of its own;
+a cabin shuts the city out until its doors open. Steps fall when the foot does. Doors, chimes of the
+three metro lines, hoops going by, payments, blows, the carbine. Three sliders in the settings. 125
+sounds, CC0 or made by `tools/sound_kit`. Contracts in `docs/architecture/sound.md`.
+> *Город звучит: ховеры, метро, артерии, лавки, толпа, шаги, двери, удары; у каждого яруса свой гул, в салоне город глуше. Громкость в настройках.*
+
 ## 2026-12-25 - A break in the wind (Codex)
 
 DeckBuilder mounts two patched screens on the outer rail at Relay Three.

@@ -182,8 +182,9 @@ what you are touching; each is authoritative for its own contracts.
 
 | File | Covers |
 |---|---|
-| `docs/architecture/autoloads_and_bootstrap.md` | The four autoloads, `world.gd`'s three declarative lists, `on_world_ready()`, node groups |
+| `docs/architecture/autoloads_and_bootstrap.md` | The five autoloads, `world.gd`'s three declarative lists, `on_world_ready()`, node groups |
 | `docs/architecture/world_streaming.md` | `WorldData`/`BlockData`, `BlockBase` markers, streaming conventions, spawn |
+| `docs/architecture/sound.md` | `SoundSystems`, `SoundscapeSystem`, the bank, who hums and how, buses, how to add a sound |
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
@@ -238,7 +239,7 @@ one is how this file drifted four times.
 - **How two systems learn about each other — pick one, in this order:**
   - **`WorldContext`** — composition and runtime dependencies. Default choice.
   - **Autoload** — genuinely global state or service. Closed set: the existing
-	four plus the MCP helper. Additions require explicit discussion.
+	five plus the MCP helper. Additions require explicit discussion.
   - **Signal** — event notification, one-to-many, sender does not care who
 	listens.
   - **Group** — discovery and tagging, for nodes that never receive a

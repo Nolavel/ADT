@@ -336,6 +336,7 @@ func _on_hammer_aim_changed(valid: bool) -> void:
 func _on_hammer_struck() -> void:
 	if _focused_index < 0:
 		return
+	SoundSystems.play(&"menu_pick")
 	var button: RevolverSlotButton = _slots[_focused_index].button
 	button.set_chamber_state(RevolverSlotButton.ChamberState.STRUCK)
 	slot_fired.emit(_focused_index, button.slot_id)
@@ -408,6 +409,7 @@ func _snap() -> void:
 
 func _animate_to(target_deg: float) -> Tween:
 	_kill_snap()
+	SoundSystems.play(&"menu_turn")
 	_snap_tween = create_tween()
 	_snap_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_snap_tween.tween_method(_set_rotation, _rotation_deg, target_deg, snap_duration)

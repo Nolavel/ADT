@@ -84,6 +84,7 @@ var _ambient_multimesh: MultiMesh = null
 var _player: CharacterBody3D = null
 var _player_pod: MeshInstance3D = null
 var _ride_active: bool = false
+var _sounding: Array[TubeStation] = []
 var _ride_route_id: String = ""
 var _ride_offset: float = 0.0
 var _ride_direction: float = 1.0
@@ -94,6 +95,7 @@ var _ride_elapsed: float = 0.0
 
 
 func _ready() -> void:
+	set_meta(Underfoot.META, Underfoot.METAL)
 	name = "TubeNetworkSystem"
 	_ground = GroundHeight.new(get_tree())
 	_define_routes()
@@ -111,6 +113,14 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player as CharacterBody3D
+	_sounding.assign(find_children("Station_*", "TubeStation", true, false))
+	add_to_group(Heard.GROUP)
+
+
+## The air that stands in a shaft.
+func tell(heard: Heard) -> void:
+	for station in _sounding:
+		heard.hum(station.get_instance_id(), &"station", station.global_position + Vector3.UP * 2.0)
 
 
 func _process(delta: float) -> void:
@@ -736,6 +746,7 @@ func _on_boarding_requested(station: TubeStation, rider: CharacterBody3D) -> voi
 	_player_pod.visible = true
 	PlayerState.set_mode(PlayerState.Mode.TUBE_TRANSIT)
 	InputSystems.claim_interact(self)
+	SoundSystems.play(&"tube_go")
 	print("[TubeNetworkSystem] Boarded '%s' (route: %s, dir: %.0f)"
 			% [station.station_name, data.id, _ride_direction])
 
@@ -785,6 +796,7 @@ func _update_player_ride(delta: float) -> void:
 
 func _finish_ride(dest_station: TubeStation) -> void:
 	_ride_active = false
+	SoundSystems.play(&"tube_stop")
 	_player_pod.visible = false
 	InputSystems.release_interact(self)
 

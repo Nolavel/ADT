@@ -21,6 +21,7 @@ extends Node3D
 
 
 func _ready() -> void:
+	set_meta(Underfoot.META, Underfoot.ICE)
 	_disable_legacy_water()
 
 

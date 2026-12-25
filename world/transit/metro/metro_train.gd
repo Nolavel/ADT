@@ -80,6 +80,8 @@ func tick(delta: float) -> void:
 			_wait -= delta
 			if _wait <= 0.0 and driver == null:
 				phase = Phase.CLOSING
+				for car in cars:
+					SoundSystems.play_at(&"closing", car.global_position + Vector3.UP * 2.2)
 		Phase.CLOSING:
 			_close(delta)
 	for i in cars.size():

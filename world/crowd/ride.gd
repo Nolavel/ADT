@@ -55,7 +55,7 @@ func has_room() -> bool:
 
 
 func direct(citizen: Citizen, _now: float) -> void:
-	citizen.wait(crowd.random.randf_range(20.0, 90.0), citizen.pick_posture())
+	citizen.wait(crowd.random.randf_range(20.0, 90.0), citizen.pick_posture(true))
 
 
 ## Somebody stands in a doorway of the open room. They walk in and find a place.

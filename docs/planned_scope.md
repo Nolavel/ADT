@@ -45,7 +45,6 @@ were removed; they were never referenced.
 
 | Was | Intent | Prerequisite |
 |---|---|---|
-| `core/sound/sound_systems.gd` | Audio bus routing, diegetic sources, ambience per stratum | A deliberate audio design pass; this is a clean seam and a good delegation target |
 | `core/world/world_environment_systems/world_environment_systems.gd` | Environment aggregation | Unclear that it is needed at all — `environment_lighting_system.gd` currently covers the ground it was created for |
 
 ### Player components
@@ -167,12 +166,9 @@ discussed and then dropped out of every subsequent conversation.
   Patrolman pairs exist; static cameras do not. BRMA (marshals as detectives,
   the actor for `attribution.md` §5's deferred Attribution) and `IrisAccess`
   remain design in `docs/blackrock_authorities.md`.
-- **Sound.** Condition (1) of `work_plan_2026-09.md`'s Out-of-plan entry is
-  **closed** as of 2026-09-04: `visual_language.md` §5 now records which
-  onomatopoeia survive audio and that the answer is reinforcement. Condition
-  (2) — `SoundSystems` as an argued amendment to the closed autoload set —
-  stands, and is the actual gate. **I had read that entry and never raised it;
-  Stan did.**
+- **Sound**, what is left of it: `docs/architecture/sound.md` is what there is. Not
+  there: voices (announcements in the metro, what people shout), music, and the radio
+  of BRPD.
 - **Cameras.** The cheapest BRPD unit and the thing that turns "surveillance
   density" from a word into a gradient. No design beyond the paragraph in
   `blackrock_authorities.md` §2.

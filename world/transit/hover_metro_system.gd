@@ -32,6 +32,8 @@ const BOULEVARD_RADIUS: float = 1650.0
 ## A train closer than this to the player gets real cars, and gives them back
 ## when it is farther than that.
 const LEND_RANGE: float = 380.0
+## Nobody hears a train from farther, metres (data/sound_bank.tres).
+const EARSHOT: float = 380.0
 const RETURN_RANGE: float = 460.0
 ## Farther than this a shell is put in its place every few frames only.
 const NEAR_SHELL: float = 1500.0
@@ -63,12 +65,16 @@ var _player: Node3D = null
 var _ground: GroundHeight
 ## Sets of four cars nobody is using, by line id.
 var _spare: Dictionary[String, Array] = {}
+## Which hoop the car with the player in it goes through next.
+var _last_hoop: int = -1
 var _board_wait: float = 0.0
 ## The last stop the player was paid for as a driver.
 var _paid_stop: Dictionary = {}
 
 
 func _ready() -> void:
+	set_meta(Underfoot.META, Underfoot.STONE)
+	add_to_group(Heard.GROUP)
 	name = "HoverMetroSystem"
 	process_physics_priority = Carriage.BEFORE_PASSENGERS
 	_ground = GroundHeight.new(get_tree())
@@ -95,7 +101,13 @@ func _physics_process(delta: float) -> void:
 			_lend_or_return(line, train)
 			if train.driver != null:
 				_read_controls(train)
+			var was_running := train.phase == MetroTrain.Phase.RUNNING
 			train.tick(delta)
+			if was_running and train.phase == MetroTrain.Phase.OPENING:
+				SoundSystems.play_at(StringName("line_" + String(line["id"]).to_lower()),
+						(train.get_stop()["station"] as MetroStation).global_position + Vector3.UP * 3.0)
+			if not train.cars.is_empty():
+				_pass_hoops(line, train)
 			if train.phase != MetroTrain.Phase.RUNNING:
 				var station: MetroStation = train.get_stop()["station"]
 				station.set_doors(train.get_platform_side(), train.doors)
@@ -350,6 +362,38 @@ func _add_trains(line: Dictionary, per_run: int) -> void:
 
 # -- Cars for the trains near the player ----------------------------------
 
+## A train is as long as a street, and is heard from the nearest of it.
+func tell(heard: Heard) -> void:
+	for line in _lines:
+		for train: MetroTrain in line["trains"]:
+			if _get_distance(train) > EARSHOT:
+				continue
+			var head := train.place_car(0).origin
+			var tail := train.place_car(MetroTrain.CARS - 1).origin
+			var at := Geometry3D.get_closest_point_to_segment(heard.ear, head, tail)
+			## Alongside of it nothing comes nearer and nothing goes away.
+			var is_alongside := not at.is_equal_approx(head) and not at.is_equal_approx(tail)
+			var way := train.place_car(0).origin - train.place_car(0, 1.0).origin
+			var pace := train.speed / train.run.top_speed
+			heard.hum(train.get_instance_id(), &"metro", at + Vector3.UP * 1.5,
+					Vector3.ZERO if is_alongside else way.normalized() * train.speed,
+					lerpf(0.2, 1.0, sqrt(clampf(pace, 0.0, 1.0))), lerpf(0.6, 1.15, pace))
+
+
+## There are no rails to knock under the player. What they hear is each hoop go by.
+func _pass_hoops(line: Dictionary, train: MetroTrain) -> void:
+	var car := train.cars.find(Carriage.carrying(_player))
+	if car < 0:
+		return
+	var from_middle := (0.5 * (MetroTrain.CARS - 1) - car) * MetroTrain.SPACING
+	var at := train.at + (-from_middle if train.is_turned else from_middle)
+	var along := fposmod(train.run.axis.length - at if train.run.is_backwards else at, train.run.axis.length)
+	var hoop := (line["hoops"] as PackedFloat32Array).bsearch(along)
+	if hoop != _last_hoop and train.speed > 2.0:
+		SoundSystems.play(&"ring", lerpf(7.0, 0.0, minf(train.speed / train.run.top_speed, 1.0)))
+	_last_hoop = hoop
+
+
 func _get_distance(train: MetroTrain) -> float:
 	if _player == null:
 		return INF
@@ -484,6 +528,7 @@ func _build_supports(line: Dictionary) -> void:
 	var is_high := axis.height > WorldSystems.STRATUM_DOGGERLAND_TOP
 	var gantries: Vector2 = line["gantries"]
 	var hoops: Array[Transform3D] = []
+	var hoops_along := PackedFloat32Array()
 	var yokes: Array[Transform3D] = []
 	var arms: Array[Transform3D] = []
 	var columns: Array[Transform3D] = []
@@ -504,6 +549,7 @@ func _build_supports(line: Dictionary) -> void:
 		else:
 			for side: float in [-1.0, 1.0]:
 				hoops.append(axis.place(along, side * MetroStation.GAUGE, HOOP_MIDDLE))
+				hoops_along.append(fposmod(along, axis.length))
 			if not is_gate:
 				yokes.append(axis.place(along))
 		if is_high:
@@ -517,6 +563,8 @@ func _build_supports(line: Dictionary) -> void:
 	var hoop := MassBuilder.new()
 	_build_hoop(hoop, line["color"])
 	Copies.add(self, "%s_Hoops" % line["id"], hoop.get_mesh(), hoops)
+	hoops_along.sort()
+	line["hoops"] = hoops_along
 	_make_solid_as("%s_HoopBodies" % line["id"], hoop.get_mesh().create_trimesh_shape(), hoops)
 	var yoke := MassBuilder.new()
 	yoke.box(Vector3(MetroStation.GAUGE * 2.0 + 1.6, 0.8, 1.5), Vector3(0.0, YOKE, 0.0), STEEL if is_high else CONCRETE)

@@ -28,6 +28,7 @@ roughness = 0.1
 size = Vector2(5250, 5250)
 
 [node name="AogashimaIsland" type="Node3D" unique_id=439732284]
+metadata/underfoot = &"step_gravel"
 
 [node name="TerrainVisual" type="MeshInstance3D" parent="." unique_id=754288862]
 material_override = SubResource("ShaderMaterial_tgo43")

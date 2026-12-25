@@ -124,6 +124,7 @@ func _ready() -> void:
 func spawn_shot(
 	from: Vector3, to: Vector3, muzzle_source: EquipmentVisualsComponent = null
 ) -> void:
+	SoundSystems.play_at(&"shot", from)
 	var unit := _acquire()
 	if unit.is_empty():
 		return

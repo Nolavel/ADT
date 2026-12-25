@@ -80,6 +80,30 @@ CC0 imposes no obligation; credited because Kenney asks and it costs nothing.
 
 ---
 
+## Sounds
+
+`assets/sounds/` is made by `tools/sound_kit/make_sounds.py` out of these records and of nothing
+but arithmetic. All of them are **CC0 1.0**
+(<https://creativecommons.org/publicdomain/zero/1.0/>), read on the page of each and in the archive
+itself, where there is a licence in it. Nobody has to be named; they are, with thanks.
+
+| Record | Author | From |
+|---|---|---|
+| Sci-Fi Sounds 1.0 | Kenney | <https://opengameart.org/content/sci-fi-sounds> |
+| 50 RPG sound effects | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> |
+| Interface Sounds 1.0 | Kenney | <https://opengameart.org/content/interface-sounds> |
+| 100 CC0 SFX #2 | rubberduck | <https://opengameart.org/content/100-cc0-sfx-2> |
+| 100 CC0 metal and wood SFX | rubberduck | <https://opengameart.org/content/100-cc0-metal-and-wood-sfx> |
+| 30 CC0 SFX loops | rubberduck | <https://opengameart.org/content/30-cc0-sfx-loops> |
+| 42 Snow and Gravel Footsteps | Corsica_S, cut by Iwan Gabovitch | <https://opengameart.org/content/42-snow-and-gravel-footsteps> |
+| 37 hits/punches | Independent.nu | <https://opengameart.org/content/37-hitspunches> |
+| Crowd Shouting/Speaking Ambience | StarNinjas | <https://opengameart.org/content/crowd-shoutingspeaking-ambience> |
+| Scifi City - Ambient Loop | TinyWorlds | <https://opengameart.org/content/scifi-city-ambient-loop> |
+| Storm Arwen 2022 | Tsorthan Grove | <https://opengameart.org/content/storm-arwen-2022> |
+| Underwater or space engine rumble | gmason | <https://opengameart.org/content/underwater-or-space-engine-rumble> |
+
+---
+
 ## Shipping these credits
 
 CC BY, OFL, Apache-2.0 and the Godot MIT notice all attach to the

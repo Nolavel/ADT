@@ -86,6 +86,7 @@ func get_phase() -> int:
 # -----------------------------------------------------------------------------
 
 func _on_handle_down() -> void:
+	SoundSystems.play(&"menu_tick")
 	if _locked or _phase == Phase.FLYING:
 		return
 	_set_phase(Phase.DRAGGING)
@@ -204,6 +205,7 @@ func _fly_to(target: DragTargetButton) -> void:
 	handle.disabled = false
 	_clear_targets()
 
+	SoundSystems.play(&"menu_pick")
 	target_interacted.emit(target)
 
 

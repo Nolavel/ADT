@@ -102,6 +102,9 @@ jobs:
       # a syntax error inside one passes both of them green. This is the only
       # step that can see that — CLAUDE.md documents the gap and
       # docs/postmortems/orphan_scripts.md is why it was worth closing.
+      - name: Sounds
+        run: python3 tools/ci/check_sounds.py
+
       - name: Orphan scripts
         run: |
           set -o pipefail

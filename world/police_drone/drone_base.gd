@@ -109,6 +109,7 @@ var _destroyed: bool = false
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	super._ready()
 	if _health == null:
 		push_warning("[DroneBase] HealthComponent not found - this drone cannot be destroyed")
@@ -146,6 +147,12 @@ func take_hit(_from_position: Vector3, damage: float = 25.0) -> void:
 	if _destroyed or _health == null:
 		return
 	_health.apply_damage(damage)
+
+
+func tell(heard: Heard) -> void:
+	if not _destroyed:
+		heard.hum(get_instance_id(), &"drone", global_position, velocity, 1.0,
+				1.0 + 0.015 * Vector2(velocity.x, velocity.z).length())
 
 
 func is_destroyed() -> bool:

@@ -384,6 +384,8 @@ consequence; (2) `SoundSystems` as an autoload is an **explicit, argued amendmen
 to the closed set in `CLAUDE.md`, not a quiet exception — audio is needed before
 `world.tscn` exists (main menu) and cannot reach the menu through `WorldContext`.
 Do not start either without Stan.
+**Both are closed as of 2026-12-25**: Stan asked for the sound of the city, and
+`docs/architecture/sound.md` is it.
 
 **`WorldState` / `EventOrchestra`.** Not started. Goes to `docs/planned_scope.md`
 with its prerequisite named: **name three concrete couplings that `WorldContext`,
