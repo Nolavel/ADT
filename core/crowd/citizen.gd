@@ -190,9 +190,11 @@ func is_seated() -> bool:
 	return seats != null
 
 
-## One of the ways people like them stand about.
-func pick_posture() -> FigureSheet.Clip:
-	return archetype.postures[randi() % archetype.postures.size()] as FigureSheet.Clip
+## One of the ways people like them stand about. Nobody squats in an aisle or in a lift:
+## there they are `upright`.
+func pick_posture(upright: bool = false) -> FigureSheet.Clip:
+	var posture := archetype.postures[randi() % archetype.postures.size()] as FigureSheet.Clip
+	return FigureSheet.Clip.STAND if upright and posture == FigureSheet.Clip.SQUATTING else posture
 
 
 # -- As time goes by ------------------------------------------------------
