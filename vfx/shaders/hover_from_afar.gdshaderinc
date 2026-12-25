@@ -5,6 +5,8 @@
 //   COLOR            r how much of it is livery, g head lamp, b tail lamp, a what glows
 //                    under it
 //   UV, UV2          middle of a lamp: x, y and z, so that it can grow
+//   CUSTOM0          the same corner on a car, and how much of it is livery there
+//   CUSTOM1          and which way it faces there
 
 global uniform float city_lights;
 
@@ -13,13 +15,13 @@ uniform float least = 1.25;
 
 const vec3 LAMP = vec3(1.7, 0.17, 0.08);
 
-/// `pixel` is how many metres one measures there.
+/// How much farther out a corner of a lamp goes. `pixel` is how many metres one measures
+/// there.
 vec3 grow_lamp(vec3 corner, vec4 what, vec2 uv, vec2 uv2, float pixel) {
 	if (max(what.g, what.b) < 0.5) {
-		return corner;
+		return vec3(0.0);
 	}
-	vec3 middle = vec3(uv, uv2.x);
-	return middle + (corner - middle) * max(vec3(pixel * least) / LAMP, vec3(1.0));
+	return (corner - vec3(uv, uv2.x)) * max(vec3(pixel * least) / LAMP - 1.0, vec3(0.0));
 }
 
 vec3 get_paint(vec4 what, vec3 livery) {

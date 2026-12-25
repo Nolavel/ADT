@@ -31,7 +31,7 @@ const TABLE_WIDTH: int = 512
 ## leave out those behind one. A hover and its trail reach that far round where it is.
 const REGION: float = 1800.0
 const ROUND_THEM: float = 45.0
-const MOST_NEAR: int = 64
+const MOST_NEAR: int = 96
 ## Never quite empty, not even at four in the morning.
 const LEAST_SHARE: float = 0.22
 ## How high they go over somebody, how far ahead they see them, metres.
@@ -53,9 +53,9 @@ var _materials: Array[ShaderMaterial] = []
 ## Seconds since the city began to move.
 var _now: float = 0.0
 var _share: float = 1.0
-## Everybody near: flight and departure to { flight, left, kind, tint, lift, wanted, body }.
+## Everybody near: flight and departure to { flight, left, kind, livery, lift, wanted, body }.
 var _near: Dictionary[Vector2i, Dictionary] = {}
-var _shapes: Array[MultiMesh] = []
+var _fleet: HoverFleet
 ## Where the roar of the arteries comes from, and in how many reports to look again.
 var _stream: Array[Vector3] = []
 var _stream_wait: int = 0
@@ -68,7 +68,8 @@ func _ready() -> void:
 	## A city that has been going for a while.
 	_now = 7200.0 + randf() * ArteryNetwork.PERIOD
 	_build_stream()
-	_build_near_shapes()
+	_fleet = HoverFleet.new(MOST_NEAR)
+	add_child(_fleet)
 	_build_bays()
 	_build_marks()
 	print("[ArteryTraffic] Ready: %d flights, %d bays, %d ways through towers" % [
@@ -102,19 +103,14 @@ func _process(_delta: float) -> void:
 		material.set_shader_parameter("phase", fmod(now, ArteryNetwork.PERIOD))
 		material.set_shader_parameter("share", _share)
 		material.set_shader_parameter("eye", eye)
-	var drawn := PackedInt32Array([0, 0, 0])
+	_fleet.start()
 	for id in _near:
 		var hover := _near[id]
 		var place := get_place(hover["flight"], now - float(hover["left"]), hover["lift"])
-		if place.origin.distance_squared_to(eye) >= NEAR * NEAR:
-			continue
-		var kind: int = hover["kind"]
-		if drawn[kind] < MOST_NEAR:
-			_shapes[kind].set_instance_transform(drawn[kind], place)
-			_shapes[kind].set_instance_custom_data(drawn[kind], hover["tint"])
-			drawn[kind] += 1
-	for kind in _shapes.size():
-		_shapes[kind].visible_instance_count = drawn[kind]
+		var away := place.origin.distance_squared_to(eye)
+		if away < NEAR * NEAR:
+			_fleet.draw(hover["kind"], place, hover["livery"], away)
+	_fleet.finish()
 
 
 ## Where somebody of a flight is that many seconds after they have left, -Z ahead, as
@@ -215,13 +211,14 @@ func _look_at(flight: int, from: int, to: int, eye: Vector3, seen: Dictionary[Ve
 			seen[id] = true
 		elif ArteryNetwork.roll(NETWORK.flights[flight], departure) < _share:
 			seen[id] = true
-			var is_high := NETWORK.points[NETWORK.flights[flight]].y > 2500.0
+			var is_high := NETWORK.points[NETWORK.flights[flight]].y > WorldSystems.STRATUM_MANIFOLD_TOP
 			var kind := ArteryNetwork.roll(departure, NETWORK.flights[flight] + 7)
-			var tint: Color = HoverShapes.LIVERIES[int(ArteryNetwork.roll(departure, NETWORK.flights[flight] + 13) * HoverShapes.LIVERIES.size())]
+			var tone := int(ArteryNetwork.roll(departure, NETWORK.flights[flight] + 13) * 10.0)
 			_near[id] = {
 				"flight": flight, "left": departure * ArteryNetwork.PERIOD + NETWORK.leaves[flight],
 				"kind": 0 if kind < 0.62 or is_high else (1 if kind < 0.85 else 2),
-				"tint": Color(tint.srgb_to_linear(), 1.0), "lift": 0.0, "wanted": 0.0, "body": null,
+				"livery": HoverShapes.get_livery(tone, is_high).srgb_to_linear(),
+				"lift": 0.0, "wanted": 0.0, "body": null,
 			}
 
 
@@ -321,6 +318,11 @@ func _build_stream() -> void:
 	## Farther off than that a hover is a pixel, and its trail is all there is of it. And
 	## the trail of somebody near is still there: a light behind them and not a thing.
 	_add_stream("Stream", HoverShapes.get_far_mesh(), SHADER, texture, NEAR, custom, rooms, 3000.0)
+	## The same as near the player, see HoverFleet and _look_at().
+	_materials[0].set_shader_parameter("glare", WorldSystems.STRATUM_MANIFOLD_TOP)
+	_materials[0].set_shader_parameter("sizes", PackedVector3Array(HoverShapes.FROM_AFAR.values()))
+	_materials[0].set_shader_parameter("liveries", PackedColorArray(HoverShapes.LIVERIES))
+	_materials[0].set_shader_parameter("liveries_high", PackedColorArray(HoverShapes.LIVERIES_HIGH))
 	_add_stream("Trails", _make_trail(), TRAIL_SHADER, texture, 14.0, custom, rooms)
 
 
@@ -368,23 +370,6 @@ func _make_trail() -> ArrayMesh:
 		for index: int in [0, 1, 2, 1, 3, 2]:
 			surface.add_index(i * 2 + index)
 	return surface.commit()
-
-
-func _build_near_shapes() -> void:
-	for kind: int in [HoverShapes.Kind.SEDAN, HoverShapes.Kind.VAN, HoverShapes.Kind.TRUCK]:
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.use_custom_data = true
-		multimesh.mesh = HoverShapes.get_shape(kind).get_mesh()
-		multimesh.instance_count = MOST_NEAR
-		multimesh.visible_instance_count = 0
-		var instance := MultiMeshInstance3D.new()
-		instance.name = "Near%d" % kind
-		instance.multimesh = multimesh
-		instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		instance.custom_aabb = AABB(Vector3(-6000.0, 0.0, -6000.0), Vector3(12000.0, 4500.0, 12000.0))
-		add_child(instance)
-		_shapes.append(multimesh)
 
 
 ## A lit mouth in the wall with a lip before it.

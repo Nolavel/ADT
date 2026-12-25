@@ -29,5 +29,9 @@ No image textures or UV atlas are required. Keep the Glass and Enamel material n
 CabSign adds 74 triangles to the first two taxi levels. Roof hinges are left and right
 front then left and right rear. Distant meshes have closed doors and opaque glass.
 Physics, seat transitions and steering always run on the original HoverCar.
-This is render LOD. Mesh resources stay shared and resident. Lane traffic uses its
-existing MultiMesh path.
+This is render LOD. Mesh resources stay shared and resident.
+
+Lane traffic takes Cruise and Horizon too (`HoverShapes.get_car()`, `HoverFleet`): as one
+MultiMesh each, so keep both to a single surface. What it knows about them by number has to
+follow the model: the pads below (`PADS_AT`, `SLAT`), the height of the light bars
+(`BARS_AT` in coachwork.gdshader), and the outline of the car from afar (`get_far_mesh()`).

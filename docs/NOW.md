@@ -1,14 +1,14 @@
 # NOW
 
-Last updated: 2026-12-25 by Codex (`codex/coachwork` on `main`)
+Last updated: 2026-12-25 by Claude (`lane-cars` on `main`)
 
 ## Current task
 
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
-arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After
-five minutes one is hungry. Stan's by eye: taxi boarding and LOD transitions, density, handling, prices, hunger.
+arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
+minutes one is hungry. Stan's by eye: taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger.
 
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
 free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
