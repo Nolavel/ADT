@@ -68,6 +68,9 @@ The order of work:
   rear one, a meter in the car. Drivers get wages.
 - [x] **5a. Who gets thrown off** (2026-12-25). A pair of BRPD goes through the metro from car to
   car and reads eyes. Not on buses yet.
+- [x] **5b. What it is all for** (2026-12-25, `docs/architecture/needs.md`). Hunger and sleep that
+  speak up at a threshold, 143 stalls with a cook and people who eat, a bed that costs and heals. The
+  first need comes after five minutes: `core_loop.md` §11.
 - [ ] **6. Sound.** Stan's call, see `NOW.md`.
 
 ## How it is checked

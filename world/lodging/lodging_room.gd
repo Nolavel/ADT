@@ -55,22 +55,11 @@
 # adjusts it, second interact confirms, the existing pause/cancel key backs
 # out — no second input path for beds.
 #
-# Deliberately NOT wired to HealthComponent or any other recovery — this
-# task's brief calls it a foundation, not the feature: the slept(room_id,
-# hours) signal is the seam a future health/hunger pass subscribes to, not
-# a subscription this file makes on their behalf. Writing a stub method for
-# "future health recovery" would be exactly the kind of unbuilt scaffolding
-# CONTRIBUTING.md warns against — the signal alone is the whole contract.
+# What a night does to the body is not decided here: LodgingSystem says that
+# somebody has slept, and the player listens (NeedsComponent, HealthComponent).
 # =============================================================================
 extends Node3D
 class_name LodgingRoom
-
-## Emitted once, right after a confirmed sleep advances the clock — hours is
-## the chosen duration (not the wake time; GameClockSystem.total_game_hours
-## after the jump is that). Nothing subscribes to this today; it exists so a
-## future health/hunger recovery pass has somewhere to connect without this
-## file needing to know that consumer exists.
-signal slept(room_id: StringName, hours: float)
 
 ## Stable, authored id — same convention as ActorBase.actor_id and
 ## BlockBase.id, never derived from this node's path in the tree. Empty by
@@ -259,11 +248,23 @@ func _confirm_sleep() -> void:
 	_selecting = false
 	_hour_label.visible = false
 
+	_pay_for_the_bed()
 	var hours := float(_selected_hours)
 	_game_clock.total_game_hours += hours
-	_lodging_system.notify_slept(room_id, _game_clock.total_game_hours)
-	slept.emit(room_id, hours)
+	_lodging_system.notify_slept(room_id, _game_clock.total_game_hours, hours)
 	_save_system.save_to_slot()
+
+
+## By eye. Whoever has not got it sleeps all the same and owes it: this is where a game
+## is saved, so nobody is turned away. The debt is felt at the next gate.
+func _pay_for_the_bed() -> void:
+	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	var identity: StringName = (get_tree().get_first_node_in_group(&"player") as Node).get_actor_id()
+	var price := IrisRecords.FARES.bed
+	if records.charge_or_owe(identity, price) == IrisRecords.Answer.PASS:
+		_flash_message("-%d   %d LEFT" % [price, records.get_credit(identity)])
+	else:
+		_flash_message("OWES %d" % records.get_owed(identity))
 
 
 func _cancel_selection(reason: String) -> void:
@@ -302,8 +303,8 @@ func _on_stance_changed(_old_stance: PlayerState.Stance, new_stance: PlayerState
 
 
 func _update_hour_label() -> void:
-	_hour_label.text = "Sleep for %d hour%s\n(scroll to adjust, interact to confirm)" \
-			% [_selected_hours, "" if _selected_hours == 1 else "s"]
+	_hour_label.text = "Sleep for %d hour%s, %d credit\n(scroll to adjust, interact to confirm)" \
+			% [_selected_hours, "" if _selected_hours == 1 else "s", IrisRecords.FARES.bed]
 
 
 func _flash_message(text: String) -> void:

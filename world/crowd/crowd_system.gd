@@ -163,6 +163,8 @@ func _open_ways(ways: WaySystem) -> void:
 	for airway in WayMap.AIRWAYS:
 		for dock in ways.get_docks(airway):
 			_venues.append(StopCrowd.new(self, dock, get_promenade(dock.global_position)))
+	for stall in ways.get_stalls():
+		_venues.append(StallCrowd.new(self, stall, get_promenade(stall.global_position)))
 	## Where one way ends beside another, people go on along that.
 	for promenade in _promenades:
 		if promenade.way.is_ring:

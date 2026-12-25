@@ -25,6 +25,9 @@ const CELL: float = 60.0
 ## Lifts down to the ice: on the floor, the door at -Z.
 @export var lifts: Array[Transform3D] = []
 
+## Where somebody cooks: on the floor, +Z out over the counter (Stall).
+@export var stalls: Array[Transform3D] = []
+
 ## Which plates reach into a square of the map.
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 

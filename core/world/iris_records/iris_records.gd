@@ -49,6 +49,14 @@ func charge(identity: StringName, price: int) -> Answer:
 	return Answer.PASS
 
 
+## Takes the price, or writes it down: some things are given on credit.
+func charge_or_owe(identity: StringName, price: int) -> Answer:
+	var answer := charge(identity, price)
+	if answer != Answer.PASS:
+		_get_account(identity)["owed"] += price
+	return answer
+
+
 func pay_in(identity: StringName, credit: int) -> void:
 	_change(identity, credit)
 

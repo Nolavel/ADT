@@ -157,11 +157,9 @@ func _define_routes() -> void:
 		pts.append(Vector3(SUMMIT_XZ.x + dir.x * 1380.0, FINGER_TUBE_Y, SUMMIT_XZ.y + dir.y * 1380.0))
 		station_idx.append(0)
 
-		var dist: float = STATION_FIRST_M
-		while dist <= reach - 40.0:
+		for dist: float in get_finger_stops(finger):
 			pts.append(Vector3(SUMMIT_XZ.x + dir.x * dist, FINGER_TUBE_Y, SUMMIT_XZ.y + dir.y * dist))
 			station_idx.append(pts.size() - 1)
-			dist += STATION_STEP_M
 
 		if pts.size() < 4:
 			var end_r: float = maxf(reach - 80.0, STATION_FIRST_M)
@@ -206,6 +204,17 @@ func _define_routes() -> void:
 		ring_stations.append(roundi(float(finger * ring_segments) / SPOKE_COUNT))
 	_register_route(_make_route("manifold_ring", "Manifold Sky Ring", 115.0, 2.2, true,
 			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0), false))
+
+
+## Of the stops along a finger over the ice, metres from Maruyama. The planner of the
+## decks asks as well.
+static func get_finger_stops(finger: int) -> PackedFloat32Array:
+	var stops := PackedFloat32Array()
+	var dist := STATION_FIRST_M
+	while dist <= FINGER_REACH[finger] - 40.0:
+		stops.append(dist)
+		dist += STATION_STEP_M
+	return stops
 
 
 func _on_map(xz: Vector2, height: float) -> Vector3:

@@ -123,9 +123,9 @@ static func _hull(to: MassBuilder, outline: PackedVector2Array, half_width: floa
 static func add_engine(to: MassBuilder, at: Vector3, radius: float, long: float, color: Color) -> void:
 	var before := to.frame
 	to.frame = before * Transform3D(Basis.IDENTITY, at)
-	to.prism(_get_ring(radius), -long * 0.3, long * 0.36, color)
-	to.prism(_get_ring(radius * 1.17), -long * 0.5, -long * 0.26, DARK)
-	to.prism(_get_ring(radius * 0.74), long * 0.36, long * 0.5, CHROME.darkened(0.35))
+	to.prism(MassBuilder.get_ring(radius), -long * 0.3, long * 0.36, color)
+	to.prism(MassBuilder.get_ring(radius * 1.17), -long * 0.5, -long * 0.26, DARK)
+	to.prism(MassBuilder.get_ring(radius * 0.74), long * 0.36, long * 0.5, CHROME.darkened(0.35))
 	to.lamp(Vector3(radius * 0.95, radius * 0.95, 0.04), Vector3(0.0, 0.0, long * 0.5 + 0.01), ICE, 4.0)
 	to.box(Vector3(radius * 1.5, radius * 1.5, 0.05), Vector3(0.0, 0.0, -long * 0.5 - 0.005), GLASS)
 	to.lamp(Vector3(radius * 0.8, 0.05, long * 0.52), Vector3(0.0, -radius * 0.93, 0.03), ICE, 2.6)
@@ -142,14 +142,6 @@ static func get_lifter() -> MassBuilder:
 		pod.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), ICE, 6.0)
 		_built[LIFTER] = pod
 	return _built[LIFTER]
-
-
-## Clockwise as seen from +Z, for MassBuilder.prism().
-static func _get_ring(radius: float) -> PackedVector2Array:
-	var ring := PackedVector2Array()
-	for i in 8:
-		ring.append(Vector2.from_angle(-TAU * (i + 0.5) / 8.0) * radius)
-	return ring
 
 
 ## What a car flies on: a jet on either side of its tail with a fin on it, small wings at

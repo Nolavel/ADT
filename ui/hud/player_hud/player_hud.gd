@@ -1,16 +1,14 @@
 # =============================================================================
 # player_hud.gd — PlayerHUD.
 #
-# Top-left status stack: stamina, health and the magazine now, hunger and rest
-# later. Instantiated from world.gd's WORLD_UI_SCENES list and handed the world
+# Top-left status stack: stamina, health, food and sleep when they matter
+# (NeedsReadout), and the magazine. Instantiated from world.gd's WORLD_UI_SCENES list and handed the world
 # context, same as aim_reticle — see world.gd's own comment on the three
 # categories.
 #
 # WHY THIS SITS BETWEEN THE COMPONENT AND THE WIDGET: StatusBarWidget draws a
 # ratio and knows nothing about health; HealthComponent tracks health and knows
-# nothing about screens. This node is the only place the two meet, so adding
-# hunger later means adding a widget and a subscription here — and touching
-# neither of the other two files.
+# nothing about screens. This node is the only place the two meet.
 #
 # NPCs deliberately have no equivalent: they carry the same HealthComponent
 # with nothing subscribed to it.
@@ -22,7 +20,7 @@ extends Control
 
 ## Distance from the top-left screen corner to the first bar.
 @export var margin: Vector2 = Vector2(24.0, 24.0)
-## Vertical gap between stacked gauges (health, then hunger, then rest).
+## Vertical gap between stacked gauges.
 @export var gauge_spacing: float = 6.0
 
 @onready var _stamina_gauge: StaminaGauge = $StatusStack/HealthRow/StaminaGauge
@@ -82,6 +80,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_stamina_gauge.bind(context.player)
 	($KeyHintsPanel as KeyHintsPanel).bind(context.player)
 	($StatusStack/PurseReadout as PurseReadout).bind(context.player)
+	($StatusStack/NeedsReadout as NeedsReadout).bind(context.player)
 
 
 ## The ammo row needs BOTH components, and they answer different halves of

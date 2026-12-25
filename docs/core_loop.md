@@ -187,7 +187,7 @@ It is written down here so it does not get flattened by accident.
 
 | Stage | Built | Missing |
 |---|---|---|
-| NEED | `HealthComponent` with three bands; stamina capped by health; game clock; sleep in `LodgingRoom`; money, as credit on the eye and as tokens (`docs/architecture/money.md`) | Hunger, rest as pressure — the status bar already reserves room for them |
+| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens (`docs/architecture/money.md`) | Food one carries, another place to sleep |
 | MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro, lifts, a bus and cars one walks into, sits in and drives, with other people in them; world streaming; day and night; a price for every ride | — |
 | OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
@@ -204,7 +204,7 @@ whole. No node references in the payload. Implemented by `GameClockSystem`,
 `IncidentRegistry`, `LodgingSystem`.
 
 **Short version: MOVE and ADAPT are a game. ACT is a prototype with a real
-body. NEED is half there. OBSERVE is the only completely empty stage.**
+body. NEED closes since 2026-12-25: food, a bed, and the money for both.**
 
 ---
 

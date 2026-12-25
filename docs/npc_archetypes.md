@@ -33,13 +33,14 @@ habitually alert, some are absorbed in themselves.
 | **Nothing to take** | Vagrant | Thug |
 | **Something to take** | Commuter | Clerk |
 
-Plus two that sit outside the grid, because they change the rules of the
+Plus three that sit outside the grid, because they change the rules of the
 space rather than offer a choice within it:
 
 - **Patrolman** — presence alone suppresses action.
+- **Cook** — a good pocket that never moves and is never alone.
 - **Witness** — indistinguishable from whichever archetype it wears; see §2.
 
-Six total. Deliberately small: the whole vocabulary has to be learnable in
+Seven total. Deliberately small: the whole vocabulary has to be learnable in
 the first ten minutes.
 
 ---
@@ -68,6 +69,11 @@ to a PLACE and never receives a suspect (`docs/blackrock_authorities.md`). The
 placed Patrolmen form two authored pairs, each one human leader plus one robot
 follower; police drones remain separate units. A pair is two different sensors
 rather than one and is a moving no-go zone even before it sees anything.
+
+**Cook.** Behind the counter of a stall (`docs/architecture/needs.md`), always in the same
+place, always with people round them, and the till is in their pocket. More to take than
+from anybody who walks, and never alone. The bottom does not report the bottom: they do
+not call it in.
 
 **Nature is orthogonal to all of the above.** Human, synthetic or robot is a
 separate axis from the role, because it changes what an actor can PERCEIVE
@@ -133,6 +139,7 @@ headsets share the same dark finish across roles.
 | Clerk | Blue |
 | Commuter | Grey |
 | Vagrant | Brown |
+| Cook | Off-white |
 
 **This is scaffolding, not the design.** Flat colour coding is a legend the
 player memorises — functionally an overlay drawn on the world, which is the

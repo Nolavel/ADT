@@ -11,3 +11,5 @@ class_name CityRhythm
 @export var strollers: Curve
 @export var travellers: Curve
 @export var traffic: Curve
+## Who eats at the stalls.
+@export var meals: Curve

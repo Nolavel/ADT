@@ -38,6 +38,7 @@ var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 func _init(world: Node3D) -> void:
 	_world = world
 	_fill_ways()
+	_fill_stalls()
 	_fill_airways()
 	_fill_tracks()
 
@@ -49,6 +50,7 @@ func look() -> Dictionary[String, Vector3]:
 		if not _is_at_home(node):
 			_look_at(node as GeometryInstance3D, found)
 	_ask_physics(found)
+	_look_at_berths(found)
 	_follow_flights(found)
 	for level in WayMap.levels.size():
 		_look_at_decks(level, found)
@@ -76,6 +78,14 @@ func _fill_ways() -> void:
 				continue
 			_add_box(plates.places[i].translated_local(Vector3.UP * up),
 					Vector3(plates.sizes[i].x * 0.5 - 0.3, half_height, plates.sizes[i].y * 0.5 - 0.3), "plate %d" % i, false)
+
+
+## Room to stand before a counter and to eat beside it.
+func _fill_stalls() -> void:
+	for plates in WayMap.levels:
+		for place in plates.stalls:
+			_add_box(place * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.75)),
+					Vector3(4.0, 0.95, 1.5), "a stall", WorldSystems.find_deck_level(place.origin.y) < 0)
 
 
 func _fill_airways() -> void:
@@ -339,6 +349,20 @@ func _touches_way(plates: DeckPlates, plate: int, way: WayLine) -> bool:
 		return false
 	return Array(_get_edge_points(plates, plate)).any(func(point: Vector3) -> bool:
 			return WayMap.get_room_beside(way, point) < 0.0)
+
+
+## A bus at its dock stands in no railing.
+func _look_at_berths(found: Dictionary[String, Vector3]) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(HoverBus.HALF_WIDTH * 2.0, 2.2, HoverBus.LENGTH)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
+	for airway in WayMap.AIRWAYS:
+		for i in airway.dock_at.size():
+			query.transform = airway.place_berth(i) * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.0))
+			for hit in _world.get_world_3d().direct_space_state.intersect_shape(query, 4):
+				found["%s, in a bus at %s" % [_world.get_path_to(hit["collider"]), airway.dock_titles[i]]] = query.transform.origin
 
 
 func _is_deck_of(way: WayLine, level: int) -> bool:

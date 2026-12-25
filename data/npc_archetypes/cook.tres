@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NPCArchetypeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+
+[resource]
+script = ExtResource("1_archdata")
+archetype_name = "Cook"
+worth_taking = true
+pocket = Vector2i(5, 11)
+alert = true
+placeholder_color = Color(0.78, 0.72, 0.6, 1)
+postures = Array[int]([2, 3])
+vision_range = 13.0
+vision_angle_deg = 110.0
+flee_probability = 0.6
+responds_by_approaching = false
+is_witness_caller = false

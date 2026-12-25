@@ -50,6 +50,7 @@ const SQUARE_LENGTH: float = 12.0
 
 var _summit: Vector2
 var _walls: Array[PackedVector2Array] = []
+var _b1: Airway = null
 var _ground: GroundHeight
 
 
@@ -79,6 +80,7 @@ func plan(tree: SceneTree, towers: Array[Dictionary]) -> void:
 	var low := DeckPlanner.new(towers, layout)
 	low.plan_doggerland(metro.get_stations())
 	_add_doors(path, low.plates)
+	_add_stalls(path, low.plates)
 	var middle := DeckPlanner.new(towers, layout, WorldSystems.MANIFOLD_LEVEL, arteries)
 	middle.plan_manifold(metro.get_stations())
 	var high := DeckPlanner.new(towers, layout, WorldSystems.GLARE_LEVEL, arteries)
@@ -126,6 +128,54 @@ func _add_doors(path: WayLine, plates: DeckPlates) -> void:
 	print("[WayPlanner] %d doors beside the path" % count)
 
 
+## Beside the path, where the ground is level enough to eat on, first near the docks.
+func _add_stalls(path: WayLine, plates: DeckPlates) -> void:
+	const APART: float = 150.0
+	const LEVEL_WITHIN: float = 0.55
+	var found: Array[Array] = []
+	for i in int(path.get_length() / 3.0):
+		for side: float in [-1.0, 1.0]:
+			var place := path.place(i * 3.0, side * (path.half_width + Stall.FRONT + 1.1))
+			place.basis = Basis(Vector3.UP, place.basis.get_euler().y - side * PI * 0.5)
+			var low := INF
+			var high := -INF
+			for x: float in [-3.9, -1.6, 0.0, 1.6, 3.9]:
+				for z: float in [-Stall.BACK, 0.6, 1.8]:
+					var at := place * Vector3(x, 0.0, z)
+					var height := _ground.at(Vector2(at.x, at.z))
+					low = minf(low, height)
+					high = maxf(high, height)
+			if high - low > LEVEL_WITHIN or not _is_far_from_walls(place):
+				continue
+			place.origin.y = high - 0.04
+			var nearest := INF
+			for k in _b1.dock_at.size():
+				nearest = minf(nearest, _b1.place_berth(k).origin.distance_to(place.origin))
+			if nearest > 17.0 and plates.doors.all(func(door: Transform3D) -> bool: return door.origin.distance_to(place.origin) > 7.0):
+				found.append([nearest, place])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var before := plates.stalls.size()
+	for candidate in found:
+		var place: Transform3D = candidate[1]
+		if plates.stalls.slice(before).all(func(other: Transform3D) -> bool: return other.origin.distance_to(place.origin) > APART):
+			plates.stalls.append(place)
+	print("[WayPlanner] %d stalls beside the path" % (plates.stalls.size() - before))
+
+
+func _is_far_from_walls(place: Transform3D) -> bool:
+	for wall in _walls:
+		for x: float in [-3.9, 0.0, 3.9]:
+			for z: float in [-1.3, 1.6]:
+				var at := place * Vector3(x, 0.0, z)
+				if Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), wall):
+					return false
+				for i in 4:
+					var on_wall := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), wall[i], wall[(i + 1) % 4])
+					if on_wall.distance_to(Vector2(at.x, at.z)) < 1.0:
+						return false
+	return true
+
+
 ## Cars over the roofs of the metro, buses below them. Each lane has docks of its own
 ## beside the path, on ground that is level enough and with nothing over it.
 func _plan_caldera_airways(path: WayLine) -> void:
@@ -155,6 +205,7 @@ func _plan_caldera_airways(path: WayLine) -> void:
 				var ground := _get_dock_ground(air, along, lane)
 				air.add_dock(STOPS[degree], lane, along, 0.0, B1_HEIGHT - ground.y - DOCK_OVER_GROUND - Dock.STEP)
 		_save(air, "air_b1")
+		_b1 = air
 		print("[WayPlanner] B1: %d docks" % air.dock_at.size())
 
 

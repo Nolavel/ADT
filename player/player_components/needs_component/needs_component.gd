@@ -1,0 +1,120 @@
+# =============================================================================
+# needs_component.gd — NeedsComponent: what the body asks for, food and sleep.
+#
+# Nothing ticks down before one's eyes. The body keeps quiet until it has been too long;
+# then it says so once and gives less, and less again when that goes on: a lower ceiling
+# to the stamina (docs/core_loop.md §3, a threshold and not a constant tick). Nobody
+# dies of it. The hours are those of the city (GameClockSystem).
+#
+# A child of the player. What it means for the legs is up to player.gd, what one sees of
+# it up to NeedsReadout.
+# =============================================================================
+extends Node
+class_name NeedsComponent
+
+enum Need { FOOD, SLEEP }
+enum Band { FINE, WANTING, FAILING }
+
+signal band_changed(need: Need, band: Band)
+signal ate
+
+## Hours without a meal, and awake, until the body says so and until it gives way.
+@export var food_hours: Vector2 = Vector2(10.0, 26.0)
+@export var sleep_hours: Vector2 = Vector2(16.0, 30.0)
+## How many it has been when a game begins. The first need is felt after some five
+## minutes: until then one learns to walk (docs/core_loop.md §11).
+@export var began_with: Vector2 = Vector2(7.5, 9.0)
+## An hour asleep takes back so many awake, and costs so much of an hour's hunger.
+@export var hour_of_sleep: float = 2.2
+@export var hunger_asleep: float = 0.5
+## What is left of the stamina: wanting something, and failing for want of it.
+@export var capacity: Vector2 = Vector2(0.75, 0.45)
+
+var _hours: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+var _bands: PackedInt32Array = PackedInt32Array([Band.FINE, Band.FINE])
+var _clock: GameClockSystem = null
+## What the clock said when the hours were counted last. NAN: it has been set anew.
+var _counted: float = NAN
+
+
+func _ready() -> void:
+	_hours[Need.FOOD] = began_with.x
+	_hours[Need.SLEEP] = began_with.y
+	set_process(false)
+
+
+func setup(clock: GameClockSystem) -> void:
+	_clock = clock
+	_clock.minute_passed.connect(func(_hour: float) -> void: _count())
+	_count()
+
+
+func _count() -> void:
+	var now := _clock.total_game_hours
+	var passed := 0.0 if is_nan(_counted) else maxf(now - _counted, 0.0)
+	_counted = now
+	for need: int in Need.values():
+		_set_hours(need, _hours[need] + passed)
+
+
+## A meal, or a part of one: `worth` is how many hours without food it makes up for.
+func eat(worth: float = INF) -> void:
+	_set_hours(Need.FOOD, maxf(_hours[Need.FOOD] - worth, 0.0))
+	ate.emit()
+
+
+## The clock has been put forward by so many hours, spent asleep.
+func sleep(hours: float) -> void:
+	_counted = _clock.total_game_hours
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * hour_of_sleep, 0.0))
+	_set_hours(Need.FOOD, _hours[Need.FOOD] + hours * hunger_asleep)
+
+
+func get_band(need: Need) -> Band:
+	return _bands[need] as Band
+
+
+## 1 is just now, two thirds where the body speaks up, one third where it gives way.
+func get_ratio(need: Need) -> float:
+	var limits := _get_limits(need)
+	var hours := _hours[need]
+	if hours < limits.x:
+		return 1.0 - hours / limits.x / 3.0
+	if hours < limits.y:
+		return 2.0 / 3.0 - (hours - limits.x) / (limits.y - limits.x) / 3.0
+	return maxf(1.0 / 3.0 - (hours - limits.y) / limits.y / 3.0, 0.0)
+
+
+## How much of the stamina there is, 0 to 1. Two needs are not worse than the worst.
+func get_capacity() -> float:
+	var worst: int = maxi(_bands[Need.FOOD], _bands[Need.SLEEP])
+	return [1.0, capacity.x, capacity.y][worst]
+
+
+func _get_limits(need: int) -> Vector2:
+	return food_hours if need == Need.FOOD else sleep_hours
+
+
+func _set_hours(need: int, hours: float) -> void:
+	_hours[need] = hours
+	var limits := _get_limits(need)
+	var band := Band.FAILING if hours >= limits.y else (Band.WANTING if hours >= limits.x else Band.FINE)
+	if band != _bands[need]:
+		_bands[need] = band
+		band_changed.emit(need as Need, band)
+
+
+# -- Saving, see PlayerPersistenceSystem ----------------------------------
+
+func get_save_key() -> StringName:
+	return &"needs"
+
+
+func get_save_data() -> Dictionary:
+	return {"food": _hours[Need.FOOD], "sleep": _hours[Need.SLEEP]}
+
+
+func load_save_data(data: Dictionary) -> void:
+	_counted = NAN
+	_set_hours(Need.FOOD, float(data.get("food", began_with.x)))
+	_set_hours(Need.SLEEP, float(data.get("sleep", began_with.y)))

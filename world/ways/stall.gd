@@ -1,0 +1,182 @@
+# =============================================================================
+# stall.gd — Stall: a counter under a roof, and somebody behind it who cooks.
+#
+# One eats on one's feet. At the left end of the counter something reads eyes, the bowl
+# at the right one takes a token, wherever anybody still takes them: not above the
+# clouds (docs/architecture/money.md). While nobody minds it one helps oneself, and
+# whoever sees that has seen a theft.
+#
+# The origin is on the floor under the middle of it, +Z out to where people stand. Who
+# is behind it and before it is up to StallCrowd.
+# =============================================================================
+extends Node3D
+class_name Stall
+
+## Width, height, and how deep it is with its roof.
+const SIZE: Vector3 = Vector3(3.2, 2.6, 2.3)
+## From the origin to its back and to the front of the counter.
+const BACK: float = 0.86
+const FRONT: float = 0.66
+const COUNTER: float = 1.02
+const COOK_AT: Vector3 = Vector3(0.0, 0.0, -0.18)
+const EYE_AT: Vector3 = Vector3(-1.05, 0.0, FRONT + 0.4)
+const BOWL_AT: Vector3 = Vector3(1.15, 0.0, FRONT + 0.4)
+const DETAIL_RANGE: float = 280.0
+## Farther than this from the player it does not ask who is there.
+const AWAKE: float = 30.0
+
+const DISHES: Array[String] = ["NOODLES", "BROTH", "DUMPLINGS", "EEL RICE", "HOT BUNS"]
+const AWNINGS: Array[Color] = [Color("a44531"), Color("386064"), Color("8a7a52")]
+const STEEL: Color = Color("384856")
+const DARK: Color = Color("202d35")
+const WOOD: Color = Color("7a5236")
+const CHALK: Color = Color("c7baa1")
+const WARM: Color = Color("ffd9a0")
+
+## Somebody is behind the counter and looks.
+var is_minded: bool = false
+## Which of the dishes and awnings.
+var kind: int = 0
+
+var _reader := IrisAccess.new()
+## Only where anybody takes tokens.
+var _bowl: IrisAccess = null
+var _spots: Array[HoldSpot] = []
+
+static var _built: Dictionary[int, MassBuilder] = {}
+
+
+func _ready() -> void:
+	var look := kind % AWNINGS.size()
+	if not _built.has(look):
+		_built[look] = MassBuilder.new()
+		_build(_built[look], AWNINGS[look])
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.add_to_group(&"wall")
+	add_child(body)
+	_built[look].furnish(self, body).visibility_range_end = DETAIL_RANGE
+
+	var title := IrisAccess.make_sign(DISHES[kind % DISHES.size()], 0.0040, 120.0)
+	title.position = Vector3(0.0, 2.24, 1.53)
+	title.modulate = WARM
+	add_child(title)
+
+	_reader.price = _get_price()
+	_reader.idle_text = str(_reader.price)
+	_reader.label = IrisAccess.make_sign("", 0.0017, 30.0)
+	_reader.label.position = Vector3(-1.05, 0.82, FRONT + 0.012)
+	_reader.add_child(_reader.label)
+	add_child(_reader)
+	_add_spot(EYE_AT, _is_hungry, _on_eye)
+	if _takes_tokens():
+		_bowl = IrisAccess.new()
+		_bowl.idle_text = "1 TOKEN"
+		_bowl.idle_color = IrisAccess.BRASS
+		_bowl.label = IrisAccess.make_sign("", 0.0013, 30.0)
+		_bowl.label.position = Vector3(1.15, 0.82, FRONT + 0.012)
+		_bowl.add_child(_bowl.label)
+		add_child(_bowl)
+		_add_spot(BOWL_AT, func(player: Node3D) -> bool:
+				return _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.TOKEN) > 0), _on_bowl)
+
+
+## Asked now and then by whoever keeps the stalls.
+func look_for(eye: Vector3) -> void:
+	var is_awake := global_position.distance_squared_to(eye) < AWAKE * AWAKE
+	for spot in _spots:
+		spot.process_mode = Node.PROCESS_MODE_INHERIT if is_awake else Node.PROCESS_MODE_DISABLED
+
+
+func _add_spot(at: Vector3, is_wanted: Callable, on_used: Callable) -> void:
+	var spot := HoldSpot.new()
+	spot.position = at + Vector3.UP * 0.6
+	spot.reach = 0.75
+	spot.hold_time = 0.7
+	spot.is_wanted = func() -> bool: return is_wanted.call(get_tree().get_first_node_in_group(&"player"))
+	spot.used.connect(on_used)
+	add_child(spot)
+	_spots.append(spot)
+
+
+func _on_eye(player: CharacterBody3D) -> void:
+	if not is_minded or _reader.read(player) == IrisRecords.Answer.PASS:
+		_feed(player)
+
+
+func _on_bowl(player: CharacterBody3D) -> void:
+	if not is_minded:
+		_feed(player)
+	elif _get_inventory(player).take(FareGates.TOKEN) != null:
+		_bowl.say("THANKS", IrisAccess.GOOD)
+		_feed(player)
+
+
+func _feed(player: CharacterBody3D) -> void:
+	player.play_pickup_gesture(global_transform * Vector3(0.0, COUNTER, FRONT))
+	(player.get_node(^"NeedsComponent") as NeedsComponent).eat()
+	if not is_minded:
+		player.take_without_paying(global_position)
+
+
+func _is_hungry(player: Node3D) -> bool:
+	return (player.get_node(^"NeedsComponent") as NeedsComponent).get_ratio(NeedsComponent.Need.FOOD) < 0.97
+
+
+func _get_inventory(player: Node3D) -> InventoryComponent:
+	return player.get_node(^"InventoryComponent") as InventoryComponent
+
+
+func _takes_tokens() -> bool:
+	return global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP
+
+
+func _get_price() -> int:
+	if _takes_tokens():
+		return IrisRecords.FARES.meal
+	return IrisRecords.FARES.meal_high if global_position.y < WorldSystems.STRATUM_MANIFOLD_TOP else IrisRecords.FARES.meal_glare
+
+
+static func _build(to: MassBuilder, awning: Color) -> void:
+	var half := SIZE.x * 0.5
+	## The back, shelves on it, and a floor one hears.
+	to.block(Vector3(SIZE.x, 2.34, 0.26), Vector3(0.0, 1.17, -BACK + 0.13), STEEL)
+	for up: float in [1.25, 1.62]:
+		to.box(Vector3(SIZE.x - 0.5, 0.04, 0.24), Vector3(0.0, up, -BACK + 0.36), WOOD)
+		for i in 7:
+			var tall := 0.13 + 0.07 * ((i * 3 + roundi(up * 10.0)) % 3)
+			to.box(Vector3(0.15, tall, 0.15), Vector3(-1.05 + i * 0.35, up + 0.02 + tall * 0.5, -BACK + 0.36),
+					[CHALK, awning, DARK][(i + roundi(up * 10.0)) % 3])
+	to.lamp(Vector3(SIZE.x - 0.6, 0.04, 0.05), Vector3(0.0, 2.02, -BACK + 0.3), WARM, 5.0)
+	## The counter, open at both ends for whoever goes behind it.
+	to.block(Vector3(SIZE.x, COUNTER - 0.05, 0.42), Vector3(0.0, (COUNTER - 0.05) * 0.5, FRONT - 0.21), DARK)
+	to.box(Vector3(SIZE.x + 0.12, 0.06, 0.6), Vector3(0.0, COUNTER - 0.02, FRONT - 0.2), WOOD)
+	for i in 8:
+		to.box(Vector3(0.05, 0.72, 0.02), Vector3(-half + 0.55 + i * 0.3, 0.42, FRONT + 0.008), STEEL)
+	to.box(Vector3(SIZE.x, 0.1, 0.02), Vector3(0.0, 0.08, FRONT + 0.01), awning)
+	## Pots with the fire showing under them, and bowls.
+	for x: float in [-0.42, 0.18]:
+		to.frame = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(x, COUNTER, FRONT - 0.26))
+		to.prism(MassBuilder.get_ring(0.17), 0.05, 0.27, STEEL.darkened(0.25))
+		to.prism(MassBuilder.get_ring(0.19), 0.25, 0.29, CHALK.darkened(0.45))
+		to.frame = Transform3D.IDENTITY
+		to.lamp(Vector3(0.22, 0.03, 0.22), Vector3(x, COUNTER + 0.03, FRONT - 0.26), Color("ff8a3c"), 4.0)
+	for i in 4:
+		to.box(Vector3(0.16, 0.05, 0.16), Vector3(0.66, COUNTER + 0.035 + i * 0.055, FRONT - 0.24), CHALK)
+	## What reads eyes, and what takes tokens.
+	to.box(Vector3(0.3, 0.2, 0.05), Vector3(-1.05, 0.82, FRONT - 0.015), DARK)
+	to.box(Vector3(0.09, 0.3, 0.09), Vector3(-1.3, COUNTER + 0.14, FRONT - 0.12), STEEL)
+	to.lamp(Vector3(0.06, 0.06, 0.02), Vector3(-1.3, COUNTER + 0.24, FRONT - 0.066), IrisAccess.EYE, 4.0)
+	to.box(Vector3(0.22, 0.06, 0.22), Vector3(1.2, COUNTER + 0.04, FRONT - 0.18), IrisAccess.BRASS.darkened(0.3))
+	## The roof on two posts.
+	for side: float in [-1.0, 1.0]:
+		to.block(Vector3(0.09, 2.3, 0.09), Vector3(side * (half + 0.02), 1.15, FRONT - 0.1), STEEL)
+	var slope := Basis(Vector3.RIGHT, 0.1)
+	to.box(Vector3(SIZE.x + 0.36, 0.07, SIZE.z + 0.24), Vector3(0.0, 2.58, 0.32), awning, slope)
+	to.box(Vector3(SIZE.x + 0.3, 0.36, 0.05), Vector3(0.0, 2.24, 1.49), awning.darkened(0.35))
+	to.lamp(Vector3(SIZE.x, 0.05, 0.07), Vector3(0.0, 2.1, 1.42), WARM, 6.0)
+	for x: float in [-0.75, 0.75]:
+		to.lamp(Vector3(0.16, 0.2, 0.16), Vector3(x, 2.05, 0.95), WARM, 5.0)
+		to.box(Vector3(0.02, 0.24, 0.02), Vector3(x, 2.26, 0.95), DARK)
