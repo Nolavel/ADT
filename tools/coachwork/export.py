@@ -29,7 +29,8 @@ for name,obs in parts.items():
         rgba=list(mat.diffuse_color)
         if mat.name=='Enamel':
             rgba[3]=.94
-        rgba[3]={'Beam':.52,'Stop':.59,'Cool':.77,'Copper':.79,'Lift':.6,'LiftFar':.8}.get(mat.name,rgba[3])
+        rgba[3]={'Beam':.52,'Stop':.59,'Cool':.77,'Copper':.79,'Lift':.6,'LiftFar':.8,
+            'Warm':.68,'Lit':.87}.get(mat.name,rgba[3])
         for loop in f.loop_indices:
             colors.data[loop].color=rgba
     me.materials.clear()

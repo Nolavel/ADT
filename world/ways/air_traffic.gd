@@ -526,29 +526,16 @@ func _build_shells() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = FAR_SHADER
 	_cars = HoverFleet.add_copies(self, "Cars", HoverShapes.get_far_mesh(), cars, paint)
-	_buses = HoverFleet.add_copies(self, "Buses", _build_bus_shell().get_mesh(), buses)
+	_buses = HoverFleet.add_copies(self, "Buses", HoverBus.get_outline(), buses,
+			HoverFleet.make_outline_finish(HoverBus.BARS_AT))
 	_fleet = HoverFleet.new(MOST_CLOSE)
 	add_child(_fleet)
 	for user in _users:
-		if user.kind != BUS_KIND:
+		if user.kind == BUS_KIND:
+			_buses.set_instance_custom_data(user.instance, HoverBus.OCHRE.srgb_to_linear())
+		else:
 			_cars.set_instance_custom_data(user.instance, Color(user.livery, user.kind * 0.5))
 		_draw(user, 0.0)
-
-
-## A bus from afar.
-func _build_bus_shell() -> MassBuilder:
-	var shell := MassBuilder.new()
-	shell.box(Vector3(2.9, 1.15, HoverBus.LENGTH), Vector3(0.0, 0.3, 0.0), HoverBus.OCHRE)
-	shell.lamp(Vector3(2.86, 1.25, HoverBus.LENGTH - 0.1), Vector3(0.0, 1.5, 0.0), HoverBus.WARM.darkened(0.35), 1.2)
-	shell.box(Vector3(2.9, 0.6, HoverBus.LENGTH), Vector3(0.0, 2.42, 0.0), HoverBus.OCHRE.darkened(0.2))
-	for side: float in [-1.0, 1.0]:
-		shell.lamp(Vector3(0.5, 0.2, 0.06), Vector3(side * 1.02, 0.35, -HoverBus.HALF_LENGTH - 0.05), HoverBus.HEAD, 6.0)
-		shell.lamp(Vector3(0.24, 0.42, 0.06), Vector3(side * 1.26, 0.55, HoverBus.HALF_LENGTH + 0.03), HoverBus.TAIL, 4.0)
-		for z: float in [-3.4, 3.4]:
-			shell.lamp(Vector3(0.5, 0.03, 1.9), Vector3(side * 0.95, -0.31, z), HoverBus.ICE, 2.6)
-		HoverShapes.add_engine(shell, Vector3(side * 1.04, 3.22, 3.0), 0.42, 3.4, HoverBus.OCHRE)
-		HoverShapes.add_engine(shell, Vector3(side * 1.0, 3.02, -3.3), 0.27, 1.9, HoverBus.OCHRE)
-	return shell
 
 
 # -- What one bumps into --------------------------------------------------

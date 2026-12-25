@@ -1,6 +1,10 @@
 shader_type spatial;
 
-// Blender vertex alpha marks enamel (0.94), lamps (<0.85) and trim (1).
+// Blender vertex alpha marks enamel (0.94), lamps (<0.85), windows with somebody behind
+// them (0.87) and trim (1).
+
+#include "res://vfx/shaders/coach_window.gdshaderinc"
+
 // Whose colour it is: the instance's own, or in a MultiMesh its custom data (HoverFleet).
 instance uniform vec3 livery : source_color = vec3(0.35, 0.38, 0.42);
 instance uniform bool checks = false;
@@ -17,7 +21,8 @@ void vertex() {
 	coat = INSTANCE_CUSTOM.a > 0.0 ? INSTANCE_CUSTOM.rgb : livery;
 	local = VERTEX;
 	if (cruise) { local.y -= 1.33; }
-	if (least > 0.0 && COLOR.a < 0.85 && VERTEX.y > 0.0) {
+	// Not for the sun, which looks on without perspective.
+	if (least > 0.0 && COLOR.a < 0.85 && VERTEX.y > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
 		float pixel = distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD) * 2.0
 				/ (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 		float middle = VERTEX.z < 0.0 ? bars_at.x : bars_at.y;
@@ -39,4 +44,9 @@ void fragment() {
 	ROUGHNESS = enamel ? 0.35 + wash : 0.63;
 	METALLIC = enamel ? 0.28 : 0.09;
 	EMISSION = COLOR.a < 0.85 ? base * (1.0 - COLOR.a) * 8.0 : vec3(0.0);
+	if (COLOR.a > 0.86 && COLOR.a < 0.88) {
+		ALBEDO = WINDOW_GLASS;
+		ROUGHNESS = 0.3;
+		EMISSION = get_window_light();
+	}
 }
