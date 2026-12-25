@@ -1,5 +1,5 @@
 """What the hovers are put together from: the paints, and shapes in model space, which is Godot X,
-height, aft. build.py makes the car with it, freight.py the van and the truck."""
+height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from pathlib import Path
@@ -14,7 +14,9 @@ def xyz(p):
 palette = dict(Enamel='6b8594', Carbon='111c25', Rubber='080f16', Alloy='586771',
                Inox='98a6aa', Saddle='723d30', Hide='482e28', Glass='182c39',
                Cool='73d3d7', Stop='ff3425', Beam='fff2d3', Copper='ffa347', Tint='122432',
-               Lift='8ce5df', LiftFar='8ce5df')
+               Lift='8ce5df', LiftFar='8ce5df',
+               Rust='a44531', Teal='386064', Mark='edac45', Chalk='a89f8c', Deck='384856', Aisle='4c5d6c',
+               Warm='ffe2b8', Lit='ffd9a8')
 materials = {}
 for key, code in palette.items():
     m = bpy.data.materials.new(key)
@@ -100,3 +102,41 @@ def pod(stations, mat, bevel=0, sub=0):
         rings.append([(x+w*i,h+b*j,z) for i,j in profile])
     return sweep(rings,mat,bevel,True,sub)
 
+def lerp(a, b, t):
+    return a+(b-a)*t
+
+def crisp(ob, angle=34):
+    """Planes meet in an edge, only a crown is round."""
+    ob.data.set_sharp_from_angle(angle=math.radians(angle))
+    return ob
+
+def loft(rows, mat, angle=34):
+    """Along z, from sections given by their right half, from the middle above to the middle below."""
+    rings = [[(x,y,z) for x,y in q]+[(-x,y,z) for x,y in q[-2:0:-1]] for z,q in rows]
+    return crisp(sweep(rings, mat, 0, True), angle)
+
+def plate(corners, mat, facing):
+    """A single face that looks one way."""
+    ob = make(corners, [list(range(len(corners)))], mat)
+    if ob.data.polygons[0].normal.dot(xyz(facing)) < 0:
+        ob.data.flip_normals()
+    return ob
+
+def mouth(z, x, h, w, b, mat):
+    """The open end of a pod: a flat face of its section, before or behind it by the sign of its width."""
+    ring = [(-.96,-.66),(-1,.25),(-.88,.78),(-.58,.99),(.58,.99),(.88,.78),(1,.25),(.96,-.66),(.68,-1),(-.68,-1)]
+    plate([(x+abs(w)*i,h+b*j,z) for i,j in ring],mat,(0,0,math.copysign(1,w)))
+
+def slab(a, b, mat):
+    """A plain body between two sections, each its z, middle height, half width and half height."""
+    crisp(sweep([[(i*w,h+j*b,z) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]] for z,h,w,b in [a,b]], mat, 0, True))
+
+def pads(places, x, size, apart, outline, h=-.131):
+    """What holds it up, seen from the decks below: three slats, or from far off one light half as bright."""
+    w,d = size
+    for z in places:
+        for s in [-1,1]:
+            for j in [0] if outline else [-1,0,1]:
+                half = d/2+(apart if outline else 0)
+                plate([(s*x+i*w/2,h,z+apart*j+k*half) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],
+                      'LiftFar' if outline else 'Lift',(0,-1,0))

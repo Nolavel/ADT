@@ -134,8 +134,10 @@ between its trains and its lift or stairs.
   Farther than 700 m along the airway from the player it takes one long step for eight short ones:
   250 of them cost 0.2 ms a tick.
 - **`BusFlyer`** serves the docks: over to the side, a glide down, doors, straight up again, back
-  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars near the player get
-  a solid box. **Nothing dark and round goes at the corner of a car**: four engines did, and
+  into the lane. `HoverBus` is the `Carriage` lent to it near the player: what one bumps into, sits
+  on and holds is there in numbers, and the model from Blender follows them (`tools/coachwork/bus.py`).
+  From 45 m on its glass closes (`coach_glass.gdshader`), until at 170 m it looks like the outline
+  that takes over. Cars near the player get a solid box. **Nothing dark and round goes at the corner of a car**: four engines did, and
   everybody saw wheels.
 - **What they look like** goes by how far off they are, here and on the arteries. The car, the van
   and the truck come from Blender (`tools/coachwork/README.md`). Near the player `HoverFleet` draws

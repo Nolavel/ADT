@@ -40,17 +40,23 @@ func _init(most: int) -> void:
 		var title: String = (HoverShapes.Kind.find_key(kind) as String).to_pascal_case()
 		_shapes.append(add_copies(self, title, HoverShapes.get_mesh(kind, false), most, enamel,
 				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
-		## Its lamps are as wide as those from afar when these take over.
-		var outline := enamel.duplicate() as ShaderMaterial
-		outline.set_shader_parameter("least", LEAST_LAMP)
-		outline.set_shader_parameter("bars_at", HoverShapes.BARS_AT[kind])
-		_shapes.append(add_copies(self, title + "Outline", HoverShapes.get_mesh(kind, true), most, outline,
-				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+		_shapes.append(add_copies(self, title + "Outline", HoverShapes.get_mesh(kind, true), most,
+				make_outline_finish(HoverShapes.BARS_AT[kind]), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 		_shadows.append(add_copies(self, title + "Shadow", HoverShapes.get_mesh(kind, true), most * 2, shade,
 				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY))
 	_drawn.resize(_shapes.size())
 	start()
 	finish()
+
+
+## The enamel of an outline. Its lamps, bars at those two heights, never get narrower than
+## those from afar are when these take over.
+static func make_outline_finish(bars_at: Vector2) -> ShaderMaterial:
+	var finish := ShaderMaterial.new()
+	finish.shader = FINISH
+	finish.set_shader_parameter("least", LEAST_LAMP)
+	finish.set_shader_parameter("bars_at", bars_at)
+	return finish
 
 
 ## Many of one thing that go where they are told, anywhere on the map. The custom data of

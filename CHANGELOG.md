@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The bus in the new lines
+
+The last hover built of boxes follows the others: body, room, doors and driver's cab from `tools/coachwork/bus.py`,
+on the same doors, seats, poles and colliders as before. The steering wheel goes round with the hands. From afar
+the windows are dark by day and lit by night, near and far bus alike.
+> *Автобус сделан заново снаружи и внутри, в линиях новых машин. Места, двери и руль на прежних точках.*
+
 ## 2026-12-25 - Van and truck in the new lines
 
 The other third of the stream follows the car: a van in one wedge, a truck with two modules on four engines.
