@@ -56,7 +56,7 @@ void fragment() {
 		// Rust and soot run down.
 		paint *= 1.0 - 0.18 * smoothstep(0.65, 0.80, wash(p * vec2(4.0, 0.35)));
 	}
-	float lamp = (1.0 - COLOR.a) * (by_night ? city_lights : 1.0);
+	float lamp = (1.0 - COLOR.a) * (by_night ? smoothstep(0.0, 0.25, city_lights) : 1.0);
 	ALBEDO = paint;
 	EMISSION = COLOR.rgb * lamp * LAMP;
 	ROUGHNESS = 0.62 + 0.18 * brush;

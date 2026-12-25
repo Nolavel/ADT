@@ -28,5 +28,5 @@ void vertex() {
 void fragment() {
 	ALBEDO = tint * 0.55;
 	ROUGHNESS = 0.6;
-	EMISSION = tint * energy * city_lights * mix(0.12, 1.0, share);
+	EMISSION = tint * energy * smoothstep(0.0, 0.25, city_lights) * mix(0.12, 1.0, share);
 }
