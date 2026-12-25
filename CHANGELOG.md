@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Something to eat
+
+The body asks for food and sleep: it says so once, takes a quarter of the stamina, later half, and
+never kills. 143 stalls on the decks and beside the path, each with a cook, people who wait and people
+who eat. By eye, with a token, or for nothing while the cook lies on the floor. A night costs 10 or is
+owed, and heals. `docs/architecture/needs.md`.
+
+> *Появились голод и сон, 143 лавки с поварами и едоками, ночлег стоит денег и лечит. Первая нужда приходит к пятой минуте.*
+
 ## 2026-12-25 - Nothing left that looks like a wheel
 
 Hovers had a dark round engine at every corner and looked like buggies. They have square jets with

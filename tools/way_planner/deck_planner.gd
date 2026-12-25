@@ -71,6 +71,9 @@ var _towers: Array[Rect2] = []
 ## Stops of the tube and landings of lifts a deck leads up to: { at, reach }. There is a
 ## floor there that is not in the plan.
 var _stops: Array[Dictionary] = []
+## Of the metro and of the tube, and its stops.
+var _lift_shafts: PackedVector3Array = PackedVector3Array()
+var _lamps: PackedVector3Array = PackedVector3Array()
 ## Null in Doggerland: the helix does not come down that far.
 var _helix: ArteryPlanner = null
 
@@ -80,6 +83,14 @@ func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = Worl
 	level = at_level
 	_helix = helix
 	_summit = HoverMetroSystem.SUMMIT_XZ
+	for finger in SKY_FINGERS:
+		var tube := _on_finger(finger, TubeNetworkSystem.MANIFOLD_RING_RADIUS, -TubeNetworkSystem.SHAFT_ASIDE_M)
+		_lift_shafts.append(Vector3(tube.x, level, tube.y))
+	if level == WorldSystems.DECK_LEVEL:
+		for finger in TubeNetworkSystem.FINGER_REACH.size():
+			for dist in TubeNetworkSystem.get_finger_stops(finger):
+				var stop := _on_finger(finger, dist, 0.0)
+				_lift_shafts.append(Vector3(stop.x, level, stop.y))
 	for tower in towers:
 		var footprint: Vector2 = tower["footprint"]
 		var middle := Vector2(tower["position"].x, tower["position"].z)
@@ -104,6 +115,9 @@ func plan_doggerland(stations: Dictionary[MetroStation, Lift]) -> void:
 			_plan_finger(finger)
 	_plan_ring_airways()
 	_plan_squares(stations)
+	for station in stations:
+		if stations[station] != null:
+			_lift_shafts.append(stations[station].transform.origin)
 	_finish("Doggerland")
 
 
@@ -143,8 +157,10 @@ func _finish(name: String) -> void:
 	var bridged := _plan_bridges()
 	_plan_pads()
 	_plan_rails()
+	_plan_stalls()
 	_plan_piles()
-	print("[DeckPlanner] %s: %d plates, %d of %d towers bridged" % [name, plates.places.size(), bridged, _towers.size()])
+	print("[DeckPlanner] %s: %d plates, %d of %d towers bridged, %d stalls" % [
+		name, plates.places.size(), bridged, _towers.size(), plates.stalls.size()])
 
 
 # -- Ways -----------------------------------------------------------------
@@ -611,6 +627,102 @@ func _is_lift_door(point: Vector3) -> bool:
 		if absf(at.x) < Lift.DOOR_WIDTH * 0.5 + 0.2 and at.z < 0.0 and at.z > -Lift.HALF - 1.0:
 			return true
 	return false
+
+
+# -- Food -----------------------------------------------------------------
+
+## With its back to a railing, where the floor before it is deep enough for the others to
+## get past. First where people arrive, then along the ways.
+func _plan_stalls() -> void:
+	const NEAR_A_STOP: float = 75.0
+	const APART: Vector2 = Vector2(42.0, 210.0)
+	var arrivals: Array[Vector2] = []
+	for stop in _stops:
+		arrivals.append(stop["at"])
+	for i in plates.places.size():
+		if plates.kinds[i] == DeckPlates.Kind.SQUARE:
+			arrivals.append(Vector2(plates.places[i].origin.x, plates.places[i].origin.z))
+	for title in airways:
+		for i in airways[title].dock_at.size():
+			var berth := airways[title].place_berth(i).origin
+			arrivals.append(Vector2(berth.x, berth.z))
+	var found: Array[Array] = []
+	for i in range(0, plates.rails.size(), 2):
+		var from := plates.rails[i]
+		var to := plates.rails[i + 1]
+		for k in floori(from.distance_to(to) / Stall.SIZE.x):
+			var at := from.lerp(to, (k + 0.5) * Stall.SIZE.x / from.distance_to(to))
+			for side: float in [-1.0, 1.0]:
+				var inward := (to - from).normalized().cross(Vector3.UP) * side
+				var place := Transform3D(Basis(Vector3.UP, atan2(inward.x, inward.z)), at + inward * (Stall.BACK + 0.12))
+				place.origin.y = level
+				if _has_room_for_a_stall(place):
+					var here := Vector2(at.x, at.z)
+					var nearest := INF
+					for arrival in arrivals:
+						nearest = minf(nearest, arrival.distance_to(here))
+					found.append([nearest, place])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for candidate in found:
+		var place: Transform3D = candidate[1]
+		var apart := APART.x if float(candidate[0]) < NEAR_A_STOP else APART.y
+		if plates.stalls.all(func(other: Transform3D) -> bool: return other.origin.distance_to(place.origin) > apart):
+			plates.stalls.append(place)
+
+
+func _has_room_for_a_stall(place: Transform3D) -> bool:
+	const PAST_IT: float = 5.6
+	const BESIDE_IT: float = 4.1
+	for at: Vector3 in [
+		Vector3(0.0, 0.0, PAST_IT), Vector3(-1.6, 0.0, PAST_IT), Vector3(1.6, 0.0, PAST_IT), Vector3(-BESIDE_IT, 0.0, 0.2),
+		Vector3(BESIDE_IT, 0.0, 0.2), Vector3(-BESIDE_IT, 0.0, 2.4), Vector3(BESIDE_IT, 0.0, 2.4), Vector3(0.0, 0.0, 2.4),
+	]:
+		if not _has_floor(place * at):
+			return false
+	var here := Vector2(place.origin.x, place.origin.z)
+	for tower in _towers:
+		if tower.grow(APRON + 2.0).has_point(here):
+			return false
+	for stop in _stops:
+		if here.distance_to(stop["at"]) < float(stop["reach"]) + 6.0:
+			return false
+	for shaft in _lift_shafts:
+		if here.distance_to(Vector2(shaft.x, shaft.z)) < 9.5:
+			return false
+	for door in plates.doors + plates.lifts:
+		if door.origin.distance_to(place.origin) < 7.0:
+			return false
+	for i in plates.places.size():
+		if plates.kinds[i] == DeckPlates.Kind.PAD and plates.get_room_beside(i, place.origin) < 4.5:
+			return false
+	for title in airways:
+		for i in airways[title].dock_at.size():
+			if airways[title].place_berth(i).origin.distance_to(place.origin) < 14.0:
+				return false
+	for lamp in _get_lamps():
+		if absf((place.affine_inverse() * lamp).z) < 2.0 and absf((place.affine_inverse() * lamp).x) < 2.6:
+			return false
+	return true
+
+
+## A floor of the plan, not the wall of a tower and not a stop.
+func _has_floor(point: Vector3) -> bool:
+	for title in ways:
+		if WayMap.get_room_beside(ways[title], point) < -0.15:
+			return true
+	for i in plates.get_near(point):
+		if plates.kinds[i] != DeckPlates.Kind.PAD and plates.get_room_beside(i, point) < -0.15:
+			return true
+	return false
+
+
+## Where WaySystem puts up the posts.
+func _get_lamps() -> PackedVector3Array:
+	if _lamps.is_empty():
+		for title in ways:
+			for place in WaySystem.get_lamp_places(ways[title]):
+				_lamps.append(place.origin)
+	return _lamps
 
 
 func _plan_piles() -> void:

@@ -25,6 +25,7 @@ const DARK: Color = Color("202d35")
 
 var _lights: LampLights
 var _docks: Dictionary[Airway, Array] = {}
+var _stalls: Array[Stall] = []
 
 
 func _ready() -> void:
@@ -53,11 +54,13 @@ func _ready() -> void:
 			_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 3.0, 0.8)))
 		for place in plates.lifts:
 			_add_service_lift(place)
+		for place in plates.stalls:
+			_add_stall(place)
 	var count := 0
 	for airway in WayMap.AIRWAYS:
 		count += _build_docks(airway)
-	print("[WaySystem] Ready: %d ways, %d plates, %d lamps, %d docks" % [
-		WayMap.WAYS.size(), plates_count, _lights.get_count(), count])
+	print("[WaySystem] Ready: %d ways, %d plates, %d lamps, %d docks, %d stalls" % [
+		WayMap.WAYS.size(), plates_count, _lights.get_count(), count, _stalls.size()])
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -71,6 +74,29 @@ func get_docks(airway: Airway) -> Array[Dock]:
 	var docks: Array[Dock] = []
 	docks.assign(_docks[airway])
 	return docks
+
+
+func get_stalls() -> Array[Stall]:
+	return _stalls
+
+
+func _physics_process(_delta: float) -> void:
+	const EVERY: int = 30
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for i in range(Engine.get_physics_frames() % EVERY, _stalls.size(), EVERY):
+		_stalls[i].look_for(camera.global_position)
+
+
+func _add_stall(place: Transform3D) -> void:
+	var stall := Stall.new()
+	stall.kind = absi(roundi(place.origin.x * 0.13) + roundi(place.origin.z * 0.29))
+	stall.name = "Stall%d" % _stalls.size()
+	stall.transform = place
+	add_child(stall)
+	_stalls.append(stall)
+	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)))
 
 
 func _make_material(is_deck: bool) -> ShaderMaterial:
@@ -91,6 +117,16 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 	post.box(Vector3(0.1, 0.9, 0.08), Vector3(-0.35, height - 0.4, 0.0), STEEL, Basis(Vector3.BACK, 0.75))
 	post.box(Vector3(0.95, 0.14, 0.34), Vector3(-LAMP_REACH, height, 0.0), DARK)
 	post.lamp(Vector3(0.8, 0.05, 0.26), Vector3(-LAMP_REACH, height - 0.09, 0.0), LAMP_COLOR, 7.5)
+	var places := get_lamp_places(way)
+	for i in places.size():
+		if way.kind == WayLine.Kind.PATH:
+			places[i].origin.y = ground.at(Vector2(places[i].origin.x, places[i].origin.z)) - 0.1
+		_lights.add(places[i] * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-LAMP_REACH, height - 0.2, 0.0)))
+	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
+
+
+## On alternate sides of a way. The planner asks as well: nothing goes where a post is.
+static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 	var count := roundi(way.get_length() / way.lamp_step)
 	var aside := way.half_width - 0.35 if way.kind != WayLine.Kind.PATH else way.half_width + 0.4
 	var places: Array[Transform3D] = []
@@ -98,11 +134,8 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var place := way.place(way.get_length() * (i + 0.5) / count, side * aside)
 		place.basis = Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI))
-		if way.kind == WayLine.Kind.PATH:
-			place.origin.y = ground.at(Vector2(place.origin.x, place.origin.z)) - 0.1
 		places.append(place)
-		_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-LAMP_REACH, height - 0.2, 0.0)))
-	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
+	return places
 
 
 ## Where a bus comes down, to the right of it.

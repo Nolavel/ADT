@@ -83,6 +83,14 @@ func prism(outline: PackedVector2Array, from_z: float, to_z: float, color: Color
 		_triangle(_paint, outline, [0, i + 1, i], from_z)
 
 
+## An outline for prism(): round, as far as eight corners go.
+static func get_ring(radius: float) -> PackedVector2Array:
+	var ring := PackedVector2Array()
+	for i in 8:
+		ring.append(Vector2.from_angle(-TAU * (i + 0.5) / 8.0) * radius)
+	return ring
+
+
 func get_mesh() -> ArrayMesh:
 	if _mesh == null:
 		_mesh = ArrayMesh.new()

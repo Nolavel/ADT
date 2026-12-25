@@ -66,7 +66,6 @@ Implemented components today: `nav_component`, `stamina_component`,
 | Intent | Note |
 |---|---|
 | Health | Needed once damage exists. Damage does not exist. |
-| Hunger, sleep | Physiology. Deliberately not surfaced as permanent on-screen bars; state is shown at threshold crossings, on request, or when it blocks an action. |
 | Progression | Tied to identity, which is a core theme rather than a numbers system. Design not settled. Money exists since 2026-12-25: `docs/architecture/money.md`. |
 | Save (player route) | The remaining gap. See its own section below. |
 
