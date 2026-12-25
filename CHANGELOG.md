@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - The old car's code goes
+
+With the car from Blender nothing built the earlier one any more: 300 lines of `HoverShapes` and four
+helpers of `MassBuilder` that only it used are gone. Traffic, buses and colliders are the same to the byte.
+> *Убран код прежней машины, собранной из блоков. В игре ничего не изменилось.*
+
 ## 2026-12-25 - Blender coachwork (Codex)
 
 HoverCar uses a shared GLB, animated roof leaves and steering yoke, and two exterior proxies.
