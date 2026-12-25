@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Syd Mead muscular HoverCar, gullwing doors, and Blade Runner 1982 yoke
+
+Rebuilt `HoverShapes.get_open_car()` and `HoverCar` with widebody flared fenders/haunches, stepped
+hood power-dome, framed chrome-slat grille, quad recessed headlights, canted tailfins, louvered
+rear deck, exposed cyan vector-thrust nozzles, and maroon bolstered seats. Added animated
+upward-opening gullwing doors (`set_doors_open_override()` / proximity auto-open) and a
+live-rotating Blade Runner 1982 twin-grip steering yoke with restrained reticle CRT instruments.
+
+> *Переделан `HoverCar` в стиле Syd Mead / Blade Runner 1982: мускулистые арки и кили, счётверённые фары, решётка в рамке, открывающиеся только вверх двери gullwing и вращающийся штурвал-бабочка с ЭЛТ-приборами.*
+
 ## 2026-12-25 - Blackrock speaks
 
 The metro and the buses announce their stops, doors and trains (`Speaker`, `MetroAnnouncer`), one voice
