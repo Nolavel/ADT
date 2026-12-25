@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Arteries
+
+Hovers stream through all three strata: rings, ways out over the fingers, straight lines that go
+through 79 towers by openings cut into them, and a helix round Maruyama from the bottom to the
+Glare. A thousand flights from bay to bay by timetable, worked out beforehand so that nobody
+touches anything; the shader draws them, those near the player are real. The 140 dots that used to
+circle through the walls are gone. `docs/architecture/transit.md`, Arteries.
+
+> *Появились артерии ховеров на трёх ярусах: сквозь башни, вокруг Маруямы, у каждой машины есть откуда и куда.*
+
 ## 2026-12-25 - A city without wheels
 
 The streets are gone, the ones on the ice and the one in the caldera. Over the frozen sea people

@@ -1,13 +1,13 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`no-wheels` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`arteries` on `world-10km-strata`)
 
 ## Current task
 
 **A city without wheels** (`docs/living_city_plan.md`, How the city moves; contracts in
 `docs/architecture/transit.md`, `crowd.md`, `money.md`). From the spawn down the lane: metro M2,
 below it people on the ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads.
-Next: arteries through the towers and round Maruyama, then the Manifold and the Glare.
+Overhead the arteries, through the towers and round Maruyama. Next: people in the upper strata.
 Stan's by eye: how dense, how it handles, the prices (`data/fares.tres`).
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight

@@ -6,7 +6,7 @@
 # the finished world and asks the physics as well, whichever system put it there. Solid
 # things alone do not do: an arch or a sign may be nothing but a mesh.
 #
-# And of the decks themselves: is each of them joined to the others, and does no railing
+# It follows every flight on the arteries from tower to tower. And of the decks themselves: is each of them joined to the others, and does no railing
 # stand across a passage.
 #
 # RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
@@ -49,6 +49,7 @@ func look() -> Dictionary[String, Vector3]:
 		if not _is_at_home(node):
 			_look_at(node as GeometryInstance3D, found)
 	_ask_physics(found)
+	_follow_flights(found)
 	_look_at_decks(found)
 	return found
 
@@ -238,6 +239,36 @@ func _ask_physics(found: Dictionary[String, Vector3]) -> void:
 			var body := hit["collider"] as Node
 			if not _is_at_home(body):
 				found["%s, in %s" % [_world.get_path_to(body), box["what"]]] = query.transform.origin
+
+
+## Every flight on the arteries, but for the seconds in which it leaves its tower and
+## goes into the other.
+func _follow_flights(found: Dictionary[String, Vector3]) -> void:
+	const AT_HOME_FOR: float = 5.5
+	const STEP: float = 0.25
+	var network := ArteryTraffic.NETWORK
+	var space := _world.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 2.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
+	for flight in network.flights.size():
+		var since := AT_HOME_FOR
+		var at := network.get_point(flight, since)
+		while since < network.lengths[flight] - 1 - AT_HOME_FOR:
+			since += STEP
+			var next := network.get_point(flight, since)
+			query.transform = Transform3D(Basis.IDENTITY, at)
+			query.motion = next - at
+			if space.cast_motion(query)[0] < 1.0:
+				query.motion = Vector3.ZERO
+				query.transform.origin = next
+				for hit in space.intersect_shape(query, 4):
+					var body := hit["collider"] as Node
+					if not body.get_parent() is ArteryTraffic and not body.get_parent() is AirTraffic:
+						found["%s, on flight %d" % [_world.get_path_to(body), flight]] = next
+			at = next
 
 
 # -- The decks ------------------------------------------------------------

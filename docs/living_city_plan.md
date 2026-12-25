@@ -44,7 +44,7 @@ The order of work:
 2. [x] **Traffic in the air**, buses come down to docks, cars stand on landing pads and have
    engines. The caldera has no street: people walk the ground between the towers.
 3. [x] **The metro flies**: hoops at intervals, no beam between them.
-4. [ ] **Portals and arteries**: streams across all three strata, through the towers and round
+4. [x] **Portals and arteries**: streams across all three strata, through 79 towers and round
    Maruyama, every hover from one bay to another.
 5. [ ] **The Manifold and the Glare**: decks, bridges, doors, docks and people up there.
 

@@ -17,6 +17,8 @@ const int FACE_WALL = 1;       // windows
 const int FACE_BAND = 2;       // machinery between two masses and spires, lit from their foot
 const int FACE_PILING = 3;     // under a tower on the ice
 const int FACE_UNDERSIDE = 4;  // the deck seen from below, with lamps
+const int FACE_PORTAL = 5;     // inside a way through a tower: UV along it and up
+const int FACE_RIM = 6;        // the frame round the mouth of one
 
 const float BAY = 4.0;
 const float STOREY = 4.0;
@@ -162,13 +164,24 @@ void fragment() {
 		float visible = 1.0 - smoothstep(0.18, 0.52, max(pixel.x, pixel.y));
 		float inside = step(BAY, min(UV.x, extent.x - UV.x)) * step(2.0 * STOREY, extent.y - UV.y);
 		day *= 1.0 - 0.46 * pane.x * pane.y * visible * inside;
-	} else if (face == FACE_BAND || face == FACE_UNDERSIDE) {
+	} else if (face == FACE_BAND || face == FACE_UNDERSIDE || face >= FACE_PORTAL) {
 		day *= 0.54;
 	}
 	ALBEDO = mix(day, night_wall, dusk);
 	ROUGHNESS = 1.0;
 
-	if (city_lights > 0.001 && face > 0) {
+	if (face == FACE_PORTAL) {
+		// It is dark in there at noon too. Lamps run along it in rows, and each lights the
+		// wall round it.
+		vec3 lamp = mix(sodium, cold_white, 0.25 + 0.75 * highness(foot));
+		vec2 grid = vec2(UV.x / 7.0, (UV.y - extent.y * 0.5) / (extent.y * 0.34) + 0.5);
+		vec2 lit = covered(fract(grid), max(fwidth(grid), vec2(1e-4)), vec2(0.18, 0.46), vec2(0.82, 0.54));
+		float row = abs(fract(grid.y) - 0.5);
+		EMISSION = lamp * (lit.x * lit.y * 2.6 + 0.10 * exp(-row * 5.0)) * mix(0.7, 1.0, dusk);
+	} else if (face == FACE_RIM) {
+		vec3 lamp = mix(vec3(1.0, 0.62, 0.22), vec3(0.45, 0.86, 0.95), highness(foot));
+		EMISSION = lamp * mix(0.35, 1.5, dusk);
+	} else if (city_lights > 0.001 && face > 0) {
 		float high = highness(foot + UV.y);
 		float below_top = extent.y - UV.y;
 		vec3 lamp = mix(sodium, cold_white, high) * dusk * structure_energy;
