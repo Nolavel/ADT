@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Tickets, please
+
+A pair of BRPD, a human and a robot, stands behind the gates of some stations, gets into the
+player's train and goes through it from car to car. Without a ticket one owes the fine and is
+shoved out at the next stop (`player.be_shoved()`). The gates no longer take a train passing by
+for somebody who has not paid. `docs/architecture/money.md`, Inspection.
+
+> *В метро ходят контролёры: человек и робот. Без билета высаживают на следующей станции.*
+
 ## 2026-12-25 - Money
 
 Credit on the eye, which the city keeps, and tokens in the pocket, which nobody does. Gates in

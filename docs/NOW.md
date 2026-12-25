@@ -1,14 +1,14 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`money` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`inspectors` on `world-10km-strata`)
 
 ## Current task
 
 **A living city** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`). From the spawn down the lane: metro M2, below it the street with bus B1.
 On the ice under M1 the boulevard with B2, above the clouds M3 (tube, bridge, lift). F sits at
-any wheel. Every ride costs: the eye pays and is remembered, a token is not. Stan's by eye: how
-dense, how it handles, what things cost (`data/fares.tres`).
+any wheel. Every ride costs: the eye pays and is remembered, a token is not, and BRPD looks who
+has a ticket. Stan's by eye: how dense, how it handles, the prices (`data/fares.tres`).
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the

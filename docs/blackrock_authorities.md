@@ -106,6 +106,9 @@ These are BRPD already, they simply have no word for the organisation:
 mechanical consequence, which is why it is worth holding rather than decorating
 with.
 
+The pair that asks for tickets in the metro is built the same way (`docs/architecture/money.md`):
+without the robot nobody reads anything.
+
 **A BRPD pair is one witness who can see your face and one who can read your
 iris.** Being seen by the human half and being seen by the pair are therefore
 different events at different prices. A patrol stops being a moving no-go zone

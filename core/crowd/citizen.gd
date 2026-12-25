@@ -43,6 +43,7 @@ const PATIENCE: float = 7.0
 const NEAR: float = 0.45
 
 var archetype: NPCArchetypeData
+var nature: ActorBase.Nature = ActorBase.Nature.HUMAN
 ## Index in NPCBase.FACES.
 var tone: int = 0
 ## Metres a second.
@@ -330,6 +331,7 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	_settle(now)
 	_hide()
 	body = new_body
+	body.nature = nature
 	body.become(archetype, tone, actor_id, health, pocket)
 	body.global_position = frame.global_transform * _at if frame != null else _at
 	body.global_rotation = Vector3(0.0, _yaw + _get_frame_yaw(), 0.0)

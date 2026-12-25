@@ -14,6 +14,9 @@
 extends Node3D
 class_name FareGates
 
+## The player has gone in without paying, over the glass or behind somebody.
+signal dodged()
+
 enum Kind { EYE, TOKEN, OUT }
 
 
@@ -64,6 +67,9 @@ var _player_at: Vector3 = Vector3.INF
 var _has_paid: bool = false
 var _was_read: bool = false
 var _alarm_until: int = 0
+
+## Whether the player has paid for being on the platforms. For whoever asks, see Inspection.
+static var has_ticket: bool = false
 
 static var _built: Dictionary[String, MassBuilder] = {}
 
@@ -118,7 +124,8 @@ func _serve_player() -> void:
 	var at := global_transform.affine_inverse() * _player.global_position
 	var was := _player_at
 	_player_at = at
-	if absf(at.y) > 2.5 or absf(at.z) > 6.0 or absf(at.z - was.z) > 1.0:
+	## Beside the platform one goes by in a train.
+	if absf(at.x) > MetroStation.HALF_WIDTH or absf(at.y) > 2.5 or absf(at.z) > 6.0 or absf(at.z - was.z) > 1.0:
 		_was_read = false
 		return
 	var lane := _get_lane(at.x)
@@ -137,9 +144,13 @@ func _serve_player() -> void:
 		## The barred lane has no eye: whoever slips in there was never here.
 		if not _has_paid and not _is_alarm() and (lane == null or lane.kind != Kind.TOKEN):
 			(lane if lane != null else _lanes[2]).reader.note_unpaid(_player)
+		has_ticket = _has_paid
+		if not _has_paid:
+			dodged.emit()
 		_has_paid = false
 	elif was.z <= 0.0 and at.z > 0.0:
 		_has_paid = false
+		has_ticket = false
 
 
 func _get_lane(x: float) -> Lane:

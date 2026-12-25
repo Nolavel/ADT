@@ -322,7 +322,10 @@ func become(who: NPCArchetypeData, tone: int, id: StringName, health: float, poc
 		_health.reset()
 		_health.apply_damage(_health.max_health - health)
 	if _votive:
-		_votive.go_idle()
+		if has_votive():
+			_votive.go_idle()
+		else:
+			_votive.go_dark()
 	_update_actor_info_label()
 
 

@@ -67,6 +67,7 @@ var _incidents: IncidentRegistry
 var _memories: ActorMemoryRegistry
 var _figures: Figures
 var _venues: Array[CrowdVenue] = []
+var inspection: Inspection
 var _promenades: Array[Promenade] = []
 var _platforms: Array[PlatformCrowd] = []
 var _rides: Dictionary[Carriage, Ride] = {}
@@ -110,6 +111,8 @@ func on_world_ready(context: WorldContext) -> void:
 	_venues.append(_wayside)
 	_open_streets(context.get_system(StreetSystem) as StreetSystem)
 	_open_metro()
+	inspection = Inspection.new(self)
+	_venues.append(inspection)
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
 
 
@@ -248,6 +251,13 @@ func set_crossing(citizen: Citizen, is_on_it: bool) -> void:
 		_crossing.erase(citizen)
 
 
+func get_platform(station: MetroStation) -> PlatformCrowd:
+	for platform in _platforms:
+		if platform.station == station:
+			return platform
+	return null
+
+
 func get_ride(room: Carriage) -> Ride:
 	return _rides.get(room)
 
@@ -289,6 +299,15 @@ func remove_venue(venue: CrowdVenue) -> void:
 
 
 ## Somebody new, or an old acquaintance.
+## Somebody of a kind, not whoever comes along.
+func make_somebody(kind: NPCArchetypeData) -> Citizen:
+	var citizen := Citizen.new()
+	citizen.archetype = kind
+	citizen.tone = random.randi() % NPCBase.FACES.size()
+	_people.append(citizen)
+	return citizen
+
+
 func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
 	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
@@ -379,6 +398,9 @@ func _lend_bodies() -> void:
 	var having: Array[Array] = []
 	for citizen: Citizen in _people.duplicate():
 		var distance := citizen.get_position(_now).distance_to(here)
+		## Whoever is after the player goes first.
+		if citizen.venue == inspection:
+			distance *= 0.3
 		if citizen.body == null:
 			if distance < LEND_RANGE:
 				wanting.append([distance, citizen])

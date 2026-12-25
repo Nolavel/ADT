@@ -8,6 +8,8 @@ placed by hand in the lane are not part of it. What each archetype means:
 
 - **`Citizen`** (`core/crowd/citizen.gd`) is a list of steps: go there, wait, get in, sit,
   get off. It knows the step it is on and what it is measured in, the world or the carriage.
+- Two of them are `Inspection`, the pair that asks for tickets (`money.md`). They get a body
+  before anybody else.
 - **Far from the player it is a picture.** `Figures` draws any number of people in one call.
   A step is written down once; `figure.gdshader` walks it by itself until the next one.
 - **Near the player it has a body.** `CrowdSystem` makes 24 once and lends them to whoever is

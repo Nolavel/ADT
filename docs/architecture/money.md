@@ -51,7 +51,21 @@ every stop.
   outside. The crowd passes them through `lead_through()` only; `PlatformCrowd` sees to it. Who
   pays how: `NPCArchetypeData.pays_by_eye`.
 - After an assault on a platform its gates stand open for 25 s and read nobody. People run.
-- `FareBox.has_paid()` is all that knows whether the player has a ticket on a bus.
+- `FareGates.has_ticket` is whether the player has paid for being on the platforms. It lasts
+  until they leave by the gates. On a bus nobody asks yet.
+
+## Who asks for it: `Inspection` (`world/crowd/inspection.gd`)
+
+- **A human and a robot of the BRPD**, one pair for the whole city, at most every four minutes.
+  They stand behind the gates of a station and look at who comes in, more often above the clouds.
+- When the player takes a train there they get into the car within 34 m that is nearest to his,
+  go through it one to each end, and at every stop into the next one. Whoever leapt over the
+  glass under their eyes is followed however far.
+- Beside the player they ask (`TICKET`), and the robot reads the eye. With a ticket it is `PAID`.
+  Without one 20 are owed, and at the next stop it is `OFF`: they stand between the player and
+  the rest of the car and shove towards the door. The third and the fourth shove hurt.
+- One can see them coming, let the train go, take a car far from the gates, or get off first.
+  With one of them on the floor nobody reads anything, and that is an assault on the police.
 
 ## Not decided
 
