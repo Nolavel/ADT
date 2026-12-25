@@ -116,10 +116,12 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 		_box(Vector3(2.35, upper, 1.75),
 				turn * Vector3(side * (0.39 * width - 1.4), high + upper * 0.5,
 				width * 0.39 + 0.8), GLASS, turn)
+		# The Manifold apron runs along the main wall. Keep all lower
+		# cladding within 18 cm of it, including the return at the foot.
 		var mast := (low - foot) * (0.90 if family == 1 else 0.64)
-		_box(Vector3(2.55, mast, 0.5),
+		_box(Vector3(2.55, mast, 0.18),
 				turn * Vector3(side * (0.5 * width - 1.5), low - mast * 0.5,
-				width * 0.5 + 0.21), STEEL if family == 0 else OXIDE, turn)
+				width * 0.5 + 0.06), STEEL if family == 0 else OXIDE, turn)
 	var middle := _indices.duplicate()
 	# Narrow reveals belong only to the close mesh.
 	for q: int in 4:
@@ -127,10 +129,10 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 		for end: float in [-1.0, 1.0]:
 			var x := end * (width * 0.5 - 1.38)
 			var h := minf(86.0, (low - foot) * 0.45)
-			_box(Vector3(1.86, h, 0.42),
-					turn * Vector3(x, foot + 7.0 + h * 0.5, width * 0.5 + 0.17), SCREEN, turn)
-			_box(Vector3(2.24, 1.6, 0.48),
-					turn * Vector3(x, foot + 8.0, width * 0.5 + 0.2), OXIDE, turn)
+			_box(Vector3(1.86, h, 0.14),
+					turn * Vector3(x, foot + 7.0 + h * 0.5, width * 0.5 + 0.04), SCREEN, turn)
+			_box(Vector3(2.24, 1.6, 0.22),
+					turn * Vector3(x, foot + 8.0, width * 0.5 + 0.07), OXIDE, turn)
 	arrays[Mesh.ARRAY_VERTEX] = _points
 	# Baked tangents only cover the original vertices. This shader samples no normal map.
 	arrays[Mesh.ARRAY_TANGENT] = null

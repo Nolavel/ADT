@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Leave the Manifold apron clear (Codex)
+
+TowerShell limits lower trim to 18 cm along the main wall. The flight openings alone did not cover foot traffic.
+*Утопил рёбра фасада вдоль проходов Manifold, не меняя проверку маршрутов.*
+
 ## 2026-12-25 - Steel, glass and the walk home (Codex, parallel with audio)
 
 StreamingSystems fits tower shells with mesh LODs, solid roof fins and inset occluders around the flight openings.

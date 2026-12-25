@@ -26,7 +26,7 @@ round a corner reads, and whether people brushing past each other look right.
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
 **Tower shells and night city**: 320 towers share geometry between streaming states.
-Check the flight openings, roof fins, crowd doors and day-to-night contrast in motion.
+Check the Manifold aprons, roof fins, crowd doors and day-to-night contrast in motion.
 Counters and camera positions in `docs/postmortems/tower_shells.md`. Audio stays with Claude.
 
 ## Decided this week, not yet in CLAUDE.md

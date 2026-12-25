@@ -11,8 +11,12 @@ Godot 4.8 Forward+, Vulkan llvmpipe, 1152 × 648, vertical FOV 64°, far 11000.
 Compare main at `50af2a4` and the fitted skin. Visible viewport counters after
 84 physics steps per position and five forced draws. The player is hidden at
 the camera. Traffic and crowd timing can vary between runs. Counts include the
-rest of the scene. The final collision-only addition to the roof fins came
-after capture.
+rest of the scene. The captures precede the
+roof collision and the Manifold clearance fix. The first layout cleared all
+74 flight openings but WayChecker flagged 56 intersections on the Manifold,
+including duplicates across streaming states. Main-wall trim now projects
+at most 18 cm. Re-run `godot --headless --script res://tools/way_planner/check_ways_cli.gd`
+after any change in relief, even if the wall colliders stayed put.
 
 | Camera → target in metres | Hour | Draw calls before → after | Primitives before → after |
 | --- | ---: | ---: | ---: |
