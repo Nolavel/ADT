@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Blackrock districts (Codex)
+
+TowerShell steps plant rooms against selected spires. The facade groups floors into
+glazed wings and galleries, with warmer clerestories over the ice walks.
+*У центра и окраин разное остекление. На крышах появились ступенчатые технические корпуса.*
+
 ## 2026-12-25 - Break uprights at both high walks (Codex)
 
 StreamingSystems passes base elevation into TowerShell. Trim stops below the slab and resumes above the canopy.

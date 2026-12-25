@@ -65,6 +65,8 @@ varying flat vec2 extent;
 varying flat float foot;   // world height of the foot of the face
 varying flat float tower;  // 0..1, one for the whole tower
 varying flat float family;
+varying flat float district;
+varying flat float exposed;
 varying flat float seed;   // one for the face
 
 float hash(vec2 p, float salt) {
@@ -159,7 +161,11 @@ void vertex() {
 	extent = UV2;
 	foot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - UV.y;
 	tower = hash(floor(origin.xz), 0.0);
-	family = floor(tower * 3.0);
+	// Neighbours share a construction era. The exposed outer city uses
+	// light precast panels, the dense inner blocks use smoked glazing.
+	district = hash(floor((origin.xz + 120.0) / 380.0), 0.38);
+	exposed = smoothstep(750.0, 1550.0, length(origin.xz));
+	family = floor(fract(district + tower * 0.42) * 3.0);
 	seed = fract(tower + dot(NORMAL, vec3(0.317, 0.0, 0.634)) + UV2.y * 0.0137);
 }
 
@@ -169,6 +175,7 @@ void fragment() {
 	// Cores, housing and workshops have different structural rhythms.
 	// A continuous service riser faces the street. The side returns are blind.
 	vec3 concrete = mix(vec3(0.085,0.117,0.135), vec3(0.243,0.232,0.183), tower);
+	concrete = mix(concrete, mix(vec3(0.075,0.128,0.16), vec3(0.33,0.30,0.238), exposed), 0.53);
 	vec3 iron = vec3(0.026,0.041,0.057);
 	vec3 accent = family == 0.0 ? vec3(0.052,0.186,0.177) :
 			(family == 1.0 ? vec3(0.355,0.081,0.031) : vec3(0.42,0.245,0.068));
@@ -185,6 +192,13 @@ void fragment() {
 		float edge = min(UV.x, extent.x - UV.x);
 		float across = seed < 0.5 ? UV.x : extent.x - UV.x;
 		float run = family == 0.0 ? 48.0 : (family == 1.0 ? 76.0 : 104.0);
+		// Whole banks of floors share glazing, interrupted by a recessed
+		// mechanical gallery. Keep this large rhythm past the window LOD.
+		float group = floor(UV.y / run);
+		float era = hash(vec2(group, 0.0), tower);
+		float width = mix(0.19, 0.39, district) * extent.x;
+		float wing = 1.0 - smoothstep(width, width + 1.2, across);
+		float curtain = mix(wing, 1.0 - wing, step(0.69, era));
 		float lift = family == 0.0 ? 0.20 : (family == 1.0 ? 0.62 : 0.76);
 		float riser = abs(across - lift * extent.x);
 		float service = mod(UV.y, run);
@@ -203,7 +217,13 @@ void fragment() {
 		float sky = smoothstep(-0.56, 0.72, -(mat3(INV_VIEW_MATRIX) * VIEW).y);
 		vec3 reflection = mix(vec3(0.019,0.036,0.048), vec3(0.093,0.174,0.21), sky);
 		float soffit = smoothstep(0.12,0.68,at.y);
-		day = mix(concrete, reflection * (1.0 - 0.64 * soffit), glass);
+		vec3 skin = mix(concrete, vec3(0.033,0.071,0.094), curtain * (0.8 - 0.3 * exposed));
+		skin *= mix(0.68, 1.18, era);
+		day = mix(skin, reflection * (1.0 - 0.64 * soffit), glass);
+		float gallery = 1.0 - smoothstep(3.6, 4.1 + floor_px, service);
+		gallery *= 1.0 - smoothstep(2.0, 9.0, floor_px);
+		day = mix(day, iron * 0.52, gallery);
+		day *= 0.72 + 0.28 * smoothstep(0.0, 0.15, UV.y / extent.y);
 		rough = mix(rough, 0.32, glass);
 		float beam = abs(fract(grid.x / 3.0) - 0.5);
 		day *= 1.0 - (1.0 - smoothstep(0.022,0.051,beam)) * clear * 0.46;
@@ -213,7 +233,7 @@ void fragment() {
 		float rail = 1.0 - smoothstep(0.36, 0.65 + px.x, abs(riser - 2.05));
 		day = mix(day, mix(iron, accent, 0.22 + 0.78 * rail), spine);
 		day = mix(iron, day, smoothstep(0.6, 2.5, edge));
-		emission_mask = (1.0 - spine) * (1.0 - panel);
+		emission_mask = (1.0 - spine) * (1.0 - gallery);
 		// A group of floors for people at the foot, machinery directly above it.
 		float plinth = 1.0 - smoothstep(9.0, 10.0 + floor_px, UV.y);
 		day = mix(day, mix(iron, accent, 0.52 * rail + 0.14), plinth);
@@ -235,6 +255,12 @@ void fragment() {
 		day = concrete * (0.36 + joint.x * joint.y * (0.39 + patina * 0.42));
 		day = mix(day, iron * (0.8 + grill * 0.55), vent);
 		day = mix(day, mix(iron, accent, 0.24), pier);
+		// Recessed amber clerestory above the canopy, behind the piers.
+		float slot = smoothstep(0.67, 0.69, height) * (1.0 - smoothstep(0.77, 0.79, height));
+		float bay = floor(UV.x / 2.0);
+		float occupied = hash(vec2(bay, 1.0), seed);
+		day = mix(day, iron, slot);
+		navigation = sodium * slot * joint.x * (1.0 - pier) * smoothstep(0.25, 0.8, occupied) * (0.5 + dusk);
 		day *= 0.52 + 0.48 * smoothstep(0.32, 0.48, height);
 		rough = 0.68;
 	} else if (face == FACE_BAND || face >= FACE_STEEL) {

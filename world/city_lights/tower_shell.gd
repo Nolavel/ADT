@@ -97,6 +97,18 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 					yaw * Vector3(0, roof + h * 0.5, radius), STEEL, yaw)
 			_fin(crown, Vector3(width * 0.165, h * 0.46, width * 0.075),
 					yaw * Vector3(0, roof + h * 0.23, width * 0.35), SCREEN, yaw)
+		# Occupied roof plant sits against the central spire. Keep the
+		# outer corner on the supporting slab and the beacon unobstructed.
+		if not landmark:
+			var turn := Basis(Vector3.UP, PI * 0.5 * family)
+			var step_height := top * (0.26 + 0.12 * family)
+			_fin(crown, Vector3(width * 0.50, step_height, width * 0.265),
+					turn * Vector3(width * 0.08, roof + step_height * 0.5, -width * 0.24),
+					SCREEN, turn)
+			if family != 0:
+				_fin(crown, Vector3(width * 0.26, step_height * 0.42, width * 0.21),
+						turn * Vector3(width * 0.18, roof + step_height * 1.21, -width * 0.22),
+						STEEL, turn)
 	var skyline := _indices.duplicate()
 	# Transfer floors. Opposing uprights carry the upper mass through the
 	# machinery storeys. The centre is left open for the dark louvre bank.

@@ -83,7 +83,7 @@ and the local elevations of the Manifold and Glare walks that cross this tower.
 Stop decorative uprights 1.5 m below each upper deck and resume 5 m above it.
 One opaque surface carries three index sets. From afar keep the original openings and
 the roof fins, then add the machinery and uprights, then narrow reveals at street level.
-Only the large fins add shapes to the existing wall body. Trim is decorative.
+The fins and stepped plant rooms add shapes to the existing wall body. Trim is decorative.
 Content borrows this mesh from Ring 0, retaining its own material override.
 
 `TowerCores` is a single static occluder made from the split main and upper wall boxes,
@@ -92,6 +92,11 @@ Streaming restores the viewport's previous culling setting at reset. Check both 
 flight corridor and the open deck when profiling. On a clear horizon little is hidden.
 Door canopies follow `DeckPlates.doors` used by the crowd. They share its existing
 door batch and add neither a light nor a player prompt.
+
+The facade shader groups towers by 380 m neighbourhoods in world XZ. The balance
+shifts from smoked glass to pale panels between radii 750 and 1550 m. Glazed wings
+and mechanical galleries span several floors so they remain readable as individual
+windows fade. Clerestories above the lower deck use the existing dusk signal.
 
 ### The city at night
 
