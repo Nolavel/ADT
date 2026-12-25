@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Four-door fastback (Codex)
+
+HoverShapes narrows the flight body around the cabin, tucks the engines aft and reshapes the side colliders.
+HoverCar selects four roof doors by side and row. Seat and fare rules stay in place.
+*У ховера единый силуэт и четыре отдельные подъёмные двери. У средней стойки открываются обе двери борта.*
+
 ## 2026-12-25 - HoverCar (Codex)
 
 HoverShapes uses tapered MassBuilder sections for the bonnet and thrust housings.
