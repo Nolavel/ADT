@@ -50,6 +50,7 @@ func look() -> Dictionary[String, Vector3]:
 		if not _is_at_home(node):
 			_look_at(node as GeometryInstance3D, found)
 	_ask_physics(found)
+	_look_at_berths(found)
 	_follow_flights(found)
 	for level in WayMap.levels.size():
 		_look_at_decks(level, found)
@@ -348,6 +349,20 @@ func _touches_way(plates: DeckPlates, plate: int, way: WayLine) -> bool:
 		return false
 	return Array(_get_edge_points(plates, plate)).any(func(point: Vector3) -> bool:
 			return WayMap.get_room_beside(way, point) < 0.0)
+
+
+## A bus at its dock stands in no railing.
+func _look_at_berths(found: Dictionary[String, Vector3]) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(HoverBus.HALF_WIDTH * 2.0, 2.2, HoverBus.LENGTH)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
+	for airway in WayMap.AIRWAYS:
+		for i in airway.dock_at.size():
+			query.transform = airway.place_berth(i) * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.0))
+			for hit in _world.get_world_3d().direct_space_state.intersect_shape(query, 4):
+				found["%s, in a bus at %s" % [_world.get_path_to(hit["collider"]), airway.dock_titles[i]]] = query.transform.origin
 
 
 func _is_deck_of(way: WayLine, level: int) -> bool:
