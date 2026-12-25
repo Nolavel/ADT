@@ -170,6 +170,9 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
   hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
+- **Boardable vehicle art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
+  cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.
+  See `tools/coachwork/README.md` for export, materials, budgets and tests.
 - **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads. At rest,
   the near row opens upward on approach. Both doors on that side lift at the centre pillar. The door
   of a seat stays up until one is through it, in or out. The yoke follows steering, and the hands

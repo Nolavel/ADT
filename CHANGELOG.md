@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Blender coachwork (Codex)
+
+HoverCar uses a shared GLB, animated roof leaves and steering yoke, and two exterior proxies.
+Blender source, exporter and distance checks live under tools/coachwork. Lane traffic is unchanged.
+*Новый кузов ховера с салоном и четырьмя подъёмными дверями. Три уровня детализации переключаются целиком.*
+
 ## 2026-12-25 - Hover shoulders (Codex)
 
 HoverShapes shares a waist and shoulder profile across wings and opening doors.
