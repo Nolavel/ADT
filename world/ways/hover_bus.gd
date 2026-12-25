@@ -25,6 +25,8 @@ const DRIVER: Vector3 = Vector3(-0.78, 0.0, -4.1)
 ## On the pole behind the rear door.
 const TOKEN_BOX: Vector3 = Vector3(HALF_WIDTH - 0.5, 1.05, 0.95 + DOOR_WIDTH * 0.5 + 0.1)
 const DETAIL_RANGE: float = 260.0
+## Seconds.
+const AFTER_THE_DOORS: float = 1.5
 
 const DARK: Color = Color("202d35")
 const IRON: Color = Color("384856")
@@ -47,6 +49,7 @@ var _wings: Array[MeshInstance3D] = []
 var _shutters: Array[CollisionShape3D] = []
 var _open: float = -1.0
 var _panel: Label3D
+var _speaker: Speaker
 var _front: Label3D
 var _desk: Label3D
 
@@ -63,6 +66,8 @@ static func create() -> HoverBus:
 		wing.visibility_range_end = DETAIL_RANGE
 		bus._wings.append(wing)
 	bus._shutters = _get_part("shutters", _build_shutters).add_solids(bus)
+	bus._speaker = Speaker.new(&"pa_train", Vector3(0.0, CEILING - 0.15, 0.0))
+	bus.add_child(bus._speaker)
 	bus._add_seats()
 	for z: float in [-2.6, 2.4]:
 		var light := OmniLight3D.new()
@@ -123,9 +128,13 @@ func set_line(text: String) -> void:
 	_front.text = text
 
 
+## The next dock, written and, to a player on board, said.
 func set_panel(text: String) -> void:
-	if _panel.text != text:
-		_panel.text = text
+	if _panel.text == text:
+		return
+	if _panel.text != "" and SoundSystems.cabin == self:
+		_speaker.say([StringName("dock_" + VoiceLine.slug(text))], AFTER_THE_DOORS)
+	_panel.text = text
 
 
 func set_desk(text: String) -> void:

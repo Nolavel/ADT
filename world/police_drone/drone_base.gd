@@ -101,6 +101,8 @@ var _move_speed_ratio: float = 0.0
 ## DroneMesh at its last orientation instead of manufacturing one.
 var _has_look_target: bool = false
 var _look_target_point: Vector3 = Vector3.ZERO
+## What it says to somebody on the ground. What it says to the others is on BrpdRadio.
+var speaker: Speaker = null
 var _destroyed: bool = false
 
 @onready var _height_ray: RayCast3D = $HeightRayCast
@@ -109,6 +111,9 @@ var _destroyed: bool = false
 
 
 func _ready() -> void:
+	add_to_group(BrpdRadio.GROUP)
+	speaker = Speaker.new(&"pa_drone")
+	add_child(speaker)
 	add_to_group(Heard.GROUP)
 	super._ready()
 	if _health == null:

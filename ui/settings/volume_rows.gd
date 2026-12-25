@@ -20,6 +20,7 @@ const TEXT: Color = Color("c7baa1")
 func _ready() -> void:
 	for part: SoundSystems.Part in TITLES:
 		_add_row(part)
+	_add_subtitles()
 
 
 func _add_row(part: SoundSystems.Part) -> void:
@@ -46,6 +47,29 @@ func _add_row(part: SoundSystems.Part) -> void:
 			show_it.call(value))
 	for piece: Control in [title, slider, number]:
 		row.add_child(piece)
+	add_child(row)
+
+
+func _add_subtitles() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 22)
+	var switch := Button.new()
+	switch.flat = true
+	switch.toggle_mode = true
+	switch.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	switch.custom_minimum_size.x = 300.0
+	switch.button_pressed = SoundSystems.has_subtitles
+	var show_it := func(is_on: bool) -> void:
+		switch.text = "WRITTEN" if is_on else "ONLY SAID"
+		for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color"]:
+			switch.add_theme_color_override(state, FULL if is_on else TEXT)
+	show_it.call(switch.button_pressed)
+	switch.toggled.connect(func(is_on: bool) -> void:
+			SoundSystems.has_subtitles = is_on
+			SoundSystems.play(&"menu_tick")
+			show_it.call(is_on))
+	row.add_child(_make_label("VOICES", 150.0, HORIZONTAL_ALIGNMENT_RIGHT))
+	row.add_child(switch)
 	add_child(row)
 
 

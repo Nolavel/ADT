@@ -16,6 +16,9 @@
 class_name AIHoverController
 extends Node
 
+signal reached_the_scene()
+signal left_the_scene()
+
 @export var hover_path: NodePath = ^".."
 @export var waypoints: PackedVector3Array = PackedVector3Array()
 @export var arrival_radius: float = 18.0
@@ -38,6 +41,7 @@ var _dispatch_leg: int = 0
 var _dispatch_step: int = 1
 ## Seconds left to spend at the scene.
 var _dispatch_timer: float = 0.0
+var _is_there: bool = false
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func set_dispatch_route(route: PackedVector3Array, duration: float) -> void:
 	_dispatch_route = route
 	_dispatch_leg = 0
 	_dispatch_step = 1
+	_is_there = false
 	_dispatch_timer = maxf(duration, 1.0)
 	_dwell_timer = 0.0
 
@@ -110,9 +115,13 @@ func _fly_dispatch(delta: float) -> void:
 		return
 	var is_at_scene: bool = _dispatch_leg == _dispatch_route.size() - 1
 	if _dispatch_step > 0 and is_at_scene:
+		if not _is_there:
+			_is_there = true
+			reached_the_scene.emit()
 		_dispatch_timer -= delta
 		if _dispatch_timer <= 0.0:
 			_dispatch_step = -1
+			left_the_scene.emit()
 	elif _dispatch_step < 0 and _dispatch_leg == 0:
 		clear_dispatch()
 	else:

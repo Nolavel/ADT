@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_archdata")
 archetype_name = "Patrolman"
+has_radio = true
 worth_taking = false
 alert = true
 placeholder_color = Color(0.7, 0.08, 0.06, 1)

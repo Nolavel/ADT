@@ -44,6 +44,8 @@ const SPOTLIGHT_TARGET_HEIGHT_FALLBACK: float = 1.3
 
 enum State { PATROL, OBSERVE, ALERT }
 
+const SPEAKS_AGAIN_TICKS: int = 900
+
 @export_group("Patrol")
 ## Half-width of the local patrol square, metres — same "±100m, 200x200
 ## total" shape as the old police_drone.gd.
@@ -256,6 +258,9 @@ enum State { PATROL, OBSERVE, ALERT }
 ## Resolved once in _ready() — NPCControllerBase's _actor narrowed to the
 ## drone-specific type this controller actually drives.
 var _drone: DroneBase = null
+## The player has been spoken to in this ALERT.
+var _has_addressed: bool = false
+var _spoke_at: int = -SPEAKS_AGAIN_TICKS
 ## Sibling PerceptionComponent, same resolution pattern as
 ## IdleNPCController's own _perception.
 var _perception: PerceptionComponent = null
@@ -690,6 +695,9 @@ func _update_state(observation: PlayerObservation, delta: float) -> void:
 			## nothing is currently being tolerated or searched for.
 			_alert_memory_timer = 0.0
 			_search_timer = 0.0
+			if not _has_addressed:
+				_has_addressed = true
+				_drone.speaker.say([SoundSystems.pick_line("drone_sees")])
 			return
 
 		## Not seen this frame. First tick toward alert_memory_time's own
@@ -736,6 +744,8 @@ func _update_state(observation: PlayerObservation, delta: float) -> void:
 ## current observation fresh every frame instead of capturing anything at
 ## entry.
 func _enter_state(new_state: State) -> void:
+	if new_state != _state:
+		_speak_of_it(new_state)
 	_state = new_state
 	if new_state == State.PATROL:
 		_pick_new_patrol_point()
@@ -752,6 +762,30 @@ func _enter_state(new_state: State) -> void:
 		## the alert (found the player, search expired) is a better reason
 		## to be somewhere than a coordinate from a report.
 		_has_dispatch_target = false
+
+
+## To the player only what concerns them, to the others where it goes and that it is back.
+## The hands it wants lowered are the stance that makes it look (OBSERVE).
+func _speak_of_it(new_state: State) -> void:
+	match new_state:
+		State.OBSERVE:
+			## Hands that go behind a corner and come back are the same hands.
+			if Engine.get_physics_frames() - _spoke_at > SPEAKS_AGAIN_TICKS:
+				_spoke_at = Engine.get_physics_frames()
+				_drone.speaker.say([SoundSystems.pick_line("drone_watches")])
+		State.ALERT:
+			_has_addressed = false
+			if _has_dispatch_target:
+				_report("drone_go")
+		State.PATROL:
+			if _state == State.ALERT:
+				_report("drone_leaves")
+
+
+func _report(what: String) -> void:
+	var radio := get_tree().get_first_node_in_group(BrpdRadio.NET) as BrpdRadio
+	if radio != null:
+		radio.report(_drone.global_position, [what])
 
 
 ## OBSERVE: watches from observe_hover_distance, unhurried. See the shared

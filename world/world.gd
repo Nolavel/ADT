@@ -76,6 +76,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
+	BrpdRadio,                   # ← what the police know, on the air as it happens
 	SoundscapeSystem,            # ← what all of the above sounds like from here; after them, it asks them
 ]
 
@@ -100,6 +101,7 @@ var WORLD_UI_SCENES: Array[PackedScene] = [
 	preload("res://ui/debug/perception_debug_panel.tscn"),
 	preload("res://ui/hud/aim_reticle/aim_reticle.tscn"),
 	preload("res://ui/hud/player_hud/player_hud.tscn"),
+	preload("res://ui/hud/subtitles/subtitles.tscn"),
 ]
 
 const UI_CANVAS_LAYER_INDEX: int = 40

@@ -17,6 +17,11 @@
 class_name CityTrafficAndPatrolSystem
 extends Node3D
 
+## A cruiser takes a call, is over the place, has had enough of it. Where.
+signal cruiser_sent(at: Vector3)
+signal cruiser_arrived(at: Vector3)
+signal cruiser_left(at: Vector3)
+
 const SEARCHLIGHT_SHADER_PATH: String = "res://vfx/shaders/searchlight_cone.gdshader"
 
 const SUMMIT_XZ: Vector2 = Vector2(-2.426, 37.574)
@@ -126,6 +131,15 @@ func _add_patrol_ring_unit(unit_name: String, stratum: WorldSystems.Stratum,
 		0.75,
 		0.0,
 	)
+	var hover: HoverBase = res["hover"]
+	var controller: AIHoverController = res["controller"]
+	hover.add_to_group(BrpdRadio.GROUP)
+	var hailer := Speaker.new(&"hailer")
+	hover.add_child(hailer)
+	controller.reached_the_scene.connect(func() -> void:
+			hailer.say([SoundSystems.pick_line("hailer")], 1.5)
+			cruiser_arrived.emit(hover.global_position))
+	controller.left_the_scene.connect(func() -> void: cruiser_left.emit(hover.global_position))
 	_patrol_units.append({
 		"hover": res["hover"],
 		"controller": res["controller"],
@@ -326,6 +340,7 @@ func _on_incident_reported(incident: Incident) -> void:
 		var scene: Vector3 = inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0)
 		best_ctrl.set_dispatch_route(
 				_air.between(best_hover.global_position, scene), DISPATCH_DURATION_SEC)
+		cruiser_sent.emit(inc_pos)
 		print("[CityTrafficAndPatrolSystem] Dispatched BRPD cruiser to %s (witness=%s)"
 				% [inc_pos, str(is_witness_report)])
 

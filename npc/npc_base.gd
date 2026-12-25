@@ -755,6 +755,11 @@ func _apply_archetype() -> void:
 
 	set_idle_clip(get_own_idle_clip())
 
+	if archetype.has_radio and nature == ActorBase.Nature.HUMAN:
+		add_to_group(BrpdRadio.GROUP)
+	elif is_in_group(BrpdRadio.GROUP):
+		remove_from_group(BrpdRadio.GROUP)
+
 	# Attention: configures the sibling PerceptionComponent's own exports —
 	# does not modify PerceptionComponent.gd itself.
 	var perception := get_node_or_null("PerceptionComponent") as PerceptionComponent

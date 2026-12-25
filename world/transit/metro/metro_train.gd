@@ -95,6 +95,11 @@ func hold(seconds: float) -> void:
 	_wait = maxf(_wait, seconds)
 
 
+## Seconds the doors stay open yet. INF with somebody at the controls.
+func get_time_to_close() -> float:
+	return _wait if driver == null else INF
+
+
 func get_stop() -> Dictionary:
 	return run.stops[_next_stop]
 
