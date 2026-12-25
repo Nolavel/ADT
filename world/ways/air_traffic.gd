@@ -24,6 +24,11 @@ const RETURN_MARGIN: float = 30.0
 ## Drawn in every frame up to here, beyond it in one of so many.
 const FAR: float = 450.0
 const FAR_FRAMES: int = 6
+## Cars nearer than this are drawn in full. The shadow of one farther off, high up,
+## may still fall before one's feet.
+const CLOSE: float = 150.0
+const MOST_CLOSE: int = 32
+const FAR_SHADER: Shader = preload("res://vfx/shaders/hover_from_afar.gdshader")
 ## Metres along an airway within which everybody flies tick by tick, as long as the
 ## airway is nearer to the player than that itself.
 const NEAR_ALONG: float = 700.0
@@ -51,7 +56,12 @@ const BUS_KIND: int = 3
 
 var _lanes: Array[AirLane] = []
 var _users: Array[Flyer] = []
-var _shells: Array[MultiMesh] = []
+## All cars and all buses from afar. Of the cars those that are close are in one of
+## `_close` instead, by kind, so many of each.
+var _cars: MultiMesh = null
+var _buses: MultiMesh = null
+var _close: Array[MultiMesh] = []
+var _close_count := PackedInt32Array([0, 0, 0])
 var _spare_buses: Array[HoverBus] = []
 var _spare_boxes: Array[StaticBody3D] = []
 ## Buses out of their lane, with somebody at the wheel or left standing: BusFlyer to
@@ -116,20 +126,42 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _shells.is_empty():
+	if _cars == null:
 		return
 	var left := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+	_close_count.fill(0)
 	for user in _near_users:
 		_draw(user, user.speed * left)
+	for kind in _close.size():
+		_close[kind].visible_instance_count = _close_count[kind]
 	## The rest, a part of them in every frame.
 	for i in range(Engine.get_process_frames() % FAR_FRAMES, _users.size(), FAR_FRAMES):
-		_draw(_users[i], 0.0)
+		if not _users[i].is_near:
+			_draw(_users[i], 0.0)
 
 
 func _draw(user: Flyer, behind: float) -> void:
 	if user.body is HoverBus or user.is_in_garage:
 		return
-	_shells[user.kind].set_instance_transform(user.instance, user.place(behind))
+	var place := user.place(behind)
+	if user.kind == BUS_KIND:
+		_buses.set_instance_transform(user.instance, place)
+		return
+	var count := _close_count[user.kind]
+	var is_close := user.is_near and count < MOST_CLOSE and _is_near(place.origin, CLOSE)
+	if is_close:
+		_close[user.kind].set_instance_transform(count, place)
+		_close[user.kind].set_instance_custom_data(count, _get_paint(user))
+		_close_count[user.kind] += 1
+	if not is_close:
+		_cars.set_instance_transform(user.instance, place.scaled_local(HoverShapes.FROM_AFAR[user.kind]))
+	elif not user.is_close:
+		_cars.set_instance_transform(user.instance, Figures.NOWHERE)
+	user.is_close = is_close
+
+
+func _get_paint(user: Flyer) -> Color:
+	return Color(user.livery.srgb_to_linear(), 1.0)
 
 
 func _look_who_is_near() -> void:
@@ -137,6 +169,8 @@ func _look_who_is_near() -> void:
 	for airway in WayMap.AIRWAYS:
 		_eye[airway] = airway.find(here)
 		_reach[airway] = NEAR_ALONG if _is_near(airway.get_point(_eye[airway]), NEAR_ALONG) else 0.0
+	for user in _near_users:
+		user.is_near = false
 	_near_users.clear()
 	for lane in _lanes:
 		if _reach[lane.airway] <= 0.0:
@@ -149,6 +183,8 @@ func _look_who_is_near() -> void:
 	for user in _users:
 		if user.body != null and not _near_users.has(user):
 			_near_users.append(user)
+	for user in _near_users:
+		user.is_near = true
 
 
 ## Buses somebody can walk into at the moment.
@@ -194,7 +230,8 @@ func _put_away_a_car(lane: AirLane, out_of_sight: float) -> bool:
 			lane.users.erase(car)
 			_garage.append(car)
 			car.is_in_garage = true
-			_shells[car.kind].set_instance_transform(car.instance, Figures.NOWHERE)
+			car.is_close = false
+			_cars.set_instance_transform(car.instance, Figures.NOWHERE)
 			return true
 	return false
 
@@ -466,28 +503,42 @@ func _forget_drive(user: BusFlyer) -> void:
 # -- What one sees --------------------------------------------------------
 
 func _build_shells() -> void:
-	var counts := PackedInt32Array([0, 0, 0, 0])
+	var cars := 0
+	var buses := 0
 	for user in _users:
-		user.instance = counts[user.kind]
-		counts[user.kind] += 1
-	for kind in counts.size():
-		var shape := _build_bus_shell() if kind == BUS_KIND else HoverShapes.get_shape(kind)
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.use_custom_data = true
-		multimesh.mesh = shape.get_mesh()
-		multimesh.instance_count = counts[kind]
-		_shells.append(multimesh)
-		var instance := MultiMeshInstance3D.new()
-		instance.name = "Kind%d" % kind
-		instance.multimesh = multimesh
-		instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(instance)
+		if user.kind == BUS_KIND:
+			user.instance = buses
+			buses += 1
+		else:
+			user.instance = cars
+			cars += 1
+	var paint := ShaderMaterial.new()
+	paint.shader = FAR_SHADER
+	_cars = _add_shells("Cars", HoverShapes.get_far_mesh(), cars, paint)
+	_buses = _add_shells("Buses", _build_bus_shell().get_mesh(), buses)
+	for kind: int in HoverShapes.Kind.values():
+		_close.append(_add_shells("Close%d" % kind, HoverShapes.get_shape(kind).get_mesh(), MOST_CLOSE))
+		_close[kind].visible_instance_count = 0
 	for user in _users:
-		var livery := user.livery.srgb_to_linear()
-		livery.a = 1.0
-		_shells[user.kind].set_instance_custom_data(user.instance, livery)
-		_shells[user.kind].set_instance_transform(user.instance, user.place())
+		if user.kind != BUS_KIND:
+			_cars.set_instance_custom_data(user.instance, _get_paint(user))
+		_draw(user, 0.0)
+
+
+func _add_shells(title: String, mesh: Mesh, count: int, material: Material = null) -> MultiMesh:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = count
+	var instance := MultiMeshInstance3D.new()
+	instance.name = title
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	instance.custom_aabb = AABB(Vector3(-6000.0, 0.0, -6000.0), Vector3(12000.0, 4500.0, 12000.0))
+	add_child(instance)
+	return multimesh
 
 
 ## A bus from afar.
@@ -518,7 +569,7 @@ func _lend_or_return(user: Flyer) -> void:
 		if is_bus:
 			(user.body as HoverBus).place_at(place)
 			(user.body as HoverBus).set_line(user.lane.airway.bus_line)
-			_shells[BUS_KIND].set_instance_transform(user.instance,
+			_buses.set_instance_transform(user.instance,
 					Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0.0, -500.0, 0.0)))
 	elif user.body != null and distance > near + RETURN_MARGIN \
 			and not (is_bus and not (user.body as HoverBus).is_empty()):

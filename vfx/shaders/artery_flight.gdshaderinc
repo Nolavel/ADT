@@ -4,7 +4,10 @@
 // drawn and solid there and left out here.
 //
 //   INSTANCE_CUSTOM  first texel of the flight, its last second, when in the period it
-//                    leaves, and which of how many of them this one is (k + n * 64)
+//                    leaves, and which stretch of the way this one draws: whoever is
+//                    so many periods out. After a period it draws the next to come by, so
+//                    it never leaves its stretch, and the engine can leave out what is
+//                    not in sight.
 
 uniform sampler2D table : filter_nearest, repeat_disable;
 uniform float period = 30.0;
@@ -48,16 +51,10 @@ Flight find_flight(vec4 custom) {
 	Flight f;
 	f.first = int(custom.x + 0.5);
 	int last = int(custom.y + 0.5);
-	int bundle = int(custom.w + 0.5);
-	int several = bundle / 64;
-	int turn = periods - bundle % 64;
-	turn = turn - several * int(floor(float(turn) / float(several)));
-	f.departure = periods - turn;
-	float since = float(turn) * period + phase - custom.z;
-	if (since < 0.0) {
-		since += float(several) * period;
-		f.departure -= several;
-	}
+	int stretch = int(custom.w + 0.5);
+	bool has_left = phase >= custom.z;
+	f.departure = periods - stretch - (has_left ? 0 : 1);
+	float since = float(stretch) * period + phase - custom.z + (has_left ? 0.0 : period);
 
 	int i = min(int(since), last - 1);
 	float t = since - float(i);

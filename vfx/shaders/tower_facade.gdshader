@@ -179,8 +179,13 @@ void fragment() {
 		float row = abs(fract(grid.y) - 0.5);
 		EMISSION = lamp * (lit.x * lit.y * 2.6 + 0.10 * exp(-row * 5.0)) * mix(0.7, 1.0, dusk);
 	} else if (face == FACE_RIM) {
+		// Dark steel with a row of lamps let into it, on every side of the bar.
 		vec3 lamp = mix(vec3(1.0, 0.62, 0.22), vec3(0.45, 0.86, 0.95), highness(foot));
-		EMISSION = lamp * mix(0.35, 1.5, dusk);
+		vec2 on_bar = extent.x > extent.y ? UV : UV.yx;
+		vec2 grid = vec2(on_bar.x / 2.7, on_bar.y / min(extent.x, extent.y));
+		vec2 lit = covered(fract(grid), max(fwidth(grid), vec2(1e-4)), vec2(0.05, 0.34), vec2(0.95, 0.66));
+		ALBEDO = vec3(0.045, 0.055, 0.066);
+		EMISSION = lamp * (lit.x * lit.y * mix(1.3, 4.0, dusk) + 0.12 * exp(-abs(grid.y - 0.5) * 6.0));
 	} else if (city_lights > 0.001 && face > 0) {
 		float high = highness(foot + UV.y);
 		float below_top = extent.y - UV.y;

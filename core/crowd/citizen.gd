@@ -78,6 +78,7 @@ var slot: int = -1
 
 var _controller: IdleNPCController = null
 var _figures: Figures = null
+var _is_far: bool = false
 var _steps: Array[Step] = []
 var _step: Step = null
 ## Where they were at `_since`, and how they have been going from there.
@@ -472,7 +473,7 @@ func _show(now: float) -> void:
 	if body != null:
 		return
 	if slot < 0:
-		_figures = venue.crowd.get_figures(frame)
+		_figures = venue.crowd.get_figures(frame, _is_far)
 		if not _figures.take(self, archetype.get_suit_color(), (tone + 0.5) / NPCBase.FACES.size()):
 			return
 	var clip := _clip
@@ -480,6 +481,16 @@ func _show(now: float) -> void:
 		clip = FigureSheet.Clip.STAND
 	_figures.put(slot, Transform3D(Basis(Vector3.UP, _yaw), _at), clip, _part,
 			Vector2(Vector2(_velocity.x, _velocity.z).length(), _velocity.y), now)
+
+
+## Which picture will do from where the player is.
+func set_far(is_far: bool) -> void:
+	if is_far == _is_far:
+		return
+	_is_far = is_far
+	if slot >= 0 and frame == null:
+		_hide()
+		_show(_since)
 
 
 func _hide() -> void:

@@ -12,6 +12,25 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Nothing left that looks like a wheel
+
+Hovers had a dark round engine at every corner and looked like buggies. They have square jets with
+fins at the tail, small wings at the nose and light under the belly. The first street lost its centre
+line, its rails and the tracks of tyres: arrows lead up to the station (`docs/feeder_lane.md`).
+Lamps burn from dusk to dawn, not by how many people are at home: at five it was black on the decks.
+
+> *Машины больше не похожи на багги: турбины с килями вместо круглых двигателей по углам. Улица у старта пешеходная. Фонари горят с сумерек до рассвета.*
+
+## 2026-12-25 - A frame for less than half
+
+The island was half a million triangles, drawn again in every cascade of the sun; now it is in pieces
+that get coarser with distance (`GroundPicture`). Hoops, collars, lamps and buoys lie in cells
+(`Copies`), far hovers and far people are lighter. Same picture, 2.2 to 2.8 times cheaper on software
+Vulkan. The island's heights left the scene file: a start is five seconds shorter.
+`tools/render_probe/frame_cost_cli.gd` measures on a real GPU.
+
+> *Кадр дешевле более чем вдвое при той же картинке, запуск короче на пять секунд; есть замер по системам для живой видеокарты.*
+
 ## 2026-12-25 - Three strata one can walk
 
 The Manifold and the Glare have decks, bridges, doors and people of their own. At 1547 m a ring

@@ -37,8 +37,11 @@ var drop: float = 0.0
 ## What AirTraffic draws it with.
 var kind: int = 0
 var livery: Color = Color.WHITE
-## Which one of the MultiMesh of its kind it is.
+## Which one of the MultiMesh it is, whether it is drawn in every frame, and whether in
+## full.
 var instance: int = 0
+var is_near: bool = false
+var is_close: bool = false
 ## Nobody flies it at this hour.
 var is_in_garage: bool = false
 ## The solid body lent to it, or null.
