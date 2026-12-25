@@ -1,30 +1,24 @@
 # =============================================================================
 # hover_shapes.gd — HoverShapes: what flies between the towers besides the bus.
 #
-# The car comes from Blender and is the one people get into (HoverCar,
-# tools/coachwork/README.md). Vans and trucks are built here: a hull, a cabin, a jet with a
-# fin on either side of the tail, each a mass of its own (docs/3D_ART_BIBLE.md §4). What is
-# painted LIVERY takes the colour of the instance (painted_mass.gdshader), so all of a kind
-# are one MultiMesh (HoverFleet).
+# The car, the van and the truck come from Blender (tools/coachwork/README.md), each with
+# its lines and as an outline for farther off. The car is the one people get into
+# (HoverCar). From afar all of them are one mesh of a few triangles that is made here. All
+# take their colour from the instance, so each is a MultiMesh (HoverFleet).
 #
 # The origin is under the middle, where the skids touch, -Z the front.
 # =============================================================================
 extends RefCounted
 class_name HoverShapes
 
-enum Kind { SEDAN, VAN, TRUCK }
+## In the order of hover_from_afar.gdshaderinc.
+enum Kind { CAR, VAN, TRUCK }
 
-## Length, height and width, metres.
+## Width, height and length, metres.
 const SIZES: Dictionary[Kind, Vector3] = {
-	Kind.SEDAN: Vector3(2.2, 1.55, 5.0),
-	Kind.VAN: Vector3(3.7, 2.4, 6.0),
-	Kind.TRUCK: Vector3(4.6, 3.2, 9.2),
-}
-## How many times larger than the far mesh each of them is.
-const FROM_AFAR: Dictionary[Kind, Vector3] = {
-	Kind.SEDAN: Vector3.ONE,
-	Kind.VAN: Vector3(1.12, 1.55, 1.22),
-	Kind.TRUCK: Vector3(1.35, 1.95, 1.8),
+	Kind.CAR: Vector3(2.2, 1.55, 5.0),
+	Kind.VAN: Vector3(2.4, 2.4, 6.0),
+	Kind.TRUCK: Vector3(3.0, 3.1, 9.3),
 }
 ## Dirty enamel, nothing that shouts.
 const LIVERIES: Array[Color] = [
@@ -35,13 +29,11 @@ const LIVERIES: Array[Color] = [
 const LIVERIES_HIGH: Array[Color] = [
 	Color("ced4da"), Color("ced4da"), Color("ced4da"), Color("404750"), Color("404750"),
 ]
-const LIVERY: Color = Color(1.0, 0.0, 1.0)
 const DARK: Color = Color("1b252c")
 const IRON: Color = Color("384856")
 const GLASS: Color = Color("0e171d")
 const ICE: Color = Color("8ce5df")
 const HEAD: Color = Color("fff2d0")
-const TAIL: Color = Color("ff3a30")
 const CHROME: Color = Color("8b9499")
 
 ## Of the car one gets into: a jet, a wing, and where the right ones are.
@@ -52,31 +44,44 @@ const WING_AT: Vector3 = Vector3(1.0, 0.392, -1.78)
 ## And of its yoke, from the middle: where the right hand holds it.
 const YOKE_GRIP: Vector2 = Vector2(0.191, 0.012)
 
-## The car as it comes from Blender, and how high the floor of its cabin is over the skids.
 const COACH: PackedScene = preload("res://assets/vehicles/blackrock.glb")
-const COACH_UP: float = 0.09
-## What holds it up are pads below it, of three slats that shine: where the right ones are,
-## from the floor, how large a slat is, and how far from one to the next.
+const FREIGHT: PackedScene = preload("res://assets/vehicles/freight.glb")
+## How high the floor of all three is over the skids, and how high over that floor the bars
+## of light are, at the nose and at the stern.
+const FLOOR_UP: float = 0.09
+const BARS_AT: Dictionary[Kind, Vector2] = {
+	Kind.CAR: Vector2(0.395, 0.57),
+	Kind.VAN: Vector2(0.47, 0.665),
+	Kind.TRUCK: Vector2(0.6, 0.545),
+}
+## What holds the car up are pads below it, of three slats that shine: where the right ones
+## are, from the floor, how large a slat is, and how far from one to the next.
 const PADS_AT: Array[Vector3] = [Vector3(0.585, -0.13, -1.54), Vector3(0.585, -0.13, 1.46)]
 const SLAT: Vector2 = Vector2(0.35, 0.06)
 const SLATS_APART: float = 0.15
 
-## In `_built`, beside the kinds.
-const LIFTER: int = 100
-
-static var _built: Dictionary[int, MassBuilder] = {}
+## Of every kind the one with its lines and the outline.
+static var _meshes: Array[Mesh] = []
 static var _far_mesh: ArrayMesh = null
-static var _car: Array[Mesh] = []
+static var _lifter: MassBuilder = null
 
 
-## The car from nearer, or its outline.
-static func get_car(is_outline: bool) -> Mesh:
-	if _car.is_empty():
-		var model := COACH.instantiate()
-		_car.append(_add_pads((model.get_node(^"Cruise") as MeshInstance3D).mesh, false))
-		_car.append(_add_pads((model.get_node(^"Horizon") as MeshInstance3D).mesh, true))
-		model.free()
-	return _car[int(is_outline)]
+## Somebody from nearer, or their outline.
+static func get_mesh(kind: Kind, is_outline: bool) -> Mesh:
+	if _meshes.is_empty():
+		var coach := COACH.instantiate()
+		_meshes.append(_add_pads(_get_part(coach, ^"Cruise"), false))
+		_meshes.append(_add_pads(_get_part(coach, ^"Horizon"), true))
+		coach.free()
+		var freight := FREIGHT.instantiate()
+		for part: NodePath in [^"Van", ^"VanFar", ^"Truck", ^"TruckFar"]:
+			_meshes.append(_get_part(freight, part))
+		freight.free()
+	return _meshes[kind * 2 + int(is_outline)]
+
+
+static func _get_part(model: Node, part: NodePath) -> Mesh:
+	return (model.get_node(part) as MeshInstance3D).mesh
 
 
 ## From a deck one sees the lanes from below, and there only the version with a cabin has
@@ -111,18 +116,6 @@ static func _add_pads(car: Mesh, is_outline: bool) -> ArrayMesh:
 	return mesh
 
 
-## A van or a truck.
-static func get_shape(kind: Kind) -> MassBuilder:
-	if not _built.has(kind):
-		var builder := MassBuilder.new()
-		if kind == Kind.VAN:
-			_build_van(builder)
-		else:
-			_build_truck(builder)
-		_built[kind] = builder
-	return _built[kind]
-
-
 ## The colour of somebody by a number that stays theirs. Whoever is from the Glare has one
 ## of its own.
 static func get_livery(number: int, is_high: bool) -> Color:
@@ -130,86 +123,91 @@ static func get_livery(number: int, is_high: bool) -> Color:
 	return liveries[number % liveries.size()]
 
 
-## A hover from afar, a few pixels long: a hull, a cabin, the lamps and the glow below. Only
-## the faces somebody could see, for there are thousands. The shader makes it one of two
-## (hover_from_afar.gdshaderinc): a van or a truck, with a hull as wide as its engines, or
-## the car.
+## A hover from afar, a few pixels long: a hull, what stands on it, the lamps and the glow
+## below. Only the faces somebody could see, for there are thousands. Every corner of it is
+## in three places, on the car, on the van and on the truck, and the shader takes one of them
+## (hover_from_afar.gdshaderinc).
 static func get_far_mesh() -> ArrayMesh:
 	if _far_mesh != null:
 		return _far_mesh
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	surface.set_custom_format(1, SurfaceTool.CUSTOM_RGBA8_SNORM)
-	var sides: Array[Vector3] = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]
-	var round_it: Array[Vector3] = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP]
-	var hull := AABB(Vector3(-1.55, 0.36, -2.35), Vector3(3.1, 0.6, 4.7))
-	var car_hull := PackedVector3Array([
-		Vector3(1.0, 0.1, -2.42), Vector3(1.0, 0.7, -2.42), Vector3(1.0, 0.1, 2.4), Vector3(1.0, 0.9, 2.4)])
-	var cabin := AABB(Vector3(-0.8, 0.945, -0.75), Vector3(1.6, 0.55, 2.4))
-	var car_cabin := PackedVector3Array([
-		Vector3(0.87, 0.74, -1.25), Vector3(0.77, 1.5, -0.4),
-		Vector3(0.88, 0.86, 1.95), Vector3(0.77, 1.5, 0.95)])
-	_add_far(surface, hull, Color(1.0, 0.0, 0.0, 0.0), round_it, car_hull, 1.0)
-	_add_far(surface, hull, Color(0.0, 0.0, 0.0, 0.12), [Vector3.DOWN], car_hull, 0.0)
-	_add_far(surface, cabin, Color(0.0, 0.0, 0.0, 0.0), sides, car_cabin, 0.0)
-	## The roof of the car is enamel.
-	_add_far(surface, cabin, Color(0.0, 0.0, 0.0, 0.0), [Vector3.UP], car_cabin, 1.0)
-	var head := AABB(Vector3(-0.85, 0.57, -2.46), Vector3(1.7, 0.18, 0.08))
-	_add_far_lamp(surface, head, Color(0.0, 1.0, 0.0, 0.0),
-			[Vector3.FORWARD, Vector3.UP, Vector3.DOWN], Vector3(0.0, 0.49, -2.48))
-	var tail := AABB(Vector3(-0.85, 0.665, 2.38), Vector3(1.7, 0.15, 0.08))
-	_add_far_lamp(surface, tail, Color(0.0, 0.0, 1.0, 0.0),
-			[Vector3.BACK, Vector3.UP, Vector3.DOWN], Vector3(0.0, 0.66, 2.46))
+	for channel: int in [0, 2]:
+		surface.set_custom_format(channel, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		surface.set_custom_format(channel + 1, SurfaceTool.CUSTOM_RGBA8_SNORM)
+	## Of the three, a block by its corners on the right: at the front below and above, then at
+	## the back. The hull of the truck is its load, and its cab what stands before it.
+	var hulls: Array[PackedVector3Array] = [
+		[Vector3(1.0, 0.1, -2.42), Vector3(1.0, 0.7, -2.42), Vector3(1.0, 0.1, 2.4), Vector3(1.0, 0.9, 2.4)],
+		[Vector3(1.03, 0.1, -2.95), Vector3(0.98, 0.7, -2.95), Vector3(1.05, 0.1, 2.95), Vector3(1.1, 1.05, 2.95)],
+		[Vector3(1.26, 0.3, -2.1), Vector3(1.26, 3.12, -2.1), Vector3(1.26, 0.3, 4.48), Vector3(1.26, 3.12, 4.48)],
+	]
+	var tops: Array[PackedVector3Array] = [
+		[Vector3(0.87, 0.74, -1.25), Vector3(0.77, 1.5, -0.4), Vector3(0.88, 0.86, 1.95), Vector3(0.77, 1.5, 0.95)],
+		[Vector3(1.04, 0.8, -2.55), Vector3(0.92, 2.1, -1.45), Vector3(1.09, 1.0, 2.93), Vector3(0.95, 2.3, 2.8)],
+		[Vector3(1.13, 0.3, -4.65), Vector3(1.05, 2.45, -3.7), Vector3(1.27, 0.3, -2.35), Vector3(1.1, 3.05, -2.35)],
+	]
+	var bellies: Array[PackedVector3Array] = [hulls[0], hulls[1],
+		[Vector3(1.1, 0.1, -4.5), Vector3.ZERO, Vector3(1.15, 0.1, 4.5), Vector3.ZERO]]
+	var heads := _get_far_lamps([Vector3(0.85, 0.49, -2.48), Vector3(0.93, 0.56, -3.0), Vector3(1.05, 0.69, -4.68)])
+	var tails := _get_far_lamps([Vector3(0.85, 0.66, 2.46), Vector3(0.88, 0.75, 3.0), Vector3(1.0, 0.63, 4.66)])
+	## How much of a face is livery, of the car, the van and the truck. The rest is glass, or
+	## the module that is somebody else's.
+	_add_far(surface, [Vector3.LEFT, Vector3.RIGHT], hulls, Vector3(1.0, 1.0, 0.5))
+	_add_far(surface, [Vector3.UP], hulls, Vector3(1.0, 1.0, 0.6))
+	_add_far(surface, [Vector3.FORWARD, Vector3.BACK], hulls, Vector3(1.0, 1.0, 0.0))
+	_add_far(surface, [Vector3.LEFT, Vector3.RIGHT], tops, Vector3(0.0, 0.75, 0.8))
+	_add_far(surface, [Vector3.UP], tops, Vector3(1.0, 1.0, 1.0))
+	_add_far(surface, [Vector3.FORWARD], tops, Vector3(0.0, 0.0, 0.12))
+	_add_far(surface, [Vector3.BACK], tops, Vector3(0.0, 1.0, 1.0))
+	_add_far(surface, [Vector3.DOWN], bellies, Vector3.ZERO, Color(0.0, 0.0, 0.0, 0.12))
+	_add_far(surface, [Vector3.FORWARD, Vector3.UP, Vector3.DOWN], heads, Vector3.ZERO, Color(0.0, 1.0, 0.0, 0.0))
+	_add_far(surface, [Vector3.BACK, Vector3.UP, Vector3.DOWN], tails, Vector3.ZERO, Color(0.0, 0.0, 1.0, 0.0))
 	surface.index()
 	_far_mesh = surface.commit()
 	return _far_mesh
 
 
-## The faces of a box, and of the same box on a car: its corners on the right there, at the
-## front below and above, then at the back, and how much of it is livery.
-static func _add_far(to: SurfaceTool, box: AABB, what: Color, faces: Array[Vector3],
-		on_car: PackedVector3Array, car_livery: float) -> void:
-	var middle := box.get_center()
-	to.set_uv(Vector2(middle.x, middle.y))
+## A bar of light on each of the three, by its end on the right.
+static func _get_far_lamps(ends: Array[Vector3]) -> Array[PackedVector3Array]:
+	var lamps: Array[PackedVector3Array] = []
+	for end in ends:
+		var corners := PackedVector3Array()
+		for z: float in [-0.04, 0.04]:
+			for y: float in [-0.09, 0.09]:
+				corners.append(end + Vector3(0.0, y, z))
+		lamps.append(corners)
+	return lamps
+
+
+## Those faces of a block, on all three at once.
+static func _add_far(to: SurfaceTool, faces: Array[Vector3], blocks: Array[PackedVector3Array],
+		livery: Vector3, light: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	var truck := blocks[Kind.TRUCK]
+	var middle := (truck[0] + truck[3]) * 0.5
+	to.set_uv(Vector2(0.0, middle.y))
 	to.set_uv2(Vector2(middle.z, 0.0))
-	to.set_color(what)
+	to.set_color(Color(livery[Kind.TRUCK], light.g, light.b, light.a))
 	for facing in faces:
 		var across := (Vector3.UP if facing.y == 0.0 else Vector3.FORWARD).cross(facing)
 		var up := facing.cross(across)
-		var corners: Array[Vector3] = []
-		var car_corners: Array[Vector3] = []
-		for turn: Vector2 in [Vector2(-1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, -1.0)]:
-			var way := facing + across * turn.x + up * turn.y
-			corners.append(middle + way * box.size * 0.5)
-			var right := on_car[int(way.z > 0.0) * 2 + int(way.y > 0.0)]
-			car_corners.append(Vector3(right.x * signf(way.x), right.y, right.z))
-		var turned := (car_corners[2] - car_corners[0]).cross(car_corners[1] - car_corners[0]).normalized()
-		to.set_normal(facing)
-		to.set_custom(1, Color(turned.x, turned.y, turned.z))
+		var corners: Array[PackedVector3Array] = []
+		var turned: Array[Vector3] = []
+		for block in blocks:
+			var four := PackedVector3Array()
+			for turn: Vector2 in [Vector2(-1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, -1.0)]:
+				var way := facing + across * turn.x + up * turn.y
+				var right := block[int(way.z > 0.0) * 2 + int(way.y > 0.0)]
+				four.append(Vector3(right.x * signf(way.x), right.y, right.z))
+			corners.append(four)
+			turned.append((four[2] - four[0]).cross(four[1] - four[0]).normalized())
+		to.set_normal(turned[Kind.TRUCK])
 		for i: int in [0, 1, 2, 0, 2, 3]:
-			var there := car_corners[i]
-			to.set_custom(0, Color(there.x, there.y, there.z, car_livery))
-			to.add_vertex(corners[i])
-
-
-## On a car a lamp is as large, only elsewhere.
-static func _add_far_lamp(to: SurfaceTool, box: AABB, what: Color, faces: Array[Vector3],
-		on_car: Vector3) -> void:
-	var half := box.size * 0.5
-	var corners := PackedVector3Array()
-	for z: float in [-1.0, 1.0]:
-		for y: float in [-1.0, 1.0]:
-			corners.append(on_car + half * Vector3(1.0, y, z))
-	_add_far(to, box, what, faces, corners, 0.0)
-
-
-## Outline of the side of a car: metres ahead of its middle and up, clockwise as
-## seen from its right.
-static func _hull(to: MassBuilder, outline: PackedVector2Array, half_width: float, color: Color) -> void:
-	to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3.ZERO)
-	to.prism(outline, -half_width, half_width, color)
-	to.frame = Transform3D.IDENTITY
+			for kind: Kind in [Kind.CAR, Kind.VAN]:
+				var there := corners[kind][i]
+				to.set_custom(kind * 2, Color(there.x, there.y, there.z, livery[kind]))
+				to.set_custom(kind * 2 + 1, Color(turned[kind].x, turned[kind].y, turned[kind].z))
+			to.add_vertex(corners[Kind.TRUCK][i])
 
 
 ## An engine along Z: a dark cowl in front, a painted barrel, light below and behind.
@@ -227,117 +225,10 @@ static func add_engine(to: MassBuilder, at: Vector3, radius: float, long: float,
 
 ## What holds a platform in the air: an engine that points down.
 static func get_lifter() -> MassBuilder:
-	if not _built.has(LIFTER):
-		var pod := MassBuilder.new()
-		pod.frame = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
-		add_engine(pod, Vector3.ZERO, 1.5, 4.2, IRON)
-		pod.frame = Transform3D.IDENTITY
-		pod.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), ICE, 6.0)
-		_built[LIFTER] = pod
-	return _built[LIFTER]
-
-
-## What a car flies on: a jet on either side of its tail with a fin on it, small wings at
-## its nose, light under its belly. Four dark round things at its corners, however they
-## are called, are wheels to whoever sees them.
-static func _add_jets(to: MassBuilder, half_width: float, jet: Vector3, up: float, back: float, fin: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		var x := side * (half_width + jet.x * 0.5 + 0.05)
-		to.box(Vector3(0.3, jet.y * 0.4, jet.z * 0.5), Vector3(side * half_width, up, back), DARK)
-		add_jet(to, Vector3(x, up, back), jet, LIVERY)
-		if fin <= 0.0:
-			continue
-		## Seen from the side, and leaning out.
-		to.frame = Transform3D(Basis(Vector3.BACK, -side * 0.38) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-				Vector3(x, up + jet.y * 0.5 - 0.03, back))
-		to.prism(PackedVector2Array([
-			Vector2(-jet.z * 0.5, 0.0), Vector2(-jet.z * 0.5 - fin * 0.4, fin), Vector2(-jet.z * 0.5 + fin * 0.35, fin), Vector2(jet.z * 0.12, 0.0),
-		]), -0.035, 0.035, LIVERY)
-		to.lamp(Vector3(0.05, fin * 0.7, 0.05), Vector3(-jet.z * 0.5 - fin * 0.24, fin * 0.55, 0.0), TAIL, 3.4, Basis(Vector3.BACK, 0.38))
-		to.frame = Transform3D.IDENTITY
-
-
-static func _add_wings(to: MassBuilder, half_width: float, wing: Vector3, up: float, ahead: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		var at := Vector3(side * (half_width + wing.x * 0.5 - 0.06), up, -ahead)
-		var lift := Basis(Vector3.BACK, side * 0.14)
-		to.box(wing, at, LIVERY, lift)
-		to.lamp(Vector3(wing.x * 0.7, 0.03, wing.z * 0.7), at + lift * Vector3(0.0, -wing.y * 0.5 - 0.012, 0.0), ICE, 2.6, lift)
-
-
-## Bars across its belly: what one sees of somebody who flies overhead.
-static func _add_belly(to: MassBuilder, half_width: float, long: float, up: float) -> void:
-	for z: float in [-0.36, 0.0, 0.36]:
-		to.lamp(Vector3(half_width * 1.5, 0.04, 0.2), Vector3(0.0, up - 0.02, z * long), ICE, 2.2)
-
-
-## A jet along Z: square, with a slanted mouth in front and light behind and below.
-static func add_jet(to: MassBuilder, at: Vector3, size: Vector3, color: Color) -> void:
-	var half := size * 0.5
-	var before := to.frame
-	to.frame = before * Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), at)
-	to.prism(PackedVector2Array([
-		Vector2(-half.z, -half.y * 0.7), Vector2(-half.z, half.y * 0.75), Vector2(-half.z * 0.5, half.y), Vector2(half.z * 0.45, half.y),
-		Vector2(half.z, -half.y * 0.35), Vector2(half.z * 0.8, -half.y), Vector2(-half.z * 0.5, -half.y),
-	]), -half.x, half.x, color)
-	to.frame = before * Transform3D(Basis.IDENTITY, at)
-	var slope := Vector2(half.z * 0.55, half.y * 1.35)
-	to.box(Vector3(size.x * 0.74, 0.03, slope.length() * 0.74), Vector3(0.0, half.y * 0.335, -half.z * 0.735), GLASS,
-			Basis(Vector3.RIGHT, -slope.angle()))
-	to.box(Vector3(size.x * 0.86, size.y * 0.58, 0.08), Vector3(0.0, 0.0, half.z + 0.02), DARK)
-	to.lamp(Vector3(size.x * 0.64, size.y * 0.36, 0.04), Vector3(0.0, 0.0, half.z + 0.06), ICE, 4.5)
-	to.lamp(Vector3(size.x * 0.5, 0.04, size.z * 0.6), Vector3(0.0, -half.y - 0.01, 0.0), ICE, 2.6)
-	to.frame = before
-
-
-## What it stands on.
-static func _add_skids(to: MassBuilder, aside: float, long: float, up: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.14, 0.07, long), Vector3(side * aside, 0.035, 0.0), DARK)
-		for z: float in [-0.32, 0.32]:
-			to.box(Vector3(0.07, up, 0.12), Vector3(side * aside, up * 0.5, z * long), IRON)
-
-
-static func _lamps(to: MassBuilder, half_width: float, half_length: float, up: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.42, 0.12, 0.06), Vector3(side * (half_width - 0.36), up, -half_length - 0.01), HEAD, 6.0)
-		to.lamp(Vector3(0.38, 0.1, 0.06), Vector3(side * (half_width - 0.34), up + 0.16, half_length + 0.01), TAIL, 4.0)
-
-
-static func _build_van(to: MassBuilder) -> void:
-	_hull(to, PackedVector2Array([
-		Vector2(-2.95, 0.36), Vector2(-3.0, 2.22), Vector2(-2.8, 2.35), Vector2(1.35, 2.35),
-		Vector2(2.45, 1.15), Vector2(2.95, 0.95), Vector2(3.0, 0.36),
-	]), 1.08, LIVERY)
-	var lean := Basis(Vector3.RIGHT, -0.74)
-	to.box(Vector3(1.95, 1.25, 0.05), Vector3(0.0, 1.70, -1.97), GLASS, lean.inverse())
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.04, 0.62, 1.0), Vector3(side * 1.08, 1.62, -1.05), GLASS)
-		to.box(Vector3(0.04, 1.5, 0.05), Vector3(side * 1.09, 1.3, -0.35), DARK)
-		to.box(Vector3(0.05, 0.14, 5.6), Vector3(side * 1.09, 0.9, 0.0), DARK)
-	to.box(Vector3(1.4, 0.16, 2.0), Vector3(0.0, 2.42, 0.9), IRON)
-	_add_jets(to, 1.08, Vector3(0.58, 0.62, 2.5), 1.55, 1.55, 0.62)
-	_add_wings(to, 1.08, Vector3(0.7, 0.09, 0.95), 0.98, 1.95)
-	_add_belly(to, 1.0, 5.2, 0.36)
-	_add_skids(to, 0.7, 3.2, 0.4)
-	_lamps(to, 1.08, 2.97, 0.66)
-
-
-static func _build_truck(to: MassBuilder) -> void:
-	_hull(to, PackedVector2Array([
-		Vector2(1.9, 0.42), Vector2(1.9, 2.55), Vector2(3.6, 2.55), Vector2(4.35, 1.5), Vector2(4.6, 0.95), Vector2(4.6, 0.42),
-	]), 1.18, LIVERY)
-	to.box(Vector3(2.1, 1.0, 0.05), Vector3(0.0, 2.0, -4.0), GLASS, Basis(Vector3.RIGHT, 0.62))
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.04, 0.7, 1.1), Vector3(side * 1.18, 1.95, -2.9), GLASS)
-	to.box(Vector3(2.3, 0.3, 9.0), Vector3(0.0, 0.5, 0.0), DARK)
-	to.box(Vector3(2.6, 2.5, 6.1), Vector3(0.0, 1.95, 1.5), IRON)
-	for i in 5:
-		to.box(Vector3(2.68, 2.5, 0.12), Vector3(0.0, 1.95, -1.4 + i * 1.45), LIVERY)
-	to.box(Vector3(2.64, 0.14, 6.1), Vector3(0.0, 3.2, 1.5), DARK)
-	_add_jets(to, 1.3, Vector3(0.86, 0.9, 3.4), 2.35, 2.55, 0.0)
-	_add_jets(to, 1.3, Vector3(0.62, 0.62, 2.0), 2.0, -0.75, 0.0)
-	_add_wings(to, 1.18, Vector3(0.75, 0.1, 1.1), 1.15, 3.35)
-	_add_belly(to, 1.2, 8.0, 0.35)
-	_add_skids(to, 0.8, 5.0, 0.46)
-	_lamps(to, 1.18, 4.58, 0.72)
+	if _lifter == null:
+		_lifter = MassBuilder.new()
+		_lifter.frame = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+		add_engine(_lifter, Vector3.ZERO, 1.5, 4.2, IRON)
+		_lifter.frame = Transform3D.IDENTITY
+		_lifter.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), ICE, 6.0)
+	return _lifter

@@ -19,12 +19,17 @@ uniform float share = 1.0;
 uniform vec3 eye = vec3(0.0);
 /// Nearer to the eye than this somebody else draws them.
 uniform float near = 170.0;
+/// Who sets out from above that is somebody of the Glare, metres.
+uniform float glare = 2500.0;
 
 struct Flight {
 	bool is_there;
 	/// The first texel tells flights apart, this number the ones of a flight.
 	int first;
 	int departure;
+	/// HoverShapes.Kind.
+	int kind;
+	bool is_high;
 	vec3 at;
 	/// Metres a second.
 	float speed;
@@ -66,6 +71,11 @@ Flight find_flight(vec4 custom) {
 	vec3 along = 0.5 * (c - a + 2.0 * t * (2.0 * a - 5.0 * b + 4.0 * c - d) + 3.0 * t * t * (3.0 * (b - c) + d - a));
 	vec3 push = (2.0 * a - 5.0 * b + 4.0 * c - d) + 3.0 * t * (3.0 * (b - c) + d - a);
 	f.speed = length(along);
+	// Who they are goes by where they set out from, or they would change on the way up. The
+	// same sum as in ArteryTraffic._look_at().
+	f.is_high = where(f.first, last, 0).y > glare;
+	float roll = dice(f.departure, f.first + 7);
+	f.kind = f.is_high || roll < 0.62 ? 0 : roll < 0.85 ? 1 : 2;
 	f.is_there = since < float(last) && dice(f.first, f.departure) < share && distance(f.at, eye) >= near;
 
 	// Level but for a lean into the bend and a nose up on the climb.

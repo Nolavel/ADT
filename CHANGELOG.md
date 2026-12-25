@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Van and truck in the new lines
+
+The other third of the stream follows the car: a van in one wedge, a truck with two modules on four engines.
+`tools/coachwork/freight.py` builds them from the shapes of the car (`kit.py`, taken out of `build.py`, which
+still gives the same car to the byte). From afar each kind has a silhouette of its own at the old price, and the
+light behind a truck begins at its tail. The shapes built of boxes are gone from `HoverShapes`.
+> *Фургоны и грузовики сделаны заново, в линиях новой машины. Издали у каждого свой силуэт.*
+
 ## 2026-12-25 - The new car in the lanes
 
 Cars in the lanes and on the arteries are the one from Blender, within 170 m of the player from its two

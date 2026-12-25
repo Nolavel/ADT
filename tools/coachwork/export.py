@@ -1,4 +1,4 @@
-"""Run on Blackrock.blend to export hand edits. Each top-level collection is one rigid part."""
+"""Run on a .blend of this folder to export hand edits. Each top-level collection is one rigid part."""
 import bpy, os
 from pathlib import Path
 root = Path(bpy.data.filepath).resolve().parents[2]
@@ -29,7 +29,7 @@ for name,obs in parts.items():
         rgba=list(mat.diffuse_color)
         if mat.name=='Enamel':
             rgba[3]=.94
-        rgba[3]={'Beam':.52,'Stop':.59,'Cool':.77,'Copper':.79}.get(mat.name,rgba[3])
+        rgba[3]={'Beam':.52,'Stop':.59,'Cool':.77,'Copper':.79,'Lift':.6,'LiftFar':.8}.get(mat.name,rgba[3])
         for loop in f.loop_indices:
             colors.data[loop].color=rgba
     me.materials.clear()
@@ -40,7 +40,8 @@ for name,obs in parts.items():
             f.material_index=i
     print(name,len(me.loop_triangles))
 materials["Carbon"].node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value=(1,1,1,1)
-bpy.ops.export_scene.gltf(filepath=str(root/'assets/vehicles/blackrock.glb'),export_format='GLB',
+name=Path(bpy.data.filepath).stem.lower()+'.glb'
+bpy.ops.export_scene.gltf(filepath=str(root/'assets/vehicles'/name),export_format='GLB',
     export_vertex_color='ACTIVE',export_texcoords=False,export_cameras=False,export_lights=False)
 
 # Optional portable preview: only the full-resolution private vehicle.

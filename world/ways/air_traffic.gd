@@ -151,7 +151,7 @@ func _draw(user: Flyer, behind: float) -> void:
 	var away := place.origin.distance_squared_to(_player.global_position)
 	var is_close := user.is_near and away < CLOSE * CLOSE and _fleet.draw(user.kind, place, user.livery, away)
 	if not is_close:
-		_cars.set_instance_transform(user.instance, place.scaled_local(HoverShapes.FROM_AFAR[user.kind]))
+		_cars.set_instance_transform(user.instance, place)
 	elif not user.is_close:
 		_cars.set_instance_transform(user.instance, Figures.NOWHERE)
 	user.is_close = is_close
@@ -281,7 +281,7 @@ func _fill(lane: AirLane) -> void:
 			user = _make_bus(lane)
 		else:
 			user = Flyer.new()
-			user.kind = [HoverShapes.Kind.SEDAN, HoverShapes.Kind.SEDAN, HoverShapes.Kind.VAN, HoverShapes.Kind.TRUCK][
+			user.kind = [HoverShapes.Kind.CAR, HoverShapes.Kind.CAR, HoverShapes.Kind.VAN, HoverShapes.Kind.TRUCK][
 					random.rand_weighted(PackedFloat32Array([4.0, 2.0, 2.0, 1.2]))]
 			user.length = HoverShapes.SIZES[user.kind].z
 			user.wanted_speed = random.randf_range(11.0, 15.5) * (0.85 if user.kind == HoverShapes.Kind.TRUCK else 1.0)
@@ -531,8 +531,7 @@ func _build_shells() -> void:
 	add_child(_fleet)
 	for user in _users:
 		if user.kind != BUS_KIND:
-			var is_car := user.kind == HoverShapes.Kind.SEDAN
-			_cars.set_instance_custom_data(user.instance, Color(user.livery, float(is_car)))
+			_cars.set_instance_custom_data(user.instance, Color(user.livery, user.kind * 0.5))
 		_draw(user, 0.0)
 
 
