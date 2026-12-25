@@ -44,6 +44,7 @@ var _searchlight_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	name = "CityTrafficAndPatrolSystem"
 	var sl_shader := load(SEARCHLIGHT_SHADER_PATH) as Shader
 	if sl_shader != null:
@@ -263,6 +264,18 @@ func _add_craft_part(parent: Node3D, size: Vector3, pos: Vector3,
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(inst)
 	return inst
+
+
+## A cruiser on its round only hums. One that has been sent for somebody is heard far off.
+func tell(heard: Heard) -> void:
+	for unit: Dictionary in _patrol_units:
+		var hover: HoverBase = unit["hover"]
+		var controller: AIHoverController = unit["controller"]
+		if not is_instance_valid(hover) or not is_instance_valid(controller):
+			continue
+		heard.hum(hover.get_instance_id(), &"cruiser", hover.global_position, hover.velocity, 1.0, 0.82)
+		if controller.is_answering():
+			heard.hum(-hover.get_instance_id(), &"wail", hover.global_position, hover.velocity)
 
 
 func _update_patrol_searchlights() -> void:

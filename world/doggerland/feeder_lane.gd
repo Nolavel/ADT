@@ -28,6 +28,7 @@ var _floor := StaticBody3D.new()
 
 
 func _ready() -> void:
+	set_meta(Underfoot.META, Underfoot.STONE)
 	_walls.name = "StreetWalls"
 	_walls.collision_layer = CollisionLayers.WALL
 	_walls.collision_mask = 0

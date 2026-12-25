@@ -76,6 +76,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
+	SoundscapeSystem,            # ← what all of the above sounds like from here; after them, it asks them
 ]
 
 ## 2) Самостоятельные 3D-сцены — instantiate(), родитель = stream_container.

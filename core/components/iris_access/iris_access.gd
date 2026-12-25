@@ -70,6 +70,7 @@ func wave_through() -> void:
 
 
 func say(text: String, color: Color, seconds: float = SHOWN_FOR) -> void:
+	SoundSystems.play_at(&"paid" if color == GOOD else &"refused", global_position)
 	_put(text, color)
 	_shown = seconds
 	set_process(true)

@@ -116,6 +116,8 @@ func try_spawn(id: StringName, world_pos: Vector3, follow: Node3D = null) -> voi
 	if not label.finished.is_connected(_on_label_finished):
 		label.finished.connect(_on_label_finished)
 	_active.append(label)
+	## The word is out, so the noise may be: it goes through the same gates (§5).
+	SoundSystems.play_at(id, origin)
 
 
 ## Beside the source, not on top of it, at a random angle so two words on one

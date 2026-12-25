@@ -71,6 +71,11 @@ func is_dispatched() -> bool:
 	return not _dispatch_route.is_empty()
 
 
+## On the way to the scene or at it. On the way back there is nothing to wail about.
+func is_answering() -> bool:
+	return is_dispatched() and _dispatch_step > 0
+
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_hover):
 		return

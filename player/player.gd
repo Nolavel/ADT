@@ -1000,6 +1000,7 @@ func _on_drawn_changed(item_id: StringName) -> void:
 	## them is its business — the same reasoning store_item() already
 	## carries for equipment-versus-inventory.
 	_animation_component.set_weapon_locomotion(item_id != &"")
+	SoundSystems.play_at(&"draw" if item_id != &"" else &"stow", global_position + Vector3.UP)
 
 	if item_id == &"":
 		## get_drawn_from() is already cleared by the time this fires, so the
@@ -1300,6 +1301,7 @@ func _start_punch() -> void:
 	_acquire_punch_intent()
 	set_movement_enabled(false)
 	_animation_component.play_punch()
+	SoundSystems.play_at(&"swing", global_position + Vector3.UP * 1.4)
 
 
 ## Who this punch was thrown at, decided once, at the moment the button is

@@ -105,6 +105,12 @@ func set_doors(open: float) -> void:
 	var part := smoothstep(0.0, 1.0, open)
 	if is_equal_approx(part, _open):
 		return
+	if _open == 0.0 or _open == 1.0:
+		var is_opening := _open == 0.0
+		SoundSystems.play_at(&"doors_open" if is_opening else &"doors_close",
+				global_transform * Vector3(HALF_WIDTH, 1.2, DOORS[1]), 3.0)
+		if is_opening:
+			SoundSystems.play_at(&"bus_stop", global_transform * Vector3(HALF_WIDTH, 2.2, 0.0))
 	_open = part
 	_wings[0].position.z = -part * DOOR_WIDTH * 0.5
 	_wings[1].position.z = part * DOOR_WIDTH * 0.5

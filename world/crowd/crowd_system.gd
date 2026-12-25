@@ -52,6 +52,8 @@ const PICTURES: int = 260
 const SLEEP_RANGE: float = 110.0
 const WAKE_RANGE: float = 95.0
 ## Where bodies wait. Nothing is there.
+const TALK_RANGE: float = 32.0
+const TALKERS_AT_ONCE: int = 60
 const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
 ## Farther than this nobody sees whether somebody is there or not.
 const OUT_OF_SIGHT: float = 150.0
@@ -88,12 +90,23 @@ var _ground: GroundHeight
 ## Seconds the player has been pushing against somebody.
 var _pressed: Dictionary[NPCBase, float] = {}
 var _bodies: Array[NPCBase] = []
+## The talk around the player: who has been asked last, what has been counted since the
+## first of them, and what came of the round before.
+var _next_talker: int = 0
+var _talk: Vector3
+var _talk_share: float = 0.0
+var _talkers: float = 0.0
+var _talk_at: Vector3
+var _talk_loudness: float = 0.0
+## What they are on board of, or null.
+var _talk_room: Carriage = null
 var _next_id: int = 1
 ## People some record names, gone from sight, the longest first.
 var _known: Array[Citizen] = []
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	name = "CrowdSystem"
 	## After the carriages have moved, before anybody sits or walks.
 	process_physics_priority = Carriage.BEFORE_PASSENGERS + 10
@@ -343,6 +356,55 @@ func take_in_stray(citizen: Citizen, now: float) -> void:
 
 
 ## The clock everybody goes by, seconds.
+## Talk. Those who stand about and sit talk, those who walk hardly do. All of them are
+## counted a few at a time, so it takes a second to hear that a crowd has gone.
+func tell(heard: Heard) -> void:
+	## On board of something the talk rides along.
+	var room := Carriage.carrying(player)
+	if room != _talk_room:
+		_talk_room = room
+		_talk_loudness = 0.0
+		_next_talker = 0
+		_forget_talk()
+	var ride := room.global_transform if room != null else Transform3D.IDENTITY
+	var into := ride.affine_inverse()
+	for i in mini(TALKERS_AT_ONCE, _people.size()):
+		_next_talker = (_next_talker + 1) % _people.size()
+		var citizen := _people[_next_talker]
+		var at := citizen.get_position(_now)
+		var away := at.distance_to(heard.ear)
+		if away < TALK_RANGE:
+			var share := (0.25 if citizen.is_walking() else 1.0) / (3.0 + away)
+			_talk += into * at * share
+			_talk_share += share
+			_talkers += 0.25 if citizen.is_walking() else 1.0
+		if _next_talker == 0:
+			_talk_at = _talk / maxf(_talk_share, 0.001)
+			_talk_loudness = sqrt(clampf(_talkers / 14.0, 0.0, 1.0))
+			_forget_talk()
+	if _talk_loudness > 0.2:
+		heard.hum(0, &"murmur", ride * _talk_at + Vector3.UP * 1.5,
+				heard.ear_velocity if room != null else Vector3.ZERO, _talk_loudness)
+
+
+func _forget_talk() -> void:
+	_talk = Vector3.ZERO
+	_talk_share = 0.0
+	_talkers = 0.0
+
+
+## Everybody there is a body for at the moment: lent to the crowd, and put here by hand.
+func get_bodies_out() -> Array[NPCBase]:
+	var out: Array[NPCBase] = []
+	for body in _bodies:
+		if _get_owner(body) != null:
+			out.append(body)
+	for body in _placed:
+		if is_instance_valid(body):
+			out.append(body)
+	return out
+
+
 func get_now() -> float:
 	return _now
 

@@ -38,6 +38,7 @@ const LEAST_SHARE: float = 0.22
 const OVER: float = 5.5
 const SEES: float = 75.0
 const MIND_TICKS: int = 4
+const STREAM_TELLS: int = 8
 
 const DARK: Color = Color("202d35")
 const STEEL: Color = Color("384856")
@@ -55,10 +56,14 @@ var _share: float = 1.0
 ## Everybody near: flight and departure to { flight, left, kind, tint, lift, wanted, body }.
 var _near: Dictionary[Vector2i, Dictionary] = {}
 var _shapes: Array[MultiMesh] = []
+## Where the roar of the arteries comes from, and in how many reports to look again.
+var _stream: Array[Vector3] = []
+var _stream_wait: int = 0
 var _spare: Array[StaticBody3D] = []
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	name = "ArteryTraffic"
 	## A city that has been going for a while.
 	_now = 7200.0 + randf() * ArteryNetwork.PERIOD
@@ -128,6 +133,49 @@ func get_place(flight: int, since: float, lift: float = 0.0) -> Transform3D:
 	var bank := clampf(push.dot(place.basis.x) / 9.8, -0.6, 0.6)
 	place.basis = place.basis.rotated(place.basis.z.normalized(), -atan(bank))
 	return place
+
+
+## Those near enough to be told apart, and the roar of the stream they are in.
+func tell(heard: Heard) -> void:
+	const APART: float = 0.25
+	for id in _near:
+		var hover := _near[id]
+		var flight: int = hover["flight"]
+		var since := _now - float(hover["left"])
+		var at := NETWORK.get_point(flight, since) + Vector3.UP * float(hover["lift"])
+		if at.distance_squared_to(heard.ear) < NEAR * NEAR:
+			heard.hum(id.x * 100000 + id.y, &"flight", at,
+					(NETWORK.get_point(flight, since + APART) - at + Vector3.UP * float(hover["lift"])) / APART,
+					1.0, 1.05 - 0.14 * int(hover["kind"]) + 0.02 * (id.y % 5 - 2))
+	_stream_wait -= 1
+	if _stream_wait <= 0:
+		_stream_wait = STREAM_TELLS
+		_find_stream(heard.ear)
+	for i in _stream.size():
+		heard.hum(-1 - i, &"artery", _stream[i], Vector3.ZERO, sqrt(_share), 0.94 + 0.1 * i)
+
+
+## The nearest point of the arteries, and the nearest on the other side of one.
+func _find_stream(ear: Vector3) -> void:
+	_stream.clear()
+	var points: Array[Vector3] = []
+	var cell := NETWORK.get_cell(ear)
+	for x in range(-2, 3):
+		for y in range(-1, 2):
+			for z in range(-2, 3):
+				var passing: PackedInt32Array = NETWORK.cells.get(cell + Vector3i(x, y, z), PackedInt32Array())
+				if not passing.is_empty():
+					points.append(NETWORK.get_point(passing[0], (passing[1] + passing[2]) * 0.5))
+	if points.is_empty():
+		return
+	points.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+			return a.distance_squared_to(ear) < b.distance_squared_to(ear))
+	_stream.append(points[0])
+	var way := ear.direction_to(points[0])
+	for point in points:
+		if ear.direction_to(point).dot(way) < 0.1:
+			_stream.append(point)
+			return
 
 
 func _get_eye() -> Vector3:

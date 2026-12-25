@@ -52,6 +52,7 @@ size = Vector3(2.5, 1.5, 2.5)
 
 [node name="LodgingRoom" type="Node3D" unique_id=1162393984]
 script = ExtResource("1")
+metadata/underfoot = &"step_wood"
 
 [node name="Geometry" type="Node3D" parent="." unique_id=1249100506]
 

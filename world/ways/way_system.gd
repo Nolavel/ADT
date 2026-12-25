@@ -29,6 +29,7 @@ var _stalls: Array[Stall] = []
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	name = "WaySystem"
 	GroundGrading.lay(get_tree(), WayMap.WAYS)
 	var ground := GroundHeight.new(get_tree())
@@ -78,6 +79,14 @@ func get_docks(airway: Airway) -> Array[Dock]:
 
 func get_stalls() -> Array[Stall]:
 	return _stalls
+
+
+## A stall with somebody at the pots.
+func tell(heard: Heard) -> void:
+	for stall in _stalls:
+		if stall.is_minded:
+			heard.hum(stall.get_instance_id(), &"stall", stall.global_position + Vector3.UP * 1.2,
+					Vector3.ZERO, 1.0, 0.94 + 0.03 * (stall.get_instance_id() % 5))
 
 
 func _physics_process(_delta: float) -> void:

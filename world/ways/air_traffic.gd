@@ -24,6 +24,8 @@ const RETURN_MARGIN: float = 30.0
 ## Drawn in every frame up to here, beyond it in one of so many.
 const FAR: float = 450.0
 const FAR_FRAMES: int = 6
+## Along its lane, metres: nobody hears a bus from farther (data/sound_bank.tres).
+const EARSHOT: float = 150.0
 ## Cars nearer than this are drawn in full. The shadow of one farther off, high up,
 ## may still fall before one's feet.
 const CLOSE: float = 150.0
@@ -82,6 +84,7 @@ var _garage: Array[Flyer] = []
 
 
 func _ready() -> void:
+	add_to_group(Heard.GROUP)
 	name = "AirTraffic"
 	process_physics_priority = Carriage.BEFORE_PASSENGERS
 
@@ -185,6 +188,21 @@ func _look_who_is_near() -> void:
 			_near_users.append(user)
 	for user in _near_users:
 		user.is_near = true
+
+
+## Whoever flies within earshot. The faster, the higher and the louder.
+func tell(heard: Heard) -> void:
+	for user in _near_users:
+		if user.is_in_garage:
+			continue
+		var eye := user.lane.get_at(_eye[user.lane.airway])
+		if minf(user.lane.get_distance(eye, user.at), user.lane.get_distance(user.at, eye)) > EARSHOT:
+			continue
+		var place := user.body.global_transform if _driven.has(user) and user.body != null else user.place()
+		var pace := user.speed / maxf(user.wanted_speed, 1.0)
+		heard.hum(user.get_instance_id(), &"bus" if user.kind == BUS_KIND else &"car",
+				place.origin, place.basis.z.normalized() * -user.speed,
+				lerpf(0.4, 1.0, minf(pace, 1.0)), lerpf(0.78, 1.12, pace) + 0.02 * (user.instance % 7 - 3))
 
 
 ## Buses somebody can walk into at the moment.
