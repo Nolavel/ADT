@@ -129,10 +129,12 @@ func plan_manifold(stations: Dictionary[MetroStation, Lift]) -> void:
 			continue
 		## In from the landing before the lift, whose far side is open there.
 		var landing := stations[station].transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, HoverMetroSystem.LANDING_AT))
-		var inward := landing.basis.x
 		_stops.append({"at": Vector2(landing.origin.x, landing.origin.z), "reach": 3.1})
+		## Along the finger, as the bus beside it flies, and not a degree off with the ring.
+		var finger := posmod(roundi(Vector2(landing.origin.x - _summit.x, landing.origin.z - _summit.y).angle() / TAU * 6.0), 6)
+		var out := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
+		var inward := Vector3(-out.x, 0.0, -out.y)
 		var from := landing.origin + inward * 2.25
-		var finger := posmod(roundi(Vector2(from.x - _summit.x, from.z - _summit.y).angle() / TAU * 6.0), 6)
 		_add_square("sky_square_%d" % finger, "SKY %s" % HoverMetroSystem.FINGER_NAMES[finger], from, inward)
 		var middle := from + inward * SQUARE_LONG * 0.5
 		asides[finger] = Vector2(middle.x - _summit.x, middle.z - _summit.y).dot(Vector2.from_angle(TAU * finger / 6.0 + PI * 0.5))

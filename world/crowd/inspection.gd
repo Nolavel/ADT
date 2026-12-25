@@ -122,7 +122,9 @@ func find_way_back(citizen: Citizen, now: float) -> void:
 # -- At the station -------------------------------------------------------
 
 func _look_for_a_rider() -> void:
-	var room := Carriage.carrying(crowd.player)
+	var room := Carriage.carrying(crowd.player) as MetroCar
+	if room == null:
+		return
 	for train in crowd.metro.get_open_trains():
 		if train.phase == MetroTrain.Phase.OPEN and train.get_stop()["station"] == _platform.station and train.cars.has(room):
 			_get_in(train, train.cars.find(room))
@@ -202,7 +204,7 @@ func _look_at_who_is_there() -> void:
 				return
 	if not room.is_open or _was_open:
 		return
-	var players_car := _train.cars.find(Carriage.carrying(crowd.player))
+	var players_car := _train.cars.find(Carriage.carrying(crowd.player) as MetroCar)
 	if _has_asked or players_car < 0 or players_car == _car:
 		_change(Phase.GETTING_OUT)
 	else:
