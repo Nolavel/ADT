@@ -118,7 +118,7 @@ func _ride(citizen: Citizen, level: int) -> void:
 	citizen.go(_at(level, Vector3(0.0, 0.0, -Lift.HALF - 0.5)))
 	citizen.enter(lift.get_cabin()).go(Vector3(0.0, 0.0, -0.6)).go(place)
 	citizen.then(func(_who: Citizen) -> void: lift.new_guests += 1)
-	citizen.wait_until(func() -> bool: return lift.is_open_at(1 - level), FigureSheet.Clip.STAND, PI)
+	citizen.wait_until(func() -> bool: return lift.is_open_at(1 - level), PersonManner.Posture.STAND, PI)
 	citizen.go(Vector3(0.0, 0.0, -0.5)).go(Vector3(0.0, 0.0, -Lift.HALF - 0.9))
 	citizen.then(func(who: Citizen) -> void:
 		who.enter(null)

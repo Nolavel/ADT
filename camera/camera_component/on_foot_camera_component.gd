@@ -194,10 +194,6 @@ var _tps_lock_distance: float = TPS_DISTANCE
 ## the two framings different.
 var _framing_blend: float = 0.0
 
-## How much of the lean POSE is applied on top of the camera lean, 0 to 1,
-## eased. See _handle_lean() for why it is not simply 1.
-var _lean_pose: float = 0.0
-
 ## -1 fully left to +1 fully right. The camera owns this, not the player:
 ## Q/E move the CAMERA out from behind cover and the body follows, which is
 ## the order every third-person lean works in. The pose is pushed to the
@@ -471,19 +467,9 @@ func _select_tps_distance_source() -> TpsDistanceSource:
 	return TpsDistanceSource.REST
 
 
-## Q/E, held. The clips behind the pose are static held poses (measured —
-## see PlayerAnimationComponent.ANIM_LEAN_LEFT), so the amount below IS the
-## lean and nothing has to be seeked or frozen.
-##
-## THE CAMERA ALWAYS LEANS; THE BODY ONLY LEANS IN COMBAT. The two clips are
-## named aim-lean-l/r and they are exactly that — a full aiming posture,
-## hands up at the shoulder as if a long gun were in them. Rendered and
-## looked at on 2026-09-02 with empty hands in PEACE, they read as the
-## character miming a rifle, which is a worse picture than no pose at all.
-## Applying them where they belong keeps what Stan asked for (use the clips
-## if the clips exist) without shipping a pose that contradicts what is in
-## the hands. Out of COMBAT the lean is the camera sliding sideways, which
-## is what a peek is for anyway.
+## Q/E, held. The camera and the body lean by the same amount: the body from the hips up,
+## over whatever it is doing (StridePose), so it needs no clip and has empty hands in PEACE
+## and a gun in them in COMBAT.
 func _handle_lean(delta: float) -> void:
 	var axis := 0.0
 	if InputSystems.is_lean_left_pressed():
@@ -496,11 +482,8 @@ func _handle_lean(delta: float) -> void:
 	else:
 		_lean = lerpf(_lean, 0.0, Smoothing.damp_factor(LEAN_RETURN_RATE, delta))
 
-	var pose_wanted := 1.0 if PlayerState.stance == PlayerState.Stance.COMBAT else 0.0
-	_lean_pose = lerpf(_lean_pose, pose_wanted, Smoothing.damp_factor(LEAN_RETURN_RATE, delta))
-
 	if target.has_method(&"set_lean"):
-		target.call(&"set_lean", _lean * _lean_pose)
+		target.call(&"set_lean", _lean)
 
 
 func _framing_target() -> float:

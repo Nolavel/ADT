@@ -22,6 +22,7 @@ const DETAIL_RANGE: float = 320.0
 const HALF: Vector2 = Vector2(1.0, 2.35)
 ## Between the engines, one gets in and out beside them.
 const SEAT: float = 0.30
+const WHEEL: Transform3D = Transform3D(Basis(Vector3.RIGHT, HoverShapes.WHEEL_TILT), HoverShapes.WHEEL_AT)
 
 @export var livery: Color = Color("b98a1e")
 @export var is_taxi: bool = false
@@ -112,6 +113,7 @@ func _physics_process(delta: float) -> void:
 		_drive.steer(throttle, turn, climb, delta)
 		_is_settled = _driver == null and not _drive.is_flying and absf(velocity.y) < 0.02 and is_zero_approx(_drive.speed)
 		_show_to_others(not _is_settled)
+	driver_seat.hold_wheel(WHEEL, HoverShapes.WHEEL_RADIUS, turn)
 	driver_seat.is_locked = absf(_drive.speed) > GET_OUT_SPEED or _drive.ground_below > GET_OUT_HEIGHT
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
 

@@ -112,7 +112,7 @@ func update(delta: float) -> void:
 ## Their own Votive hangs a hand's breadth before their eyes, and that is where the camera
 ## is: it would blink in and out of the picture with every breath.
 func _show_votive(is_shown: bool) -> void:
-	(target.get_node(^"%VotiveProjector") as Node3D).visible = is_shown
+	(target.get_node(^"Rig") as PersonRig).votive.visible = is_shown
 
 
 ## The camera in the seat's space, -Z along the look of whoever sits.

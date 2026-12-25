@@ -59,7 +59,6 @@ folder_colors={
 "res://assets/": "green",
 "res://core/": "teal",
 "res://data/": "purple",
-"res://player/meshes/": "green",
 "res://references/": "red",
 "res://tools/": "yellow",
 "res://world/": "pink"

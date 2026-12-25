@@ -67,8 +67,8 @@ func begin(platform: PlatformCrowd) -> void:
 	_has_seen_a_leap = false
 	_shoves = 0
 	for n in 2:
-		var who := crowd.make_somebody(PATROLMAN)
-		who.nature = ActorBase.Nature.HUMAN if n == 0 else ActorBase.Nature.ROBOT
+		var who := crowd.make_somebody(PATROLMAN,
+				ActorBase.Nature.HUMAN if n == 0 else ActorBase.Nature.ROBOT)
 		who.pace = PACE
 		welcome(who)
 		who.frame = platform.station
@@ -107,7 +107,7 @@ func look_after(now: float) -> void:
 
 ## Nothing left to do for the moment: whoever waits looks about.
 func direct(citizen: Citizen, _now: float) -> void:
-	citizen.wait(3.0, FigureSheet.Clip.STAND, _get_post_yaw() if phase == Phase.AT_THE_GATES else NAN)
+	citizen.wait(3.0, PersonManner.Posture.STAND, _get_post_yaw() if phase == Phase.AT_THE_GATES else NAN)
 
 
 ## Knocked over or called away: the inspection is over.
@@ -189,7 +189,7 @@ func _go_through() -> void:
 		var look := 1.0
 		while absf(end - z) > 0.3:
 			z = move_toward(z, end, STRIDE)
-			who.go(_get_room().get_aisle(z)).wait(0.8, FigureSheet.Clip.STAND, look * PI * 0.5)
+			who.go(_get_room().get_aisle(z)).wait(0.8, PersonManner.Posture.STAND, look * PI * 0.5)
 			look = -look
 	_change(Phase.GOING_THROUGH)
 
@@ -328,11 +328,11 @@ func _close_in() -> void:
 		if Vector2(here.x - spot.x, here.z - spot.z).length() < 0.7:
 			if who.is_out_of_plans() or who.is_walking():
 				who.drop_plans(now)
-				who.wait(1.0, FigureSheet.Clip.STAND, facing)
+				who.wait(1.0, PersonManner.Posture.STAND, facing)
 		else:
 			who.drop_plans(now)
 			who.pace = PACE * 1.5
-			who.go(spot).wait(1.0, FigureSheet.Clip.STAND, facing)
+			who.go(spot).wait(1.0, PersonManner.Posture.STAND, facing)
 
 
 # -- When it is over ------------------------------------------------------

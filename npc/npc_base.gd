@@ -32,12 +32,9 @@
 # movement intent.
 #
 # set_look_target()/clear_look_target() are state only — NPCAnimationComponent
-# (npc_components/animation_component/) is what actually turns the head, via
-# a LookAtModifier3D on the skeleton, read through has_look_target()/
-# get_look_target_point() below. This body used to rotate a placeholder Head
-# node by hand; that node is gone along with the capsule mesh once the real
-# rig landed (see the npc.tscn commit) — the public contract didn't change,
-# only where the turning happens.
+# (npc_components/animation_component/) is what actually turns the head, read
+# through has_look_target()/get_look_target_point() below. What the body looks
+# like is PersonRig's (core/people/person_rig.gd).
 #
 # ActorBase owns the opt-in firearm contract; NPCBase supplies its shoulder
 # landmark and maps take_hit() onto health plus knockdown. is_knocked_down()
@@ -48,22 +45,9 @@
 # The knockdown sequence is three fixed-duration phases (FALLING/LYING/
 # GETTING_UP, see KnockdownPhase and _update_knockdown()) plus a fourth,
 # terminal DOWN phase entered only at zero health (see HealthComponent) and
-# never left — not two with a poll on animation completion — an earlier
-# version fired the knockdown
-# clip once and then just waited out knockdown_duration before firing
-# getup, which glitched: AnimationNodeOneShot goes inactive — and the
-# locomotion tree underneath shows straight through, an idle pop mid-fall —
-# the instant its CURRENT clip finishes playing, regardless of how long the
-# controller wants to hold the pose for. A non-looping clip finishes on its
-# own schedule, not the controller's. The fix is the LYING phase playing a
-# looping clip (new4/ko-idle-loop, not the non-looping "ko-idle" also in the
-# library — see npc_animation_component.gd's own comment on ANIM_LIE): a
-# loop never finishes on its own, so it holds exactly as long as
-# knockdown_hold_time says. FALLING/GETTING_UP still use non-looping clips
-# and are still nominally at risk of the same gap if their own exported
-# durations are tuned LONGER than the real clip lengths — tune them at or
-# under, never over, and the phase transition (which always fires an
-# explicit re-request, cutting the old clip off) preempts the gap entirely.
+# never left. The phases own the time and the movements are played to fit, never
+# the other way round: whoever polls a clip for its end is at the mercy of the
+# clip.
 # =============================================================================
 extends ActorBase
 class_name NPCBase
@@ -72,18 +56,11 @@ class_name NPCBase
 ## interface offset, not a body measurement, so it lives here rather than as
 ## another BodyMetrics ratio.
 const ACTOR_INFO_LABEL_CLEARANCE: float = 0.25
-const FACES: Array[Color] = [Color("a77155"), Color("d59c76"), Color("835a47")]
 ## Additional clearance stacking DebugActionLabel above ActorInfoLabel's own
 ## position, not another independent offset from head-top — keeps the two
 ## labels from overlapping when DebugActionLabel is enabled. The action label
 ## can run to two lines (word + reason), so it gets the higher slot.
 const DEBUG_ACTION_LABEL_CLEARANCE: float = 0.35
-
-## Body meshes opt in through this group in npc.tscn. Placeholder archetype
-## colour belongs to the body only: a Votive, future weapon, or other
-## component-owned mesh must stay on its own material unless it is explicitly
-## authored as part of the body.
-const GROUP_ARCHETYPE_BODY_MESH: StringName = &"archetype_body_mesh"
 
 ## Total height of this character. Per-instance data, not a constant: NPCs
 ## will vary. Landmark heights come from BodyMetrics ratios.
@@ -95,6 +72,9 @@ const GROUP_ARCHETYPE_BODY_MESH: StringName = &"archetype_body_mesh"
 ## target, rad/s equivalent fed through Smoothing.damp_factor. A feel
 ## value, tuned by eye — exported for that reason, same as walk_speed.
 @export var turn_smoothing: float = 10.0
+## No faster than that, degrees a second: on the spot one has to move one's feet for it.
+@export var turn_rate_standing: float = 150.0
+@export var turn_rate_walking: float = 320.0
 
 @export_group("Gravity")
 ## Same value and formula as player.gd's _apply_gravity(): one physical
@@ -102,19 +82,11 @@ const GROUP_ARCHETYPE_BODY_MESH: StringName = &"archetype_body_mesh"
 @export var gravity: float = 20.0
 
 @export_group("Knockdown")
-## Seconds the fall clip (new4/knockdown) plays before the lying phase takes
-## over. Tune at or under the real clip's own length — see the file header
-## on why longer reopens the gap this fix closes.
-@export var knockdown_fall_time: float = 0.6
-## Seconds the body holds the lying-idle loop (new4/ko-idle-loop) before
-## getting up — the bulk of the sequence, and the one phase immune to being
-## tuned "too long" (a looping clip never ends on its own). This is what
-## reads as "down."
+## Seconds of falling, of lying there and of getting up. The movements are played as fast
+## as that takes, see NPCAnimationComponent.
+@export var knockdown_fall_time: float = 0.9
 @export var knockdown_hold_time: float = 2.0
-## Seconds the getup clip (new4/ko-getup) plays before control returns to
-## the controller. Same tuning caveat as knockdown_fall_time — at or under
-## the real clip length, not over.
-@export var knockdown_getup_time: float = 1.0
+@export var knockdown_getup_time: float = 1.3
 
 @export_group("Archetype")
 ## docs/npc_archetypes.md data — see NPCArchetypeData's own header for what
@@ -244,23 +216,21 @@ var _comic_effects: ComicEffectSystem = null
 ## convention _animation already follows — see votive_projector.gd's own
 ## header. State changes (start_transmitting()/go_idle()/go_dark()) are the
 ## controller's call, not this body's; this only keeps its animation ticking.
-## Looked up by scene-unique name (%), not a direct-child path, since it now
-## sits under a BoneAttachment3D bound to the head bone rather than directly
-## under this node — see votive_projector.gd's own header on why.
-@onready var _votive: VotiveProjector = get_node_or_null("%VotiveProjector")
+@onready var _votive: VotiveProjector = ($Rig as PersonRig).votive
+## What one sees of this body.
+@onready var rig: PersonRig = $Rig
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
 var _is_seated: bool = false
-## Index in FACES, or -1 to go by the id.
-var _face_tone: int = -1
+## Radians a second the body is turning, to the left.
+var _turning: float = 0.0
+## Which of all who have this role they are: by it goes what they wear and how they move.
+var _who: int = -1
 ## walk_speed as the scene has it, before any archetype.
 var _own_walk_speed: float = 0.0
 
 ## Tokens on them. -1 until somebody looks.
 var _pocket: int = -1
-
-## Paint is shared: the pool changes people all the time.
-static var _paints: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _ready() -> void:
@@ -303,12 +273,12 @@ func set_inspection(enabled: bool) -> void:
 
 
 ## This body is somebody else from now on: a pooled one, lent to the next person of
-## the crowd. `tone` is 0 to 2, see FACES.
-func become(who: NPCArchetypeData, tone: int, id: StringName, health: float, pocket: int = -1) -> void:
+## the crowd. `who` is their number, see NPCArchetypeData.get_look().
+func become(role: NPCArchetypeData, who: int, id: StringName, health: float, pocket: int = -1) -> void:
 	_pocket = pocket
-	archetype = who
+	archetype = role
 	actor_id = id
-	_face_tone = tone
+	_who = who
 	_apply_archetype()
 	_knocked_down = false
 	_knockdown_phase = KnockdownPhase.FALLING
@@ -365,21 +335,30 @@ func is_dead() -> bool:
 
 
 ## How somebody like them stands when nothing else is the matter.
-func get_own_idle_clip() -> StringName:
-	return FigureSheet.NAMES[archetype.postures[-1] as FigureSheet.Clip] if archetype \
-			else NPCAnimationComponent.ANIM_IDLE
+func get_own_posture() -> PersonManner.Posture:
+	return archetype.postures[-1] as PersonManner.Posture if archetype else PersonManner.Posture.STAND
 
 
-## How this body stands about, a clip of the animation library.
-func set_idle_clip(clip: StringName) -> void:
+## How this body stands about. `since` is how far into the movement they are, 0 to 1, for
+## somebody who has been doing it before they had this body.
+func set_posture(posture: PersonManner.Posture, since: float = NAN) -> void:
 	if _animation:
-		_animation.set_idle_clip(clip)
+		_animation.set_posture(posture, since)
+
+
+## Their number, for whatever is theirs and stays so.
+func get_who() -> int:
+	return _who if _who >= 0 else posmod(hash(actor_id), 100000)
 
 
 ## Called by Sitting: from now on it keeps the body where it is, or no longer.
 func set_seated(is_seated: bool) -> void:
 	_is_seated = is_seated
 	velocity = Vector3.ZERO
+
+
+func is_seated() -> bool:
+	return _is_seated
 
 
 func _physics_process(delta: float) -> void:
@@ -398,7 +377,9 @@ func _physics_process(delta: float) -> void:
 	if _knocked_down:
 		_update_knockdown(delta)
 	elif not _is_seated:
+		var facing := rotation.y
 		_face_move_direction(delta)
+		_turning = angle_difference(facing, rotation.y) / delta
 	if _animation:
 		_animation.update_animation_blend(delta)
 		_animation.update_head_look(delta)
@@ -720,40 +701,28 @@ func _face_move_direction(delta: float) -> void:
 		target_angle = atan2(horizontal_to_target.x, horizontal_to_target.z)
 	else:
 		return
-	rotation.y = lerp_angle(rotation.y, target_angle, Smoothing.damp_factor(turn_smoothing, delta))
+	var turn := angle_difference(rotation.y, target_angle) * Smoothing.damp_factor(turn_smoothing, delta)
+	var most := deg_to_rad(turn_rate_walking if _move_direction.length() > 0.01 else turn_rate_standing) * delta
+	rotation.y = wrapf(rotation.y + clampf(turn, -most, most), -PI, PI)
+
+
+## Read by NPCAnimationComponent: whoever turns on the spot steps round.
+func get_turning() -> float:
+	return _turning
 
 
 ## Applies archetype's per-channel data (docs/npc_archetypes.md §3) as three
-## independent steps — colour, gait, attention — so that replacing the
-## colour step with a real mesh/material variant later touches only that
-## step, not the other two or the archetype resource itself. No-op if
-## archetype is unset.
+## independent steps — body, gait, attention. No-op if archetype is unset.
 func _apply_archetype() -> void:
 	if not archetype:
 		return
 
-	# Keep the prototype colour on the suit only. The observer should
-	# be able to read a head turning, even on the darkest uniform.
-	var suit := _get_paint(archetype.get_suit_color(), 0.84)
-	var tone := _face_tone if _face_tone >= 0 else hash(actor_id) % FACES.size()
-	var face := _get_paint(FACES[tone], 1.0) if nature == ActorBase.Nature.HUMAN \
-			else _get_paint(Color("a1b6ae"), 1.0, 0.6)
-	var gear := _get_paint(Color("262e37"), 0.54)
-	for mesh in _find_archetype_body_meshes(self):
-		match mesh.name:
-			&"Genesis8Male_Shape":
-				mesh.material_override = face
-			&"Low Poly Jumpsuit":
-				mesh.material_override = suit
-			_:
-				mesh.material_override = gear
+	rig.wear(archetype.get_look(get_who(), nature), archetype.get_dye(get_who()))
 
-	# Gait: speed only. Posture/animation-set variation (also named by §3)
-	# is future, delegated work (§6) — NPCAnimationComponent has one
-	# idle<->walk blend and no per-archetype variants to select between.
 	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
-
-	set_idle_clip(get_own_idle_clip())
+	if _animation:
+		_animation.set_manner(archetype.manner, get_who())
+		_animation.set_posture(get_own_posture())
 
 	if archetype.has_radio and nature == ActorBase.Nature.HUMAN:
 		add_to_group(BrpdRadio.GROUP)
@@ -766,29 +735,3 @@ func _apply_archetype() -> void:
 	if perception:
 		perception.vision_range = archetype.vision_range
 		perception.vision_angle_deg = archetype.vision_angle_deg
-
-
-static func _get_paint(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
-	if not _paints.has(color):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = color
-		paint.roughness = roughness
-		paint.metallic = metallic
-		Lens.keep_clear(paint)
-		_paints[color] = paint
-	return _paints[color]
-
-
-## Recursively collects only body MeshInstance3Ds tagged with
-## GROUP_ARCHETYPE_BODY_MESH. The rig nests those meshes several levels deep
-## (player_base_mesh/GeneralSkeleton/RetargetModifier3D/OriginalSkeleton/
-## <part>), so hardcoding paths would break on a rig restructure. The opt-in
-## is intentional: forgetting to tag a new body mesh leaves its native
-## material visible, while a new non-body mesh is safe by default.
-func _find_archetype_body_meshes(node: Node) -> Array[MeshInstance3D]:
-	var found: Array[MeshInstance3D] = []
-	for child in node.get_children():
-		if child is MeshInstance3D and child.is_in_group(GROUP_ARCHETYPE_BODY_MESH):
-			found.append(child)
-		found.append_array(_find_archetype_body_meshes(child))
-	return found

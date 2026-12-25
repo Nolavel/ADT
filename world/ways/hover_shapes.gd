@@ -44,6 +44,10 @@ const AMBER: Color = Color("ffba67")
 const JET: Vector3 = Vector3(0.44, 0.42, 1.55)
 const JET_AT: Vector3 = Vector3(1.27, 0.34, 1.68)
 const WING: Vector3 = Vector3(0.56, 0.07, 0.66)
+## The wheel of the car one gets into: its middle, facing whoever drives.
+const WHEEL_AT: Vector3 = Vector3(-0.42, 0.66, -0.42)
+const WHEEL_TILT: float = -0.35
+const WHEEL_RADIUS: float = 0.155
 const WING_AT: Vector3 = Vector3(1.22, 0.2, -1.78)
 
 ## In `_built`, beside the kinds.
@@ -278,9 +282,9 @@ static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
 	to.lamp(Vector3(0.3, 0.09, 0.02), Vector3(0.12, 0.6, -0.645), AMBER, 0.35)
 	for turn in 8:
 		var angle := TAU * turn / 8.0
-		var tilt := Basis(Vector3.RIGHT, -0.35)
+		var tilt := Basis(Vector3.RIGHT, WHEEL_TILT)
 		to.box(Vector3(0.135, 0.028, 0.028),
-				Vector3(-0.42, 0.66, -0.42) + tilt * Vector3(cos(angle) * 0.155, sin(angle) * 0.155, 0.0),
+				WHEEL_AT + tilt * Vector3(cos(angle) * WHEEL_RADIUS, sin(angle) * WHEEL_RADIUS, 0.0),
 				CHROME, tilt * Basis(Vector3.BACK, angle + PI * 0.5))
 	to.box(Vector3(0.03, 0.03, 0.26), Vector3(-0.42, 0.62, -0.55), DARK, Basis(Vector3.RIGHT, -0.35))
 
