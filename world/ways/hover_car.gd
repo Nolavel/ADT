@@ -18,7 +18,18 @@ const RIDE_HEIGHT: float = 0.42
 ## Slower than this, and this near the ground, one can get out.
 const GET_OUT_SPEED: float = 1.5
 const GET_OUT_HEIGHT: float = 1.2
-const DETAIL_RANGE: float = 320.0
+const COACH := preload("res://assets/vehicles/blackrock.glb")
+const FINISH := preload("res://vfx/shaders/coachwork.gdshader")
+const NEAR := 32.0
+const MID := 110.0
+const FAR := 960.0
+const BAND := 2.0
+static var _paint: ShaderMaterial
+var _near: Node3D
+var _cruise: MeshInstance3D
+var _horizon: MeshInstance3D
+var _sign: MeshInstance3D
+var _level := -1
 const HALF: Vector2 = Vector2(1.0, 2.35)
 ## Between the engines, one gets in and out beside them.
 const SEAT: float = 0.30
@@ -74,20 +85,30 @@ func _ready() -> void:
 			beside.position = (part[1] as Vector3) * Vector3(side, 1.0, 1.0)
 			add_child(beside)
 
-	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
-	body.set_instance_shader_parameter(&"livery", livery)
-	body.visibility_range_end = DETAIL_RANGE * 3.0
+	var model := COACH.instantiate()
+	add_child(model)
+	_near = Node3D.new()
+	model.add_child(_near)
+	_cruise = model.get_node("Cruise")
+	_horizon = model.get_node("Horizon")
+	_sign = model.get_node("CabSign")
+	_yoke = model.get_node("Controls")
+	if _paint == null:
+		_paint = ShaderMaterial.new()
+		_paint.shader = FINISH
 	for i in 4:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var door := HoverShapes.get_door(side, i >= 2, is_taxi).furnish(self)
-		door.position = Vector3(side * HoverShapes.RAIL, HoverShapes.ROOF, 0)
-		door.set_instance_shader_parameter(&"livery", livery)
-		door.visibility_range_end = body.visibility_range_end
-		_doors.append(door)
-	_yoke = HoverShapes.get_yoke().furnish(self)
-	_yoke.position = Vector3(-0.42, 0.66, -0.42)
-	_yoke.rotation.x = -0.35
-	_yoke.visibility_range_end = 35.0
+		_doors.append(model.get_node("Leaf%d" % i))
+	for part in model.get_children():
+		if part is MeshInstance3D:
+			var mesh := part as MeshInstance3D
+			if mesh != _cruise and mesh != _horizon and mesh != _sign:
+				mesh.reparent(_near, false)
+			mesh.set_surface_override_material(0, _paint)
+			mesh.set_instance_shader_parameter(&"livery", livery)
+			mesh.set_instance_shader_parameter(&"checks", is_taxi and (mesh in _doors or mesh == _cruise))
+			mesh.set_instance_shader_parameter(&"cruise", mesh == _cruise)
+	_set_level(0)
+	_process(0.0)
 	_add_seats()
 	_beam = SpotLight3D.new()
 	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y))
@@ -102,6 +123,34 @@ func _ready() -> void:
 	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_reader.add_child(_reader.label)
 	add_child(_reader)
+
+
+## One decision for the whole car. Keep all hinges alive across LOD changes.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var d := global_position.distance_squared_to(camera.global_position)
+	var close := NEAR + (BAND if _level == 0 else -BAND)
+	var medium := MID + (BAND if _level <= 1 else -BAND)
+	if d < close * close:
+		_set_level(0)
+	elif d < medium * medium:
+		_set_level(1)
+	elif d < FAR * FAR:
+		_set_level(2)
+	else:
+		_set_level(3)
+
+
+func _set_level(level: int) -> void:
+	if level == _level:
+		return
+	_level = level
+	_near.visible = level == 0
+	_cruise.visible = level == 1
+	_horizon.visible = level == 2
+	_sign.visible = is_taxi and level < 2
 
 
 func _physics_process(delta: float) -> void:
