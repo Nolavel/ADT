@@ -179,6 +179,23 @@ def make_stall() -> np.ndarray:
             + 0.55 * kitchen / np.abs(kitchen).max() * 2.0
 
 
+def make_pump() -> np.ndarray:
+    stroke = take("loops", "pump_02.ogg")
+    seconds = 2.0 * len(stroke) / SR
+    stroke = shape(np.tile(stroke, 2), [(80, -14), (300, 0), (1500, -5), (4000, -18), (12000, -44)])
+    motor = hum(seconds, [(49, -4, .1), (98, 0, .2), (147, -7, .3), (196, -12, .4), (392, -22, 1)], 105)
+    water = noise(seconds, [(100, -10), (300, 0), (900, -6), (3000, -20), (9000, -44)], 106)
+    size = min(len(stroke), len(motor), len(water))
+    return 0.8 * unit(stroke[:size]) + 0.55 * motor[:size] + 0.25 * water[:size]
+
+
+def make_vent() -> np.ndarray:
+    """A fan behind a grille, one blade of it not quite straight."""
+    air = noise(7.0, [(50, -14), (150, -2), (420, 0), (1100, -6), (3000, -17), (8000, -40)], 107)
+    blades = hum(7.0, [(97, -3, .4), (98.2, -7, .5), (194, -6, .8), (291, -12, 1.2), (388, -18, 1.6)], 108)
+    return 0.8 * air * swell(7.0, [43, 86], 1.3, 109) + 0.42 * blades
+
+
 def make_station() -> np.ndarray:
     """The shaft of a tube: a column of air as long as a stratum."""
     air = pipe(10.0, 41.0, 18, 2.2, [(30, -10), (80, 0), (300, -8), (900, -20), (3000, -38), (10000, -64)], 111)
@@ -390,7 +407,7 @@ LOOPS = {
     "ride/wail": make_wail,
     "ride/artery": make_artery, "inside/metro": make_inside_metro, "inside/bus": make_inside_bus,
     "inside/car": make_inside_car, "inside/tube": make_inside_tube, "people/murmur": make_murmur,
-    "people/stall": make_stall, "city/station": make_station, "city/low": make_bed_low,
+    "people/stall": make_stall, "city/station": make_station, "city/pump": make_pump, "city/vent": make_vent, "city/low": make_bed_low,
     "city/mid": make_bed_mid, "city/high": make_bed_high, "city/wind": make_wind,
 }
 ONCE = {

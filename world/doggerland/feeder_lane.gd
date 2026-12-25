@@ -284,6 +284,7 @@ func _pump() -> void:
 	for z: float in [18.1, 20.1, 22.1, 23.9]:
 		_box(Vector3(-1.85, 136.4, z), Vector3(2.43, 3.2, 0.12), INK)
 	_box(Vector3(-1.9, 138.36, 21), Vector3(1.63, 0.53, 4.1), IRON)
+	add_child(Hum.new(&"pump", Vector3(-1.85, 136.5, 17.6)))
 
 
 func _crossing() -> void:

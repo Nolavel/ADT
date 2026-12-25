@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CALL = re.compile(r'\b(?:SoundSystems\.play(?:_at)?|heard\.hum|SoundSystems\.get_def)\(([^\n]*(?:\n[^\n]*)?)')
+CALL = re.compile(r'\b(?:SoundSystems\.play(?:_at)?|heard\.hum|SoundSystems\.get_def|Hum\.new)\(([^\n]*(?:\n[^\n]*)?)')
 NAME = re.compile(r'&"(\w+)"')
 
 

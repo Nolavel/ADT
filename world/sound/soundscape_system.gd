@@ -48,6 +48,7 @@ var _beds := CityBeds.new()
 var _footfalls := Footfalls.new()
 var _heard := Heard.new()
 var _tellers: Array[Node] = []
+var _hums: Array[Hum] = []
 var _voices: Array[Voice] = []
 ## By the instance id of who reported it, and then by its key.
 var _lent: Dictionary[int, Dictionary] = {}
@@ -66,6 +67,7 @@ var _shut: Vector2 = OPEN_AIR
 
 func _ready() -> void:
 	name = "SoundscapeSystem"
+	add_to_group(Heard.GROUP)
 	## The city goes on behind the menu, further away. Its voices stand still with it.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_beds)
@@ -142,8 +144,16 @@ func _place_ears(delta: float) -> void:
 
 # -- Whatever hums ------------------------------------------------------------
 
+## Whatever stands still and hums, all of it at once.
+func tell(heard: Heard) -> void:
+	for hum in _hums:
+		if is_instance_valid(hum):
+			heard.hum(hum.get_instance_id(), hum.sound, hum.global_position, Vector3.ZERO, hum.loudness, hum.pitch)
+
+
 ## A drone that has been shot down reports no more, and neither may its voice.
 func _call_the_roll() -> void:
+	_hums.assign(get_tree().get_nodes_in_group(Hum.GROUP))
 	_tellers.assign(get_tree().get_nodes_in_group(Heard.GROUP))
 	var present := _tellers.map(func(teller: Node) -> int: return teller.get_instance_id())
 	for id: int in _lent.keys():

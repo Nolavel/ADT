@@ -309,6 +309,8 @@ func _build_relay(parent: Node3D, doors: Array[Transform3D]) -> void:
 			kit.box(Vector3(0.26, 0.38, 0.55), Vector3(side * end, 5.7, 0.27), rust)
 	_add_copies(parent, kit, stations, 240.0).name = "RelayThree"
 	for station in stations:
+		for side: float in [-1.0, 1.0]:
+			parent.add_child(Hum.new(&"vent", station * Vector3(side * 4.4, 1.5, 0.6), 1.0 + 0.04 * side))
 		var pool := SpotLight3D.new()
 		pool.transform = station * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 3.18, 1.82))
 		pool.light_color = WARM

@@ -84,4 +84,6 @@ It costs 0.11 ms of a physics tick and 0.05 ms of a frame on a deck full of peop
    was CC0 on its page and CC-BY inside, and is not in the game.
 2. A loop needs `loop=true` in its `.import`.
 3. Give it a `SoundDef` in `data/sound_bank.tres`.
-4. Call `play_at()` where it happens, or `hum()` in a `tell()`.
+4. Call `play_at()` where it happens, or `hum()` in a `tell()`. By something that stands still put a
+   `Hum`: in a scene, or `add_child(Hum.new(&"vent", at))` in whatever builds it. The pump of
+   CALDERA 01 and the ducts of Relay Three have theirs.
