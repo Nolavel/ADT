@@ -37,6 +37,14 @@ static var _rented: HoverCar = null
 
 var _driver: CharacterBody3D = null
 var _beam: SpotLight3D
+var _door_left: MeshInstance3D = null
+var _door_right: MeshInstance3D = null
+var _yoke: MeshInstance3D = null
+var _door_left_open: float = 0.0
+var _door_right_open: float = 0.0
+## Negative = auto (proximity/seated), 0.0..1.0 = forced open amount.
+var _door_override: float = -1.0
+var _yoke_roll: float = 0.0
 ## Nobody is in it and it stands: nothing to work out until somebody gets in.
 var _is_settled: bool = false
 
@@ -73,9 +81,26 @@ func _ready() -> void:
 	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
 	body.set_instance_shader_parameter(&"livery", livery)
 	body.visibility_range_end = DETAIL_RANGE * 3.0
+	_door_left = HoverShapes.get_open_door(-1.0, is_taxi).furnish(self)
+	_door_left.name = "GullwingDoorLeft"
+	_door_left.position = Vector3(-HoverShapes.DOOR_HINGE.x, HoverShapes.DOOR_HINGE.y, HoverShapes.DOOR_HINGE.z)
+	_door_left.set_instance_shader_parameter(&"livery", livery)
+	_door_left.visibility_range_end = DETAIL_RANGE
+	_door_right = HoverShapes.get_open_door(1.0, is_taxi).furnish(self)
+	_door_right.name = "GullwingDoorRight"
+	_door_right.position = HoverShapes.DOOR_HINGE
+	_door_right.set_instance_shader_parameter(&"livery", livery)
+	_door_right.visibility_range_end = DETAIL_RANGE
+	var yoke_mount := Node3D.new()
+	yoke_mount.name = "SteeringYokeMount"
+	yoke_mount.transform = Transform3D(Basis(Vector3.RIGHT, HoverShapes.YOKE_TILT), HoverShapes.YOKE_AT)
+	add_child(yoke_mount)
+	_yoke = HoverShapes.get_yoke().furnish(yoke_mount)
+	_yoke.name = "SteeringYoke"
+	_yoke.visibility_range_end = 55.0
 	_add_seats()
 	_beam = SpotLight3D.new()
-	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y))
+	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y - 0.15))
 	_beam.light_color = HoverShapes.HEAD
 	_beam.light_energy = 6.0
 	_beam.spot_range = 32.0
@@ -83,10 +108,15 @@ func _ready() -> void:
 	_beam.visible = false
 	add_child(_beam)
 	_reader.label = IrisAccess.make_sign("", 0.0034, 30.0)
-	_reader.label.position = Vector3(0.0, 1.95, 0.4)
+	_reader.label.position = Vector3(0.0, 2.02, 0.35)
 	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_reader.add_child(_reader.label)
 	add_child(_reader)
+
+
+## Force upward gullwing doors open/closed (0..1), or pass -1 for automatic proximity mode.
+func set_doors_open_override(amount: float) -> void:
+	_door_override = clampf(amount, -1.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -112,8 +142,36 @@ func _physics_process(delta: float) -> void:
 		_drive.steer(throttle, turn, climb, delta)
 		_is_settled = _driver == null and not _drive.is_flying and absf(velocity.y) < 0.02 and is_zero_approx(_drive.speed)
 		_show_to_others(not _is_settled)
+	_update_doors_and_yoke(turn, delta)
 	driver_seat.is_locked = absf(_drive.speed) > GET_OUT_SPEED or _drive.ground_below > GET_OUT_HEIGHT
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
+
+
+func _update_doors_and_yoke(turn: float, delta: float) -> void:
+	var target_l: float = 0.0
+	var target_r: float = 0.0
+	if _door_override >= 0.0:
+		target_l = _door_override
+		target_r = _door_override
+	elif _driver == null and absf(_drive.speed) <= GET_OUT_SPEED and _drive.ground_below <= GET_OUT_HEIGHT:
+		var player := get_tree().get_first_node_in_group(&"player") as Node3D
+		if player != null:
+			var local_p: Vector3 = to_local(player.global_position)
+			if local_p.length() < 4.2 and absf(local_p.y) < 2.2:
+				if local_p.x <= 0.4:
+					target_l = 1.0
+				if local_p.x >= -0.4:
+					target_r = 1.0
+	var rate: float = 1.0 - exp(-5.0 * delta)
+	_door_left_open = lerpf(_door_left_open, target_l, rate)
+	_door_right_open = lerpf(_door_right_open, target_r, rate)
+	if _door_left != null:
+		_door_left.rotation.z = -_door_left_open * HoverShapes.DOOR_MAX_ANGLE
+	if _door_right != null:
+		_door_right.rotation.z = _door_right_open * HoverShapes.DOOR_MAX_ANGLE
+	if _yoke != null:
+		_yoke_roll = lerpf(_yoke_roll, -turn * 0.62, 1.0 - exp(-10.0 * delta))
+		_yoke.rotation.z = _yoke_roll
 
 
 ## Whoever keeps to a lane looks out for it while it is not parked.
