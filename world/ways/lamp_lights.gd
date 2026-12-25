@@ -13,6 +13,7 @@ const REACH: float = 92.0
 const DIM_FROM: float = 60.0
 const CELL: float = 100.0
 const EVERY_TICKS: int = 10
+const DUSK: float = 0.25
 const ENERGY: float = 14.0
 const COLOR: Color = Color("ffc27a")
 
@@ -53,8 +54,11 @@ func get_count() -> int:
 	return _places.size()
 
 
-func set_brightness(brightness: float) -> void:
-	_brightness = brightness
+## `city_lights` is how much of the city is awake. Lamps do not wait for people to come
+## home, and nobody puts them out at three in the morning: DUSK of it is all they need,
+## as in painted_mass.gdshader and edge_light.gdshader.
+func set_brightness(city_lights: float) -> void:
+	_brightness = smoothstep(0.0, DUSK, city_lights)
 
 
 func _physics_process(_delta: float) -> void:

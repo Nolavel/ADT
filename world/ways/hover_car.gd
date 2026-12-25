@@ -21,7 +21,6 @@ const GET_OUT_HEIGHT: float = 1.2
 const DETAIL_RANGE: float = 320.0
 const HALF: Vector2 = Vector2(1.0, 2.35)
 ## Between the engines, one gets in and out beside them.
-const ENGINE_ASIDE: float = HALF.x + HoverShapes.ENGINES.x + 0.1
 const SEAT: float = 0.30
 
 @export var livery: Color = Color("b98a1e")
@@ -62,13 +61,13 @@ func _ready() -> void:
 	collider.shape = box
 	collider.position.y = 0.72
 	add_child(collider)
-	var engine := BoxShape3D.new()
-	engine.size = Vector3(HoverShapes.ENGINES.x * 2.0, HoverShapes.ENGINES.x * 2.0, HoverShapes.ENGINES.y)
-	for side: float in [-1.0, 1.0]:
-		for ahead: float in [-1.0, 1.0]:
+	for part: Array in [[HoverShapes.JET, HoverShapes.JET_AT], [HoverShapes.WING, HoverShapes.WING_AT]]:
+		var shape := BoxShape3D.new()
+		shape.size = part[0]
+		for side: float in [-1.0, 1.0]:
 			var beside := CollisionShape3D.new()
-			beside.shape = engine
-			beside.position = Vector3(side * ENGINE_ASIDE, 0.34, ahead * HoverShapes.ENGINES.z)
+			beside.shape = shape
+			beside.position = (part[1] as Vector3) * Vector3(side, 1.0, 1.0)
 			add_child(beside)
 
 	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
@@ -144,8 +143,10 @@ func _add_seat(title: String, at: Vector3, has_controls: bool) -> Seats:
 	seat.has_controls = has_controls
 	## To the wheel one gets from either side, and out on whichever has room.
 	seat.reach = 2.6 if has_controls else 0.8
-	seat.beside = Vector3(signf(at.x) * 1.55 - at.x, SEAT - at.y - RIDE_HEIGHT, 0.0)
-	seat.other_side = Vector3(-signf(at.x) * 1.55 - at.x, SEAT - at.y - RIDE_HEIGHT, 0.0)
+	## Between the wing and the jet, whichever row it is.
+	var door := minf(0.4 - at.z, 0.0)
+	seat.beside = Vector3(signf(at.x) * 1.55 - at.x, SEAT - at.y - RIDE_HEIGHT, door)
+	seat.other_side = Vector3(-signf(at.x) * 1.55 - at.x, SEAT - at.y - RIDE_HEIGHT, door)
 	add_child(seat)
 	seat.taken.connect(func(_place: int, body: CharacterBody3D) -> void: add_collision_exception_with(body))
 	seat.left.connect(func(_place: int, body: CharacterBody3D) -> void: remove_collision_exception_with(body))

@@ -133,9 +133,10 @@ between its trains and its lift or stairs.
   Farther than 700 m along the airway from the player it takes one long step for eight short ones:
   250 of them cost 0.2 ms a tick.
 - **`BusFlyer`** serves the docks: over to the side, a glide down, doors, straight up again, back
-  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars are one MultiMesh a
-  kind (`HoverShapes`: body, cabin and four engines, each a mass of its own) and get a solid box
-  near the player.
+  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars near the player
+  are one MultiMesh a kind (`HoverShapes`: body, cabin, a jet with a fin on either side of the tail)
+  and get a solid box; farther off all kinds are one light mesh. **Nothing dark and round goes at the
+  corner of a car**: four engines did, and everybody saw wheels.
 - Somebody's car in a lane is a standing hover to them (`AirTraffic.AIR_OBSTACLES`).
 
 ## Arteries (`world/ways/artery_traffic.gd`, `data/ways/arteries.res`)

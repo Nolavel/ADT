@@ -18,6 +18,9 @@ const ICE := Color("8ce5df")
 const LANDING: float = 133.9
 const PLATFORM: float = 138.7722
 const WIDTH: float = 12.0
+## Metres from the middle of the lane. The shader keeps it wet there.
+const DRAIN: float = 5.35
+const ARROWS: float = 1.65
 
 var _batches: Dictionary[Color, SurfaceTool] = {}
 var _walls := StaticBody3D.new()
@@ -85,17 +88,19 @@ func _grade(z0: float, y0: float, z1: float, y1: float) -> void:
 	var centre := Vector3(0.0, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
 	var slab := Vector3(WIDTH, 0.6, length)
 	_box(centre - slope.y * 0.3, slab, DECK, slope, _floor)
-	# Flush seams and a worn ochre boarding stripe follow the walking surface.
-	for x: float in [-4.8, -4.4, 3.8, 4.2]:
-		_box(centre + Vector3(x, 0, 0), Vector3(0.09, 0.025, length), INK, slope)
-	var count := maxi(1, roundi(length / 2.0))
+	# People walk here and nothing drives: gutters at the foot of the walls, with a
+	# grating now and then, and worn ochre arrows up to the station.
+	for x: float in [-DRAIN, DRAIN]:
+		_box(centre + Vector3(x, 0, 0), Vector3(0.24, 0.025, length), INK, slope)
+	var count := maxi(1, roundi(length / 4.0))
 	for i: int in count:
 		var at := centre + slope.z * length * ((float(i) + 0.5) / count - 0.5)
-		_box(at + Vector3(1.65, 0, 0), Vector3(0.13, 0.025, 1.3), PAINT, slope)
-		for x: float in [-4.6, 4.0]:
-			for j: int in 4:
-				_box(at + Vector3(x, 0, 0) + slope.z * (j * 0.14),
-						Vector3(0.36, 0.02, 0.065), INK, slope)
+		for side: float in [-1.0, 1.0]:
+			_box(at + Vector3(ARROWS + side * 0.24, 0, 0), Vector3(0.15, 0.025, 0.78), PAINT,
+					slope * Basis(Vector3.UP, -side * 0.72))
+			for j: int in 5:
+				_box(at + Vector3(side * DRAIN, 0, 0) + slope.z * (j * 0.16),
+						Vector3(0.42, 0.03, 0.07), IRON, slope)
 
 
 func _barrier(x: float, z0: float, y0: float, z1: float, y1: float) -> void:

@@ -56,14 +56,15 @@ void fragment() {
 		color *= 1.0 - repair * tar * 0.55;
 		color *= 1.0 - 0.43 * (1.0 - smoothstep(1.4, 4.6, abs(p.y - 25.0)));
 		color *= 1.0 - 0.64 * smoothstep(4.3, 6.0, abs(p.x));
-		float drain = min(abs(p.x + 4.6), abs(p.x - 4.0));
-		float track = abs(abs(p.x - 0.32) - 1.05);
-		float traffic = 1.0 - smoothstep(0.08, 0.42, track + 0.16 * (drag - 0.5));
-		color *= 1.0 - traffic * 0.25;
+		float drain = abs(abs(p.x) - 5.35);
+		// Where everybody walks, from the way in to the station, past the pump.
+		float trodden = 1.0 - smoothstep(0.5, 2.1, abs(p.x - 1.7
+				- 1.5 * (wash(vec2(p.y * 0.13, 7.0)) - 0.5)) + 0.7 * (drag - 0.5));
+		color *= 1.0 + trodden * 0.13;
 		float rain = 0.62 * wash(p * vec2(2.1, 0.58)) + 0.38 * brush;
 		float wet = smoothstep(0.56, 0.61, rain + 0.21 * exp(-drain) - 0.11);
 		color *= 1.0 - 0.33 * wet;
-		rough = mix(0.81 - traffic * 0.16, 0.27, wet);
+		rough = mix(0.81 - trodden * 0.16, 0.27, wet);
 		metal = 0.04;
 	} else if (enamel) {
 		float chip = smoothstep(0.64, 0.74, drag * 0.52 + broad * 0.48);

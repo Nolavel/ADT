@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Nothing left that looks like a wheel
+
+Hovers had a dark round engine at every corner and looked like buggies. They have square jets with
+fins at the tail, small wings at the nose and light under the belly. The first street lost its centre
+line, its rails and the tracks of tyres: arrows lead up to the station (`docs/feeder_lane.md`).
+Lamps burn from dusk to dawn, not by how many people are at home: at five it was black on the decks.
+
+> *Машины больше не похожи на багги: турбины с килями вместо круглых двигателей по углам. Улица у старта пешеходная. Фонари горят с сумерек до рассвета.*
+
 ## 2026-12-25 - A frame for less than half
 
 The island was half a million triangles, drawn again in every cascade of the sun; now it is in pieces

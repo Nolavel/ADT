@@ -1,8 +1,8 @@
 # =============================================================================
 # hover_shapes.gd — HoverShapes: what flies between the towers besides the bus.
 #
-# A wedge for a body, a cabin on it, and four engines beside them, each a mass of its
-# own (docs/3D_ART_BIBLE.md §4). What is painted LIVERY takes the colour of the
+# A wedge for a body, a cabin on it, a jet with a fin on either side of the tail, each a
+# mass of its own (docs/3D_ART_BIBLE.md §4). What is painted LIVERY takes the colour of the
 # instance (painted_mass.gdshader), so all hovers of a kind are one MultiMesh.
 #
 # The origin is under the middle, where the skids touch, -Z the front.
@@ -40,8 +40,11 @@ const RUST: Color = Color("8f4a32")
 const CHROME: Color = Color("8b9499")
 const AMBER: Color = Color("ffba67")
 
-## Of the car one gets into: radius and length of an engine, and how far from the middle.
-const ENGINES: Vector3 = Vector3(0.24, 1.25, 1.62)
+## Of the car one gets into: a jet, a wing, and where the right ones are.
+const JET: Vector3 = Vector3(0.44, 0.42, 1.55)
+const JET_AT: Vector3 = Vector3(1.27, 0.34, 1.68)
+const WING: Vector3 = Vector3(0.56, 0.07, 0.66)
+const WING_AT: Vector3 = Vector3(1.22, 0.2, -1.78)
 
 ## In `_built`, beside the kinds.
 const LIFTER: int = 100
@@ -149,13 +152,57 @@ static func _get_ring(radius: float) -> PackedVector2Array:
 	return ring
 
 
-## Two on each side, held off the body by a stub of a wing.
-static func _add_engines(to: MassBuilder, half_width: float, up: float, ahead: float, radius: float, long: float) -> void:
+## What a car flies on: a jet on either side of its tail with a fin on it, small wings at
+## its nose, light under its belly. Four dark round things at its corners, however they
+## are called, are wheels to whoever sees them.
+static func _add_jets(to: MassBuilder, half_width: float, jet: Vector3, up: float, back: float, fin: float) -> void:
 	for side: float in [-1.0, 1.0]:
-		for z: float in [-ahead, ahead]:
-			var at := Vector3(side * (half_width + radius + 0.1), up, z)
-			to.box(Vector3(radius + 0.35, 0.1, long * 0.42), Vector3(side * (half_width + 0.02), up, z), DARK)
-			add_engine(to, at, radius, long, LIVERY)
+		var x := side * (half_width + jet.x * 0.5 + 0.05)
+		to.box(Vector3(0.3, jet.y * 0.4, jet.z * 0.5), Vector3(side * half_width, up, back), DARK)
+		add_jet(to, Vector3(x, up, back), jet, LIVERY)
+		if fin <= 0.0:
+			continue
+		## Seen from the side, and leaning out.
+		to.frame = Transform3D(Basis(Vector3.BACK, -side * 0.38) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
+				Vector3(x, up + jet.y * 0.5 - 0.03, back))
+		to.prism(PackedVector2Array([
+			Vector2(-jet.z * 0.5, 0.0), Vector2(-jet.z * 0.5 - fin * 0.4, fin), Vector2(-jet.z * 0.5 + fin * 0.35, fin), Vector2(jet.z * 0.12, 0.0),
+		]), -0.035, 0.035, LIVERY)
+		to.lamp(Vector3(0.05, fin * 0.7, 0.05), Vector3(-jet.z * 0.5 - fin * 0.24, fin * 0.55, 0.0), TAIL, 3.4, Basis(Vector3.BACK, 0.38))
+		to.frame = Transform3D.IDENTITY
+
+
+static func _add_wings(to: MassBuilder, half_width: float, wing: Vector3, up: float, ahead: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(side * (half_width + wing.x * 0.5 - 0.06), up, -ahead)
+		var lift := Basis(Vector3.BACK, side * 0.14)
+		to.box(wing, at, LIVERY, lift)
+		to.lamp(Vector3(wing.x * 0.7, 0.03, wing.z * 0.7), at + lift * Vector3(0.0, -wing.y * 0.5 - 0.012, 0.0), ICE, 2.6, lift)
+
+
+## Bars across its belly: what one sees of somebody who flies overhead.
+static func _add_belly(to: MassBuilder, half_width: float, long: float, up: float) -> void:
+	for z: float in [-0.36, 0.0, 0.36]:
+		to.lamp(Vector3(half_width * 1.5, 0.04, 0.2), Vector3(0.0, up - 0.02, z * long), ICE, 2.2)
+
+
+## A jet along Z: square, with a slanted mouth in front and light behind and below.
+static func add_jet(to: MassBuilder, at: Vector3, size: Vector3, color: Color) -> void:
+	var half := size * 0.5
+	var before := to.frame
+	to.frame = before * Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), at)
+	to.prism(PackedVector2Array([
+		Vector2(-half.z, -half.y * 0.7), Vector2(-half.z, half.y * 0.75), Vector2(-half.z * 0.5, half.y), Vector2(half.z * 0.45, half.y),
+		Vector2(half.z, -half.y * 0.35), Vector2(half.z * 0.8, -half.y), Vector2(-half.z * 0.5, -half.y),
+	]), -half.x, half.x, color)
+	to.frame = before * Transform3D(Basis.IDENTITY, at)
+	var slope := Vector2(half.z * 0.55, half.y * 1.35)
+	to.box(Vector3(size.x * 0.74, 0.03, slope.length() * 0.74), Vector3(0.0, half.y * 0.335, -half.z * 0.735), GLASS,
+			Basis(Vector3.RIGHT, -slope.angle()))
+	to.box(Vector3(size.x * 0.86, size.y * 0.58, 0.08), Vector3(0.0, 0.0, half.z + 0.02), DARK)
+	to.lamp(Vector3(size.x * 0.64, size.y * 0.36, 0.04), Vector3(0.0, 0.0, half.z + 0.06), ICE, 4.5)
+	to.lamp(Vector3(size.x * 0.5, 0.04, size.z * 0.6), Vector3(0.0, -half.y - 0.01, 0.0), ICE, 2.6)
+	to.frame = before
 
 
 ## What it stands on.
@@ -184,7 +231,9 @@ static func _build_sedan(to: MassBuilder) -> void:
 	]), 0.84, LIVERY)
 	to.box(Vector3(2.0, 0.12, 4.3), Vector3(0.0, 0.40, 0.0), DARK)
 	to.box(Vector3(1.9, 0.1, 0.5), Vector3(0.0, 0.98, 2.2), DARK)
-	_add_engines(to, 0.98, 0.66, 1.55, 0.25, 1.35)
+	_add_jets(to, 0.98, Vector3(0.46, 0.44, 1.7), 0.68, 1.62, 0.52)
+	_add_wings(to, 0.98, Vector3(0.6, 0.07, 0.7), 0.56, 1.75)
+	_add_belly(to, 0.9, 4.0, 0.34)
 	_add_skids(to, 0.62, 2.4, 0.36)
 	_lamps(to, 0.98, 2.42, 0.62)
 
@@ -244,7 +293,9 @@ static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
 	to.box(Vector3(0.03, 0.03, 0.26), Vector3(-0.42, 0.62, -0.55), DARK, Basis(Vector3.RIGHT, -0.35))
 
 	# What it flies on, and what it stands on.
-	_add_engines(to, HALF, 0.3, ENGINES.z, ENGINES.x, ENGINES.y)
+	_add_jets(to, HALF, JET, JET_AT.y, JET_AT.z, 0.52)
+	_add_wings(to, HALF, WING, WING_AT.y, -WING_AT.z)
+	_add_belly(to, 0.9, 4.0, -0.07)
 	to.frame = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.38, 0.0))
 	_add_skids(to, 0.62, 2.4, 0.34)
 	to.frame = Transform3D.IDENTITY
@@ -277,7 +328,9 @@ static func _build_van(to: MassBuilder) -> void:
 		to.box(Vector3(0.04, 1.5, 0.05), Vector3(side * 1.09, 1.3, -0.35), DARK)
 		to.box(Vector3(0.05, 0.14, 5.6), Vector3(side * 1.09, 0.9, 0.0), DARK)
 	to.box(Vector3(1.4, 0.16, 2.0), Vector3(0.0, 2.42, 0.9), IRON)
-	_add_engines(to, 1.08, 1.05, 1.9, 0.33, 1.7)
+	_add_jets(to, 1.08, Vector3(0.58, 0.62, 2.5), 1.55, 1.55, 0.62)
+	_add_wings(to, 1.08, Vector3(0.7, 0.09, 0.95), 0.98, 1.95)
+	_add_belly(to, 1.0, 5.2, 0.36)
 	_add_skids(to, 0.7, 3.2, 0.4)
 	_lamps(to, 1.08, 2.97, 0.66)
 
@@ -294,6 +347,9 @@ static func _build_truck(to: MassBuilder) -> void:
 	for i in 5:
 		to.box(Vector3(2.68, 2.5, 0.12), Vector3(0.0, 1.95, -1.4 + i * 1.45), LIVERY)
 	to.box(Vector3(2.64, 0.14, 6.1), Vector3(0.0, 3.2, 1.5), DARK)
-	_add_engines(to, 1.3, 1.25, 3.0, 0.45, 2.3)
+	_add_jets(to, 1.3, Vector3(0.86, 0.9, 3.4), 2.35, 2.55, 0.0)
+	_add_jets(to, 1.3, Vector3(0.62, 0.62, 2.0), 2.0, -0.75, 0.0)
+	_add_wings(to, 1.18, Vector3(0.75, 0.1, 1.1), 1.15, 3.35)
+	_add_belly(to, 1.2, 8.0, 0.35)
 	_add_skids(to, 0.8, 5.0, 0.46)
 	_lamps(to, 1.18, 4.58, 0.72)
