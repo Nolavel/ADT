@@ -113,7 +113,8 @@ func _physics_process(delta: float) -> void:
 		_drive.steer(throttle, turn, climb, delta)
 		_is_settled = _driver == null and not _drive.is_flying and absf(velocity.y) < 0.02 and is_zero_approx(_drive.speed)
 		_show_to_others(not _is_settled)
-	driver_seat.hold_wheel(WHEEL, HoverShapes.WHEEL_RADIUS, turn)
+	if _driver != null:
+		driver_seat.hold_wheel(WHEEL, HoverShapes.WHEEL_RADIUS, turn)
 	driver_seat.is_locked = absf(_drive.speed) > GET_OUT_SPEED or _drive.ground_below > GET_OUT_HEIGHT
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
 
