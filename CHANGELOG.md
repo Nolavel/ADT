@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Nobody stands in the lens
+
+In a full metro car somebody's back filled the picture for the whole ride. People and their Votives are
+seen through when they are nearer to the camera than an arm's length (`Lens`).
+> *Кто встал вплотную к камере, растворяется и не закрывает экран.*
+
 ## 2026-12-25 - The city is heard
 
 `SoundSystems` (autoload, Stan's word) and `SoundscapeSystem`: hovers, buses, trains, arteries, stalls,

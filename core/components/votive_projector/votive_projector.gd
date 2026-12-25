@@ -238,6 +238,7 @@ func _build_projection() -> void:
 	_material.emission_energy_multiplier = emission_energy
 	## A screen, not a lit surface — see the file header.
 	_material.disable_receive_shadows = true
+	Lens.keep_clear(_material)
 
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.mesh = quad

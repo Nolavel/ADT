@@ -769,6 +769,7 @@ static func _get_paint(color: Color, roughness: float, metallic: float = 0.0) ->
 		paint.albedo_color = color
 		paint.roughness = roughness
 		paint.metallic = metallic
+		Lens.keep_clear(paint)
 		_paints[color] = paint
 	return _paints[color]
 
