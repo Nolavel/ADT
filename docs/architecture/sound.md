@@ -45,6 +45,34 @@ closed set of autoloads on 2026-12-25; until then nothing in the game made a noi
 - **Nothing hums for free.** `tell()` runs ten times a second. Look first at who is near at all, and
   only then at where exactly.
 
+### Voices
+
+What is said is a `VoiceLine` in `data/voice_bank.tres`: who, what, and the record. All three come out
+of **`tools/sound_kit/voice_lines.py`** and `make_voices.py`; nobody edits the bank. CI holds the
+written line, the bank and the record against each other.
+
+- **`Speaker`** is anything that talks: the ceiling of a metro car and of a bus (`pa_train`), the roof
+  of a station (`pa_station`), a drone (`pa_drone`), a cruiser (`hailer`), a radio (`radio`). Its owner
+  calls `say([ids], after)`. One line at a time; with nobody in earshot it says nothing and forgets it.
+- **`MetroAnnouncer`** follows the trains: the next stop once the train has got away, the station after
+  the chime of the line, the doors 2.6 s before they move, a train that comes in when the board says
+  5 to 10 s. After 22 to 50 s without a word there is a notice. One voice below the clouds, another
+  above them. A bus says its next dock when its panel changes.
+- **`BrpdRadio`** is one net for a stratum: call, who takes it, there, gone, each when it happens.
+  It knows what BRPD knows (`docs/blackrock_authorities.md`): a place, never a name, and nothing at
+  all of an incident none of them was near and nobody has called in. It is heard from whatever is in
+  the group `brpd_radio`: the human of a pair, drones, cruisers. Whoever has news calls
+  `report(at, ["cruiser_there"])`.
+- **A drone speaks to the player** itself: "lower your hands" is `OBSERVE`, the raised stance.
+- **Inspectors speak through the comic words** they already had: `npc_inspects`, `npc_lets_go`,
+  `npc_throws_off` are defs whose records are lines.
+- **Subtitles** (`ui/hud/subtitles/`) show whatever begins near enough to be made out:
+  `SoundSystems.line_begun`. The settings can do without them.
+
+To add a line: write it in `voice_lines.py`, `make_voices.py <model> <name>`, then
+**`listen_to_voices.py <name>`**, which hears it back and says what cannot be made out. It found every
+"Foot" to be a "Foota" before anybody had to. A name the model reads wrong gets its sounds in `SPOKEN`.
+
 ### Buses (`default_bus_layout.tres`)
 
 | Bus | Goes to | What | Effects |
