@@ -84,9 +84,10 @@ Hold Shift while confirming a ride to descend at a middle landing.
 - **The lower, the darker** (`docs/core_loop.md` §10): on the ground about one window in
   six is lit, sodium and tungsten; at the top two in three, cold white, all night.
 - **The clock**: `city_lights_curve` in `EnvironmentLightingSettings`. First windows at
-  16:30, most at 20:00, few at 02:30, none after 07:30. `EnvironmentLightingSystem` puts it
-  into the global uniform `city_lights` for every shader that wants it, and lights the
-  streets of Doggerland by the same number: the later, the darker.
+  16:00, most at 20:00, few at 02:30, none after 08:15. `EnvironmentLightingSystem` puts it
+  into the global uniform `city_lights` for every shader that wants it. It says how much of the
+  city is awake. **Lamps, beacons and the edges of the decks go by dusk**, a quarter of it
+  (`smoothstep(0.0, 0.25, city_lights)`): nobody puts them out at three in the morning.
 - **`RoofBeacons`** (`world/city_lights/`): one MultiMesh, a red light on every roof and a
   white one on Maruyama. The shader pulses them as a wave running out from it at 900 m/s.
 - **Day facades** share concrete and recessed window colours between a block and
