@@ -56,7 +56,8 @@ What stays: the metro, its lifts and cars, `Carriage`, seats, the crowd, money.
 - [x] **5. What a ride costs** (2026-12-25, `docs/architecture/money.md`). Credit on the eye and
   tokens out of pockets. Gates in the metro, an eye at the front door of a bus and a box at the
   rear one, a meter in the car. Drivers get wages.
-- [ ] **5a. Who gets thrown off.** A pair of BRPD goes through the car and reads eyes.
+- [x] **5a. Who gets thrown off** (2026-12-25). A pair of BRPD goes through the metro from car to
+  car and reads eyes. Not on buses yet.
 - [ ] **6. Sound.** Stan's call, see `NOW.md`.
 
 ## How it is checked

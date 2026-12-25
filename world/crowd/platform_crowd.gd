@@ -65,6 +65,7 @@ func look_after(now: float) -> void:
 		for side: int in [-1, 1]:
 			for i in wanted:
 				_appear(side)
+		crowd.inspection.consider(self)
 	elif now > _next_newcomer and way_out != null:
 		_next_newcomer = now + NEWCOMER_EVERY / maxf(crowd.get_share(crowd.RHYTHM.travellers), 0.1) \
 				* crowd.random.randf_range(0.5, 1.5)
@@ -118,7 +119,7 @@ func go_and_wait(citizen: Citizen, side: int) -> void:
 		return
 	_taken[place] = citizen
 	var spot := _places[place]
-	_walk(citizen, here, spot["ahead"], side)
+	walk_along(citizen, here, spot["ahead"], side)
 	if spot.has("seat"):
 		station.benches.hold(spot["seat"], citizen)
 		citizen.go(station.global_transform.affine_inverse() * station.benches.get_front(spot["seat"]))
@@ -155,7 +156,7 @@ func leave(citizen: Citizen) -> void:
 		return
 	var here := citizen.get_place(crowd.get_now())
 	if station.gates == null or here.z < MetroStation.GATES_AT:
-		_walk(citizen, here, -_get_near_end(), 1 if here.x > 0.0 else -1)
+		walk_along(citizen, here, -_get_near_end(), 1 if here.x > 0.0 else -1)
 		if station.gates != null:
 			station.gates.lead_through(citizen, false)
 	citizen.then(func(who: Citizen) -> void: way_out.take_down(who))
@@ -167,7 +168,7 @@ func _get_near_end() -> float:
 
 
 ## Along the lane of a side, round the bend of the platform.
-func _walk(citizen: Citizen, from: Vector3, to_ahead: float, side: int) -> void:
+func walk_along(citizen: Citizen, from: Vector3, to_ahead: float, side: int) -> void:
 	var ahead := -from.z
 	var lane := side * (LANE + crowd.random.randf_range(-0.25, 0.25))
 	if signf(from.x) != signf(lane) and absf(from.x) > 0.6:
@@ -284,7 +285,7 @@ func _exchange(train: MetroTrain) -> void:
 		var nearest := INF
 		for i in train.cars.size():
 			for door in MetroCar.DOORS.size():
-				var away: float = citizen.get_place(crowd.get_now()).distance_to(_get_outside(train, i, door)) \
+				var away: float = citizen.get_place(crowd.get_now()).distance_to(get_outside(train, i, door)) \
 						+ 1.5 * onto.get(Vector2i(i, door), 0)
 				if away < nearest:
 					nearest = away
@@ -311,7 +312,7 @@ func _get_in(citizen: Citizen, ride: Ride, train: MetroTrain, where: Vector2i, d
 	if citizen.is_seated():
 		citizen.rise()
 	citizen.then(_give_up_place)
-	citizen.go(_get_outside(train, where.x, where.y)).then(func(who: Citizen) -> void:
+	citizen.go(get_outside(train, where.x, where.y)).then(func(who: Citizen) -> void:
 		if ride.room.is_open:
 			ride.let_in(who, door)
 		else:
@@ -319,7 +320,7 @@ func _get_in(citizen: Citizen, ride: Ride, train: MetroTrain, where: Vector2i, d
 
 
 ## In front of a door of a standing train, in the terms of the platform.
-func _get_outside(train: MetroTrain, car: int, door: int) -> Vector3:
+func get_outside(train: MetroTrain, car: int, door: int) -> Vector3:
 	return station.global_transform.affine_inverse() * train.cars[car].global_transform * Vector3(
 			train.get_door_side(car) * (MetroCar.HALF_WIDTH + 0.95), 0.0, MetroCar.DOORS[door])
 
