@@ -56,42 +56,11 @@
 # static, applied once at the moment they're entered, nothing to animate
 # per frame.
 #
-# PLACEMENT (revised — this node is now mounted on the head bone, not
-# offset from the body root). The projection used to be positioned in
-# _ready() from the owner's own duck-typed get_eye_height(), which meant the
-# quad tracked the ROOT's facing, not the HEAD's — wrong once head-look
-# (NPCAnimationComponent's LookAtModifier3D) turns the head independently of
-# the body, since attribution.md §6's Votive is supposed to read as "this
-# NPC is looking at you," and a body-relative offset cannot show that. This
-# node is now parented under a BoneAttachment3D bound to the "Head" bone
-# (both npc.tscn and player.tscn), so its position/rotation are already
-# relative to the live head pose — get_eye_height()/mount_height_fallback/
-# eye_height_offset/projection_forward_offset (the old duck-typed-owner
-# math) are gone; there is no owner to duck-type against once the parent is
-# a BoneAttachment3D.
-#
-# WHICH SKELETON. Both rigs retarget through two nested Skeleton3Ds:
-# GeneralSkeleton (the one AnimationPlayer/AnimationTree actually drives)
-# feeds a child RetargetModifier3D, which writes the retargeted pose onto
-# OriginalSkeleton — and OriginalSkeleton is the one every visible
-# MeshInstance3D is skinned to. The existing LookAtModifier3D that actually
-# turns the head (npc_animation_component.gd's _setup_head_look(),
-# player_animation_component.gd's own equivalent) is already bound to
-# OriginalSkeleton's "Head" bone (bone index 5 in both rigs) for exactly
-# that reason — it is the skeleton whose pose is what the player actually
-# sees. The BoneAttachment3D this node hangs from is bound to the same bone
-# on the same skeleton. player.tscn already carried an orphaned
-# BoneAttachment3D at that exact path/bone (bone_idx 5, "Head") with nothing
-# parented under it — leftover scaffolding from the earlier, interrupted
-# pass at this same task; reused here rather than adding a second one.
-#
-# BONE AXES. A bone's local frame does not generally line up with this
-# node's own -Z-forward assumption (typically a bone's local +Y runs along
-# its own length, toward its child, not toward the character's forward) —
-# a property of how this rig's bones are authored, not a defect, and one
-# that (like flip_facing) could not be verified without running the editor.
-# bone_local_offset/bone_rotation_compensation_deg are both @export for that
-# reason — tuned by eye once attached, not derived here.
+# PLACEMENT. This node hangs from the Head bone of PersonRig, so the quad goes
+# where the head looks and not where the body faces: attribution.md §6's Votive
+# is supposed to read as "this one is looking at you". Bones of the humanoid
+# profile lie along the axes of the body at rest, so the offset reads as left,
+# up and ahead of the head, and bone_rotation_compensation_deg stays zero.
 # =============================================================================
 extends Node3D
 class_name VotiveProjector
@@ -99,21 +68,11 @@ class_name VotiveProjector
 enum State { IDLE, TRANSMITTING, DARK }
 
 @export_group("Placement")
-## Local offset from the head bone's own origin (this node's parent is a
-## BoneAttachment3D bound to "Head" — see the file header), in the bone's
-## own local axes. Attribution.md §6's "in front of the face", not at the
-## temple itself (the temple is where the terminal is WORN; the projection
-## is what it shows) — but "in front" is only meaningful once
-## bone_rotation_compensation_deg has straightened this node's local axes
-## out to match the character's own forward/up, so the two are tuned
-## together, by eye. Replaces the old owner-eye-height math (mount_height_
-## fallback/eye_height_offset/projection_forward_offset), which assumed a
-## body-root parent this node no longer has.
+## Local offset from the head bone's own origin, metres. Attribution.md §6's "in
+## front of the face", not at the temple itself (the temple is where the terminal
+## is WORN; the projection is what it shows).
 @export var bone_local_offset: Vector3 = Vector3(0.0, 0.0, 0.45)
-## Compensates for the head bone's own local axis convention not matching
-## this node's local -Z-forward assumption — see the file header's "bone
-## axes" note. A property of this rig's bones, not a defect; tuned by eye
-## once attached.
+## For a rig whose head bone lies otherwise than the profile has it.
 @export var bone_rotation_compensation_deg: Vector3 = Vector3.ZERO
 
 @export_group("Projection")

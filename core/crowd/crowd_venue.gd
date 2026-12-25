@@ -7,6 +7,12 @@
 extends RefCounted
 class_name CrowdVenue
 
+## Somebody who waits so near may be spoken to, and that is how near one steps for it.
+const EARSHOT: float = 3.0
+const FACE_TO_FACE: float = 1.0
+## Seconds one of them speaks before the other does.
+const SPEAKS: Vector2 = Vector2(3.0, 7.5)
+
 var crowd: CrowdSystem
 var people: Array[Citizen] = []
 
@@ -38,6 +44,49 @@ func is_on_ground() -> bool:
 ## Where to run to from there, INF for anywhere.
 func get_refuge(_citizen: Citizen, _threat: Vector3) -> Vector3:
 	return Vector3.INF
+
+
+## Somebody goes over to whoever waits near them and the two talk for a while, by turns.
+## Afterwards both go on with what they were at. False when there is nobody.
+func strike_up(citizen: Citizen, now: float) -> bool:
+	var here := citizen.get_place(now)
+	var other: Citizen = null
+	for who in people:
+		if who != citizen and who.is_idle() and who.frame == citizen.frame \
+				and who.get_place(now).distance_to(here) < EARSHOT:
+			other = who
+			break
+	if other == null:
+		return false
+	var there := other.get_place(now)
+	var way := there - here
+	var yaw := atan2(way.x, way.z)
+	var steps := maxf(way.length() - FACE_TO_FACE, 0.0)
+	if steps < 0.4:
+		steps = 0.0
+	var turns := PackedFloat32Array()
+	for i in crowd.random.randi_range(2, 6):
+		turns.append(crowd.random.randf_range(SPEAKS.x, SPEAKS.y))
+	citizen.before_that(now, func() -> void:
+		if steps > 0.0:
+			citizen.go(here + way.normalized() * steps)
+		_take_turns(citizen, other, turns, yaw, true)
+		if steps > 0.0:
+			citizen.go(here))
+	other.before_that(now, func() -> void:
+		if steps > 0.0:
+			other.talk(citizen, steps / citizen.pace, PersonManner.Posture.STAND, yaw + PI)
+		_take_turns(other, citizen, turns, yaw + PI, false))
+	citizen.company = other.get_instance_id()
+	other.company = citizen.get_instance_id()
+	return true
+
+
+func _take_turns(who: Citizen, other: Citizen, turns: PackedFloat32Array, yaw: float, begins: bool) -> void:
+	for i in turns.size():
+		who.talk(other, turns[i],
+				PersonManner.Posture.TALK if begins == (i % 2 == 0) else PersonManner.Posture.LISTEN, yaw)
+	who.then(func(_who: Citizen) -> void: who.company = 0)
 
 
 func welcome(citizen: Citizen) -> void:

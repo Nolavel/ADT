@@ -233,6 +233,8 @@ static func _build_sedan(to: MassBuilder) -> void:
 const IVORY := Color("dacfb4")
 const RAIL := 0.766
 const ROOF := 1.33
+## Of the yoke, from its middle: where the right hand holds it.
+const YOKE_GRIP := Vector2(0.191, 0.012)
 
 
 static func _section(width: float, low: float, high: float) -> PackedVector2Array:
@@ -414,7 +416,7 @@ static func get_yoke() -> MassBuilder:
 	for side: float in [-1.0, 1.0]:
 		var grip := Basis(Vector3.BACK, -side * 0.15)
 		to.box(Vector3(0.155, 0.042, 0.046), Vector3(side * 0.125, -0.044, 0), CHROME, Basis(Vector3.BACK, -side * 0.32))
-		to.box(Vector3(0.05, 0.18, 0.057), Vector3(side * 0.191, 0.012, 0), DARK, grip)
+		to.box(Vector3(0.05, 0.18, 0.057), Vector3(side * YOKE_GRIP.x, YOKE_GRIP.y, 0), DARK, grip)
 		to.box(Vector3(0.076, 0.063, 0.075), Vector3(side * 0.19, 0.097, 0), IRON, grip)
 		to.lamp(Vector3(0.025, 0.018, 0.009), Vector3(side * 0.178, 0.096, 0.039), AMBER if side < 0 else TAIL, 1.0, grip)
 	return to

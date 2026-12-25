@@ -19,6 +19,15 @@ MassBuilder sweeps the rails with end caps only. Body and four doors total 3,408
 for a taxi and 3,212 for a private car, excluding the separate yoke.
 *Крылья и двери ховера получили общий профиль. Убраны внутренние перегородки между сечениями.*
 
+## 2026-12-25 - New people
+
+Everybody is a new body: 24 people from Microsoft Rocketbox (MIT), 277 movements from there and from
+Mesh2Motion (CC0), made by `tools/people_kit/`. A role is told by its clothes and its walk, colours are
+data. Feet keep up with the ground; people sit down, get up, talk by turns, hold a cup or a slate. The
+player runs aside and back under a level chest, and the barrel lies on the line to the target. The old
+body and its clips are gone: nothing said where some of them came from. `docs/architecture/people.md`.
+> *Все люди новые: одежда, походка и цвет по роли, 277 движений, руки на руле, ствол смотрит туда, куда целишься.*
+
 ## 2026-12-25 - Four-door fastback (Codex)
 
 HoverShapes narrows the flight body around the cabin, tucks the engines aft and reshapes the side colliders.

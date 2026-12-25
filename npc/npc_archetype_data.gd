@@ -10,12 +10,8 @@
 # data (which .tres each hand-placed NPC gets, and how many of each) rather
 # than on this resource.
 #
-# placeholder_color is deliberately its own field, not the archetype's
-# identity: §4 calls flat colour "scaffolding, not the design," meant to be
-# replaced by a mesh/material variant later. NPCBase._apply_archetype()
-# applies colour, gait and perception as three independent steps precisely
-# so that swap touches only the colour step, not this resource or the other
-# two channels.
+# What one wears, how one moves and what one notices are three independent things here
+# and three independent steps in NPCBase: a new coat changes no gait.
 #
 # Witness (§2) still has no visual-identity field here — that remains a flag
 # layered onto an instance of one of these five archetypes, later (H4,
@@ -47,25 +43,25 @@ class_name NPCArchetypeData
 @export var alert: bool = false
 
 @export_group("Silhouette & clothing (§3)")
-## Prototype-stage stand-in for a mesh/material variant — §4 sanctions flat
-## colour explicitly ("scaffolding, not the design"). Applied as
-## material_override across body meshes tagged `archetype_body_mesh` in
-## npc.tscn, so the whole silhouette reads as one flat colour without
-## recolouring component-owned geometry (Votive, future equipment).
-@export var placeholder_color: Color = Color.WHITE
+## The bodies this role comes in: told apart from behind and from afar by what they wear
+## and not by its colour alone (§4).
+@export var looks: Array[PersonLook] = []
+## Who of them is no human: nobody mistakes one for the other half of the pair.
+@export var looks_of_machines: Array[PersonLook] = []
+## The colours of the role, a few sets of them. The same in all of them is the hue one
+## knows the role by.
+@export var dyes: Array[PersonDye] = []
 
 @export_group("Gait (§3)")
-## Multiplier on NPCBase.walk_speed. Posture and animation-set variation
-## (also named by §3 as carrying this channel) are not implemented —
-## NPCAnimationComponent has one idle<->walk blend and no per-archetype
-## variants, and building those is explicitly delegated to a contributor in
-## §6, not built this pass.
+## How they walk, stand, sit: which movements.
+@export var manner: PersonManner
+## Multiplier on NPCBase.walk_speed, for whoever is placed by hand.
 @export var walk_speed_multiplier: float = 1.0
 
-## How they stand about, FigureSheet.Clip: part of being told apart from behind and
+## How they stand about, PersonManner.Posture: part of being told apart from behind and
 ## from afar. Whoever waits for something takes any of these, whoever only stops for a
 ## moment the last. ON_THE_LINE is not for this: it means somebody reports something.
-@export var postures: Array[int] = [FigureSheet.Clip.READY]
+@export var postures: Array[int] = [PersonManner.Posture.READY]
 
 ## Carries the net of BRPD on the shoulder (BrpdRadio). In a pair that is the human: the
 ## other half has it inside and keeps it there.
@@ -107,6 +103,11 @@ class_name NPCArchetypeData
 @export var is_witness_caller: bool = false
 
 
-## What they wear: the placeholder colour, taken towards the dust of the streets.
-func get_suit_color() -> Color:
-	return placeholder_color.lerp(Color("726657"), 0.16)
+## The body of one of them, `who` being any number that stays the same.
+func get_look(who: int, nature: ActorBase.Nature) -> PersonLook:
+	var from := looks if nature == ActorBase.Nature.HUMAN or looks_of_machines.is_empty() else looks_of_machines
+	return from[posmod(hash(who), from.size())]
+
+
+func get_dye(who: int) -> PersonDye:
+	return dyes[posmod(hash(who * 31 + 5), dyes.size())]

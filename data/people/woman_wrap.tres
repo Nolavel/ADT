@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PersonLook" format=3]
+
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="1_look"]
+[ext_resource type="Resource" path="res://assets/people/woman.res" id="2_frame"]
+[ext_resource type="ArrayMesh" path="res://assets/people/looks/woman_wrap.res" id="3_mesh"]
+[ext_resource type="Texture2D" path="res://assets/people/looks/woman_wrap.webp" id="4_painted"]
+[ext_resource type="Texture2D" path="res://assets/people/looks/woman_wrap_worn.png" id="5_worn"]
+[ext_resource type="ArrayMesh" path="res://assets/people/looks/woman_wrap_afar.res" id="6_afar"]
+[ext_resource type="ArrayMesh" path="res://assets/people/looks/woman_wrap_farther.res" id="7_farther"]
+
+[resource]
+script = ExtResource("1_look")
+frame = ExtResource("2_frame")
+mesh = ExtResource("3_mesh")
+painted = ExtResource("4_painted")
+worn = ExtResource("5_worn")
+from_afar = ExtResource("6_afar")
+from_farther = ExtResource("7_farther")

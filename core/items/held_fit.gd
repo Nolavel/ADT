@@ -9,15 +9,9 @@
 # WHY THIS IS PER-ITEM AND NOT PER-CHARACTER: it used to be two exports on
 # EquipmentVisualsComponent, shared by everything ever drawn. Those numbers
 # were tuned against the pistol, and the carbine inherited them — a component
-# cannot hold a pose for geometry it knows nothing about. Where the hand is
-# belongs to the character (the GripPivot nodes under each
-# BoneAttachment3D); how the object sits in that hand belongs to the object.
-#
-# The values are in WORLD METRES, not skeleton units. player.tscn's
-# player_base_mesh carries a uniform 0.38763407 scale, so the grip pivots
-# carry its reciprocal and everything below them is metric — see
-# EquipmentVisualsComponent's scale check, which fails loudly if that ever
-# stops being true.
+# cannot hold a pose for geometry it knows nothing about. Where the palm is
+# belongs to the character (RightGrip and LeftGrip of PersonRig); how the
+# object sits in that palm belongs to the object. The values are in metres.
 #
 # Authored by addons/item_fitter/ rather than by hand: a grip is judged by
 # eye against a running animation, which is exactly what a number in a text

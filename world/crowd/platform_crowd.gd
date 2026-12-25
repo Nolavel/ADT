@@ -24,6 +24,7 @@ const APART: float = 0.85
 const OTHERS_FIRST: float = 2.6
 ## People on one side at the busiest hour.
 const CROWDED: int = 15
+const TALKS: float = 0.5
 ## Of the seconds between two newcomers, at the busiest hour.
 const NEWCOMER_EVERY: float = 5.0
 
@@ -79,8 +80,10 @@ func has_point(point: Vector3) -> bool:
 	return absf(at.y) < 1.5 and absf(at.x) < MetroStation.HALF_WIDTH + 1.0 and absf(at.z) < MetroStation.HALF_LENGTH + 1.0
 
 
-## Waits, looking at the track. The last one to come may walk up and down.
-func direct(citizen: Citizen, _now: float) -> void:
+## Waits, looking at the track, or in talk with whoever waits beside them.
+func direct(citizen: Citizen, now: float) -> void:
+	if not citizen.is_seated() and crowd.random.randf() < TALKS and strike_up(citizen, now):
+		return
 	citizen.wait(crowd.random.randf_range(30.0, 120.0),
 			citizen.pick_posture(), _get_yaw(citizen))
 
@@ -308,7 +311,7 @@ func _get_in(citizen: Citizen, ride: Ride, train: MetroTrain, where: Vector2i, d
 	var door := Vector3(train.get_door_side(where.x) * MetroCar.HALF_WIDTH, 0.0, MetroCar.DOORS[where.y])
 	var side := citizen.way
 	citizen.drop_plans(crowd.get_now())
-	citizen.wait(delay, FigureSheet.Clip.STAND, _get_yaw(citizen))
+	citizen.wait(delay, PersonManner.Posture.STAND, _get_yaw(citizen))
 	if citizen.is_seated():
 		citizen.rise()
 	citizen.then(_give_up_place)

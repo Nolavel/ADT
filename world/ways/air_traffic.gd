@@ -459,6 +459,7 @@ func _drive_bus(user: BusFlyer, delta: float) -> void:
 	user.move_doors(delta, bus.is_doorway_taken())
 	bus.set_doors(user.doors)
 	bus.driver_seat.pace = absf(drive.speed) / drive.air_speed
+	bus.turn_wheel(turn, delta)
 	if Engine.get_physics_frames() % 6 == 0:
 		bus.set_desk("%d KM/H   %d M" % [roundi(absf(drive.speed) * 3.6), roundi(bus.global_position.y - WorldSystems.SEA_LEVEL)])
 	if not is_player_driving:

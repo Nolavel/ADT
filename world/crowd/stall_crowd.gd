@@ -20,8 +20,9 @@ const COOKING: Vector2 = Vector2(4.0, 9.0)
 const EATING: Vector2 = Vector2(18.0, 50.0)
 ## One in so many who come past is hungry, while there is room.
 const IS_HUNGRY: float = 0.3
-const SQUATS: float = 0.45
-const POSTURES: Array[FigureSheet.Clip] = [FigureSheet.Clip.STAND, FigureSheet.Clip.HANDS_FOLDED]
+const SQUATS: float = 0.4
+const TALKS: float = 0.6
+const POSTURES: Array[PersonManner.Posture] = [PersonManner.Posture.EAT, PersonManner.Posture.EAT, PersonManner.Posture.STAND]
 
 var stall: Stall
 
@@ -102,7 +103,7 @@ func _come(citizen: Citizen) -> bool:
 	welcome(citizen)
 	_turns[turn] = citizen
 	citizen.go(_at(Vector3(TURNS[turn].x, 0.0, OUT_IN_FRONT))).go(_at(TURNS[turn]))
-	citizen.wait(crowd.random.randf_range(COOKING.x, COOKING.y), FigureSheet.Clip.STAND, _get_yaw() + PI)
+	citizen.wait(crowd.random.randf_range(COOKING.x, COOKING.y), PersonManner.Posture.STAND, _get_yaw() + PI)
 	citizen.then(func(who: Citizen) -> void:
 		_turns.erase(turn)
 		if not _give_place(who, false):
@@ -120,12 +121,19 @@ func _give_place(citizen: Citizen, at_once: bool) -> bool:
 		citizen.place_at(at, 0.0, crowd.get_now())
 	else:
 		citizen.go(_at(Vector3(PLACES[place].x * 0.7, 0.0, 1.7))).go(at)
-	var clip: FigureSheet.Clip = FigureSheet.Clip.SQUATTING if crowd.random.randf() < SQUATS \
+	citizen.then(_eat)
+	var posture: PersonManner.Posture = PersonManner.Posture.SQUAT if crowd.random.randf() < SQUATS \
 			else POSTURES[crowd.random.randi() % POSTURES.size()]
 	citizen.wait(crowd.random.randf_range(EATING.x, EATING.y) * (crowd.random.randf() if at_once else 1.0),
-			clip, _get_yaw() + crowd.random.randf_range(-0.7, 0.7))
+			posture, _get_yaw() + crowd.random.randf_range(-0.7, 0.7))
 	citizen.then(func(_who: Citizen) -> void: _places.erase(place))
 	return true
+
+
+## Over a bowl one gets talking.
+func _eat(citizen: Citizen) -> void:
+	if crowd.random.randf() < TALKS:
+		strike_up(citizen, crowd.get_now())
 
 
 func _find_free(taken: Dictionary[int, Citizen], count: int) -> int:

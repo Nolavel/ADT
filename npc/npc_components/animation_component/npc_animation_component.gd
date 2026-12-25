@@ -1,129 +1,79 @@
 # =============================================================================
-# npc_animation_component.gd — NPCAnimationComponent.
+# npc_animation_component.gd — NPCAnimationComponent: which movement a body makes.
 #
-# NPC counterpart to PlayerAnimationComponent (player/player_components/
-# animation_component/), simplified to what an NPC actually needs: no
-# stances, no combat branch, just a signed idle/walk/run/backward blend by
-# speed_ratio and facing (see update_animation_blend()'s own comment — the
-# two-phase flee reaction, NPC_REACTIONS.md §4, is what backward is for) and
-# a procedural head look. Same contract shape as that file: the
-# component reads the body ONLY through _npc (get_parent()), never writes
-# into it beyond animation, and has no _process/_physics_process of its
-# own — update_animation_blend()/update_head_look() are called explicitly
-# by npc_base.gd._physics_process(), same reason PlayerAnimationComponent
-# gives for its own explicit-call convention (scene-tree processing order
-# is fragile and invisible to a reader; an explicit call site isn't).
+# Reads the body (NPCBase) and never writes into it. No _process of its own:
+# update_animation_blend() and update_head_look() are called by
+# NPCBase._physics_process(), because an explicit call has an order and the scene tree
+# has not.
 #
-# Head look is a LookAtModifier3D on the skeleton, not a rotated Head node
-# — npc_base.gd used to rotate a placeholder Head cube by hand; that node
-# is gone along with the capsule mesh (see the npc.tscn commit). The public
-# contract does NOT change: set_look_target()/clear_look_target() on
-# NPCBase are still the only way in — only the implementation moved here.
-# This component reads that state through NPCBase's public
-# has_look_target()/get_look_target_point() getters, the same
-# has_facing_target()-style pattern the debug panel already reads through.
+# One movement at a time and a soft change to the next. Which one is decided by what
+# the body really does: how fast it goes and which way, whether it turns or sits. A
+# walk is played as fast as the ground passes under it, so feet do not slide, and
+# somebody who pushes against something without getting along does not march on the
+# spot. The movements themselves are the person's own (PersonManner): two of a role are
+# told apart by how they walk, one of them is known again by it.
+#
+# The head turns by a LookAtModifier3D on top of whatever is played.
 # =============================================================================
 extends Node
 class_name NPCAnimationComponent
 
-## Locomotion clips — the same peaceful (PlayerState.Stance.PEACE) clips
-## player_animation_component.gd uses for its own idle/forward/retreat
-## points, same address convention that file already documents: MeleeLib is
-## mounted with an empty prefix (bare names, e.g. LightIdle), ShooterLib
-## under new4/, and the library player_animation_component.gd calls
-## ANIM_COMBAT_RETREAT's source (rifle_locomotion_pack.res) is mounted under
-## new3/ — all three verified against npc.tscn's own AnimationPlayer, which
-## mounts the identical six libraries under the identical aliases
-## player.tscn's does (libraries/, new1..new5) — an NPC has everything the
-## player has, nothing library-gated between the two rigs.
-const ANIM_IDLE: StringName = &"LightIdle"
-const ANIM_WALK: StringName = &"new4/sneak-walk"
-## Movement-direction-relative-to-facing pair added for the two-phase flee
-## reaction (idle_npc_controller.gd's BACKING_AWAY/RUNNING, NPC_REACTIONS.md
-## §4 extension) — see update_animation_blend()'s own comment for how a
-## signed blend position picks between these and ANIM_WALK. Same clips
-## player_animation_component.gd already uses and has proven playable on
-## this rig family: ANIM_BACKWARD is that file's own ANIM_COMBAT_RETREAT
-## clip (new3/, its own comment covers the library), ANIM_RUN is its
-## ANIM_PEACE_SPRINT — declared there but never actually wired into either
-## of the player's own blend spaces (see that file's comment on why), so
-## this is that clip's first real use anywhere in the project.
-const ANIM_BACKWARD: StringName = &"new3/legs_locomotion_run_backward_2"
-const ANIM_RUN: StringName = &"new4/run_067"
+const OWN: StringName = &"own/%s"
+const BACKWARDS: StringName = &"all/walk_back"
+const DRIVES: StringName = &"all/drive"
+## Over on their back, from where the feet go: that is how one gets up again.
+const FALLS: StringName = &"all/die_4"
+const FALLS_FROM: float = 0.42
+const GETS_UP: StringName = &"all/get_up"
+const SITS_DOWN: StringName = &"own/sit_down"
+const STANDS_UP: StringName = &"own/stand_up"
+const TURNS_LEFT: StringName = &"own/turn_left_90"
+const TURNS_RIGHT: StringName = &"own/turn_right_90"
+## Faster ways to get along than one's own walk, the slowest first.
+const HURRIES: Array[StringName] = [&"own/walk_hurried", &"own/run_slow", &"own/run_neutral", &"own/run_fast"]
 
-## Knockdown/lie/getup clips, ShooterLib (new4/) — "knockdown", "ko-idle-
-## loop" and "ko-getup", not the root-prefixed "root-knockdown"/"ko-root-
-## getup" duplicates: this project's established convention (see
-## player_animation_component.gd's own note on MeleeLib/ShooterLib root-
-## clips) is that the root- prefix marks an unused import artifact, not a
-## distinct root-motion variant. Unverified for these specifically without
-## running the editor — confirm by eye.
-const ANIM_KNOCKDOWN: StringName = &"new4/knockdown"
-## The LOOPING lying-idle clip, not plain "ko-idle" (a non-looping variant
-## also present in the library). This distinction is why NPCBase's held
-## phase doesn't glitch: AnimationNodeOneShot goes inactive — and the
-## locomotion tree underneath shows through — the instant its current clip
-## finishes playing, regardless of how long the controller wants to hold it
-## for. A non-looping clip finishes on its own, whatever
-## knockdown_hold_time says; a looping one never does, so the hold phase
-## can run exactly as long as NPCBase's own timer says, not the clip's.
-const ANIM_LIE: StringName = &"new4/ko-idle"
-const ANIM_GETUP: StringName = &"new4/ko-getup"
-
-## Head bone name for the procedural LookAt — same bone player.gd's own
-## rig uses.
-## Ground ANIM_WALK covers in a second at its own pace, as FigureBaker measures it.
-const WALK_PACE: float = 1.21
-## Faster than this one runs, metres a second.
-const LONGEST_STRIDE: float = 2.5
-const RUN_PACE: float = 5.0
+## Slower than that is standing, metres a second.
 const STANDING: float = 0.15
+## A walk may be played so much faster than it was made for. Beyond it one hurries.
+const HASTE: float = 1.35
+const LEAST_PACE: float = 0.55
+const MOST_PACE: float = 1.7
+## Radians a second a body turns on the spot before its feet have to move, and what the
+## turning movements do.
+const STEPS_ROUND: float = 0.7
+const TURNS: float = 0.7
+## Seconds one movement takes to become the next, and one way to stand another.
+const CHANGE: float = 0.25
+const DRIFT: float = 0.6
+## Nobody stands the same way longer than this, seconds, the first and the last of it.
+const RESTLESS: Vector2 = Vector2(14.0, 34.0)
 
 const HEAD_BONE_NAME: StringName = &"Head"
-## Distance the look-at marker sits at when idle/looking straight ahead, in
-## metres — same value as PlayerAnimationComponent's own.
+## Distance the look-at marker sits at when looking straight ahead, metres.
 const HEAD_LOOK_DISTANCE: float = 5.0
-## How fast the look-at marker chases its target point — same role and
-## value as PlayerAnimationComponent's HEAD_LOOK_SMOOTH.
+## How fast the look-at marker chases its target point.
 const HEAD_LOOK_SMOOTH: float = 8.0
 
-@export_group("Locomotion")
-## Smoothing.damp_factor() rate for the locomotion blend position. Not
-## strictly required by the spec, but a hard snap between NPCBase's
-## instantaneous speed_ratio steps (an idle controller pausing/resuming
-## wander) would pop visibly with no smoothing at all.
-@export var speed_blend_smoothing: float = 8.0
-## Where ANIM_WALK sits on the locomotion blend axis — same "distance from
-## centre" role player_animation_component.gd's own walk_blend_radius plays
-## for its forward point. ANIM_RUN sits at the axis's outer positive edge
-## (1.0) and ANIM_BACKWARD at the outer negative edge (-1.0), so neither
-## needs its own threshold export: a speed_ratio between this and 1.0 blends
-## walk into run, same mechanism (blend-vector magnitude carries speed) this
-## project's player animation tree already uses. A transition threshold, not
-## a playback-rate multiplier — see update_animation_blend()'s own comment
-## on why per-clip TimeScale nodes were considered and not used here. A feel
-## value, tuned by eye.
-@export var walk_blend_radius: float = 0.5
-
 @export_group("Head Look Limits")
-## Same defaults as player_animation_component.gd's own — a feel value
-## carried over, not re-derived for NPC proportions.
 @export var head_look_primary_limit_deg: float = 70.0
 @export var head_look_secondary_limit_deg: float = 45.0
 @export var head_look_duration: float = 0.25
-## Fade rate of the modifier's influence, per second — same role as
-## PlayerAnimationComponent's HEAD_LOOK_FADE_SPEED.
+## Fade rate of the modifier's influence, per second.
 @export var head_look_fade_speed: float = 4.0
 
-var _anim_tree: AnimationTree
-var _blend_position: float = 0.0
-## The oneshot's "shot" input — a single AnimationNodeAnimation whose
-## .animation is swapped between ANIM_KNOCKDOWN and ANIM_GETUP and re-fired,
-## rather than two separate oneshot nodes. See play_knockdown()/play_getup().
-var _action_clip: AnimationNodeAnimation
-var _idle_clip: AnimationNodeAnimation
+var _rig: PersonRig
+var _player: AnimationPlayer
+var _manner := PersonManner.new()
+var _who: int = 0
+var _posture: PersonManner.Posture = PersonManner.Posture.STAND
+## What is being played, or empty after somebody else got this body.
+var _clip: StringName = &""
+## Falling, lying, getting up: until it is over nothing else is asked for.
+var _is_down: bool = false
+## Seconds until one stands differently, and how often one has.
+var _restless: float = 0.0
+var _changes: int = 0
 
-var _skeleton: Skeleton3D
 var _head_lookat: LookAtModifier3D
 var _head_look_node: Node3D
 var _head_look_influence: float = 0.0
@@ -132,241 +82,183 @@ var _head_look_influence: float = 0.0
 
 
 func _ready() -> void:
-	_setup_animation_tree()
+	_rig = _npc.get_node(^"Rig")
+	_player = _rig.animations
+	_restless = randf_range(RESTLESS.x, RESTLESS.y)
 	_setup_head_look()
 
 
-## Smoothed only to avoid a visible pop between two decisions of the controller.
-func update_animation_blend(delta: float) -> void:
-	if not _anim_tree:
+## Whose movements these are.
+func set_manner(manner: PersonManner, who: int) -> void:
+	_manner = manner if manner != null else PersonManner.new()
+	_who = who
+	_clip = &""
+
+
+## How one stands about. `since`: 0 to 1, how far into it they are.
+func set_posture(posture: PersonManner.Posture, since: float = NAN) -> void:
+	if posture == _posture and is_nan(since):
 		return
-	_blend_position = lerp(
-		_blend_position, _target_blend_position(), Smoothing.damp_factor(speed_blend_smoothing, delta)
-	)
-	_anim_tree.set("parameters/locomotion/blend_position", _blend_position)
-	_anim_tree.set("parameters/pace/scale", _get_playback_speed())
-
-
-## Standing, walking or running, by how fast the body really goes: whoever pushes
-## against something without getting along does not march on the spot. One clip at a
-## time and not a mixture of two, their steps do not match. Negative is the flee
-## backpedal, where the body faces somewhere else than it goes.
-func _target_blend_position() -> float:
-	var speed_ratio := _npc.get_move_speed_ratio()
-	var way := Vector3(_npc.velocity.x, 0.0, _npc.velocity.z)
-	if speed_ratio < 0.01 or way.length() < STANDING:
-		return 0.0
-	if _npc.get_facing_direction().dot(way) < 0.0:
-		return -speed_ratio
-	return walk_blend_radius if way.length() < LONGEST_STRIDE else 1.0
-
-
-## Feet that keep up with the ground.
-func _get_playback_speed() -> float:
-	var speed := Vector2(_npc.velocity.x, _npc.velocity.z).length()
-	if _blend_position < 0.0 or speed < STANDING:
-		return 1.0
-	if speed < LONGEST_STRIDE:
-		return clampf(speed / WALK_PACE, 0.6, 2.0)
-	return clampf(speed / RUN_PACE, 0.7, 1.2)
-
-
-## Aims the LookAtModifier3D at NPCBase's current look target (whatever
-## set_look_target() was last called with), or eases back to a straight-
-## ahead neutral point when there is none — same influence-fade approach
-## as PlayerAnimationComponent.update_head_look(), see that file's own
-## comment on why influence, not target position, is what fades.
-func update_head_look(delta: float) -> void:
-	if _head_lookat == null or _head_look_node == null:
-		return
-
-	var want := _npc.has_look_target()
-	var target_pos: Vector3
-
-	if want:
-		target_pos = _npc.get_look_target_point()
-	else:
-		target_pos = (
-			_npc.global_position + _npc.get_facing_direction() * HEAD_LOOK_DISTANCE
-			+ Vector3.UP * _npc.get_eye_height()
-		)
-
-	if want and _head_look_influence <= 0.001:
-		## First frame it turns on — snap immediately, no windup from
-		## wherever the marker was left last time.
-		_head_look_node.global_position = target_pos
-	else:
-		_head_look_node.global_position = _head_look_node.global_position.lerp(
-			target_pos, delta * HEAD_LOOK_SMOOTH
-		)
-
-	_head_look_influence = move_toward(
-		_head_look_influence, 1.0 if want else 0.0, delta * head_look_fade_speed
-	)
-	_head_lookat.influence = _head_look_influence
-	_head_lookat.active = _head_look_influence > 0.001
-
-
-## How one stands about.
-func set_idle_clip(clip: StringName) -> void:
-	if _idle_clip and _idle_clip.animation != clip:
-		_idle_clip.animation = clip
+	_posture = posture
+	_changes = 0
+	if not is_nan(since):
+		_play(OWN % _manner.get_move(posture, _who), 0.0, since)
 
 
 ## Another person in this body: on their feet, and not in the middle of a fall.
 func start_over() -> void:
-	_blend_position = 0.0
+	_is_down = false
+	_clip = &""
 	_head_look_influence = 0.0
-	if _anim_tree:
-		_anim_tree.set("parameters/action_oneshot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 
 
-## Off for a body nobody sees: one waiting in the pool, or asleep far away.
+## Off for a body nobody sees.
 func set_active(is_active: bool) -> void:
-	if _anim_tree:
-		_anim_tree.active = is_active
+	_player.active = is_active
 
 
-## Fires the knockdown (falling) clip via the shared action_oneshot layer —
-## see _action_clip's own comment. Called by NPCBase.take_hit().
+func update_animation_blend(delta: float) -> void:
+	if _is_down:
+		if _npc.is_knocked_down():
+			return
+		_is_down = false
+	if _npc.is_seated():
+		_sit()
+		return
+	var way := Vector3(_npc.velocity.x, 0.0, _npc.velocity.z)
+	var speed := way.length()
+	if speed < STANDING or _npc.get_move_speed_ratio() < 0.01:
+		_stand(delta)
+	elif _npc.get_facing_direction().dot(way) < -0.3 * speed:
+		_play(BACKWARDS, CHANGE)
+		_keep_pace(speed)
+	else:
+		_play(_get_gait(speed), CHANGE)
+		_keep_pace(speed)
+
+
+## One's own walk as long as it will do, then whichever is made for that speed.
+func _get_gait(speed: float) -> StringName:
+	var own := StringName(OWN % _manner.get_move(PersonManner.Posture.WALK, _who))
+	if speed < _rig.get_pace(own) * HASTE:
+		return own
+	var run := StringName(OWN % _manner.get_move(PersonManner.Posture.RUN, _who))
+	if absf(log(speed / _rig.get_pace(run))) < 0.25:
+		return run
+	var best := own
+	for clip in HURRIES:
+		if absf(log(speed / _rig.get_pace(clip))) < absf(log(speed / _rig.get_pace(best))):
+			best = clip
+	return best
+
+
+## Feet that keep up with the ground.
+func _keep_pace(speed: float) -> void:
+	_player.speed_scale = clampf(speed / maxf(_rig.get_pace(_clip), 0.1), LEAST_PACE, MOST_PACE)
+
+
+func _stand(delta: float) -> void:
+	var turning := _npc.get_turning()
+	if absf(turning) > STEPS_ROUND:
+		_play(TURNS_LEFT if turning > 0.0 else TURNS_RIGHT, CHANGE)
+		_player.speed_scale = clampf(absf(turning) / TURNS, 1.0, 2.4)
+		return
+	_restless -= delta
+	if _restless < 0.0:
+		_restless = randf_range(RESTLESS.x, RESTLESS.y)
+		_changes += 1
+	_play(OWN % _manner.get_move(_posture, _who + _changes * 13), DRIFT, _get_start())
+	_player.speed_scale = 1.0
+
+
+func _sit() -> void:
+	var sitting := Sitting.of(_npc)
+	if sitting.get_posture() == Sitting.Posture.AT_CONTROLS:
+		_play(DRIVES, CHANGE)
+		_player.speed_scale = 1.0
+	elif sitting.is_on_the_way():
+		var clip := STANDS_UP if sitting.is_getting_up() else SITS_DOWN
+		_play(clip, CHANGE)
+		_player.speed_scale = _player.get_animation(clip).length / Sitting.TIME
+	else:
+		_play(OWN % _manner.get_move(PersonManner.Posture.SIT, _who), DRIFT, _get_start())
+		_player.speed_scale = 1.0
+
+
+## Two who do the same do not do it in step.
+func _get_start() -> float:
+	return posmod(hash(_who + 3), 1000) / 1000.0
+
+
+func _play(clip: StringName, change: float, from: float = 0.0) -> void:
+	if clip == _clip and _player.is_playing():
+		return
+	## Nothing to change from: somebody else was in here.
+	var is_new := _clip == &""
+	_clip = clip
+	_player.play(clip, 0.0 if is_new else change)
+	_rig.hold(PersonProps.OF.get(clip, &""))
+	if from > 0.0:
+		_player.seek(from * _player.current_animation_length)
+
+
+## Called by NPCBase.take_hit().
 func play_knockdown() -> void:
-	if not _anim_tree:
-		return
-	_action_clip.animation = ANIM_KNOCKDOWN
-	_anim_tree.set("parameters/action_oneshot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_is_down = true
+	_play(FALLS, 0.12, FALLS_FROM)
+	_player.speed_scale = _player.get_animation(FALLS).length * (1.0 - FALLS_FROM) / _npc.knockdown_fall_time
 
 
-## Fires the looping lying-idle clip — see ANIM_LIE's own comment on why it
-## has to be the loop variant. Called by NPCBase once its fall timer
-## elapses, cutting the fall clip short if it hadn't already finished on its
-## own (re-firing an active oneshot restarts it on whatever clip
-## _action_clip now points at, immediately — no gap where the old clip's
-## own end would otherwise let locomotion show through).
+## The last of the fall is how one lies: it ends and stays.
 func play_lying() -> void:
-	if not _anim_tree:
-		return
-	_action_clip.animation = ANIM_LIE
-	_anim_tree.set("parameters/action_oneshot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_is_down = true
+	if _clip != FALLS:
+		_play(FALLS, 0.2)
+		_player.seek(_player.current_animation_length)
 
 
-## Fires the getup clip the same way — called by NPCBase once its hold timer
-## elapses, cutting the (looping) lying clip off immediately.
 func play_getup() -> void:
-	if not _anim_tree:
-		return
-	_action_clip.animation = ANIM_GETUP
-	_anim_tree.set("parameters/action_oneshot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_play(GETS_UP, 0.3)
+	_player.speed_scale = _player.get_animation(GETS_UP).length / _npc.knockdown_getup_time
 
 
-## True while the knockdown/lying/getup oneshot is still playing. Not
-## load-bearing for NPCBase's own knockdown sequencing anymore (that's
-## fixed-duration per phase now — see npc_base.gd's own header on why
-## polling this for completion was the original bug), kept as a general
-## introspection getter for anything that wants to know whether a one-shot
-## action is currently overriding locomotion.
-func is_action_playing() -> bool:
-	if not _anim_tree:
-		return false
-	return bool(_anim_tree.get("parameters/action_oneshot/active"))
+## Aims the LookAtModifier3D at NPCBase's current look target, or eases back to a
+## straight-ahead neutral point when there is none. Influence is what fades, not the
+## target: that takes the same time however far to the side one was looking.
+func update_head_look(delta: float) -> void:
+	var want := _npc.has_look_target() and not _is_down
+	var target_pos: Vector3
+	if want:
+		target_pos = _npc.get_look_target_point()
+	else:
+		target_pos = _get_straight_ahead()
+	if want and _head_look_influence <= 0.001:
+		## First frame it turns on — no windup from wherever the marker was left.
+		_head_look_node.global_position = target_pos
+	else:
+		_head_look_node.global_position = _head_look_node.global_position.lerp(
+				target_pos, delta * HEAD_LOOK_SMOOTH)
+	_head_look_influence = move_toward(
+			_head_look_influence, 1.0 if want else 0.0, delta * head_look_fade_speed)
+	_head_lookat.influence = _head_look_influence
+	_head_lookat.active = _head_look_influence > 0.001
 
 
-## Locomotion (idle/walk/run/backward BlendSpace1D, see the widened-axis
-## comment further down) with the fall/lie/getup sequence layered on top via
-## AnimationNodeOneShot, same technique and reason as
-## player_animation_component.gd's punch_oneshot: this project has no
-## upper-body-only blending yet, so a knocked-down NPC briefly plays a
-## full-body clip instead of locomotion, which is fine because NPCBase stops
-## driving movement for the same duration (see its is_knocked_down()).
-## Assembled in code, same convention as player_animation_component.gd's
-## tree (no hand-authored .tres), easy to rebuild if clips change.
-func _setup_animation_tree() -> void:
-	var anim_player := _npc.get_node_or_null("player_base_mesh/AnimationPlayer") as AnimationPlayer
-	if anim_player == null:
-		push_warning("[NPCAnimationComponent] AnimationPlayer not found under player_base_mesh — animation disabled")
-		return
-
-	_idle_clip = AnimationNodeAnimation.new()
-	_idle_clip.animation = ANIM_IDLE
-	var walk := AnimationNodeAnimation.new()
-	walk.animation = ANIM_WALK
-	var run := AnimationNodeAnimation.new()
-	run.animation = ANIM_RUN
-	var backward := AnimationNodeAnimation.new()
-	backward.animation = ANIM_BACKWARD
-
-	## Widened from a 2-point (idle/walk) space to 4, all still collinear on
-	## one axis — same shape player_animation_component.gd's own forward axis
-	## uses (idle at centre, walk at a radius, run at the outer edge), just
-	## without that file's strafe/diagonal points, which nothing here asks
-	## for (see this task's own "keep the NPC tree simple" instruction).
-	## BACKWARD occupies the axis's other half entirely, at its own outer
-	## edge (-1.0) — a linear BlendSpace1D has no triangulation to go wrong
-	## the way player_animation_component.gd's 2D space's own collinear-point
-	## comment worries about, so this is the safer of the two shapes, not
-	## just the simpler one.
-	var locomotion := AnimationNodeBlendSpace1D.new()
-	locomotion.min_space = -1.0
-	locomotion.max_space = 1.0
-	locomotion.add_blend_point(backward, -1.0, -1, &"backward")
-	locomotion.add_blend_point(_idle_clip, 0.0, -1, &"idle")
-	locomotion.add_blend_point(walk, walk_blend_radius, -1, &"walk")
-	locomotion.add_blend_point(run, 1.0, -1, &"run")
-
-	## Placeholder clip at setup time — never played until play_knockdown()/
-	## play_lying()/play_getup() assigns and fires it.
-	_action_clip = AnimationNodeAnimation.new()
-	_action_clip.animation = ANIM_KNOCKDOWN
-	var action_oneshot := AnimationNodeOneShot.new()
-
-	var tree_root := AnimationNodeBlendTree.new()
-	tree_root.add_node("locomotion", locomotion)
-	tree_root.add_node("pace", AnimationNodeTimeScale.new())
-	tree_root.add_node("action_clip", _action_clip)
-	tree_root.add_node("action_oneshot", action_oneshot)
-	tree_root.connect_node("pace", 0, "locomotion")
-	tree_root.connect_node("action_oneshot", 0, "pace")
-	tree_root.connect_node("action_oneshot", 1, "action_clip")
-	tree_root.connect_node("output", 0, "action_oneshot")
-
-	_anim_tree = AnimationTree.new()
-	_anim_tree.tree_root = tree_root
-	_anim_tree.anim_player = anim_player.get_path()
-	add_child(_anim_tree)
-	_anim_tree.active = true
+func _get_straight_ahead() -> Vector3:
+	return _npc.global_position + _npc.get_facing_direction() * HEAD_LOOK_DISTANCE \
+			+ Vector3.UP * _npc.get_eye_height()
 
 
-## Same lookup convention as player_animation_component.gd's own
-## _setup_head_look(): named lookup first ("LookAt", which the copied rig
-## does carry — see the npc.tscn commit), then a type-scan fallback with a
-## warning as the safety net if a future re-copy ever loses that name.
 func _setup_head_look() -> void:
-	_skeleton = _npc.get_node_or_null(
-		"player_base_mesh/GeneralSkeleton/RetargetModifier3D/OriginalSkeleton"
-	) as Skeleton3D
-	if _skeleton == null:
-		push_warning("[NPCAnimationComponent] Skeleton3D not found — head look disabled")
-		return
-
-	_head_lookat = _skeleton.get_node_or_null("LookAt") as LookAtModifier3D
-	if _head_lookat == null:
-		for child in _skeleton.get_children():
-			if child is LookAtModifier3D:
-				_head_lookat = child
-				break
-	if _head_lookat == null:
-		push_warning("[NPCAnimationComponent] LookAtModifier3D not found under Skeleton3D — head look disabled")
-		return
-
+	_head_lookat = _rig.look_at_modifier
 	_head_look_node = Node3D.new()
 	_head_look_node.name = "HeadLookTarget"
 	add_child(_head_look_node)
-	_head_look_node.global_position = (
-		_npc.global_position + _npc.get_facing_direction() * HEAD_LOOK_DISTANCE
-		+ Vector3.UP * _npc.get_eye_height()
-	)
-
+	_head_look_node.global_position = _get_straight_ahead()
 	_head_lookat.bone_name = HEAD_BONE_NAME
 	_head_lookat.use_angle_limitation = true
+	## Limits and duration must be set explicitly: use_angle_limitation alone clamps to 0,
+	## and with no duration leaving the limit snaps the axis instead of easing it.
 	_head_lookat.primary_limit_angle = head_look_primary_limit_deg
 	_head_lookat.secondary_limit_angle = head_look_secondary_limit_deg
 	_head_lookat.duration = head_look_duration

@@ -30,8 +30,8 @@ class_name GarmentData
 
 ## The skinned MeshInstance3D that IS this garment on screen, named rather
 ## than pathed. A NodePath would be scene-specific and would not survive
-## being read by an NPC; the name is a convention both rigs already satisfy
-## (npc.tscn carries the same five mesh names as player.tscn).
+## being read by an NPC. The bodies of today are one mesh with their clothes on
+## (PersonLook), so nothing has one yet.
 ##
 ## Clothing is a skinned mesh whose visibility is toggled, never a
 ## BoneAttachment3D child — a bone attachment follows one bone rigidly, which

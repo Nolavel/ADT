@@ -58,15 +58,39 @@ accompany distribution.
 
 ---
 
-## 3D assets
+## People
 
-| Asset | Author | Source | Licence |
-|---|---|---|---|
-| JUMPSUIT Low Poly | DanlyVostok | <https://skfb.ly/p8VJx> | CC BY 4.0 |
+Bodies, clothes and movements (`assets/people/`), made by `tools/people_kit/` out of two sources.
+Meshes were cut to their clothes and hung on other bones, pictures painted over and made dyeable,
+movements put on the same bones, cut and thinned.
 
-CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>
-**Must ship with builds** — CC BY requires attribution wherever the work is
-distributed, including inside the game.
+**Microsoft Rocketbox Avatar Library** — <https://github.com/microsoft/Microsoft-Rocketbox>:
+24 people and the movements of a man and a woman (`moves/man.res`, `moves/woman.res`). MIT License,
+which asks for its text wherever they go. **Must ship with builds**:
+
+> Copyright (c) 2020 Microsoft
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+> NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+> OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Its authors would like research that uses it to cite Gonzalez-Franco et al., "The Rocketbox Library and the Utility of
+Freely Available Rigged Avatars", Frontiers in Virtual Reality 1 (2020), 561558.
+
+**Mesh2Motion** by Scott Petrovic — <https://github.com/scottpetrovic/mesh2motion-app>: what is the
+same for both, fights, weapons, ladders (`moves/common.res`). Its models and animations are
+**CC0 1.0**, some of them by Quaternius. Nothing is owed; named with thanks.
 
 ---
 
@@ -115,7 +139,7 @@ no person was recorded or imitated for this game. The model is not in the reposi
 
 ## Shipping these credits
 
-CC BY, OFL, Apache-2.0 and the Godot MIT notice all attach to the
+OFL, Apache-2.0 and the MIT notices of Godot and Rocketbox all attach to the
 **distributed build**, not to this repository. Putting them only here does
 not satisfy them.
 

@@ -22,6 +22,8 @@ const DOOR_HEIGHT: float = 2.05
 const SEAT_HEIGHT: float = 0.46
 const ROW: float = 0.8
 const DRIVER: Vector3 = Vector3(-0.78, 0.0, -4.1)
+const WHEEL: Transform3D = Transform3D(Basis(Vector3.RIGHT, -1.05), Vector3(-0.78, 0.97, -4.62))
+const WHEEL_RADIUS: float = 0.18
 ## On the pole behind the rear door.
 const TOKEN_BOX: Vector3 = Vector3(HALF_WIDTH - 0.5, 1.05, 0.95 + DOOR_WIDTH * 0.5 + 0.1)
 const DETAIL_RANGE: float = 260.0
@@ -43,6 +45,7 @@ const TAIL: Color = Color("ff3a30")
 ## Every kind of seat has its own place to stand beside it.
 var benches: Array[Seats] = []
 var driver_seat: Seats
+var _wheel: float = 0.0
 var fares: FareBox
 
 var _wings: Array[MeshInstance3D] = []
@@ -182,7 +185,14 @@ func _add_seats() -> void:
 	driver_seat.beside = Vector3(0.85, 0.0, 0.0)
 	driver_seat.reach = 1.1
 	driver_seat.outside = Vector2(13.0, 3.4)
+	turn_wheel(0.0, 0.0)
 	add_child(driver_seat)
+
+
+## What the driver does with it, -1 to 1: it goes round and their hands with it.
+func turn_wheel(turn: float, delta: float) -> void:
+	_wheel = move_toward(_wheel, -turn * 0.9, 3.5 * delta)
+	driver_seat.hold_wheel(WHEEL, WHEEL_RADIUS, _wheel)
 
 
 static func _get_left_rows() -> PackedFloat32Array:
@@ -340,10 +350,9 @@ static func _build_furniture(to: MassBuilder) -> void:
 	to.box(Vector3(0.05, 0.05, 0.42), Vector3(-0.78, 0.92, -4.72), DARK, Basis(Vector3.RIGHT, 0.5))
 	for turn in 8:
 		var angle := TAU * turn / 8.0
-		var tilt := Basis(Vector3.RIGHT, -1.05)
 		to.box(Vector3(0.155, 0.03, 0.03),
-				Vector3(-0.78, 0.97, -4.62) + tilt * Vector3(cos(angle) * 0.18, sin(angle) * 0.18, 0.0),
-				DARK.lightened(0.12), tilt * Basis(Vector3.BACK, angle + PI * 0.5))
+				WHEEL * (Vector3(cos(angle), sin(angle), 0.0) * WHEEL_RADIUS),
+				DARK.lightened(0.12), WHEEL.basis * Basis(Vector3.BACK, angle + PI * 0.5))
 	to.solid(Vector3(1.45, 1.1, 0.7), Vector3(-0.72, 0.55, -4.95))
 	to.box(Vector3(0.54, 0.09, 0.5), DRIVER + Vector3(0.0, SEAT_HEIGHT - 0.045, 0.0), RUST)
 	to.box(Vector3(0.5, 0.75, 0.09), DRIVER + Vector3(0.0, 0.86, 0.28), RUST)

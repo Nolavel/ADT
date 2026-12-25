@@ -154,8 +154,8 @@ const ACTOR_ID: StringName = &"player"
 ##
 ## The window used to be a flat 0.6 s countdown, and that was the whole of the
 ## "R has to be pressed three or four times" bug. Measured 2026-09-02:
-## new3/rifle_shot is 1.167 s and new3/rifle_reload_2 is 1.875 s, plus the
-## weapon_oneshot's 0.1 s fadeout — so a reload asked for right after a shot
+## a shot takes 1.17 s and a reload 1.88 s, plus the fadeout of the gesture
+## — so a reload asked for right after a shot
 ## expired roughly half a second before the hands were free, every single
 ## time, and only a press that happened to land after the clip did anything.
 ## A constant picked without measuring the clip it had to outlast.
@@ -229,9 +229,6 @@ const GESTURE_START_GRACE: float = 0.5
 ## Filters out brief floor-contact flicker on slopes (island heightmap).
 ## 0.15 s ≈ 0.2–0.3 m free fall at current gravity.
 @export var fall_damage_min_air_time: float = 0.15
-
-@export_group("Animation")
-@export var player_animation_player: AnimationPlayer
 
 ## --- Movement State ---
 var current_state: MovementState = MovementState.IDLE
@@ -352,7 +349,8 @@ var _last_health_seen: float = -1.0
 ## --- Components ---
 @onready var navigation_component: NavigationComponent = $NavComponent
 @onready var stamina_manager: StaminaComponent = $StaminaComponent
-@onready var animation_player: AnimationPlayer = $player_base_mesh/AnimationPlayer
+## What one sees of the player.
+@onready var rig: PersonRig = $Rig
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
 @onready var _health: HealthComponent = $HealthComponent
 @onready var _needs: NeedsComponent = $NeedsComponent
@@ -381,7 +379,7 @@ var _last_health_seen: float = -1.0
 ## not $VotiveProjector, since it now sits under a BoneAttachment3D bound to
 ## the head bone rather than directly under this node — see
 ## votive_projector.gd's own header on why.
-@onready var _votive: VotiveProjector = %VotiveProjector
+@onready var _votive: VotiveProjector = ($Rig as PersonRig).votive
 
 
 ## --- Initialization ---
@@ -470,6 +468,8 @@ func _physics_process(delta: float) -> void:
 		_update_reload(delta)
 
 	if not movement_enabled:
+		## On a seat, or with both hands full: the body goes on all the same.
+		_animation_component.update_animation_blend(delta)
 		return
 
 	_animation_component.update_sprint_blend(delta)
@@ -1007,20 +1007,20 @@ func _on_drawn_changed(item_id: StringName) -> void:
 		## slot the item went back to is gone — _last_drawn_from is kept for
 		## exactly this, so a long gun stows over the shoulder rather than at
 		## the hip.
-		_animation_component.play_weapon_gesture(_holster_clip_for_slot(_last_drawn_from))
+		_animation_component.play_gesture(_holster_gesture_for_slot(_last_drawn_from))
 		_last_drawn_from = &""
 		PlayerState.set_stance(PlayerState.Stance.PEACE)
 		return
 
 	_last_drawn_from = _equipment.get_drawn_from()
 
-	_animation_component.play_weapon_gesture(_draw_clip_for_slot(_equipment.get_drawn_from()))
+	_animation_component.play_gesture(_draw_gesture_for_slot(_equipment.get_drawn_from()))
 	var item := ItemCatalog.get_item(item_id)
 	if item != null and item.readability == ItemTraits.Readability.THREATENING:
 		PlayerState.set_stance(PlayerState.Stance.COMBAT)
 
 
-## Which draw clip matches the slot the item actually came from. A chest
+## Which way to draw matches the slot the item actually came from. A chest
 ## pocket reads as a hip-level grab, a thigh pocket as a reach down the leg.
 ##
 ## Matched on the slot id rather than forcing the item into a chosen slot:
@@ -1028,20 +1028,20 @@ func _on_drawn_changed(item_id: StringName) -> void:
 ## no preference argument, which is by design — a firearm belongs in a
 ## jacket's chest pocket once jackets exist. So the animation follows the
 ## data, not the other way round.
-func _draw_clip_for_slot(slot_path: StringName) -> StringName:
+func _draw_gesture_for_slot(slot_path: StringName) -> PlayerAnimationComponent.Gesture:
 	if _is_back_slot(slot_path):
-		return PlayerAnimationComponent.ANIM_DRAW_SHOULDER
+		return PlayerAnimationComponent.Gesture.DRAW_SHOULDER
 	if String(slot_path).contains("thigh"):
-		return PlayerAnimationComponent.ANIM_DRAW_THIGH
-	return PlayerAnimationComponent.ANIM_DRAW_CHEST
+		return PlayerAnimationComponent.Gesture.DRAW_THIGH
+	return PlayerAnimationComponent.Gesture.DRAW_CHEST
 
 
 ## The same question on the way back — a long gun goes over the shoulder,
 ## a pocket item to the hip.
-func _holster_clip_for_slot(slot_path: StringName) -> StringName:
+func _holster_gesture_for_slot(slot_path: StringName) -> PlayerAnimationComponent.Gesture:
 	if _is_back_slot(slot_path):
-		return PlayerAnimationComponent.ANIM_HOLSTER_BACK
-	return PlayerAnimationComponent.ANIM_HOLSTER
+		return PlayerAnimationComponent.Gesture.STOW_SHOULDER
+	return PlayerAnimationComponent.Gesture.STOW
 
 
 ## Is this path one of the back BODY slots, rather than a pocket. The
@@ -1076,7 +1076,7 @@ func _on_stance_changed_for_equipment(
 ## InteractComponent through has_method() — this file carries no class_name,
 ## the same reason store_item() is reached that way.
 ##
-## The gesture shares weapon_oneshot with draw/holster/fire/reload, so a
+## The gesture is one of those that draw, stow, fire and reload are, so a
 ## pickup during a draw cuts the draw short; they are the same hands and
 ## cannot both be doing something. Movement is deliberately NOT locked, unlike
 ## a punch or a shot: reaching for a thing is not a commitment, and taking
@@ -1085,9 +1085,9 @@ func play_pickup_gesture(object_position: Vector3) -> void:
 	if _animation_component == null:
 		return
 	var height := object_position.y - global_position.y
-	var clip := PlayerAnimationComponent.ANIM_PICKUP_BODY if height >= pickup_ground_height \
-			else PlayerAnimationComponent.ANIM_PICKUP_GROUND
-	_animation_component.play_weapon_gesture(clip)
+	var gesture := PlayerAnimationComponent.Gesture.TAKE_BODY if height >= pickup_ground_height \
+			else PlayerAnimationComponent.Gesture.TAKE_GROUND
+	_animation_component.play_gesture(gesture)
 
 
 ## Somebody lays hands on them. A push for a third of a second or so, whatever the keys say.
@@ -1278,7 +1278,7 @@ func _try_spend_round() -> bool:
 func is_weapon_gesture_active() -> bool:
 	if _animation_component == null:
 		return false
-	return _animation_component.is_weapon_gesture_active()
+	return _animation_component.is_gesture_active()
 
 
 func get_drawn_firearm() -> ItemResource:
@@ -1443,7 +1443,7 @@ func _start_shot() -> void:
 	_shot_resolved = false
 	_shot_gesture_seen = false
 	set_movement_enabled(false)
-	_animation_component.play_weapon_gesture(PlayerAnimationComponent.ANIM_SHOOT_RIFLE)
+	_animation_component.play_gesture(PlayerAnimationComponent.Gesture.SHOOT)
 
 
 ## --- Reload (R) ---
@@ -1549,7 +1549,7 @@ func _begin_reload() -> void:
 	## frame the key was pressed rather than when the rounds land.
 	reload_started.emit(item.id, reload_time)
 	set_movement_enabled(false)
-	_animation_component.play_weapon_gesture(PlayerAnimationComponent.ANIM_RELOAD_RIFLE)
+	_animation_component.play_gesture(PlayerAnimationComponent.Gesture.RELOAD)
 
 
 ## Called from _physics_process() even while movement is locked — same
@@ -1572,7 +1572,7 @@ func _update_reload(delta: float) -> void:
 	## "Has it ended" may only be asked once "has it started" is yes. See
 	## GESTURE_START_GRACE for the race this closes and how it was measured.
 	if not _reload_gesture_seen:
-		if _animation_component.is_weapon_gesture_active():
+		if _animation_component.is_gesture_active():
 			_reload_gesture_seen = true
 		elif _reload_timer < maxf(GESTURE_START_GRACE, reload_time):
 			return
@@ -1583,7 +1583,7 @@ func _update_reload(delta: float) -> void:
 			set_movement_enabled(true)
 			return
 
-	if not _animation_component.is_weapon_gesture_active():
+	if not _animation_component.is_gesture_active():
 		_is_reloading = false
 		set_movement_enabled(true)
 
@@ -1600,7 +1600,7 @@ func _update_shot(delta: float) -> void:
 	## Same "started before ended" rule as the reload — see
 	## GESTURE_START_GRACE.
 	if not _shot_gesture_seen:
-		if _animation_component.is_weapon_gesture_active():
+		if _animation_component.is_gesture_active():
 			_shot_gesture_seen = true
 		elif _shot_timer < maxf(GESTURE_START_GRACE, shot_hit_delay):
 			return
@@ -1609,7 +1609,7 @@ func _update_shot(delta: float) -> void:
 			set_movement_enabled(true)
 			return
 
-	if not _animation_component.is_weapon_gesture_active():
+	if not _animation_component.is_gesture_active():
 		_is_shooting = false
 		set_movement_enabled(true)
 
@@ -1759,6 +1759,11 @@ func get_aim_point() -> Vector3:
 	if tps_aim == null:
 		return Vector3.ZERO
 	return tps_aim.get_aim_target(shot_range, [get_rid()])
+
+
+## The line a round would take if one fired now, for whoever holds the gun.
+func get_shot_line() -> Vector3:
+	return _shot_direction(_shot_origin())
 
 
 ## The direction a shot travels from `origin`, in FULL 3D — this is where the

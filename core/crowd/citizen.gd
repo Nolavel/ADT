@@ -3,7 +3,7 @@
 #
 # A person is a list of steps: go there, wait, get into that car, sit down. Away
 # from the player nobody carries them out. A step is worked out once, when it
-# begins, and a picture walks it by itself (Figures). Near the player a body from
+# begins, and a picture walks it by itself (FigureRow). Near the player a body from
 # the pool has the same step for its errand and walks it on its own feet, sees,
 # gets frightened, falls. Which of the two it is, is up to CrowdSystem.
 #
@@ -27,7 +27,7 @@ class Step:
 	var seconds: float = INF
 	## WAIT: over as soon as this says so.
 	var until: Callable
-	var clip: FigureSheet.Clip = FigureSheet.Clip.STAND
+	var posture: PersonManner.Posture = PersonManner.Posture.STAND
 	var seats: Seats
 	var place: int
 	var frame: Node3D
@@ -44,9 +44,12 @@ const NEAR: float = 0.45
 
 var archetype: NPCArchetypeData
 var nature: ActorBase.Nature = ActorBase.Nature.HUMAN
-## Index in NPCBase.FACES.
-var tone: int = 0
-## Metres a second.
+## Their number among all people: by it goes what is theirs and stays so, their looks,
+## the colours they wear, their walk (NPCArchetypeData, PersonManner).
+var who: int = 0
+var look: PersonLook
+var dye: PersonDye
+## Metres a second. As fast as their walk is made for, or their feet would slide.
 var pace: float = 1.3
 ## Nobody in particular until a record names them, see ActorBase.ensure_actor_id().
 var actor_id: StringName = &""
@@ -64,6 +67,8 @@ var place: int = -1
 var along: float = 0.0
 var way: int = 1
 var aside: float = 0.0
+## Whom they are talking to, by instance id, or 0.
+var company: int = 0
 
 ## How much of their pace whoever is in front leaves them, and to which side they give
 ## way. CrowdSystem sees to both.
@@ -73,11 +78,11 @@ var shove: Vector3 = Vector3.ZERO
 
 ## Behind a door or in it: a picture however near the player is.
 var is_out_of_reach: bool = false
-## In `_figures`, or -1. Figures sees to it.
+## In `_row`, or -1. FigureRow sees to it.
 var slot: int = -1
 
 var _controller: IdleNPCController = null
-var _figures: Figures = null
+var _row: FigureRow = null
 var _is_far: bool = false
 var _steps: Array[Step] = []
 var _step: Step = null
@@ -87,11 +92,21 @@ var _yaw: float = 0.0
 var _velocity: Vector3
 var _since: float = 0.0
 var _ends: float = 0.0
-var _clip: FigureSheet.Clip = FigureSheet.Clip.STAND
-## Where in the cycle of the clip they are, 0 to 1.
+var _posture: PersonManner.Posture = PersonManner.Posture.STAND
+## Where in the cycle of the movement they are, 0 to 1.
 var _part: float = randf()
 ## Something came between: the venue is asked where to go on from.
 var _is_astray: bool = false
+
+
+func _init(role: NPCArchetypeData, number: int, of_nature: ActorBase.Nature = ActorBase.Nature.HUMAN) -> void:
+	archetype = role
+	who = number
+	nature = of_nature
+	look = role.get_look(who, nature)
+	dye = role.get_dye(who)
+	pace = PersonMoves.get_pace(look.frame.moves.get_animation(_get_move(PersonManner.Posture.WALK))) \
+			* look.frame.hips * randf_range(0.95, 1.12)
 
 
 # -- What to do -----------------------------------------------------------
@@ -103,17 +118,17 @@ func go(to: Vector3) -> Citizen:
 	return self
 
 
-func wait(seconds: float, clip: FigureSheet.Clip = FigureSheet.Clip.STAND, yaw: float = NAN) -> Citizen:
+func wait(seconds: float, posture: PersonManner.Posture = PersonManner.Posture.STAND, yaw: float = NAN) -> Citizen:
 	var step := Step.new(Kind.WAIT)
 	step.seconds = seconds
-	step.clip = clip
+	step.posture = posture
 	step.yaw = yaw
 	_steps.append(step)
 	return self
 
 
-func wait_until(what: Callable, clip: FigureSheet.Clip = FigureSheet.Clip.STAND, yaw: float = NAN) -> Citizen:
-	wait(INF, clip, yaw)
+func wait_until(what: Callable, posture: PersonManner.Posture = PersonManner.Posture.STAND, yaw: float = NAN) -> Citizen:
+	wait(INF, posture, yaw)
 	_steps[-1].until = what
 	return self
 
@@ -147,9 +162,21 @@ func then(what: Callable) -> Citizen:
 	return self
 
 
+## Does what `first` adds to the plans, and only then goes on with what they were at.
+func before_that(now: float, first: Callable) -> void:
+	var rest: Array[Step] = _steps.duplicate()
+	if _step != null and _step.kind == Kind.WAIT:
+		_step.seconds = _ends - now
+		rest.push_front(_step)
+	drop_plans(now)
+	first.call()
+	_steps.append_array(rest)
+
+
 ## Forgets everything it was about to do, the present step included.
 func drop_plans(now: float) -> void:
 	_steps.clear()
+	company = 0
 	_settle(now)
 	_step = null
 	_ends = now
@@ -190,11 +217,28 @@ func is_seated() -> bool:
 	return seats != null
 
 
+## On their feet, waiting for nothing in particular.
+func is_idle() -> bool:
+	return _step != null and _step.kind == Kind.WAIT and not _step.until.is_valid() and not is_seated() \
+			and _posture != PersonManner.Posture.SQUAT and company == 0 and not _is_astray
+
+
+func is_talking_to(who: Citizen) -> bool:
+	return company == who.get_instance_id() and not _is_astray
+
+
+## Until the other one has something better to do.
+func talk(other: Citizen, seconds: float, posture: PersonManner.Posture, yaw: float) -> Citizen:
+	wait(seconds, posture, yaw)
+	_steps[-1].until = func() -> bool: return not other.is_talking_to(self)
+	return self
+
+
 ## One of the ways people like them stand about. Nobody squats in an aisle or in a lift:
 ## there they are `upright`.
-func pick_posture(upright: bool = false) -> FigureSheet.Clip:
-	var posture := archetype.postures[randi() % archetype.postures.size()] as FigureSheet.Clip
-	return FigureSheet.Clip.STAND if upright and posture == FigureSheet.Clip.SQUATTING else posture
+func pick_posture(upright: bool = false) -> PersonManner.Posture:
+	var posture := archetype.postures[randi() % archetype.postures.size()] as PersonManner.Posture
+	return PersonManner.Posture.STAND if upright and posture == PersonManner.Posture.SQUAT else posture
 
 
 # -- As time goes by ------------------------------------------------------
@@ -249,9 +293,9 @@ func _begin_next(now: float) -> bool:
 				_velocity = to.normalized() * pace
 				_yaw = atan2(to.x, to.z)
 				_ends = now + to.length() / pace
-			_clip = FigureSheet.Clip.WALK
+			_posture = PersonManner.Posture.WALK
 		Kind.WAIT:
-			_clip = FigureSheet.Clip.SIT if is_seated() else _step.clip
+			_posture = PersonManner.Posture.SIT if is_seated() else _step.posture
 			_ends = now + _step.seconds
 			if not is_nan(_step.yaw) and not is_seated():
 				_yaw = _step.yaw
@@ -273,9 +317,9 @@ func _settle(now: float) -> void:
 		_at = _into_frame(body.global_position)
 		_yaw = body.global_rotation.y - _get_frame_yaw()
 	else:
-		if _clip == FigureSheet.Clip.WALK:
+		if _posture == PersonManner.Posture.WALK:
 			var walked := Vector2(_velocity.x, _velocity.z).length() * (minf(now, _ends) - _since)
-			_part = fposmod(_part + walked / Figures.SHEET.clips[_clip].w, 1.0)
+			_part = fposmod(_part + walked / _get_timing(_posture).w, 1.0)
 		_at = get_place(now)
 	_velocity = Vector3.ZERO
 	_since = now
@@ -295,7 +339,7 @@ func _sit_down(on: Seats, at: int) -> void:
 		_yaw = seat.basis.get_euler().y + PI - _get_frame_yaw()
 	seats = on
 	place = at
-	_clip = FigureSheet.Clip.SIT
+	_posture = PersonManner.Posture.SIT
 
 
 func _get_up() -> void:
@@ -308,7 +352,7 @@ func _get_up() -> void:
 		_at = _into_frame(seats.get_front(place))
 	seats = null
 	place = -1
-	_clip = FigureSheet.Clip.STAND
+	_posture = PersonManner.Posture.STAND
 
 
 func _change_frame(new_frame: Node3D, now: float) -> void:
@@ -337,7 +381,8 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	_hide()
 	body = new_body
 	body.nature = nature
-	body.become(archetype, tone, actor_id, health, pocket)
+	body.become(archetype, who, actor_id, health, pocket)
+	body.set_posture(get_posture(), fposmod(_part + now / _get_timing(get_posture()).z, 1.0))
 	body.global_position = frame.global_transform * _at if frame != null else _at
 	body.global_rotation = Vector3(0.0, _yaw + _get_frame_yaw(), 0.0)
 	body.reset_physics_interpolation()
@@ -380,6 +425,7 @@ func give_body_back(now: float) -> NPCBase:
 ## Not seen again: whatever they held is free.
 func vanish() -> void:
 	_hide()
+	company = 0
 	if is_seated():
 		seats.let_go(place, self)
 		seats = null
@@ -454,8 +500,8 @@ func get_focus() -> Vector3:
 	return body.global_position + Vector3(sin(facing), 0.0, cos(facing)) * 4.0
 
 
-func get_idle_clip() -> StringName:
-	return FigureSheet.NAMES[_clip if _clip != FigureSheet.Clip.WALK else FigureSheet.Clip.STAND]
+func get_posture() -> PersonManner.Posture:
+	return _posture if _posture != PersonManner.Posture.WALK else PersonManner.Posture.STAND
 
 
 func get_refuge(threat: Vector3) -> Vector3:
@@ -475,13 +521,10 @@ func _show(now: float) -> void:
 	if body != null:
 		return
 	if slot < 0:
-		_figures = venue.crowd.get_figures(frame, _is_far)
-		if not _figures.take(self, archetype.get_suit_color(), (tone + 0.5) / NPCBase.FACES.size()):
-			return
-	var clip := _clip
-	if clip == FigureSheet.Clip.WALK and _velocity == Vector3.ZERO:
-		clip = FigureSheet.Clip.STAND
-	_figures.put(slot, Transform3D(Basis(Vector3.UP, _yaw), _at), clip, _part,
+		_row = venue.crowd.get_figures(frame, _is_far).get_row(look)
+		_row.take(self, dye)
+	var posture := _posture if _velocity != Vector3.ZERO else get_posture()
+	_row.put(slot, Transform3D(Basis(Vector3.UP, _yaw), _at), _get_move(posture), _part,
 			Vector2(Vector2(_velocity.x, _velocity.z).length(), _velocity.y), now)
 
 
@@ -496,6 +539,17 @@ func set_far(is_far: bool) -> void:
 
 
 func _hide() -> void:
-	if slot >= 0 and is_instance_valid(_figures):
-		_figures.give_back(self)
+	if slot >= 0 and is_instance_valid(_row):
+		_row.give_back(self)
 	slot = -1
+
+
+## Which movement that is with them.
+func _get_move(posture: PersonManner.Posture) -> StringName:
+	return archetype.manner.get_move(posture, who)
+
+
+## CrowdMoves.table: first row, frames, seconds, metres of a cycle.
+func _get_timing(posture: PersonManner.Posture) -> Vector4:
+	var moves := look.frame.crowd
+	return moves.table[moves.get_place(_get_move(posture))]

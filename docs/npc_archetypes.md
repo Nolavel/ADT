@@ -13,7 +13,7 @@ Companion pages: `core_loop.md` (why the player is out here at all),
 `NPC_REACTIONS.md` (what the crowd *does*). This page is only about what the
 crowd *looks like*.
 
-Data resources and flat-colour placeholders are implemented. Full silhouette / gait / clothing pass is not. Last reviewed: 2026-09-05
+Implemented for all six roles that have a look of their own: clothes and silhouette, gait, posture, colour (`docs/architecture/people.md`). Last reviewed: 2026-12-25
 
 ---
 
@@ -106,13 +106,13 @@ channels still carry the player-facing vocabulary:
 
 | Channel | Carries | Implementation |
 |---|---|---|
-| Silhouette & clothing | Wealth, role | Mesh / material variant |
-| Gait | Vulnerability, hurry, state | Locomotion speed, posture, animation set |
+| Silhouette & clothing | Wealth, role | `looks`, `looks_of_machines`, `dyes` |
+| Gait | Vulnerability, hurry, state | `manner`: which movements, and as fast as they are |
 | Attention | Alert vs absorbed | Head direction, turn frequency, stance |
 | Density & mix | Which stratum's rules apply | Spawn composition |
 
-Posture is built: `NPCArchetypeData.postures`. A commuter waits with folded hands, a
-vagrant squats, a thug stands ready, a clerk stands straight. **A hand at the ear is
+Posture is part of it: `NPCArchetypeData.postures`. A commuter waits with a slate or folded
+hands, a vagrant squats, a thug stands ready, a clerk stands straight. **A hand at the ear is
 not a posture. It means this one is reporting you**, and nobody does it for another
 reason.
 
@@ -126,33 +126,27 @@ vocabulary, not decoration on individual NPCs.
 
 ---
 
-## 4. Placeholder colours — prototype stage only
+## 4. What each one looks like
 
-The temporary suit colours below identify the role. Faces use a stable
-per-actor tone for humans and a separate finish for machines. Boots and
-headsets share the same dark finish across roles.
+One tells a role by what they wear and how they go, and the colour says it again. All of it is
+data in `data/npc_archetypes/`; who of a role is which goes by their number and stays so.
 
-| Archetype | Colour |
-|---|---|
-| Thug | Black |
-| Patrolman | Red |
-| Clerk | Blue |
-| Commuter | Grey |
-| Vagrant | Brown |
-| Cook | Off-white |
+| Archetype | Wears | Goes | Colour |
+|---|---|---|---|
+| Thug | hoods, a tracksuit | loose, from the shoulders; stands ready | Black |
+| Patrolman | a beret or a cap and a badge; the robot of the pair a visor or a mask | straight, evenly | Red |
+| Clerk | suits | upright, unhurried | Blue |
+| Commuter | work jackets and hard hats, coats, cardigans | briskly | Grey |
+| Vagrant | a woollen hat, overalls, a vest, high boots | shuffles, limps, sways; squats | Brown |
+| Cook | whites and a cap | hardly ever | Off-white |
 
-**This is scaffolding, not the design.** Flat colour coding is a legend the
-player memorises — functionally an overlay drawn on the world, which is the
-thing §3 exists to avoid. It is correct for a greybox where the question is
-"does the loop work once OBSERVE returns information," and it must be
-replaced by silhouette, clothing and gait before the crowd is shown to
-anyone as finished work.
+Colours are a few sets a role (`PersonDye`), the hue of the role in all of them. The colours began
+as a legend for the greybox and are kept because they read from afar; **they may not be the only
+thing that tells two roles apart**. A new look has to pass the rule of §3 in grey.
 
-The replacement is not a repaint. Real readability comes from the
-combination of channels: a clerk is legible through cut, pace and alertness
-together, not because they are blue.
+The player wears a hood and black, like a thug. That is meant: at the bottom they are nobody.
 
-Note for the eventual art pass: Doggerland's readability cannot depend on
+Doggerland's readability cannot depend on
 colour at all — the stratum is dark and tight, and its crowd must separate
 by silhouette and motion under low light.
 
@@ -184,10 +178,8 @@ NPC or rolled per incident.
 
 Open to a contributor against this page:
 
-- Mesh and material variants for the five visual archetypes, satisfying the
-  identifiability rule in §3.
-- Locomotion variants — walk cycles and posture that read as hurried,
-  absorbed, alert — against the existing rig.
+- More looks for a role, satisfying the identifiability rule in §3: `people.md`, Adding.
+- More movements for a manner, against the two frames there are.
 
 Needs a spec from the owner first: spawn composition tuning, witness flag
 assignment, anything touching `PerceptionComponent` or `IncidentRegistry`.
