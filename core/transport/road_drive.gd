@@ -93,7 +93,8 @@ func get_forward() -> Vector3:
 
 ## Eases the body towards standing square on `up`.
 func lean(up: Vector3, delta: float) -> void:
-	_up = _up.slerp(up, Smoothing.damp_factor(LEAN_RATE, delta)).normalized()
+	## Not slerp(): between two directions that all but agree it finds no axis to turn about.
+	_up = _up.lerp(up, Smoothing.damp_factor(LEAN_RATE, delta)).normalized()
 	## Uphill or downhill, but not aside: projected onto the slope the nose would
 	## creep round a little every tick.
 	var forward := get_forward()

@@ -21,7 +21,7 @@ Data resources and flat-colour placeholders are implemented. Full silhouette / g
 
 Everything the player needs from a passer-by answers two questions:
 
-- **Worth taking?** — does this person carry anything.
+- **Worth taking?** — does this person carry anything: tokens, `NPCArchetypeData.pocket`.
 - **Watching me?** — will they notice, and does it matter if they do.
 
 The second axis is not an animation state; head-turning already exists via

@@ -22,6 +22,8 @@ const DOOR_HEIGHT: float = 2.05
 const SEAT_HEIGHT: float = 0.46
 const ROW: float = 0.8
 const DRIVER: Vector3 = Vector3(-0.78, 0.0, -4.1)
+## On the pole behind the rear door.
+const TOKEN_BOX: Vector3 = Vector3(HALF_WIDTH - 0.5, 1.05, 0.95 + DOOR_WIDTH * 0.5 + 0.1)
 const DETAIL_RANGE: float = 260.0
 
 const DARK: Color = Color("202d35")
@@ -39,6 +41,7 @@ const TAIL: Color = Color("ff3a30")
 ## Every kind of seat has its own place to stand beside it.
 var benches: Array[Seats] = []
 var driver_seat: Seats
+var fares: FareBox
 
 var _wings: Array[MeshInstance3D] = []
 var _shutters: Array[CollisionShape3D] = []
@@ -77,6 +80,8 @@ static func create() -> StreetBus:
 	bus.add_child(bus._desk)
 	bus._front = _make_label(Vector3(0.0, 2.5, -HALF_LENGTH - 0.03), PI, 0.0034, 90.0)
 	bus.add_child(bus._front)
+	bus.fares = FareBox.new(bus)
+	bus.add_child(bus.fares)
 	bus.set_doors(0.0)
 	return bus
 
@@ -212,6 +217,13 @@ static func _build_body(to: MassBuilder) -> void:
 		to.lamp(Vector3(0.03, 0.06, DOOR_WIDTH - 0.2), Vector3(HALF_WIDTH - 0.13, 2.08, door), WARM, 2.0)
 		to.box(Vector3(0.24, 0.02, DOOR_WIDTH), Vector3(HALF_WIDTH - 0.14, 0.004, door), MARK)
 		to.box(Vector3(0.05, 2.2, 0.05), Vector3(HALF_WIDTH - 0.5, 1.1, door + DOOR_WIDTH * 0.5 + 0.1), MARK)
+		to.box(Vector3(0.02, 0.24, DOOR_WIDTH - 0.1), Vector3(HALF_WIDTH + 0.0, 2.36, door), DARK)
+	var eye := Vector3(HALF_WIDTH - 0.5, 1.3, DOORS[0] + DOOR_WIDTH * 0.5 + 0.1)
+	to.box(Vector3(0.16, 0.22, 0.12), eye, DARK)
+	to.lamp(Vector3(0.09, 0.09, 0.02), eye + Vector3(0.0, 0.02, -0.065), ICE, 3.0)
+	to.box(Vector3(0.2, 0.32, 0.16), TOKEN_BOX, MARK.darkened(0.45))
+	to.box(Vector3(0.02, 0.1, 0.02), TOKEN_BOX + Vector3(0.0, 0.06, -0.085), DARK)
+	to.lamp(Vector3(0.12, 0.02, 0.02), TOKEN_BOX + Vector3(0.0, 0.13, -0.085), MARK, 3.0)
 	spans.append(Vector2(from, HALF_LENGTH))
 	_build_side(to, 1.0, spans)
 

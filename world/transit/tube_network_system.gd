@@ -403,7 +403,8 @@ func _build_stations() -> void:
 				station.station_name = "Sky Ring   /   F%d" % TRANSFER_FINGERS[s_i]
 			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
 			station.curve_offset = offset
-			station.requires_iris_check = pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP
+			station.price = IrisRecords.FARES.shaft if data.id.begins_with("shaft_") or data.id == "manifold_ring" \
+					else IrisRecords.FARES.tube
 			station.accent_color = data.accent_color
 
 			var ground: Vector2 = _ground.under(Vector2(pt.x, pt.z), TubeStation.PLATFORM_HALF)

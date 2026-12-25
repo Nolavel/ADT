@@ -58,6 +58,8 @@ var _ground: GroundHeight
 ## Sets of four cars nobody is using, by line id.
 var _spare: Dictionary[String, Array] = {}
 var _board_wait: float = 0.0
+## The last stop the player was paid for as a driver.
+var _paid_stop: Dictionary = {}
 
 
 func _ready() -> void:
@@ -394,6 +396,7 @@ func _change_driver(car: MetroCar, body: CharacterBody3D) -> void:
 			var i := train.cars.find(car)
 			if i >= 0 and (body == null or train.is_leading(i) and body.is_in_group(&"player")):
 				train.driver = body
+				_paid_stop = train.get_stop() if train.phase != MetroTrain.Phase.RUNNING else {}
 				car.set_desk("")
 
 
@@ -402,6 +405,10 @@ func _read_controls(train: MetroTrain) -> void:
 	train.lever = -InputSystems.get_move_axis().y
 	if InputSystems.is_jump_just_pressed():
 		train.toggle_doors()
+	if train.phase == MetroTrain.Phase.OPEN and _paid_stop != train.get_stop():
+		_paid_stop = train.get_stop()
+		(get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords).pay_in(
+				train.driver.get_actor_id(), IrisRecords.FARES.train_driver)
 	if Engine.get_physics_frames() % 6 != 0:
 		return
 	var distance := train.get_distance_to_stop()

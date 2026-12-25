@@ -7,6 +7,9 @@
 #
 # Getting in is sitting down at the wheel, seen from outside like everybody else.
 # One gets out near the ground and nearly standing. Left alone it comes down.
+#
+# Nobody owns one: it reads whoever takes the wheel, and the meter runs. When the eye is
+# empty it rolls to a stop, or comes down and does.
 # =============================================================================
 extends HoverBase
 class_name HoverCar
@@ -32,6 +35,13 @@ const SEAT: float = 0.30
 
 var driver_seat: Seats
 var _drive: RoadDrive
+var _reader := IrisAccess.new()
+var _is_paid_for: bool = false
+var _metres: float = 0.0
+
+## The one the player has at the moment: getting in again costs nothing.
+static var _rented: HoverCar = null
+
 var _is_flying: bool = false
 var _driver: CharacterBody3D = null
 var _beam: SpotLight3D
@@ -70,19 +80,30 @@ func _ready() -> void:
 	_beam.spot_angle = 34.0
 	_beam.visible = false
 	add_child(_beam)
+	_reader.label = IrisAccess.make_sign("", 0.0034, 30.0)
+	_reader.label.position = Vector3(0.0, 1.95, 0.4)
+	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_reader.add_child(_reader.label)
+	add_child(_reader)
 
 
 func _physics_process(delta: float) -> void:
 	var throttle := 0.0
 	var turn := 0.0
 	var climb := 0.0
-	if _driver != null and PlayerState.mode == PlayerState.Mode.HOVER:
+	if _driver != null and _is_paid_for and PlayerState.mode == PlayerState.Mode.HOVER:
+		_run_the_meter(delta)
 		## The axis counts screen-wise: forward is negative.
 		throttle = -InputSystems.get_move_axis().y
 		turn = InputSystems.get_move_axis().x
 		climb = clampf(InputSystems.get_hover_vertical_axis() + _border_vertical_bias, -1.0, 1.0)
-	elif _is_flying:
-		climb = -0.35
+	else:
+		if _driver != null:
+			## The meter has cut it off: it still steers, and brakes by itself.
+			turn = InputSystems.get_move_axis().x
+			throttle = -0.5 * clampf(_drive.speed, -1.0, 1.0)
+		if _is_flying:
+			climb = -0.35
 	if climb > 0.0:
 		_is_flying = true
 	if _is_flying:
@@ -147,8 +168,22 @@ func _add_seat(title: String, at: Vector3, has_controls: bool) -> Seats:
 	return seat
 
 
+func _run_the_meter(delta: float) -> void:
+	_metres += absf(_drive.speed) * delta
+	if _metres < IrisRecords.FARES.car_metres:
+		return
+	_metres = 0.0
+	_reader.price = 1
+	_is_paid_for = _reader.read(_driver) == IrisRecords.Answer.PASS
+
+
 func _on_driver_changed(_place: int, body: CharacterBody3D) -> void:
 	_driver = body if body != null and body.is_in_group(&"player") else null
+	if _driver != null and (_rented != self or not _is_paid_for):
+		_reader.price = IrisRecords.FARES.car
+		_is_paid_for = _reader.read(_driver) == IrisRecords.Answer.PASS
+		_metres = 0.0
+		_rented = self
 	_beam.visible = _driver != null
 	if _driver != null:
 		PlayerState.current_hover = self

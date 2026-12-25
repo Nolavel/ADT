@@ -15,6 +15,7 @@ const SHOWN_FOR: float = 4.5
 const FADE: float = 0.5
 const HEIGHT: float = 26.0
 const FONT_SIZE: int = 15
+const PLATE: Color = Color(0.04, 0.05, 0.07, 0.72)
 
 var _player: Node3D = null
 var _records: IrisRecords = null
@@ -71,6 +72,10 @@ func _draw() -> void:
 	if _records == null:
 		return
 	var middle := HEIGHT * 0.5
+	var credit := _records.get_credit(_player.get_actor_id())
+	var tokens := _inventory.get_count(FareGates.TOKEN)
+	var wide := 84.0 + _measure(credit, _credit_by) + _measure(tokens, _tokens_by)
+	draw_rect(Rect2(0.0, 0.0, wide, HEIGHT), PLATE)
 	## An eye, and a coin with a hole in it.
 	var lids := PackedVector2Array()
 	for i in 17:
@@ -78,9 +83,14 @@ func _draw() -> void:
 		lids.append(Vector2(13.0 + cos(turn) * 11.0, middle + sin(turn) * 5.5 * absf(sin(turn))))
 	draw_polyline(lids, IrisAccess.EYE, 1.6, true)
 	draw_circle(Vector2(13.0, middle), 2.8, IrisAccess.EYE)
-	var x := _write(32.0, _records.get_credit(_player.get_actor_id()), _credit_by)
+	var x := _write(32.0, credit, _credit_by)
 	draw_arc(Vector2(x + 26.0, middle), 6.5, 0.0, TAU, 20, IrisAccess.BRASS, 3.0, true)
-	_write(x + 42.0, _inventory.get_count(FareGates.TOKEN), _tokens_by)
+	_write(x + 42.0, tokens, _tokens_by)
+
+
+func _measure(count: int, by: int) -> float:
+	var text := str(count) + ("  %+d" % by if by != 0 else "")
+	return get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x
 
 
 ## A number and how it changed. Returns where the writing ends.

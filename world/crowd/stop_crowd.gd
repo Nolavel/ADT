@@ -3,6 +3,7 @@
 #
 # They come from the pavement and wait, on the bench or on their feet. When a bus
 # stands open they get in at the front while others get off behind and walk away.
+# Whoever pays with a token gets in behind as well, after them (FareBox).
 # =============================================================================
 extends CrowdVenue
 class_name StopCrowd
@@ -111,18 +112,24 @@ func _exchange(bus: BusUser) -> void:
 						who.enter(null)
 						_promenade.take_over(who))
 			delay += APART
-	var count := 0
+	## At the front by eye. Behind, once the others are out, with a token.
+	var next := PackedFloat32Array([0.8, delay + 0.8])
 	for citizen: Citizen in people.duplicate():
-		if ride.people.size() + count >= FULL:
+		if ride.people.size() + _get_boarding(next, delay) >= FULL:
 			break
-		_get_in(citizen, ride, room, 0.8 + APART * count)
-		count += 1
-	if delay + count > 1.0:
-		bus.hold(minf(maxf(delay + 6.0, 5.0 + APART * count), 17.0))
+		var door := 0 if citizen.archetype.pays_by_eye else 1
+		_get_in(citizen, ride, room, door, next[door])
+		next[door] += APART
+	if maxf(next[0], next[1]) > 2.0:
+		bus.hold(minf(maxf(delay + 6.0, maxf(next[0], next[1]) + 4.0), 17.0))
 
 
-func _get_in(citizen: Citizen, ride: Ride, room: StreetBus, delay: float) -> void:
-	var door := Vector3(StreetBus.HALF_WIDTH, 0.0, StreetBus.DOORS[0])
+func _get_boarding(next: PackedFloat32Array, delay: float) -> int:
+	return roundi((next[0] - 0.8 + next[1] - delay - 0.8) / APART)
+
+
+func _get_in(citizen: Citizen, ride: Ride, room: StreetBus, by: int, delay: float) -> void:
+	var door := Vector3(StreetBus.HALF_WIDTH, 0.0, StreetBus.DOORS[by])
 	var outside := room.global_transform * (door + Vector3(0.75, 0.0, 0.0))
 	outside.y = shelter.global_position.y
 	citizen.drop_plans(crowd.get_now())
@@ -132,6 +139,7 @@ func _get_in(citizen: Citizen, ride: Ride, room: StreetBus, delay: float) -> voi
 	citizen.go(_get_front(citizen.get_position(crowd.get_now())))
 	citizen.go(outside).then(func(who: Citizen) -> void:
 		if room.is_open:
+			room.fares.let_in(by)
 			ride.let_in(who, door)
 		else:
 			take_in(who))
