@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - A frame for less than half
+
+The island was half a million triangles, drawn again in every cascade of the sun; now it is in pieces
+that get coarser with distance (`GroundPicture`). Hoops, collars, lamps and buoys lie in cells
+(`Copies`), far hovers and far people are lighter. Same picture, 2.2 to 2.8 times cheaper on software
+Vulkan. The island's heights left the scene file: a start is five seconds shorter.
+`tools/render_probe/frame_cost_cli.gd` measures on a real GPU.
+
+> *Кадр дешевле более чем вдвое при той же картинке, запуск короче на пять секунд; есть замер по системам для живой видеокарты.*
+
 ## 2026-12-25 - Three strata one can walk
 
 The Manifold and the Glare have decks, bridges, doors and people of their own. At 1547 m a ring

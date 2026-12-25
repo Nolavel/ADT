@@ -121,7 +121,7 @@ between its trains and its lift or stairs.
   (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
   nearest of 1660 lamps.
 - `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
-  `GroundGrading` cuts the terrain in its `_ready()` and shows the collider's own grid.
+  `GroundGrading` cuts the terrain in its `_ready()`, and `GroundPicture` shows that grid.
 
 ## What flies between the towers (`world/ways/air_traffic.gd`)
 
