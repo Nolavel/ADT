@@ -67,6 +67,7 @@ var _ground: GroundHeight
 var _spare: Dictionary[String, Array] = {}
 ## Which hoop the car with the player in it goes through next.
 var _last_hoop: int = -1
+var _announcer: MetroAnnouncer
 var _board_wait: float = 0.0
 ## The last stop the player was paid for as a driver.
 var _paid_stop: Dictionary = {}
@@ -88,10 +89,13 @@ func _ready() -> void:
 	for line in _lines:
 		count += line["trains"].size()
 	print("[HoverMetroSystem] Ready: %d lines, %d trains" % [_lines.size(), count])
+	_announcer = MetroAnnouncer.new(_lines)
+	add_child(_announcer)
 
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
+	_announcer.start(_player)
 
 
 func _physics_process(delta: float) -> void:
@@ -498,6 +502,7 @@ func _write_boards(line: Dictionary) -> void:
 			var goal: MetroStation = run.stops[(i + 1) % run.stops.size()]["station"] \
 					if run.next == null else run.stops[-1]["station"]
 			station.set_board(side, "%s   %s" % [goal.title, _say(wait)])
+			_announcer.hear_of(line, station, goal, wait)
 
 
 func _say(seconds: float) -> String:

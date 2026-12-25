@@ -57,6 +57,7 @@ var fare: int = 0
 var takes_tokens: bool = false
 
 var benches: Seats
+var speaker: Speaker
 ## Between the platform and the way out, or null where one comes from another platform.
 var gates: FareGates = null
 ## Per side, -1 left and 1 right of the axis.
@@ -90,6 +91,8 @@ func _ready() -> void:
 		_shutters[side].assign(_get_part("shutter %d" % side, _build_shutters.bind(side)).add_solids(walls))
 	benches = Seats.new(_get_seats())
 	add_child(benches)
+	speaker = Speaker.new(&"pa_station", Vector3(0.0, ROOF - 0.7, 0.0))
+	add_child(speaker)
 	_add_signs()
 	_add_lights()
 	if fare > 0:

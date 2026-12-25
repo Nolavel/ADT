@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Blackrock speaks
+
+The metro and the buses announce their stops, doors and trains (`Speaker`, `MetroAnnouncer`), one voice
+under the clouds and another above. `BrpdRadio`: a net for each stratum, heard near a patrolman, a drone or
+a cruiser; calls name a place and never a person. Drones and inspectors speak too. Subtitles, with a switch
+in the settings. 171 lines written in `tools/sound_kit/voice_lines.py` and read by Kokoro-82M (Apache 2.0).
+> *Метро и автобусы объявляют остановки, у патрулей слышно рацию: вызов, вылет, на месте. Есть субтитры.*
+
 ## 2026-12-25 - Floes from above
 
 The new ice kept its frost at any distance, and from a tower that was a pattern. Farther than 130 m it goes

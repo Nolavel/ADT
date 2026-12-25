@@ -167,8 +167,7 @@ discussed and then dropped out of every subsequent conversation.
   the actor for `attribution.md` §5's deferred Attribution) and `IrisAccess`
   remain design in `docs/blackrock_authorities.md`.
 - **Sound**, what is left of it: `docs/architecture/sound.md` is what there is. Not
-  there: voices (announcements in the metro, what people shout), music, and the radio
-  of BRPD.
+  there: what people shout, and music.
 - **Cameras.** The cheapest BRPD unit and the thing that turns "surveillance
   density" from a word into a gradient. No design beyond the paragraph in
   `blackrock_authorities.md` §2.

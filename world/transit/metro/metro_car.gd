@@ -40,6 +40,7 @@ const TAIL: Color = Color("ff3a30")
 
 var has_cab: bool = false
 var benches: Seats
+var speaker: Speaker
 ## Null without a cab.
 var driver_seat: Seats = null
 
@@ -66,6 +67,8 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 	car.benches = Seats.new(_get_seats(with_cab))
 	car.benches.height = SEAT_HEIGHT
 	car.add_child(car.benches)
+	car.speaker = Speaker.new(&"pa_train", Vector3(0.0, CEILING - 0.15, 0.0))
+	car.add_child(car.speaker)
 	_get_part("body %s %s" % [color.to_html(), with_cab], _build_body.bind(color, with_cab)) \
 			.furnish(car, car).visibility_range_end = INSIDE_RANGE * 1.2
 	for side: int in [-1, 1]:

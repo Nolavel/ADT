@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`ice-and-sound` on `main`)
+Last updated: 2026-12-25 by Claude (`voices` on `main`)
 
 ## Current task
 

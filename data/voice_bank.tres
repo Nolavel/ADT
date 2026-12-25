@@ -1,0 +1,1376 @@
+[gd_resource type="Resource" script_class="VoiceBank" format=3]
+
+[ext_resource type="Script" path="res://core/sound/voice_bank.gd" id="bank"]
+[ext_resource type="Script" path="res://core/sound/voice_line.gd" id="line"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/closing_low_0.ogg" id="closing_low_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/closing_low_1.ogg" id="closing_low_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/closing_sky_0.ogg" id="closing_sky_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/closing_sky_1.ogg" id="closing_sky_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_axis_gate.ogg" id="comes_m1_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_east_ice.ogg" id="comes_m1_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_north_west.ogg" id="comes_m1_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_open_bay.ogg" id="comes_m1_open_bay"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_south_east.ogg" id="comes_m1_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m1_south_west.ogg" id="comes_m1_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m2_caldera.ogg" id="comes_m2_caldera"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/comes_m2_sea_end.ogg" id="comes_m2_sea_end"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/comes_m3_sky_axis_gate.ogg" id="comes_m3_sky_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/comes_m3_sky_east_ice.ogg" id="comes_m3_sky_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/comes_m3_sky_south_west.ogg" id="comes_m3_sky_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_go_0.ogg" id="cruiser_go_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_go_1.ogg" id="cruiser_go_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_go_2.ogg" id="cruiser_go_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_leaves_0.ogg" id="cruiser_leaves_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_leaves_1.ogg" id="cruiser_leaves_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_leaves_2.ogg" id="cruiser_leaves_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_there_0.ogg" id="cruiser_there_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/cruiser_there_1.ogg" id="cruiser_there_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_assault.ogg" id="desk_glare_assault"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_east.ogg" id="desk_glare_at_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_middle.ogg" id="desk_glare_at_middle"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_north.ogg" id="desk_glare_at_north"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_north_east.ogg" id="desk_glare_at_north_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_north_west.ogg" id="desk_glare_at_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_south.ogg" id="desk_glare_at_south"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_south_east.ogg" id="desk_glare_at_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_south_west.ogg" id="desk_glare_at_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_at_west.ogg" id="desk_glare_at_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_empty.ogg" id="desk_glare_empty"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_nobody.ogg" id="desk_glare_nobody"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_seen.ogg" id="desk_glare_seen"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_theft.ogg" id="desk_glare_theft"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/desk_glare_told.ogg" id="desk_glare_told"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_assault.ogg" id="desk_low_assault"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_east.ogg" id="desk_low_at_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_middle.ogg" id="desk_low_at_middle"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_north.ogg" id="desk_low_at_north"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_north_east.ogg" id="desk_low_at_north_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_north_west.ogg" id="desk_low_at_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_south.ogg" id="desk_low_at_south"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_south_east.ogg" id="desk_low_at_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_south_west.ogg" id="desk_low_at_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_at_west.ogg" id="desk_low_at_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_empty.ogg" id="desk_low_empty"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_nobody.ogg" id="desk_low_nobody"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_seen.ogg" id="desk_low_seen"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_theft.ogg" id="desk_low_theft"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/desk_low_told.ogg" id="desk_low_told"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_assault.ogg" id="desk_sky_assault"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_east.ogg" id="desk_sky_at_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_middle.ogg" id="desk_sky_at_middle"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_north.ogg" id="desk_sky_at_north"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_north_east.ogg" id="desk_sky_at_north_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_north_west.ogg" id="desk_sky_at_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_south.ogg" id="desk_sky_at_south"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_south_east.ogg" id="desk_sky_at_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_south_west.ogg" id="desk_sky_at_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_at_west.ogg" id="desk_sky_at_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_empty.ogg" id="desk_sky_empty"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_nobody.ogg" id="desk_sky_nobody"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_seen.ogg" id="desk_sky_seen"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_theft.ogg" id="desk_sky_theft"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_told.ogg" id="desk_sky_told"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_axis_gate.ogg" id="dock_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_dry_dock.ogg" id="dock_dry_dock"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_east_foot.ogg" id="dock_east_foot"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_east_ice.ogg" id="dock_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_north.ogg" id="dock_maruyama_north"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_south.ogg" id="dock_maruyama_south"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_west.ogg" id="dock_maruyama_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_metro_caldera.ogg" id="dock_metro_caldera"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_north_foot.ogg" id="dock_north_foot"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_north_west.ogg" id="dock_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_open_bay.ogg" id="dock_open_bay"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_axis_gate.ogg" id="dock_sky_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_east_ice.ogg" id="dock_sky_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_south_west.ogg" id="dock_sky_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_south_east.ogg" id="dock_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_south_foot.ogg" id="dock_south_foot"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_south_west.ogg" id="dock_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_sump_hill.ogg" id="dock_sump_hill"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_west_foot.ogg" id="dock_west_foot"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_go_0.ogg" id="drone_go_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_go_1.ogg" id="drone_go_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_leaves_0.ogg" id="drone_leaves_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_leaves_1.ogg" id="drone_leaves_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone/drone_sees_0.ogg" id="drone_sees_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone/drone_sees_1.ogg" id="drone_sees_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone/drone_watches_0.ogg" id="drone_watches_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone/drone_watches_1.ogg" id="drone_watches_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/drone/drone_watches_2.ogg" id="drone_watches_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/hailer/hailer_0.ogg" id="hailer_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/hailer/hailer_1.ogg" id="hailer_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/hailer/hailer_2.ogg" id="hailer_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_axis_gate.ogg" id="here_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_branch_row.ogg" id="here_branch_row"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_caldera.ogg" id="here_caldera"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_east_ice.ogg" id="here_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_midway.ogg" id="here_midway"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_north_west.ogg" id="here_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_open_bay.ogg" id="here_open_bay"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_outer_ice.ogg" id="here_outer_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_sea_end.ogg" id="here_sea_end"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/here_sky_axis_gate.ogg" id="here_sky_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/here_sky_east_ice.ogg" id="here_sky_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/here_sky_south_west.ogg" id="here_sky_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_south_east.ogg" id="here_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_south_west.ogg" id="here_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/here_tange.ogg" id="here_tange"]
+[ext_resource type="AudioStream" path="res://assets/voices/inspector/inspector_asks_0.ogg" id="inspector_asks_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/inspector/inspector_asks_1.ogg" id="inspector_asks_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot_near/inspector_passes_0.ogg" id="inspector_passes_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot_near/inspector_passes_1.ogg" id="inspector_passes_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot_near/inspector_throws_0.ogg" id="inspector_throws_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot_near/inspector_throws_1.ogg" id="inspector_throws_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_axis_gate.ogg" id="next_m1_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_east_ice.ogg" id="next_m1_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_north_west.ogg" id="next_m1_north_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_open_bay.ogg" id="next_m1_open_bay"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_south_east.ogg" id="next_m1_south_east"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m1_south_west.ogg" id="next_m1_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_axis_gate.ogg" id="next_m2_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_branch_row.ogg" id="next_m2_branch_row"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_caldera.ogg" id="next_m2_caldera"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_midway.ogg" id="next_m2_midway"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_outer_ice.ogg" id="next_m2_outer_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_sea_end.ogg" id="next_m2_sea_end"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/next_m2_tange.ogg" id="next_m2_tange"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/next_m3_sky_axis_gate.ogg" id="next_m3_sky_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/next_m3_sky_east_ice.ogg" id="next_m3_sky_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/next_m3_sky_south_west.ogg" id="next_m3_sky_south_west"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_0.ogg" id="notice_low_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_1.ogg" id="notice_low_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_2.ogg" id="notice_low_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_3.ogg" id="notice_low_3"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_4.ogg" id="notice_low_4"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_5.ogg" id="notice_low_5"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/notice_low_6.ogg" id="notice_low_6"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/notice_sky_0.ogg" id="notice_sky_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/notice_sky_1.ogg" id="notice_sky_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/notice_sky_2.ogg" id="notice_sky_2"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_sky/notice_sky_3.ogg" id="notice_sky_3"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/talk_glare_0_0.ogg" id="talk_glare_0_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/talk_glare_1_0.ogg" id="talk_glare_1_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/talk_glare_1_1.ogg" id="talk_glare_1_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_glare/talk_glare_2_0.ogg" id="talk_glare_2_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/talk_low_0_0.ogg" id="talk_low_0_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_0_1.ogg" id="talk_low_0_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_1_0.ogg" id="talk_low_1_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot/talk_low_1_1.ogg" id="talk_low_1_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/talk_low_2_0.ogg" id="talk_low_2_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_3_0.ogg" id="talk_low_3_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/talk_low_3_1.ogg" id="talk_low_3_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/talk_low_4_0.ogg" id="talk_low_4_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_5_0.ogg" id="talk_low_5_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot/talk_low_5_1.ogg" id="talk_low_5_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_6_0.ogg" id="talk_low_6_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_low/talk_low_6_1.ogg" id="talk_low_6_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/robot/talk_low_7_0.ogg" id="talk_low_7_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_low_7_1.ogg" id="talk_low_7_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/talk_sky_0_0.ogg" id="talk_sky_0_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/walker/talk_sky_1_0.ogg" id="talk_sky_1_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/talk_sky_1_1.ogg" id="talk_sky_1_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/cruiser/talk_sky_2_0.ogg" id="talk_sky_2_0"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/talk_sky_2_1.ogg" id="talk_sky_2_1"]
+[ext_resource type="AudioStream" path="res://assets/voices/desk_sky/talk_sky_3_0.ogg" id="talk_sky_3_0"]
+
+[sub_resource type="Resource" id="line_closing_low_0"]
+script = ExtResource("line")
+id = &"closing_low_0"
+speaker = "LINE"
+text = "Stand clear. The doors are closing."
+stream = ExtResource("closing_low_0")
+
+[sub_resource type="Resource" id="line_closing_low_1"]
+script = ExtResource("line")
+id = &"closing_low_1"
+speaker = "LINE"
+text = "Please let the doors close."
+stream = ExtResource("closing_low_1")
+
+[sub_resource type="Resource" id="line_closing_sky_0"]
+script = ExtResource("line")
+id = &"closing_sky_0"
+speaker = "LINE"
+text = "Stand clear. The doors are closing."
+stream = ExtResource("closing_sky_0")
+
+[sub_resource type="Resource" id="line_closing_sky_1"]
+script = ExtResource("line")
+id = &"closing_sky_1"
+speaker = "LINE"
+text = "Please let the doors close."
+stream = ExtResource("closing_sky_1")
+
+[sub_resource type="Resource" id="line_comes_m1_axis_gate"]
+script = ExtResource("line")
+id = &"comes_m1_axis_gate"
+speaker = "LINE"
+text = "The train to Axis Gate is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_axis_gate")
+
+[sub_resource type="Resource" id="line_comes_m1_east_ice"]
+script = ExtResource("line")
+id = &"comes_m1_east_ice"
+speaker = "LINE"
+text = "The train to East Ice is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_east_ice")
+
+[sub_resource type="Resource" id="line_comes_m1_north_west"]
+script = ExtResource("line")
+id = &"comes_m1_north_west"
+speaker = "LINE"
+text = "The train to North West is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_north_west")
+
+[sub_resource type="Resource" id="line_comes_m1_open_bay"]
+script = ExtResource("line")
+id = &"comes_m1_open_bay"
+speaker = "LINE"
+text = "The train to Open Bay is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_open_bay")
+
+[sub_resource type="Resource" id="line_comes_m1_south_east"]
+script = ExtResource("line")
+id = &"comes_m1_south_east"
+speaker = "LINE"
+text = "The train to South East is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_south_east")
+
+[sub_resource type="Resource" id="line_comes_m1_south_west"]
+script = ExtResource("line")
+id = &"comes_m1_south_west"
+speaker = "LINE"
+text = "The train to South West is coming in. Stay behind the glass."
+stream = ExtResource("comes_m1_south_west")
+
+[sub_resource type="Resource" id="line_comes_m2_caldera"]
+script = ExtResource("line")
+id = &"comes_m2_caldera"
+speaker = "LINE"
+text = "The train to Caldera is coming in. Stay behind the glass."
+stream = ExtResource("comes_m2_caldera")
+
+[sub_resource type="Resource" id="line_comes_m2_sea_end"]
+script = ExtResource("line")
+id = &"comes_m2_sea_end"
+speaker = "LINE"
+text = "The train to Sea End is coming in. Stay behind the glass."
+stream = ExtResource("comes_m2_sea_end")
+
+[sub_resource type="Resource" id="line_comes_m3_sky_axis_gate"]
+script = ExtResource("line")
+id = &"comes_m3_sky_axis_gate"
+speaker = "LINE"
+text = "The train to Sky Axis Gate is coming in. Stay behind the glass."
+stream = ExtResource("comes_m3_sky_axis_gate")
+
+[sub_resource type="Resource" id="line_comes_m3_sky_east_ice"]
+script = ExtResource("line")
+id = &"comes_m3_sky_east_ice"
+speaker = "LINE"
+text = "The train to Sky East Ice is coming in. Stay behind the glass."
+stream = ExtResource("comes_m3_sky_east_ice")
+
+[sub_resource type="Resource" id="line_comes_m3_sky_south_west"]
+script = ExtResource("line")
+id = &"comes_m3_sky_south_west"
+speaker = "LINE"
+text = "The train to Sky South West is coming in. Stay behind the glass."
+stream = ExtResource("comes_m3_sky_south_west")
+
+[sub_resource type="Resource" id="line_cruiser_go_0"]
+script = ExtResource("line")
+id = &"cruiser_go_0"
+speaker = "CRUISER"
+text = "Cruiser here. I have it, on my way."
+stream = ExtResource("cruiser_go_0")
+
+[sub_resource type="Resource" id="line_cruiser_go_1"]
+script = ExtResource("line")
+id = &"cruiser_go_1"
+speaker = "CRUISER"
+text = "Cruiser. Coming down to the place."
+stream = ExtResource("cruiser_go_1")
+
+[sub_resource type="Resource" id="line_cruiser_go_2"]
+script = ExtResource("line")
+id = &"cruiser_go_2"
+speaker = "CRUISER"
+text = "Copy that. The cruiser is moving."
+stream = ExtResource("cruiser_go_2")
+
+[sub_resource type="Resource" id="line_cruiser_leaves_0"]
+script = ExtResource("line")
+id = &"cruiser_leaves_0"
+speaker = "CRUISER"
+text = "Nobody stayed for us. Going back."
+stream = ExtResource("cruiser_leaves_0")
+
+[sub_resource type="Resource" id="line_cruiser_leaves_1"]
+script = ExtResource("line")
+id = &"cruiser_leaves_1"
+speaker = "CRUISER"
+text = "The place is quiet. I am leaving it."
+stream = ExtResource("cruiser_leaves_1")
+
+[sub_resource type="Resource" id="line_cruiser_leaves_2"]
+script = ExtResource("line")
+id = &"cruiser_leaves_2"
+speaker = "CRUISER"
+text = "Nothing here but ice. Back to the ring."
+stream = ExtResource("cruiser_leaves_2")
+
+[sub_resource type="Resource" id="line_cruiser_there_0"]
+script = ExtResource("line")
+id = &"cruiser_there_0"
+speaker = "CRUISER"
+text = "Cruiser. I am over the place now."
+stream = ExtResource("cruiser_there_0")
+
+[sub_resource type="Resource" id="line_cruiser_there_1"]
+script = ExtResource("line")
+id = &"cruiser_there_1"
+speaker = "CRUISER"
+text = "I am there. My lights are on."
+stream = ExtResource("cruiser_there_1")
+
+[sub_resource type="Resource" id="line_desk_glare_assault"]
+script = ExtResource("line")
+id = &"desk_glare_assault"
+speaker = "DESK"
+text = "All units. Somebody has been attacked."
+stream = ExtResource("desk_glare_assault")
+
+[sub_resource type="Resource" id="line_desk_glare_at_east"]
+script = ExtResource("line")
+id = &"desk_glare_at_east"
+speaker = "DESK"
+text = "The Glare, east of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_east")
+
+[sub_resource type="Resource" id="line_desk_glare_at_middle"]
+script = ExtResource("line")
+id = &"desk_glare_at_middle"
+speaker = "DESK"
+text = "The Glare, on Maruyama itself. Go to the place."
+stream = ExtResource("desk_glare_at_middle")
+
+[sub_resource type="Resource" id="line_desk_glare_at_north"]
+script = ExtResource("line")
+id = &"desk_glare_at_north"
+speaker = "DESK"
+text = "The Glare, north of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_north")
+
+[sub_resource type="Resource" id="line_desk_glare_at_north_east"]
+script = ExtResource("line")
+id = &"desk_glare_at_north_east"
+speaker = "DESK"
+text = "The Glare, north east of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_north_east")
+
+[sub_resource type="Resource" id="line_desk_glare_at_north_west"]
+script = ExtResource("line")
+id = &"desk_glare_at_north_west"
+speaker = "DESK"
+text = "The Glare, north west of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_north_west")
+
+[sub_resource type="Resource" id="line_desk_glare_at_south"]
+script = ExtResource("line")
+id = &"desk_glare_at_south"
+speaker = "DESK"
+text = "The Glare, south of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_south")
+
+[sub_resource type="Resource" id="line_desk_glare_at_south_east"]
+script = ExtResource("line")
+id = &"desk_glare_at_south_east"
+speaker = "DESK"
+text = "The Glare, south east of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_south_east")
+
+[sub_resource type="Resource" id="line_desk_glare_at_south_west"]
+script = ExtResource("line")
+id = &"desk_glare_at_south_west"
+speaker = "DESK"
+text = "The Glare, south west of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_south_west")
+
+[sub_resource type="Resource" id="line_desk_glare_at_west"]
+script = ExtResource("line")
+id = &"desk_glare_at_west"
+speaker = "DESK"
+text = "The Glare, west of Maruyama. Go to the place."
+stream = ExtResource("desk_glare_at_west")
+
+[sub_resource type="Resource" id="line_desk_glare_empty"]
+script = ExtResource("line")
+id = &"desk_glare_empty"
+speaker = "DESK"
+text = "Thank you. We have the eye anyway."
+stream = ExtResource("desk_glare_empty")
+
+[sub_resource type="Resource" id="line_desk_glare_nobody"]
+script = ExtResource("line")
+id = &"desk_glare_nobody"
+speaker = "DESK"
+text = "Everybody is busy. That is new."
+stream = ExtResource("desk_glare_nobody")
+
+[sub_resource type="Resource" id="line_desk_glare_seen"]
+script = ExtResource("line")
+id = &"desk_glare_seen"
+speaker = "DESK"
+text = "One of ours was near it."
+stream = ExtResource("desk_glare_seen")
+
+[sub_resource type="Resource" id="line_desk_glare_theft"]
+script = ExtResource("line")
+id = &"desk_glare_theft"
+speaker = "DESK"
+text = "All units. Something has been stolen."
+stream = ExtResource("desk_glare_theft")
+
+[sub_resource type="Resource" id="line_desk_glare_told"]
+script = ExtResource("line")
+id = &"desk_glare_told"
+speaker = "DESK"
+text = "Somebody called it in. A face, no name."
+stream = ExtResource("desk_glare_told")
+
+[sub_resource type="Resource" id="line_desk_low_assault"]
+script = ExtResource("line")
+id = &"desk_low_assault"
+speaker = "DESK"
+text = "All units. Somebody has been attacked."
+stream = ExtResource("desk_low_assault")
+
+[sub_resource type="Resource" id="line_desk_low_at_east"]
+script = ExtResource("line")
+id = &"desk_low_at_east"
+speaker = "DESK"
+text = "Doggerland, east of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_east")
+
+[sub_resource type="Resource" id="line_desk_low_at_middle"]
+script = ExtResource("line")
+id = &"desk_low_at_middle"
+speaker = "DESK"
+text = "Doggerland, on Maruyama itself. Go to the place."
+stream = ExtResource("desk_low_at_middle")
+
+[sub_resource type="Resource" id="line_desk_low_at_north"]
+script = ExtResource("line")
+id = &"desk_low_at_north"
+speaker = "DESK"
+text = "Doggerland, north of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_north")
+
+[sub_resource type="Resource" id="line_desk_low_at_north_east"]
+script = ExtResource("line")
+id = &"desk_low_at_north_east"
+speaker = "DESK"
+text = "Doggerland, north east of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_north_east")
+
+[sub_resource type="Resource" id="line_desk_low_at_north_west"]
+script = ExtResource("line")
+id = &"desk_low_at_north_west"
+speaker = "DESK"
+text = "Doggerland, north west of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_north_west")
+
+[sub_resource type="Resource" id="line_desk_low_at_south"]
+script = ExtResource("line")
+id = &"desk_low_at_south"
+speaker = "DESK"
+text = "Doggerland, south of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_south")
+
+[sub_resource type="Resource" id="line_desk_low_at_south_east"]
+script = ExtResource("line")
+id = &"desk_low_at_south_east"
+speaker = "DESK"
+text = "Doggerland, south east of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_south_east")
+
+[sub_resource type="Resource" id="line_desk_low_at_south_west"]
+script = ExtResource("line")
+id = &"desk_low_at_south_west"
+speaker = "DESK"
+text = "Doggerland, south west of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_south_west")
+
+[sub_resource type="Resource" id="line_desk_low_at_west"]
+script = ExtResource("line")
+id = &"desk_low_at_west"
+speaker = "DESK"
+text = "Doggerland, west of Maruyama. Go to the place."
+stream = ExtResource("desk_low_at_west")
+
+[sub_resource type="Resource" id="line_desk_low_empty"]
+script = ExtResource("line")
+id = &"desk_low_empty"
+speaker = "DESK"
+text = "Then it stays open. Like the others."
+stream = ExtResource("desk_low_empty")
+
+[sub_resource type="Resource" id="line_desk_low_nobody"]
+script = ExtResource("line")
+id = &"desk_low_nobody"
+speaker = "DESK"
+text = "Nobody is free. It goes on the list."
+stream = ExtResource("desk_low_nobody")
+
+[sub_resource type="Resource" id="line_desk_low_seen"]
+script = ExtResource("line")
+id = &"desk_low_seen"
+speaker = "DESK"
+text = "One of ours was near it."
+stream = ExtResource("desk_low_seen")
+
+[sub_resource type="Resource" id="line_desk_low_theft"]
+script = ExtResource("line")
+id = &"desk_low_theft"
+speaker = "DESK"
+text = "All units. Something has been stolen."
+stream = ExtResource("desk_low_theft")
+
+[sub_resource type="Resource" id="line_desk_low_told"]
+script = ExtResource("line")
+id = &"desk_low_told"
+speaker = "DESK"
+text = "Somebody called it in. A face, no name."
+stream = ExtResource("desk_low_told")
+
+[sub_resource type="Resource" id="line_desk_sky_assault"]
+script = ExtResource("line")
+id = &"desk_sky_assault"
+speaker = "DESK"
+text = "All units. Somebody has been attacked."
+stream = ExtResource("desk_sky_assault")
+
+[sub_resource type="Resource" id="line_desk_sky_at_east"]
+script = ExtResource("line")
+id = &"desk_sky_at_east"
+speaker = "DESK"
+text = "The Manifold, east of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_east")
+
+[sub_resource type="Resource" id="line_desk_sky_at_middle"]
+script = ExtResource("line")
+id = &"desk_sky_at_middle"
+speaker = "DESK"
+text = "The Manifold, on Maruyama itself. Go to the place."
+stream = ExtResource("desk_sky_at_middle")
+
+[sub_resource type="Resource" id="line_desk_sky_at_north"]
+script = ExtResource("line")
+id = &"desk_sky_at_north"
+speaker = "DESK"
+text = "The Manifold, north of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_north")
+
+[sub_resource type="Resource" id="line_desk_sky_at_north_east"]
+script = ExtResource("line")
+id = &"desk_sky_at_north_east"
+speaker = "DESK"
+text = "The Manifold, north east of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_north_east")
+
+[sub_resource type="Resource" id="line_desk_sky_at_north_west"]
+script = ExtResource("line")
+id = &"desk_sky_at_north_west"
+speaker = "DESK"
+text = "The Manifold, north west of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_north_west")
+
+[sub_resource type="Resource" id="line_desk_sky_at_south"]
+script = ExtResource("line")
+id = &"desk_sky_at_south"
+speaker = "DESK"
+text = "The Manifold, south of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_south")
+
+[sub_resource type="Resource" id="line_desk_sky_at_south_east"]
+script = ExtResource("line")
+id = &"desk_sky_at_south_east"
+speaker = "DESK"
+text = "The Manifold, south east of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_south_east")
+
+[sub_resource type="Resource" id="line_desk_sky_at_south_west"]
+script = ExtResource("line")
+id = &"desk_sky_at_south_west"
+speaker = "DESK"
+text = "The Manifold, south west of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_south_west")
+
+[sub_resource type="Resource" id="line_desk_sky_at_west"]
+script = ExtResource("line")
+id = &"desk_sky_at_west"
+speaker = "DESK"
+text = "The Manifold, west of Maruyama. Go to the place."
+stream = ExtResource("desk_sky_at_west")
+
+[sub_resource type="Resource" id="line_desk_sky_empty"]
+script = ExtResource("line")
+id = &"desk_sky_empty"
+speaker = "DESK"
+text = "Understood. The report stays open."
+stream = ExtResource("desk_sky_empty")
+
+[sub_resource type="Resource" id="line_desk_sky_nobody"]
+script = ExtResource("line")
+id = &"desk_sky_nobody"
+speaker = "DESK"
+text = "Nobody is free. Give it two minutes."
+stream = ExtResource("desk_sky_nobody")
+
+[sub_resource type="Resource" id="line_desk_sky_seen"]
+script = ExtResource("line")
+id = &"desk_sky_seen"
+speaker = "DESK"
+text = "One of ours was near it."
+stream = ExtResource("desk_sky_seen")
+
+[sub_resource type="Resource" id="line_desk_sky_theft"]
+script = ExtResource("line")
+id = &"desk_sky_theft"
+speaker = "DESK"
+text = "All units. Something has been stolen."
+stream = ExtResource("desk_sky_theft")
+
+[sub_resource type="Resource" id="line_desk_sky_told"]
+script = ExtResource("line")
+id = &"desk_sky_told"
+speaker = "DESK"
+text = "Somebody called it in. A face, no name."
+stream = ExtResource("desk_sky_told")
+
+[sub_resource type="Resource" id="line_dock_axis_gate"]
+script = ExtResource("line")
+id = &"dock_axis_gate"
+speaker = "LINE"
+text = "Next stop, Axis Gate."
+stream = ExtResource("dock_axis_gate")
+
+[sub_resource type="Resource" id="line_dock_dry_dock"]
+script = ExtResource("line")
+id = &"dock_dry_dock"
+speaker = "LINE"
+text = "Next stop, Dry Dock."
+stream = ExtResource("dock_dry_dock")
+
+[sub_resource type="Resource" id="line_dock_east_foot"]
+script = ExtResource("line")
+id = &"dock_east_foot"
+speaker = "LINE"
+text = "Next stop, East Foot."
+stream = ExtResource("dock_east_foot")
+
+[sub_resource type="Resource" id="line_dock_east_ice"]
+script = ExtResource("line")
+id = &"dock_east_ice"
+speaker = "LINE"
+text = "Next stop, East Ice."
+stream = ExtResource("dock_east_ice")
+
+[sub_resource type="Resource" id="line_dock_maruyama_north"]
+script = ExtResource("line")
+id = &"dock_maruyama_north"
+speaker = "LINE"
+text = "Next stop, Maruyama North."
+stream = ExtResource("dock_maruyama_north")
+
+[sub_resource type="Resource" id="line_dock_maruyama_south"]
+script = ExtResource("line")
+id = &"dock_maruyama_south"
+speaker = "LINE"
+text = "Next stop, Maruyama South."
+stream = ExtResource("dock_maruyama_south")
+
+[sub_resource type="Resource" id="line_dock_maruyama_west"]
+script = ExtResource("line")
+id = &"dock_maruyama_west"
+speaker = "LINE"
+text = "Next stop, Maruyama West."
+stream = ExtResource("dock_maruyama_west")
+
+[sub_resource type="Resource" id="line_dock_metro_caldera"]
+script = ExtResource("line")
+id = &"dock_metro_caldera"
+speaker = "LINE"
+text = "Next stop, Metro Caldera."
+stream = ExtResource("dock_metro_caldera")
+
+[sub_resource type="Resource" id="line_dock_north_foot"]
+script = ExtResource("line")
+id = &"dock_north_foot"
+speaker = "LINE"
+text = "Next stop, North Foot."
+stream = ExtResource("dock_north_foot")
+
+[sub_resource type="Resource" id="line_dock_north_west"]
+script = ExtResource("line")
+id = &"dock_north_west"
+speaker = "LINE"
+text = "Next stop, North West."
+stream = ExtResource("dock_north_west")
+
+[sub_resource type="Resource" id="line_dock_open_bay"]
+script = ExtResource("line")
+id = &"dock_open_bay"
+speaker = "LINE"
+text = "Next stop, Open Bay."
+stream = ExtResource("dock_open_bay")
+
+[sub_resource type="Resource" id="line_dock_sky_axis_gate"]
+script = ExtResource("line")
+id = &"dock_sky_axis_gate"
+speaker = "LINE"
+text = "Next stop, Sky Axis Gate."
+stream = ExtResource("dock_sky_axis_gate")
+
+[sub_resource type="Resource" id="line_dock_sky_east_ice"]
+script = ExtResource("line")
+id = &"dock_sky_east_ice"
+speaker = "LINE"
+text = "Next stop, Sky East Ice."
+stream = ExtResource("dock_sky_east_ice")
+
+[sub_resource type="Resource" id="line_dock_sky_south_west"]
+script = ExtResource("line")
+id = &"dock_sky_south_west"
+speaker = "LINE"
+text = "Next stop, Sky South West."
+stream = ExtResource("dock_sky_south_west")
+
+[sub_resource type="Resource" id="line_dock_south_east"]
+script = ExtResource("line")
+id = &"dock_south_east"
+speaker = "LINE"
+text = "Next stop, South East."
+stream = ExtResource("dock_south_east")
+
+[sub_resource type="Resource" id="line_dock_south_foot"]
+script = ExtResource("line")
+id = &"dock_south_foot"
+speaker = "LINE"
+text = "Next stop, South Foot."
+stream = ExtResource("dock_south_foot")
+
+[sub_resource type="Resource" id="line_dock_south_west"]
+script = ExtResource("line")
+id = &"dock_south_west"
+speaker = "LINE"
+text = "Next stop, South West."
+stream = ExtResource("dock_south_west")
+
+[sub_resource type="Resource" id="line_dock_sump_hill"]
+script = ExtResource("line")
+id = &"dock_sump_hill"
+speaker = "LINE"
+text = "Next stop, Sump Hill."
+stream = ExtResource("dock_sump_hill")
+
+[sub_resource type="Resource" id="line_dock_west_foot"]
+script = ExtResource("line")
+id = &"dock_west_foot"
+speaker = "LINE"
+text = "Next stop, West Foot."
+stream = ExtResource("dock_west_foot")
+
+[sub_resource type="Resource" id="line_drone_go_0"]
+script = ExtResource("line")
+id = &"drone_go_0"
+speaker = "DRONE"
+text = "Drone nine. I am going to the place."
+stream = ExtResource("drone_go_0")
+
+[sub_resource type="Resource" id="line_drone_go_1"]
+script = ExtResource("line")
+id = &"drone_go_1"
+speaker = "DRONE"
+text = "Drone nine again. I am on my way to it."
+stream = ExtResource("drone_go_1")
+
+[sub_resource type="Resource" id="line_drone_leaves_0"]
+script = ExtResource("line")
+id = &"drone_leaves_0"
+speaker = "DRONE"
+text = "There is nobody here. Back to the round."
+stream = ExtResource("drone_leaves_0")
+
+[sub_resource type="Resource" id="line_drone_leaves_1"]
+script = ExtResource("line")
+id = &"drone_leaves_1"
+speaker = "DRONE"
+text = "Search is over. Nobody found."
+stream = ExtResource("drone_leaves_1")
+
+[sub_resource type="Resource" id="line_drone_sees_0"]
+script = ExtResource("line")
+id = &"drone_sees_0"
+speaker = "DRONE"
+text = "You there. Stay where you are."
+stream = ExtResource("drone_sees_0")
+
+[sub_resource type="Resource" id="line_drone_sees_1"]
+script = ExtResource("line")
+id = &"drone_sees_1"
+speaker = "DRONE"
+text = "Stand still. This place was reported."
+stream = ExtResource("drone_sees_1")
+
+[sub_resource type="Resource" id="line_drone_watches_0"]
+script = ExtResource("line")
+id = &"drone_watches_0"
+speaker = "DRONE"
+text = "Lower your hands, please."
+stream = ExtResource("drone_watches_0")
+
+[sub_resource type="Resource" id="line_drone_watches_1"]
+script = ExtResource("line")
+id = &"drone_watches_1"
+speaker = "DRONE"
+text = "I can see your hands. Lower them."
+stream = ExtResource("drone_watches_1")
+
+[sub_resource type="Resource" id="line_drone_watches_2"]
+script = ExtResource("line")
+id = &"drone_watches_2"
+speaker = "DRONE"
+text = "Hands down. Nobody has reported you yet."
+stream = ExtResource("drone_watches_2")
+
+[sub_resource type="Resource" id="line_hailer_0"]
+script = ExtResource("line")
+id = &"hailer_0"
+speaker = "CRUISER"
+text = "This is B.R.P.D. This place has been reported."
+stream = ExtResource("hailer_0")
+
+[sub_resource type="Resource" id="line_hailer_1"]
+script = ExtResource("line")
+id = &"hailer_1"
+speaker = "CRUISER"
+text = "Stay calm. We came for the place, not for you."
+stream = ExtResource("hailer_1")
+
+[sub_resource type="Resource" id="line_hailer_2"]
+script = ExtResource("line")
+id = &"hailer_2"
+speaker = "CRUISER"
+text = "Move along. This place is being looked at."
+stream = ExtResource("hailer_2")
+
+[sub_resource type="Resource" id="line_here_axis_gate"]
+script = ExtResource("line")
+id = &"here_axis_gate"
+speaker = "LINE"
+text = "Axis Gate."
+stream = ExtResource("here_axis_gate")
+
+[sub_resource type="Resource" id="line_here_branch_row"]
+script = ExtResource("line")
+id = &"here_branch_row"
+speaker = "LINE"
+text = "Branch Row."
+stream = ExtResource("here_branch_row")
+
+[sub_resource type="Resource" id="line_here_caldera"]
+script = ExtResource("line")
+id = &"here_caldera"
+speaker = "LINE"
+text = "Caldera."
+stream = ExtResource("here_caldera")
+
+[sub_resource type="Resource" id="line_here_east_ice"]
+script = ExtResource("line")
+id = &"here_east_ice"
+speaker = "LINE"
+text = "East Ice."
+stream = ExtResource("here_east_ice")
+
+[sub_resource type="Resource" id="line_here_midway"]
+script = ExtResource("line")
+id = &"here_midway"
+speaker = "LINE"
+text = "Midway."
+stream = ExtResource("here_midway")
+
+[sub_resource type="Resource" id="line_here_north_west"]
+script = ExtResource("line")
+id = &"here_north_west"
+speaker = "LINE"
+text = "North West."
+stream = ExtResource("here_north_west")
+
+[sub_resource type="Resource" id="line_here_open_bay"]
+script = ExtResource("line")
+id = &"here_open_bay"
+speaker = "LINE"
+text = "Open Bay."
+stream = ExtResource("here_open_bay")
+
+[sub_resource type="Resource" id="line_here_outer_ice"]
+script = ExtResource("line")
+id = &"here_outer_ice"
+speaker = "LINE"
+text = "Outer Ice."
+stream = ExtResource("here_outer_ice")
+
+[sub_resource type="Resource" id="line_here_sea_end"]
+script = ExtResource("line")
+id = &"here_sea_end"
+speaker = "LINE"
+text = "Sea End."
+stream = ExtResource("here_sea_end")
+
+[sub_resource type="Resource" id="line_here_sky_axis_gate"]
+script = ExtResource("line")
+id = &"here_sky_axis_gate"
+speaker = "LINE"
+text = "Sky Axis Gate."
+stream = ExtResource("here_sky_axis_gate")
+
+[sub_resource type="Resource" id="line_here_sky_east_ice"]
+script = ExtResource("line")
+id = &"here_sky_east_ice"
+speaker = "LINE"
+text = "Sky East Ice."
+stream = ExtResource("here_sky_east_ice")
+
+[sub_resource type="Resource" id="line_here_sky_south_west"]
+script = ExtResource("line")
+id = &"here_sky_south_west"
+speaker = "LINE"
+text = "Sky South West."
+stream = ExtResource("here_sky_south_west")
+
+[sub_resource type="Resource" id="line_here_south_east"]
+script = ExtResource("line")
+id = &"here_south_east"
+speaker = "LINE"
+text = "South East."
+stream = ExtResource("here_south_east")
+
+[sub_resource type="Resource" id="line_here_south_west"]
+script = ExtResource("line")
+id = &"here_south_west"
+speaker = "LINE"
+text = "South West."
+stream = ExtResource("here_south_west")
+
+[sub_resource type="Resource" id="line_here_tange"]
+script = ExtResource("line")
+id = &"here_tange"
+speaker = "LINE"
+text = "Tange."
+stream = ExtResource("here_tange")
+
+[sub_resource type="Resource" id="line_inspector_asks_0"]
+script = ExtResource("line")
+id = &"inspector_asks_0"
+speaker = "INSPECTOR"
+text = "Tickets, please. Look at him, not at me."
+stream = ExtResource("inspector_asks_0")
+
+[sub_resource type="Resource" id="line_inspector_asks_1"]
+script = ExtResource("line")
+id = &"inspector_asks_1"
+speaker = "INSPECTOR"
+text = "Ticket check. My partner will read your eye."
+stream = ExtResource("inspector_asks_1")
+
+[sub_resource type="Resource" id="line_inspector_passes_0"]
+script = ExtResource("line")
+id = &"inspector_passes_0"
+speaker = "INSPECTOR"
+text = "You have paid. Thank you."
+stream = ExtResource("inspector_passes_0")
+
+[sub_resource type="Resource" id="line_inspector_passes_1"]
+script = ExtResource("line")
+id = &"inspector_passes_1"
+speaker = "INSPECTOR"
+text = "Clear. Have a good ride."
+stream = ExtResource("inspector_passes_1")
+
+[sub_resource type="Resource" id="line_inspector_throws_0"]
+script = ExtResource("line")
+id = &"inspector_throws_0"
+speaker = "INSPECTOR"
+text = "Not paid. It goes on your eye. Out, please."
+stream = ExtResource("inspector_throws_0")
+
+[sub_resource type="Resource" id="line_inspector_throws_1"]
+script = ExtResource("line")
+id = &"inspector_throws_1"
+speaker = "INSPECTOR"
+text = "This eye has not paid. Leave the train."
+stream = ExtResource("inspector_throws_1")
+
+[sub_resource type="Resource" id="line_next_m1_axis_gate"]
+script = ExtResource("line")
+id = &"next_m1_axis_gate"
+speaker = "LINE"
+text = "Next stop, Axis Gate. Change there for the Axis Express."
+stream = ExtResource("next_m1_axis_gate")
+
+[sub_resource type="Resource" id="line_next_m1_east_ice"]
+script = ExtResource("line")
+id = &"next_m1_east_ice"
+speaker = "LINE"
+text = "Next stop, East Ice."
+stream = ExtResource("next_m1_east_ice")
+
+[sub_resource type="Resource" id="line_next_m1_north_west"]
+script = ExtResource("line")
+id = &"next_m1_north_west"
+speaker = "LINE"
+text = "Next stop, North West."
+stream = ExtResource("next_m1_north_west")
+
+[sub_resource type="Resource" id="line_next_m1_open_bay"]
+script = ExtResource("line")
+id = &"next_m1_open_bay"
+speaker = "LINE"
+text = "Next stop, Open Bay."
+stream = ExtResource("next_m1_open_bay")
+
+[sub_resource type="Resource" id="line_next_m1_south_east"]
+script = ExtResource("line")
+id = &"next_m1_south_east"
+speaker = "LINE"
+text = "Next stop, South East."
+stream = ExtResource("next_m1_south_east")
+
+[sub_resource type="Resource" id="line_next_m1_south_west"]
+script = ExtResource("line")
+id = &"next_m1_south_west"
+speaker = "LINE"
+text = "Next stop, South West."
+stream = ExtResource("next_m1_south_west")
+
+[sub_resource type="Resource" id="line_next_m2_axis_gate"]
+script = ExtResource("line")
+id = &"next_m2_axis_gate"
+speaker = "LINE"
+text = "Next stop, Axis Gate. Change there for the Ice Ring."
+stream = ExtResource("next_m2_axis_gate")
+
+[sub_resource type="Resource" id="line_next_m2_branch_row"]
+script = ExtResource("line")
+id = &"next_m2_branch_row"
+speaker = "LINE"
+text = "Next stop, Branch Row."
+stream = ExtResource("next_m2_branch_row")
+
+[sub_resource type="Resource" id="line_next_m2_caldera"]
+script = ExtResource("line")
+id = &"next_m2_caldera"
+speaker = "LINE"
+text = "Next stop, Caldera. This train ends there."
+stream = ExtResource("next_m2_caldera")
+
+[sub_resource type="Resource" id="line_next_m2_midway"]
+script = ExtResource("line")
+id = &"next_m2_midway"
+speaker = "LINE"
+text = "Next stop, Midway."
+stream = ExtResource("next_m2_midway")
+
+[sub_resource type="Resource" id="line_next_m2_outer_ice"]
+script = ExtResource("line")
+id = &"next_m2_outer_ice"
+speaker = "LINE"
+text = "Next stop, Outer Ice."
+stream = ExtResource("next_m2_outer_ice")
+
+[sub_resource type="Resource" id="line_next_m2_sea_end"]
+script = ExtResource("line")
+id = &"next_m2_sea_end"
+speaker = "LINE"
+text = "Next stop, Sea End. The line ends there. The ice does not."
+stream = ExtResource("next_m2_sea_end")
+
+[sub_resource type="Resource" id="line_next_m2_tange"]
+script = ExtResource("line")
+id = &"next_m2_tange"
+speaker = "LINE"
+text = "Next stop, Tange."
+stream = ExtResource("next_m2_tange")
+
+[sub_resource type="Resource" id="line_next_m3_sky_axis_gate"]
+script = ExtResource("line")
+id = &"next_m3_sky_axis_gate"
+speaker = "LINE"
+text = "Next stop, Sky Axis Gate."
+stream = ExtResource("next_m3_sky_axis_gate")
+
+[sub_resource type="Resource" id="line_next_m3_sky_east_ice"]
+script = ExtResource("line")
+id = &"next_m3_sky_east_ice"
+speaker = "LINE"
+text = "Next stop, Sky East Ice."
+stream = ExtResource("next_m3_sky_east_ice")
+
+[sub_resource type="Resource" id="line_next_m3_sky_south_west"]
+script = ExtResource("line")
+id = &"next_m3_sky_south_west"
+speaker = "LINE"
+text = "Next stop, Sky South West."
+stream = ExtResource("next_m3_sky_south_west")
+
+[sub_resource type="Resource" id="line_notice_low_0"]
+script = ExtResource("line")
+id = &"notice_low_0"
+speaker = "LINE"
+text = "Look into the reader. Your eye is your ticket."
+stream = ExtResource("notice_low_0")
+
+[sub_resource type="Resource" id="line_notice_low_1"]
+script = ExtResource("line")
+id = &"notice_low_1"
+speaker = "LINE"
+text = "A ride that is not paid for is not forgotten. It is added."
+stream = ExtResource("notice_low_1")
+
+[sub_resource type="Resource" id="line_notice_low_2"]
+script = ExtResource("line")
+id = &"notice_low_2"
+speaker = "LINE"
+text = "If you see something, call it in. We need the place, not the person."
+stream = ExtResource("notice_low_2")
+
+[sub_resource type="Resource" id="line_notice_low_3"]
+script = ExtResource("line")
+id = &"notice_low_3"
+speaker = "LINE"
+text = "Do not walk under the decks. Nobody looks after the ice."
+stream = ExtResource("notice_low_3")
+
+[sub_resource type="Resource" id="line_notice_low_4"]
+script = ExtResource("line")
+id = &"notice_low_4"
+speaker = "LINE"
+text = "Tokens are given out at the machine. Tokens do not remember you."
+stream = ExtResource("notice_low_4")
+
+[sub_resource type="Resource" id="line_notice_low_5"]
+script = ExtResource("line")
+id = &"notice_low_5"
+speaker = "LINE"
+text = "There is wind on the platform. Keep hold of what is yours."
+stream = ExtResource("notice_low_5")
+
+[sub_resource type="Resource" id="line_notice_low_6"]
+script = ExtResource("line")
+id = &"notice_low_6"
+speaker = "LINE"
+text = "Inspectors ride this line. They come in pairs."
+stream = ExtResource("notice_low_6")
+
+[sub_resource type="Resource" id="line_notice_sky_0"]
+script = ExtResource("line")
+id = &"notice_sky_0"
+speaker = "LINE"
+text = "Welcome to the Manifold. Fares are higher here, and so is the view."
+stream = ExtResource("notice_sky_0")
+
+[sub_resource type="Resource" id="line_notice_sky_1"]
+script = ExtResource("line")
+id = &"notice_sky_1"
+speaker = "LINE"
+text = "Please keep the squares clear for those who live here."
+stream = ExtResource("notice_sky_1")
+
+[sub_resource type="Resource" id="line_notice_sky_2"]
+script = ExtResource("line")
+id = &"notice_sky_2"
+speaker = "LINE"
+text = "Your eye has been read. Have a good evening."
+stream = ExtResource("notice_sky_2")
+
+[sub_resource type="Resource" id="line_notice_sky_3"]
+script = ExtResource("line")
+id = &"notice_sky_3"
+speaker = "LINE"
+text = "The clouds are below you. Please do not lean over the rail."
+stream = ExtResource("notice_sky_3")
+
+[sub_resource type="Resource" id="line_talk_glare_0_0"]
+script = ExtResource("line")
+id = &"talk_glare_0_0"
+speaker = "DESK"
+text = "Good evening. Nothing is open in the Glare."
+stream = ExtResource("talk_glare_0_0")
+
+[sub_resource type="Resource" id="line_talk_glare_1_0"]
+script = ExtResource("line")
+id = &"talk_glare_1_0"
+speaker = "CRUISER"
+text = "Glare ring. Nothing moves that should not."
+stream = ExtResource("talk_glare_1_0")
+
+[sub_resource type="Resource" id="line_talk_glare_1_1"]
+script = ExtResource("line")
+id = &"talk_glare_1_1"
+speaker = "DESK"
+text = "Thank you. We know."
+stream = ExtResource("talk_glare_1_1")
+
+[sub_resource type="Resource" id="line_talk_glare_2_0"]
+script = ExtResource("line")
+id = &"talk_glare_2_0"
+speaker = "DESK"
+text = "Every eye up here is known to us."
+stream = ExtResource("talk_glare_2_0")
+
+[sub_resource type="Resource" id="line_talk_low_0_0"]
+script = ExtResource("line")
+id = &"talk_low_0_0"
+speaker = "DESK"
+text = "Pair one, say something."
+stream = ExtResource("talk_low_0_0")
+
+[sub_resource type="Resource" id="line_talk_low_0_1"]
+script = ExtResource("line")
+id = &"talk_low_0_1"
+speaker = "PATROL"
+text = "It is quiet. He reads, I look."
+stream = ExtResource("talk_low_0_1")
+
+[sub_resource type="Resource" id="line_talk_low_1_0"]
+script = ExtResource("line")
+id = &"talk_low_1_0"
+speaker = "PATROL"
+text = "How many so far?"
+stream = ExtResource("talk_low_1_0")
+
+[sub_resource type="Resource" id="line_talk_low_1_1"]
+script = ExtResource("line")
+id = &"talk_low_1_1"
+speaker = "PATROL"
+text = "Sixty one eyes. Nobody owes."
+stream = ExtResource("talk_low_1_1")
+
+[sub_resource type="Resource" id="line_talk_low_2_0"]
+script = ExtResource("line")
+id = &"talk_low_2_0"
+speaker = "DESK"
+text = "Doggerland desk. Fourteen reports are open. No hurry."
+stream = ExtResource("talk_low_2_0")
+
+[sub_resource type="Resource" id="line_talk_low_3_0"]
+script = ExtResource("line")
+id = &"talk_low_3_0"
+speaker = "PATROL"
+text = "Pair two is stopping for noodles."
+stream = ExtResource("talk_low_3_0")
+
+[sub_resource type="Resource" id="line_talk_low_3_1"]
+script = ExtResource("line")
+id = &"talk_low_3_1"
+speaker = "DESK"
+text = "You stopped an hour ago."
+stream = ExtResource("talk_low_3_1")
+
+[sub_resource type="Resource" id="line_talk_low_4_0"]
+script = ExtResource("line")
+id = &"talk_low_4_0"
+speaker = "DESK"
+text = "There is wind on the ice. Keep to the decks tonight."
+stream = ExtResource("talk_low_4_0")
+
+[sub_resource type="Resource" id="line_talk_low_5_0"]
+script = ExtResource("line")
+id = &"talk_low_5_0"
+speaker = "PATROL"
+text = "Somebody is up on the gallery."
+stream = ExtResource("talk_low_5_0")
+
+[sub_resource type="Resource" id="line_talk_low_5_1"]
+script = ExtResource("line")
+id = &"talk_low_5_1"
+speaker = "PATROL"
+text = "That is a clerk. The clerk has paid."
+stream = ExtResource("talk_low_5_1")
+
+[sub_resource type="Resource" id="line_talk_low_6_0"]
+script = ExtResource("line")
+id = &"talk_low_6_0"
+speaker = "PATROL"
+text = "Did anybody see who it was?"
+stream = ExtResource("talk_low_6_0")
+
+[sub_resource type="Resource" id="line_talk_low_6_1"]
+script = ExtResource("line")
+id = &"talk_low_6_1"
+speaker = "DESK"
+text = "Somebody saw a face. That is all."
+stream = ExtResource("talk_low_6_1")
+
+[sub_resource type="Resource" id="line_talk_low_7_0"]
+script = ExtResource("line")
+id = &"talk_low_7_0"
+speaker = "PATROL"
+text = "My partner is cold."
+stream = ExtResource("talk_low_7_0")
+
+[sub_resource type="Resource" id="line_talk_low_7_1"]
+script = ExtResource("line")
+id = &"talk_low_7_1"
+speaker = "PATROL"
+text = "Your partner is fine."
+stream = ExtResource("talk_low_7_1")
+
+[sub_resource type="Resource" id="line_talk_sky_0_0"]
+script = ExtResource("line")
+id = &"talk_sky_0_0"
+speaker = "DESK"
+text = "Manifold desk. Two reports today, both answered."
+stream = ExtResource("talk_sky_0_0")
+
+[sub_resource type="Resource" id="line_talk_sky_1_0"]
+script = ExtResource("line")
+id = &"talk_sky_1_0"
+speaker = "PATROL"
+text = "The square is full. Nobody looks up."
+stream = ExtResource("talk_sky_1_0")
+
+[sub_resource type="Resource" id="line_talk_sky_1_1"]
+script = ExtResource("line")
+id = &"talk_sky_1_1"
+speaker = "DESK"
+text = "Nobody has to."
+stream = ExtResource("talk_sky_1_1")
+
+[sub_resource type="Resource" id="line_talk_sky_2_0"]
+script = ExtResource("line")
+id = &"talk_sky_2_0"
+speaker = "CRUISER"
+text = "The ring is clear. Pretty lights tonight."
+stream = ExtResource("talk_sky_2_0")
+
+[sub_resource type="Resource" id="line_talk_sky_2_1"]
+script = ExtResource("line")
+id = &"talk_sky_2_1"
+speaker = "DESK"
+text = "Keep the channel free, please."
+stream = ExtResource("talk_sky_2_1")
+
+[sub_resource type="Resource" id="line_talk_sky_3_0"]
+script = ExtResource("line")
+id = &"talk_sky_3_0"
+speaker = "DESK"
+text = "Tickets are being checked on the M three."
+stream = ExtResource("talk_sky_3_0")
+
+[resource]
+script = ExtResource("bank")
+lines = Array[ExtResource("line")]([SubResource("line_closing_low_0"), SubResource("line_closing_low_1"), SubResource("line_closing_sky_0"), SubResource("line_closing_sky_1"), SubResource("line_comes_m1_axis_gate"), SubResource("line_comes_m1_east_ice"), SubResource("line_comes_m1_north_west"), SubResource("line_comes_m1_open_bay"), SubResource("line_comes_m1_south_east"), SubResource("line_comes_m1_south_west"), SubResource("line_comes_m2_caldera"), SubResource("line_comes_m2_sea_end"), SubResource("line_comes_m3_sky_axis_gate"), SubResource("line_comes_m3_sky_east_ice"), SubResource("line_comes_m3_sky_south_west"), SubResource("line_cruiser_go_0"), SubResource("line_cruiser_go_1"), SubResource("line_cruiser_go_2"), SubResource("line_cruiser_leaves_0"), SubResource("line_cruiser_leaves_1"), SubResource("line_cruiser_leaves_2"), SubResource("line_cruiser_there_0"), SubResource("line_cruiser_there_1"), SubResource("line_desk_glare_assault"), SubResource("line_desk_glare_at_east"), SubResource("line_desk_glare_at_middle"), SubResource("line_desk_glare_at_north"), SubResource("line_desk_glare_at_north_east"), SubResource("line_desk_glare_at_north_west"), SubResource("line_desk_glare_at_south"), SubResource("line_desk_glare_at_south_east"), SubResource("line_desk_glare_at_south_west"), SubResource("line_desk_glare_at_west"), SubResource("line_desk_glare_empty"), SubResource("line_desk_glare_nobody"), SubResource("line_desk_glare_seen"), SubResource("line_desk_glare_theft"), SubResource("line_desk_glare_told"), SubResource("line_desk_low_assault"), SubResource("line_desk_low_at_east"), SubResource("line_desk_low_at_middle"), SubResource("line_desk_low_at_north"), SubResource("line_desk_low_at_north_east"), SubResource("line_desk_low_at_north_west"), SubResource("line_desk_low_at_south"), SubResource("line_desk_low_at_south_east"), SubResource("line_desk_low_at_south_west"), SubResource("line_desk_low_at_west"), SubResource("line_desk_low_empty"), SubResource("line_desk_low_nobody"), SubResource("line_desk_low_seen"), SubResource("line_desk_low_theft"), SubResource("line_desk_low_told"), SubResource("line_desk_sky_assault"), SubResource("line_desk_sky_at_east"), SubResource("line_desk_sky_at_middle"), SubResource("line_desk_sky_at_north"), SubResource("line_desk_sky_at_north_east"), SubResource("line_desk_sky_at_north_west"), SubResource("line_desk_sky_at_south"), SubResource("line_desk_sky_at_south_east"), SubResource("line_desk_sky_at_south_west"), SubResource("line_desk_sky_at_west"), SubResource("line_desk_sky_empty"), SubResource("line_desk_sky_nobody"), SubResource("line_desk_sky_seen"), SubResource("line_desk_sky_theft"), SubResource("line_desk_sky_told"), SubResource("line_dock_axis_gate"), SubResource("line_dock_dry_dock"), SubResource("line_dock_east_foot"), SubResource("line_dock_east_ice"), SubResource("line_dock_maruyama_north"), SubResource("line_dock_maruyama_south"), SubResource("line_dock_maruyama_west"), SubResource("line_dock_metro_caldera"), SubResource("line_dock_north_foot"), SubResource("line_dock_north_west"), SubResource("line_dock_open_bay"), SubResource("line_dock_sky_axis_gate"), SubResource("line_dock_sky_east_ice"), SubResource("line_dock_sky_south_west"), SubResource("line_dock_south_east"), SubResource("line_dock_south_foot"), SubResource("line_dock_south_west"), SubResource("line_dock_sump_hill"), SubResource("line_dock_west_foot"), SubResource("line_drone_go_0"), SubResource("line_drone_go_1"), SubResource("line_drone_leaves_0"), SubResource("line_drone_leaves_1"), SubResource("line_drone_sees_0"), SubResource("line_drone_sees_1"), SubResource("line_drone_watches_0"), SubResource("line_drone_watches_1"), SubResource("line_drone_watches_2"), SubResource("line_hailer_0"), SubResource("line_hailer_1"), SubResource("line_hailer_2"), SubResource("line_here_axis_gate"), SubResource("line_here_branch_row"), SubResource("line_here_caldera"), SubResource("line_here_east_ice"), SubResource("line_here_midway"), SubResource("line_here_north_west"), SubResource("line_here_open_bay"), SubResource("line_here_outer_ice"), SubResource("line_here_sea_end"), SubResource("line_here_sky_axis_gate"), SubResource("line_here_sky_east_ice"), SubResource("line_here_sky_south_west"), SubResource("line_here_south_east"), SubResource("line_here_south_west"), SubResource("line_here_tange"), SubResource("line_inspector_asks_0"), SubResource("line_inspector_asks_1"), SubResource("line_inspector_passes_0"), SubResource("line_inspector_passes_1"), SubResource("line_inspector_throws_0"), SubResource("line_inspector_throws_1"), SubResource("line_next_m1_axis_gate"), SubResource("line_next_m1_east_ice"), SubResource("line_next_m1_north_west"), SubResource("line_next_m1_open_bay"), SubResource("line_next_m1_south_east"), SubResource("line_next_m1_south_west"), SubResource("line_next_m2_axis_gate"), SubResource("line_next_m2_branch_row"), SubResource("line_next_m2_caldera"), SubResource("line_next_m2_midway"), SubResource("line_next_m2_outer_ice"), SubResource("line_next_m2_sea_end"), SubResource("line_next_m2_tange"), SubResource("line_next_m3_sky_axis_gate"), SubResource("line_next_m3_sky_east_ice"), SubResource("line_next_m3_sky_south_west"), SubResource("line_notice_low_0"), SubResource("line_notice_low_1"), SubResource("line_notice_low_2"), SubResource("line_notice_low_3"), SubResource("line_notice_low_4"), SubResource("line_notice_low_5"), SubResource("line_notice_low_6"), SubResource("line_notice_sky_0"), SubResource("line_notice_sky_1"), SubResource("line_notice_sky_2"), SubResource("line_notice_sky_3"), SubResource("line_talk_glare_0_0"), SubResource("line_talk_glare_1_0"), SubResource("line_talk_glare_1_1"), SubResource("line_talk_glare_2_0"), SubResource("line_talk_low_0_0"), SubResource("line_talk_low_0_1"), SubResource("line_talk_low_1_0"), SubResource("line_talk_low_1_1"), SubResource("line_talk_low_2_0"), SubResource("line_talk_low_3_0"), SubResource("line_talk_low_3_1"), SubResource("line_talk_low_4_0"), SubResource("line_talk_low_5_0"), SubResource("line_talk_low_5_1"), SubResource("line_talk_low_6_0"), SubResource("line_talk_low_6_1"), SubResource("line_talk_low_7_0"), SubResource("line_talk_low_7_1"), SubResource("line_talk_sky_0_0"), SubResource("line_talk_sky_1_0"), SubResource("line_talk_sky_1_1"), SubResource("line_talk_sky_2_0"), SubResource("line_talk_sky_2_1"), SubResource("line_talk_sky_3_0")])

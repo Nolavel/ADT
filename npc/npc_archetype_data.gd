@@ -67,6 +67,10 @@ class_name NPCArchetypeData
 ## moment the last. ON_THE_LINE is not for this: it means somebody reports something.
 @export var postures: Array[int] = [FigureSheet.Clip.READY]
 
+## Carries the net of BRPD on the shoulder (BrpdRadio). In a pair that is the human: the
+## other half has it inside and keeps it there.
+@export var has_radio: bool = false
+
 @export_group("Attention (§3)")
 ## Fed into this NPC's sibling PerceptionComponent.vision_range/
 ## vision_angle_deg when applied — configuration, not a change to

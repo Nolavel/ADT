@@ -16,23 +16,37 @@
 # Buses, default_bus_layout.tres:
 #   Master <- Outside <- City    what is out there, with the echo of the towers
 #                     <- Beds    the hum of a stratum, the wind
+#                     <- Words   what is said out there, without the echo
 #          <- Here               in the same place as the player, with the echo of that
 #          <- Cabin              what one hears of a ride from inside
 #          <- Signs              on the glass of the eye and in the menu; pauses for nothing
 # =============================================================================
 extends Node
 
+## Somebody near enough to be understood has begun to say it, for so many seconds.
+signal line_begun(line: VoiceLine, seconds: float)
+
 enum Part { ALL, CITY, OWN }
 
 ## Loaded and not preloaded: one record missing from it must leave the game silent, and
 ## not every script that ever makes a noise without a compiler.
 const BANK_PATH: String = "res://data/sound_bank.tres"
+const VOICES_PATH: String = "res://data/voice_bank.tres"
 const SETTINGS: String = "user://sound.cfg"
 ## `godot … -- --silent`: for whoever only wants to look (tools/render_probe).
 const SILENT_RUN: String = "--silent"
 const SPEAKERS: int = 20
 const FLAT_SPEAKERS: int = 5
 const SILENT: float = -60.0
+const SAVED_AFTER: float = 0.4
+## So much of the way a voice carries it can be made out, and through less of a wall than
+## that, dB.
+const MADE_OUT: float = 0.75
+const WALLED_OFF: float = 6.0
+## So much quieter is the city while somebody speaks, dB: through the hum of an artery a
+## radio at five metres is a noise and no words.
+const STEPS_BACK: float = 7.0
+const OUT_THERE: Array[StringName] = [&"City", &"Words"]
 ## Milliseconds. The engine lets go of a sound a few mixes after it was stopped, and what it still
 ## holds when the game closes it reports as an error.
 const LAST_MIX: int = 150
@@ -42,7 +56,16 @@ var ear: Vector3 = Vector3.INF
 ## What they are inside of, a Carriage or a hover, or null.
 var cabin: Node3D = null
 
+## Whether what is said is written as well.
+var has_subtitles: bool = true:
+	set(value):
+		has_subtitles = value
+		_until_saved = SAVED_AFTER
+
 var _defs: Dictionary[StringName, SoundDef] = {}
+var _lines: Dictionary[StringName, VoiceLine] = {}
+## A sound that happens once may be somebody's word: whose.
+var _line_of: Dictionary[AudioStream, VoiceLine] = {}
 var _last_stream: Dictionary[StringName, int] = {}
 var _last_time: Dictionary[StringName, float] = {}
 var _speakers: Array[AudioStreamPlayer3D] = []
@@ -54,6 +77,8 @@ var _since: Dictionary[Node, float] = {}
 var _aboard: Dictionary[AudioStreamPlayer3D, Vector3] = {}
 var _volumes: Dictionary[Part, float] = {Part.ALL: 1.0, Part.CITY: 1.0, Part.OWN: 1.0}
 var _outside: float = 0.0
+var _speaks_until: float = 0.0
+var _stepped_back: float = 0.0
 var _now: float = 0.0
 ## Seconds until a slider that has come to rest is written down, 0 when nothing waits.
 var _until_saved: float = 0.0
@@ -86,6 +111,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_now += delta
+	_step_back(delta)
 	for speaker in _aboard:
 		if speaker.playing and is_instance_valid(cabin):
 			speaker.position = cabin.get_global_transform_interpolated() * _aboard[speaker]
@@ -103,6 +129,13 @@ func _open_bank() -> void:
 		return
 	for def in bank.sounds:
 		_defs[def.id] = def
+	var voices := load(VOICES_PATH) as VoiceBank
+	if voices == null:
+		push_error("[SoundSystems] no voices at %s, nobody says a word" % VOICES_PATH)
+		return
+	for line in voices.lines:
+		_lines[line.id] = line
+		_line_of[line.stream] = line
 
 
 # -- Once -----------------------------------------------------------------
@@ -138,6 +171,9 @@ func play_at(id: StringName, at: Vector3, softer: float = 0.0) -> void:
 	speaker.volume_db = def.loudness - softer
 	speaker.pitch_scale = _get_pitch(def)
 	speaker.position = at
+	var line: VoiceLine = _line_of.get(speaker.stream)
+	if line != null and can_make_out(at, def.reach):
+		begin_line(line)
 	if is_in_cabin(at):
 		_aboard[speaker] = cabin.global_transform.affine_inverse() * at
 	else:
@@ -149,9 +185,47 @@ func get_def(id: StringName) -> SoundDef:
 	return _defs.get(id)
 
 
+## Something to say, or null: most of what a station could say has never been recorded.
+func get_line(id: StringName) -> VoiceLine:
+	return _lines.get(id)
+
+
+## One of `first`_0, `first`_1 and so on, not the same twice running. &"" when there is none.
+func pick_line(first: String) -> StringName:
+	var many := 0
+	while _lines.has(StringName("%s_%d" % [first, many])):
+		many += 1
+	if many == 0:
+		return &""
+	var pick := randi() % many
+	if many > 1 and pick == _last_stream.get(first, -1):
+		pick = (pick + 1) % many
+	_last_stream[first] = pick
+	return StringName("%s_%d" % [first, pick])
+
+
 ## What is in the same cabin as the player is not behind the wall of it.
 func get_bus(def: SoundDef, at: Vector3) -> StringName:
-	return &"Here" if def.bus == &"City" and is_in_cabin(at) else def.bus
+	return &"Here" if def.bus in OUT_THERE and is_in_cabin(at) else def.bus
+
+
+## Somebody near enough to be made out says something. The city steps back for as long.
+func begin_line(line: VoiceLine) -> void:
+	_speaks_until = maxf(_speaks_until, _now + line.stream.get_length())
+	line_begun.emit(line, line.stream.get_length())
+
+
+func _step_back(delta: float) -> void:
+	var wanted := STEPS_BACK if _now < _speaks_until else 0.0
+	if is_equal_approx(_stepped_back, wanted):
+		return
+	_stepped_back = move_toward(_stepped_back, wanted, delta * STEPS_BACK / 0.25)
+	_apply()
+
+
+## Whether a word said there is understood: not from far, and not through a wall.
+func can_make_out(at: Vector3, reach: float) -> bool:
+	return ear.distance_to(at) < reach * MADE_OUT and (_outside < WALLED_OFF or is_in_cabin(at))
 
 
 func is_in_cabin(at: Vector3) -> bool:
@@ -170,7 +244,7 @@ func get_volume(part: Part) -> float:
 func set_volume(part: Part, volume: float) -> void:
 	_volumes[part] = clampf(volume, 0.0, 1.0)
 	_apply()
-	_until_saved = 0.4
+	_until_saved = SAVED_AFTER
 
 
 ## So many dB less of whatever is out there, and of that only what is below `cutoff` Hz.
@@ -186,7 +260,9 @@ func _apply() -> void:
 	var own := _to_db(_volumes[Part.OWN])
 	_set_bus(&"Master", _to_db(_volumes[Part.ALL]))
 	_set_bus(&"Outside", city - _outside)
-	_set_bus(&"Cabin", city)
+	_set_bus(&"Cabin", city - _stepped_back)
+	_set_bus(&"City", -_stepped_back)
+	_set_bus(&"Beds", -_stepped_back)
 	_set_bus(&"Here", own)
 	_set_bus(&"Signs", own)
 
@@ -204,6 +280,7 @@ func _save_settings() -> void:
 	var file := ConfigFile.new()
 	for part: Part in _volumes:
 		file.set_value("volume", Part.keys()[part].to_lower(), _volumes[part])
+	file.set_value("voices", "subtitles", has_subtitles)
 	file.save(SETTINGS)
 
 
@@ -212,6 +289,8 @@ func _load_settings() -> void:
 	if file.load(SETTINGS) == OK:
 		for part: Part in _volumes.keys():
 			_volumes[part] = clampf(float(file.get_value("volume", Part.keys()[part].to_lower(), 1.0)), 0.0, 1.0)
+		has_subtitles = bool(file.get_value("voices", "subtitles", true))
+		_until_saved = 0.0
 	_apply()
 
 
