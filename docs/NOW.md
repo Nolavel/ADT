@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Codex (`codex/districts` on `main`)
+Last updated: 2026-12-25 by Codex (`codex/relay-three` on `main`)
 
 ## Current task
 
@@ -26,7 +26,7 @@ round a corner reads, and whether people brushing past each other look right.
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
 **Tower shells and night city**: 320 towers share geometry between streaming states.
-Check the stepped skyline, dark centre, pale outer blocks and dusk above the ice walks.
+Relay Three on the ice walk (1535.72, 82.5, 285.38). Check its amber bars at dusk.
 Counters and camera positions in `docs/postmortems/tower_shells.md`. Audio stays with Claude.
 
 ## Decided this week, not yet in CLAUDE.md

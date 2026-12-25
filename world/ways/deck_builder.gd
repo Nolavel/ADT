@@ -259,3 +259,63 @@ func _build_doors(parent: Node3D, cell: Vector2i) -> void:
 		door.box(Vector3(0.05, DOOR.y, 0.06), Vector3(x * DOOR.x, DOOR.y * 0.5, 0.05), DARK)
 	door.box(Vector3(DOOR.x + 0.2, 0.03, 0.7), Vector3(0.0, 0.02, 0.4), MARK.darkened(0.2))
 	_add_copies(parent, door, places, DOOR_RANGE).name = "Doors_%d_%d" % [cell.x, cell.y]
+	_build_relay(parent, places)
+
+
+## The four crowd entrances on the first ice tower west of the ring.
+## Fit the apparatus to the wall. Keep the deck and the doorway clear.
+func _build_relay(parent: Node3D, doors: Array[Transform3D]) -> void:
+	const CENTRE := Vector3(1507.721, 82.5, 285.378)
+	var stations: Array[Transform3D] = []
+	for door in doors:
+		if (door * Vector3(0, 0, -28)).distance_to(CENTRE) < 0.1:
+			stations.append(door)
+	if stations.is_empty():
+		return
+	var kit := MassBuilder.new()
+	var rust := Color("bf4924")
+	var enamel := Color("9baca5")
+	var black := Color("0a161b")
+	# A three-bar blade faces both directions along the walk.
+	kit.box(Vector3(0.24, 2.25, 1.22), Vector3(2.16, 4.85, 1.89), DARK)
+	kit.box(Vector3(0.28, 2.31, 0.09), Vector3(2.16, 4.85, 2.53), rust)
+	for i in 3:
+		kit.lamp(Vector3(0.27, 1.31, 0.14), Vector3(2.16, 4.87, 1.61 + i * 0.28), MARK, 3.4)
+	kit.box(Vector3(0.17, 0.14, 1.45), Vector3(2.16, 5.75, 0.72), STEEL)
+	# Patched trunk, mismatched inspection covers and the return air bank.
+	for side: float in [-1.0, 1.0]:
+		var x := side * 3.82
+		kit.box(Vector3(4.4, 2.52, 0.12), Vector3(x, 1.42, 0.06), black)
+		kit.box(Vector3(1.11, 2.38, 0.04), Vector3(side * 2.25, 1.42, 0.14), rust if side > 0 else enamel)
+		for j in 10:
+			kit.box(Vector3(2.89, 0.105, 0.08), Vector3(side * 4.43, 0.69 + j * 0.18, 0.15),
+					STEEL, Basis(Vector3.RIGHT, 0.36))
+		for j in 3:
+			kit.box(Vector3(0.57, 0.08, 0.03), Vector3(side * 2.25, 1.68 + j * 0.16, 0.17), DARK)
+		kit.box(Vector3(11.7, 0.65, 0.57), Vector3(side * 7.55, 3.15, 0.31), STEEL)
+		for j in 6:
+			kit.box(Vector3(0.14, 0.72, 0.66), Vector3(side * (2.8 + j * 1.96), 3.15, 0.33), rust if j == 2 else DARK)
+		kit.lamp(Vector3(1.72, 0.055, 0.16), Vector3(x, 2.82, 0.48), WARM, 1.85)
+		# A short spare loop hung between strain reliefs above the duct.
+		var previous := Vector3(side * 2.65, 5.7, 0.42)
+		for j in range(1, 13):
+			var t := float(j) / 12.0
+			var point := Vector3(side * (2.65 + 8.1 * t), 5.7 - 6.4 * t * (1.0 - t), 0.42)
+			var delta := point - previous
+			kit.box(Vector3(delta.length() + 0.02, 0.09, 0.09), (point + previous) * 0.5,
+					black, Basis(Vector3.BACK, atan2(delta.y, delta.x)))
+			previous = point
+		for end: float in [2.65, 10.75]:
+			kit.box(Vector3(0.26, 0.38, 0.55), Vector3(side * end, 5.7, 0.27), rust)
+	_add_copies(parent, kit, stations, 240.0).name = "RelayThree"
+	for station in stations:
+		var pool := SpotLight3D.new()
+		pool.transform = station * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 3.18, 1.82))
+		pool.light_color = WARM
+		pool.light_energy = 5.0
+		pool.spot_range = 5.3
+		pool.spot_angle = 43.0
+		pool.distance_fade_enabled = true
+		pool.distance_fade_begin = 32.0
+		pool.distance_fade_length = 16.0
+		parent.add_child(pool)
