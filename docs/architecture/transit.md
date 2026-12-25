@@ -35,8 +35,9 @@ camera 2 mm against the walls at any frame rate.
 - `Sitting.of(body).sit(seats, place)` / `.stand()` is the only way onto a seat and off
   it, for the player and for people. It keeps the body on the seat every tick. The body
   implements `set_seated(bool)` and keeps still.
-- `SitPose` bends the skeleton; there is no sitting clip in the project. It lives on
-  `OriginalSkeleton`, see `player_and_camera.md`.
+- The movements (sitting down, sitting, driving, getting up) are clips; `SitPose` fits them to
+  the seat there is: hips to its height, feet to the floor, hands to `Seats.hands`. A wheel gives
+  them by `Seats.hold_wheel()` and takes the hands round with it.
 - `SeatComponent` gives the player the interact key at a seat. `SeatedCameraComponent` is
   the view: from the eyes, or (V) from across with the window behind the player, or from
   outside for whoever has the controls.
