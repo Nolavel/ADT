@@ -1,20 +1,34 @@
 shader_type spatial;
 
 // Blender vertex alpha marks enamel (0.94), lamps (<0.85) and trim (1).
+// Whose colour it is: the instance's own, or in a MultiMesh its custom data (HoverFleet).
 instance uniform vec3 livery : source_color = vec3(0.35, 0.38, 0.42);
 instance uniform bool checks = false;
 instance uniform bool cruise = false;
+/// Pixels a lamp is high at the least, 0 for as it is.
+uniform float least = 0.0;
+// The lamps in front and behind are bars: so high, and that far up the middle, metres.
+const float BAR = 0.05;
+const vec2 BARS_AT = vec2(0.395, 0.57);
 varying vec3 local;
+varying flat vec3 coat;
 
 void vertex() {
+	coat = INSTANCE_CUSTOM.a > 0.0 ? INSTANCE_CUSTOM.rgb : livery;
 	local = VERTEX;
 	if (cruise) { local.y -= 1.33; }
+	if (least > 0.0 && COLOR.a < 0.85 && VERTEX.y > 0.0) {
+		float pixel = distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD) * 2.0
+				/ (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		float middle = VERTEX.z < 0.0 ? BARS_AT.x : BARS_AT.y;
+		VERTEX.y = middle + (VERTEX.y - middle) * max(1.0, pixel * least / BAR);
+	}
 }
 
 void fragment() {
 	float footprint = length(fwidth(local.yz));
 	bool enamel = COLOR.a > 0.89 && COLOR.a < 0.97;
-	vec3 base = enamel ? livery : COLOR.rgb;
+	vec3 base = enamel ? coat : COLOR.rgb;
 	if (enamel && checks && local.z > -1.122 && local.z < 1.35 && local.y > -0.897 && local.y < -0.777) {
 		float tile = mod(floor(local.z / 0.06) + floor((local.y + 0.897) / 0.06), 2.0);
 		float fade = smoothstep(0.02, 0.08, footprint);

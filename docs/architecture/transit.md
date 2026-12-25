@@ -134,10 +134,16 @@ between its trains and its lift or stairs.
   Farther than 700 m along the airway from the player it takes one long step for eight short ones:
   250 of them cost 0.2 ms a tick.
 - **`BusFlyer`** serves the docks: over to the side, a glide down, doors, straight up again, back
-  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars near the player
-  are one MultiMesh a kind (`HoverShapes`: body, cabin, a jet with a fin on either side of the tail)
-  and get a solid box; farther off all kinds are one light mesh. **Nothing dark and round goes at the
-  corner of a car**: four engines did, and everybody saw wheels.
+  into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars near the player get
+  a solid box. **Nothing dark and round goes at the corner of a car**: four engines did, and
+  everybody saw wheels.
+- **What they look like** goes by how far off they are, here and on the arteries. Near the player
+  `HoverFleet` draws one MultiMesh a shape: vans and trucks (`HoverShapes`), and the car from Blender,
+  up to 75 m with its lines and then as an outline. The version with a cabin is never drawn there;
+  its pads shine under the other two, for from a deck one sees a lane from below. Farther off all are
+  one mesh of 34 triangles that the shader makes a van or a car (`hover_from_afar.gdshaderinc`).
+  Nobody may change on the way in: kind, colour (`get_livery()`, pearl or black for whoever sets out
+  in the Glare) and the size of a lamp are the same on both sides of the change.
 - Somebody's car in a lane is a standing hover to them (`AirTraffic.AIR_OBSTACLES`).
 
 ## Arteries (`world/ways/artery_traffic.gd`, `data/ways/arteries.res`)
@@ -158,7 +164,7 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   (`artery_flight.gdshaderinc`), which draws the city's stream in one call and the light behind them
   in a second one, and to `ArteryTraffic.get_place()` for those within 170 m of the player. They
   get their proper shapes, are solid from 55 m, and go over whoever stands in their lane. The two
-  have to do the same sum: change one, change the other.
+  have to do the same sums, where somebody is and who (`_look_at()`): change one, change the other.
 - **`ArteryPlanner`** finds the straight lines by dynamic programming (most towers met square, none
   askew), bends the ramps and tries each against every tower, and writes `portals.tres`.
   `CityLayout` cuts those openings into the masses of the towers, windows go on round them. **After
