@@ -13,7 +13,7 @@ enum Posture { STANDING, SEATED, AT_CONTROLS }
 signal posture_changed(posture: Posture)
 
 ## Seconds from standing in front of a seat to sitting on it.
-const TIME: float = 0.55
+const TIME: float = 1.1
 ## After whatever moves the seat, before the body and the camera.
 const PRIORITY: int = Carriage.BEFORE_PASSENGERS + 50
 
@@ -61,6 +61,20 @@ func get_posture() -> Posture:
 	return Posture.AT_CONTROLS if seats.has_controls else Posture.SEATED
 
 
+## Between standing and sitting, one way or the other.
+func is_on_the_way() -> bool:
+	return seats != null and (_is_getting_up or _down < 1.0)
+
+
+func is_getting_up() -> bool:
+	return _is_getting_up
+
+
+## Where they stood before they sat down, or will stand when they are up: from the seats.
+func get_beside() -> Vector3:
+	return _from
+
+
 ## 0 to 1: how far down the body is, for the camera.
 func get_depth() -> float:
 	return smoothstep(0.0, 1.0, _down)
@@ -80,7 +94,6 @@ func sit(on: Seats, at: int, at_once: bool = false) -> bool:
 	_body.set_seated(true)
 	if _pose != null:
 		_pose.seat_height = seats.height
-		_pose.is_driving = seats.has_controls
 		_pose.active = true
 	set_physics_process(true)
 	## Last: whoever hears of it may ask at once where this body sits.
@@ -121,9 +134,18 @@ func _physics_process(delta: float) -> void:
 				seat.basis.orthonormalized() * Basis(Vector3.UP, PI), part)
 	if _pose != null:
 		_pose.influence = part
+		_put_hands()
 	if _is_getting_up and _down <= 0.0:
 		seats.leave(place, _body)
 		_finish()
+
+
+## On the wheel or the lever, wherever that is at the moment.
+func _put_hands() -> void:
+	var to_body := _body.global_transform.affine_inverse() * seats.get_place(place)
+	_pose.hands.resize(seats.hands.size())
+	for i in seats.hands.size():
+		_pose.hands[i] = to_body * seats.hands[i]
 
 
 ## A body faces +Z, a seat looks along -Z.
@@ -138,6 +160,7 @@ func _finish() -> void:
 	if _pose != null:
 		_pose.influence = 0.0
 		_pose.active = false
+		_pose.hands.clear()
 	_body.velocity = Vector3.ZERO
 	_body.global_rotation = Vector3(0.0, _body.global_rotation.y, 0.0)
 	_body.set_seated(false)

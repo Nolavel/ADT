@@ -31,6 +31,8 @@ var leans: bool = false
 var outside: Vector2 = Vector2(9.0, 2.2)
 ## 0 to 1 of what it can do, for the view.
 var pace: float = 0.0
+## Where whoever drives has their hands, left and right, from the seat. Empty on a bench.
+var hands: PackedVector3Array = PackedVector3Array()
 
 ## Who holds a place, by instance id: a body, or somebody of the crowd who has none
 ## at the moment (Citizen).
@@ -49,6 +51,17 @@ func _ready() -> void:
 		_bounds = AABB(places[0].origin, Vector3.ZERO)
 		for at in places:
 			_bounds = _bounds.expand(at.origin)
+
+
+## Both hands on a wheel or a yoke: its middle and its tilt, from what the seats are part
+## of, and how far from the middle the hands are. Radians: how far it is `turned` to the
+## left, and how far above the middle they hold it.
+func hold_wheel(wheel: Transform3D, radius: float, turned: float = 0.0, rests: float = 0.3) -> void:
+	var at := places[0].affine_inverse() * transform.affine_inverse() * wheel
+	hands.resize(2)
+	for i in 2:
+		var angle := (PI - rests if i == 0 else rests) + turned
+		hands[i] = at * (Vector3(cos(angle), sin(angle), 0.0) * radius)
 
 
 func get_place(place: int) -> Transform3D:

@@ -48,7 +48,6 @@ const PUSH_PATIENCE: float = 1.0
 const MANNERS_LAST: float = 2.5
 ## Cars and buses nearer than this have people in them.
 const RIDE_RANGE: float = 230.0
-const PICTURES: int = 260
 const SLEEP_RANGE: float = 110.0
 const WAKE_RANGE: float = 95.0
 ## Where bodies wait. Nothing is there.
@@ -111,12 +110,12 @@ func _ready() -> void:
 	## After the carriages have moved, before anybody sits or walks.
 	process_physics_priority = Carriage.BEFORE_PASSENGERS + 10
 	random.randomize()
-	_figures = Figures.new(PICTURES, 0.0)
-	_far_figures = Figures.new(PICTURES, 0.0, Figures.OFF_FAR)
+	var everywhere := AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
+	_figures = Figures.new(everywhere, 0.0)
+	_far_figures = Figures.new(everywhere, 0.0, true)
 	_far_figures.name = "FarFigures"
-	for figures: Figures in [_figures, _far_figures]:
-		figures.custom_aabb = AABB(Vector3.ONE * -6000.0, Vector3.ONE * 12000.0)
-		add_child(figures)
+	add_child(_figures)
+	add_child(_far_figures)
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -161,7 +160,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	Figures.set_now(_now - (1.0 - Engine.get_physics_interpolation_fraction())
+	FigureRow.set_now(_now - (1.0 - Engine.get_physics_interpolation_fraction())
 			/ Engine.physics_ticks_per_second)
 
 
@@ -424,10 +423,8 @@ func remove_venue(venue: CrowdVenue) -> void:
 
 
 ## Somebody of a kind, not whoever comes along.
-func make_somebody(kind: NPCArchetypeData) -> Citizen:
-	var citizen := Citizen.new()
-	citizen.archetype = kind
-	citizen.tone = random.randi() % NPCBase.FACES.size()
+func make_somebody(kind: NPCArchetypeData, nature: ActorBase.Nature = ActorBase.Nature.HUMAN) -> Citizen:
+	var citizen := Citizen.new(kind, random.randi(), nature)
 	_people.append(citizen)
 	return citizen
 
@@ -440,10 +437,7 @@ func make_citizen(mix: CrowdMix) -> Citizen:
 		if not _is_named(citizen.actor_id):
 			citizen = null
 	if citizen == null:
-		citizen = Citizen.new()
-		citizen.archetype = mix.pick(random)
-		citizen.tone = random.randi() % NPCBase.FACES.size()
-		citizen.pace = random.randf_range(1.15, 1.45) * lerpf(1.0, citizen.archetype.walk_speed_multiplier, 0.6)
+		citizen = Citizen.new(mix.pick(random), random.randi())
 	_people.append(citizen)
 	return citizen
 

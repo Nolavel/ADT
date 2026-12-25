@@ -10,16 +10,18 @@ placed by hand in the lane are not part of it. What each archetype means:
   get off. It knows the step it is on and what it is measured in, the world or the carriage.
 - Two of them are `Inspection`, the pair that asks for tickets (`money.md`). They get a body
   before anybody else.
-- **Far from the player it is a picture.** `Figures` draws any number of people in one call.
-  A step is written down once; `figure.gdshader` walks it by itself until the next one.
+- **Far from the player it is a picture.** `Figures` draws all who look alike in one call
+  (`FigureRow`, one a `PersonLook`), each in their own colours. A step is written down once;
+  `figure.gdshader` bends the mesh by the movements in `CrowdMoves` and walks it by itself until
+  the next one.
 - **Near the player it has a body.** `CrowdSystem` makes 24 once and lends them to whoever is
   nearest (20 m, back at 27 m). The body has the citizen for its `Errand` and is an ordinary
   `NPCBase`: it sees, runs, falls, reports. Whatever happens to it comes before the errand.
 - **Never `instantiate()` or free a person while the game runs.** `NPCBase.become()` makes
   somebody else of a body.
-- **`FigureSheet`** (`data/crowd/passerby.res`) is npc.tscn in a few clips, 1,700 triangles
-  instead of 26,000. **Bake it again when npc.tscn or one of `FigureSheet.NAMES` changes**:
-  `godot --headless --script res://tools/figure_baker/bake_figures_cli.gd`.
+- **It is the same person either way**: look, colours and movements go by `Citizen.who`, a number
+  of their own. What a body and a picture are made of: `people.md`. **When a manner changes, bake
+  the crowd again**: `godot --headless --script res://tools/people_kit/bake_crowd_moves.gd`.
 
 ## Where they are and what they do: venues
 
@@ -50,6 +52,9 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 
 ## Manners
 
+- **Two who wait near each other get talking** (`CrowdVenue.strike_up`): one steps over, they face
+  each other and speak by turns, then each goes on with what they were at. A train, a fright or a
+  blow ends it for both. On platforms, at docks, over a bowl at a stall.
 - Points of an errand lead round furniture by themselves; on the ground the navmesh does.
 - Bodies of the crowd do not collide with each other, two in one door would jam. They keep
   behind whoever is in front, pass on the right, go round whoever stands
@@ -69,5 +74,5 @@ Whoever still remembers the player may be met again, three minutes later at the 
 ## Numbers (4-core build machine, 2026-12-25)
 
 200 people, 24 of them with a body, at the busiest stop: about 2 ms of a tick and frame,
-0.1 ms of it `CrowdSystem`. People placed by hand sleep beyond 110 m unless they are on
-their way to something.
+0.1 ms of it `CrowdSystem`; what drawing them costs is in `people.md`. People placed by hand
+sleep beyond 110 m unless they are on their way to something.

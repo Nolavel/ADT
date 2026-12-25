@@ -27,9 +27,7 @@ func _init(of_crowd: CrowdSystem, carriage: Carriage) -> void:
 		for place in bench.places.size():
 			_seats.append({"on": bench, "place": place})
 	if not room.has_node(^"Figures"):
-		var figures := Figures.new(_seats.size() + _standing.size() + 6, SEEN_FROM)
-		figures.custom_aabb = room.room
-		room.add_child(figures)
+		room.add_child(Figures.new(room.room, SEEN_FROM))
 
 
 ## How many are in there without anybody having seen them get in.

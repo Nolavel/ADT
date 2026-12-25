@@ -1,6 +1,19 @@
-[gd_resource type="Resource" script_class="NPCArchetypeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="NPCArchetypeData" format=3]
 
 [ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://core/people/person_dye.gd" id="3_dye"]
+[ext_resource type="Resource" path="res://data/people/manners/patrolman.tres" id="4_manner"]
+[ext_resource type="Resource" path="res://data/people/man_beret.tres" id="man_beret"]
+[ext_resource type="Resource" path="res://data/people/woman_cap.tres" id="woman_cap"]
+[ext_resource type="Resource" path="res://data/people/man_visor.tres" id="man_visor"]
+[ext_resource type="Resource" path="res://data/people/man_mask.tres" id="man_mask"]
+
+[sub_resource type="Resource" id="dye_1"]
+script = ExtResource("3_dye")
+upper = Color(0.4902, 0.102, 0.102, 1)
+lower = Color(0.1686, 0.1451, 0.1529, 1)
+accent = Color(0.8471, 0.8039, 0.7216, 1)
 
 [resource]
 script = ExtResource("1_archdata")
@@ -8,10 +21,13 @@ archetype_name = "Patrolman"
 has_radio = true
 worth_taking = false
 alert = true
-placeholder_color = Color(0.7, 0.08, 0.06, 1)
 walk_speed_multiplier = 1.0
 postures = Array[int]([3])
 vision_range = 20.0
 vision_angle_deg = 140.0
 flee_probability = 0.5
 responds_by_approaching = true
+looks = Array[ExtResource("2_look")]([ExtResource("man_beret"), ExtResource("woman_cap")])
+looks_of_machines = Array[ExtResource("2_look")]([ExtResource("man_visor"), ExtResource("man_mask")])
+dyes = Array[ExtResource("3_dye")]([SubResource("dye_1")])
+manner = ExtResource("4_manner")

@@ -21,6 +21,8 @@ const DOOR_HEIGHT: float = 2.1
 const CAB_WALL: float = -7.45
 const CAB_END: float = -10.5
 const DRIVER_SEAT: Vector3 = Vector3(0.0, 0.0, -8.75)
+## The levers on both sides of it, from the seat.
+const LEVER: Vector3 = Vector3(0.37, 0.31, -0.36)
 const SEAT_HEIGHT: float = 0.46
 const SEAT_PITCH: float = 0.56
 ## Beyond this nobody sees in.
@@ -92,6 +94,7 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 		car.driver_seat.has_controls = true
 		car.driver_seat.beside = Vector3(0.85, 0.0, 0.3)
 		car.driver_seat.reach = 1.2
+		car.driver_seat.hands = PackedVector3Array([LEVER * Vector3(-1.0, 1.0, 1.0), LEVER])
 		car.add_child(car.driver_seat)
 		car._desk = _make_label(Vector3(0.0, 1.01, -10.16), 0.0, 0.0014, 5.0)
 		car.add_child(car._desk)
@@ -354,11 +357,15 @@ static func _build_cab(to: MassBuilder, color: Color) -> void:
 		to.lamp(Vector3(0.24 if i % 3 != 1 else 0.1, 0.02, 0.1), Vector3(x, 0.845, -10.08), ICE if i % 3 == 0 else PAINT, 0.7, Basis(Vector3.RIGHT, 0.2))
 		to.box(Vector3(0.2, 0.03, 0.12), Vector3(x, 0.82, -9.84), IRON, Basis(Vector3.RIGHT, 0.2))
 	to.box(Vector3(1.5, 0.3, 0.05), Vector3(0.0, 1.0, -10.2), DARK, Basis(Vector3.RIGHT, -0.2))
-	to.box(Vector3(0.07, 0.26, 0.07), Vector3(0.95, 0.9, -9.85), PAINT, Basis(Vector3.RIGHT, -0.3))
 	# The driver's seat.
 	to.box(Vector3(0.56, 0.1, 0.52), DRIVER_SEAT + Vector3(0.0, SEAT_HEIGHT - 0.05, 0.0), RUST)
 	to.box(Vector3(0.52, 0.75, 0.1), DRIVER_SEAT + Vector3(0.0, 0.88, 0.3), RUST)
 	to.box(Vector3(0.2, 0.4, 0.2), DRIVER_SEAT + Vector3(0.0, 0.2, 0.0), DARK)
+	for side: float in [-1.0, 1.0]:
+		var lever := DRIVER_SEAT + LEVER * Vector3(side, 1.0, 1.0) + Vector3.UP * SEAT_HEIGHT
+		to.box(Vector3(0.13, lever.y - 0.1, 0.34), Vector3(lever.x, (lever.y - 0.1) * 0.5, lever.z), IRON)
+		to.box(Vector3(0.03, 0.14, 0.03), lever + Vector3.DOWN * 0.05, DARK)
+		to.box(Vector3(0.1, 0.035, 0.035), lever, PAINT)
 
 
 ## One wing of every door of a side: `way` is where it slides, -1 to the front.

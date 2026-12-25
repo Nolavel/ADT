@@ -20,6 +20,7 @@ const GET_OFF: float = 0.3
 ## Between two people in one door, seconds.
 const APART: float = 0.9
 const FULL: int = 18
+const TALKS: float = 0.45
 ## One in so many who come past waits there, while there is room.
 const TAKES_THE_BUS: float = 0.4
 
@@ -96,10 +97,12 @@ func look_after(_now: float) -> void:
 
 ## Waiting, looking the way the bus will come from. Whoever has waited for too long
 ## walks.
-func direct(citizen: Citizen, _now: float) -> void:
+func direct(citizen: Citizen, now: float) -> void:
 	if citizen.along < 0.0:
 		citizen.along = 0.0
 		_leave(citizen)
+		return
+	if not citizen.is_seated() and crowd.random.randf() < TALKS and strike_up(citizen, now):
 		return
 	citizen.along = -1.0
 	var road := dock.global_rotation.y - PI * 0.5

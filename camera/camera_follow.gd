@@ -33,7 +33,6 @@ extends Camera3D
 @export var shake_enabled_in_game_only: bool = true
 @export var shake_area: NodePath
 
-@export var player_animation_player: AnimationPlayer
 
 @onready var lbl_current_mode: Label = $CameraSettings/VBoxContainer/CurrentMode
 @onready var lbl_orbital: Label = $CameraSettings/VBoxContainer/Orbital
@@ -208,13 +207,9 @@ func _on_player_state_mode_changed(old_mode, new_mode) -> void:
 		return
 	if new_mode == PlayerState.Mode.MENU:
 		_transition_to_menu()
-		if player_animation_player:
-			player_animation_player.play("new3/legs_idle_2")
 		return
 
 	if old_mode == PlayerState.Mode.MENU:
-		if player_animation_player:
-			player_animation_player.play("new4/idle")
 		_return_to_game()
 
 	_switch_active_component(new_mode)

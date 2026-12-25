@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`voices` on `main`)
+Last updated: 2026-12-25 by Codex (`codex/shoulders` on `main`)
 
 ## Current task
 
@@ -8,7 +8,10 @@ Last updated: 2026-12-25 by Claude (`voices` on `main`)
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After
-five minutes one is hungry. Stan's by eye: how dense, how it handles, prices, what hunger costs.
+five minutes one is hungry. Stan's by eye: shoulder line across four taxi doors, density, handling, prices, hunger.
+
+**People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
+free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
@@ -26,7 +29,7 @@ round a corner reads, and whether people brushing past each other look right.
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
 **Tower shells and night city**: 320 towers share geometry between streaming states.
-Relay Three on the ice walk (1535.72, 82.5, 285.38). Check wind-scoured ice below.
+Relay Three on the ice walk (1535.72, 82.5, 285.38). Check the ice at the piles and shore.
 Counters and camera positions in `docs/postmortems/tower_shells.md`.
 
 ## Decided this week, not yet in CLAUDE.md
@@ -38,8 +41,6 @@ Counters and camera positions in `docs/postmortems/tower_shells.md`.
   is kinematic with no tumble or rigid-body handoff, and is not persisted yet.
 - Key hints hold clear for 1.0 s on scene startup, then their randomised blobs
   grow from zero to 80% during the ink entrance; later reopens remain immediate.
-- Readability by rig (work plan 6a, archetype distinguishability at 30/10/5 m)
-  is deferred as a separate art task, probably outside September.
 - 6b (memory surviving an encounter) is therefore the month's main substantive
   work, not a second half of 6.
 - **Sound is reinforcement, not duplication** (Stan, 2026-09-04). The comic word
@@ -59,7 +60,6 @@ Counters and camera positions in `docs/postmortems/tower_shells.md`.
 - `StreamingSystems` is an autoload with a default `process_mode`, so its
   polling halts under menu pause. Correct today; wrong once an inventory has to
   run over a live world. Design question, not a bug.
-- Task 3b warnings are editor-only; all 20 untyped returns are typed now.
 - `ShotEffectSystem.flash_light_energy` ships at 0.0 — unreviewed on Forward+.
 - The tick is only visible in a 0.5 m band between `intent_radius` (2.5 m) and
   `prompt_distance` (2.0 m), and the knock waits 5 s.

@@ -86,7 +86,9 @@ is still undecided or unfinished.
   (`data/npc_archetypes/`, `data/comic_effects/`, `data/key_hints.tres`)
   before inventing a fourth.
 - **Whether a backpack's own slots are also single sockets** or something else.
-- **What the body mesh looks like** with the jumpsuit hidden.
+- **How a change of clothes looks.** A body is one mesh with its clothes on (`PersonLook`,
+  `docs/architecture/people.md`), so a jacket put on is another look of the same person, and
+  there is none yet. The slots and pockets do not depend on it.
 - **The player-component route into `SaveSystem`.** `SaveSystem` still walks
   only `WORLD_SYSTEM_SCRIPTS`. Equipment already implements
   `get_save_key()` / `get_save_data()` / `load_save_data()`, but the walk
@@ -97,8 +99,7 @@ is still undecided or unfinished.
 
 - **No belt holster. Ever.** A pistol is concealed in the jacket, and only there.
 - Drawing a weapon and `Stance.COMBAT` stay one state, symmetric both ways.
-- Clothing is skinned; rigid props use `BoneAttachment3D`.
-- An equipment mesh must not be tagged `archetype_body_mesh`.
+- Clothing is skinned (part of a `PersonLook`); rigid props hang in a grip of `PersonRig`.
 
 ---
 

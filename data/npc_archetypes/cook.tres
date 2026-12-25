@@ -1,6 +1,23 @@
-[gd_resource type="Resource" script_class="NPCArchetypeData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="NPCArchetypeData" format=3]
 
 [ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://core/people/person_dye.gd" id="3_dye"]
+[ext_resource type="Resource" path="res://data/people/manners/cook.tres" id="4_manner"]
+[ext_resource type="Resource" path="res://data/people/woman_cook.tres" id="woman_cook"]
+[ext_resource type="Resource" path="res://data/people/man_cook.tres" id="man_cook"]
+
+[sub_resource type="Resource" id="dye_1"]
+script = ExtResource("3_dye")
+upper = Color(0.8275, 0.7843, 0.6745, 1)
+lower = Color(0.3412, 0.3294, 0.3098, 1)
+accent = Color(0.7412, 0.6941, 0.5882, 1)
+
+[sub_resource type="Resource" id="dye_2"]
+script = ExtResource("3_dye")
+upper = Color(0.7882, 0.7529, 0.6588, 1)
+lower = Color(0.2902, 0.2902, 0.298, 1)
+accent = Color(0.6118, 0.5608, 0.4549, 1)
 
 [resource]
 script = ExtResource("1_archdata")
@@ -8,10 +25,12 @@ archetype_name = "Cook"
 worth_taking = true
 pocket = Vector2i(5, 11)
 alert = true
-placeholder_color = Color(0.78, 0.72, 0.6, 1)
-postures = Array[int]([2, 3])
+postures = Array[int]([9, 9, 2])
 vision_range = 13.0
 vision_angle_deg = 110.0
 flee_probability = 0.6
 responds_by_approaching = false
 is_witness_caller = false
+looks = Array[ExtResource("2_look")]([ExtResource("woman_cook"), ExtResource("man_cook")])
+dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2")])
+manner = ExtResource("4_manner")

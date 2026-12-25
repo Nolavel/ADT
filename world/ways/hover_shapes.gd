@@ -40,21 +40,14 @@ const RUST: Color = Color("8f4a32")
 const CHROME: Color = Color("8b9499")
 const AMBER: Color = Color("ffba67")
 
-## Of the car one gets into (muscular Syd Mead widebody): rear shrouded
-## turbine pods, forward armored lift nacelles, and door hinge line.
-const JET: Vector3 = Vector3(0.56, 0.50, 1.88)
-const JET_AT: Vector3 = Vector3(1.12, 0.34, 1.66)
-const WING: Vector3 = Vector3(0.52, 0.34, 1.18)
-const WING_AT: Vector3 = Vector3(1.04, 0.25, -1.66)
-const DOOR_HINGE: Vector3 = Vector3(0.62, 1.32, -0.06)
-const DOOR_MAX_ANGLE: float = 1.24 # ~71 deg upward gullwing swing
-const YOKE_AT: Vector3 = Vector3(-0.42, 0.72, -0.44)
-const YOKE_TILT: float = -0.34
+## Of the car one gets into: a jet, a wing, and where the right ones are.
+const JET: Vector3 = Vector3(0.18, 0.55, 0.91)
+const JET_AT: Vector3 = Vector3(1.0, 0.295, 1.94)
+const WING: Vector3 = Vector3(0.13, 0.55, 0.86)
+const WING_AT: Vector3 = Vector3(1.0, 0.392, -1.78)
 
 ## In `_built`, beside the kinds.
 const LIFTER: int = 100
-const DOOR_BASE: int = 200
-const YOKE_KEY: int = 300
 
 static var _built: Dictionary[int, MassBuilder] = {}
 static var _far_mesh: ArrayMesh = null
@@ -74,8 +67,7 @@ static func get_shape(kind: Kind) -> MassBuilder:
 	return _built[kind]
 
 
-## The car one gets into (HoverCar): muscular Syd Mead / Spinner widebody hull
-## with openable cockpit; doors and steering yoke are separate moving meshes.
+## The car one gets into (HoverCar): the same wedge, but one sees in, and out.
 static func get_open_car(is_taxi: bool) -> MassBuilder:
 	var key := Kind.size() + int(is_taxi)
 	if not _built.has(key):
@@ -83,26 +75,6 @@ static func get_open_car(is_taxi: bool) -> MassBuilder:
 		_build_open_car(builder, is_taxi)
 		_built[key] = builder
 	return _built[key]
-
-
-## One gullwing door hinged at the roof spine (local origin = hinge pivot).
-## `side` is -1.0 (left/driver) or +1.0 (right/passenger).
-static func get_open_door(side: float, is_taxi: bool) -> MassBuilder:
-	var key := DOOR_BASE + (0 if side < 0.0 else 1) + (2 if is_taxi else 0)
-	if not _built.has(key):
-		var builder := MassBuilder.new()
-		_build_open_door(builder, side, is_taxi)
-		_built[key] = builder
-	return _built[key]
-
-
-## Blade Runner 1982 Spinner twin-grip steering yoke (local origin = column hub).
-static func get_yoke() -> MassBuilder:
-	if not _built.has(YOKE_KEY):
-		var builder := MassBuilder.new()
-		_build_yoke(builder)
-		_built[YOKE_KEY] = builder
-	return _built[YOKE_KEY]
 
 
 ## A hover from afar, a few pixels long: a hull as wide as its engines, a cabin, the
@@ -258,333 +230,235 @@ static func _build_sedan(to: MassBuilder) -> void:
 	_lamps(to, 0.98, 2.42, 0.62)
 
 
+const IVORY := Color("dacfb4")
+const RAIL := 0.766
+const ROOF := 1.33
+## Of the yoke, from its middle: where the right hand holds it.
+const YOKE_GRIP := Vector2(0.191, 0.012)
+
+
+static func _section(width: float, low: float, high: float) -> PackedVector2Array:
+	var cut := (high - low) * 0.24
+	return PackedVector2Array([
+		Vector2(-width, low + cut), Vector2(-width, high - cut),
+		Vector2(-width * 0.72, high), Vector2(width * 0.72, high),
+		Vector2(width, high - cut), Vector2(width, low + cut),
+		Vector2(width * 0.78, low), Vector2(-width * 0.78, low)])
+
+
+## Outer skin from the glass down to the rocker, shared by wings and doors.
+static func _flank(w: float, h: float) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(minf(0.95, w * 0.94), h * 0.98),
+			Vector2(w * 0.977, h * 0.95), Vector2(w, h * 0.872),
+			Vector2(w - 0.008, h * 0.8), Vector2(w - 0.049, h * 0.51),
+			Vector2(w - 0.059, h * 0.426), Vector2(w - 0.035, h * 0.36),
+			Vector2(w - 0.063, 0.144)])
+
+
+static func _skin(w: float, h: float) -> PackedVector2Array:
+	var right := _flank(w, h)
+	var outline := PackedVector2Array([Vector2(-w * 0.81, 0.04)])
+	for i in range(right.size() - 1, -1, -1):
+		outline.append(Vector2(-right[i].x, right[i].y))
+	outline.append_array(PackedVector2Array([Vector2(-w * 0.73, h * 1.018),
+			Vector2(-w * 0.54, h * 0.977), Vector2(0, h * 0.992),
+			Vector2(w * 0.54, h * 0.977), Vector2(w * 0.73, h * 1.018)]))
+	outline.append_array(right)
+	outline.append(Vector2(w * 0.81, 0.04))
+	return outline
+
+
+## A tucked waist between the two wider shoulders.
+static func _width(z: float) -> float:
+	return 1.008 + 0.041 * smoothstep(0.1, 1.45, absf(z)) + 0.02 * smoothstep(0.5, 1.55, z)
+
+
+static func _door_skin(to: MassBuilder, side: float, start: float, end: float) -> void:
+	var rings: Array[PackedVector2Array] = []
+	var depths := PackedFloat32Array()
+	for i in 5:
+		var z := lerpf(start, end, i / 4.0)
+		var panel := PackedVector2Array([Vector2(0.864, 0.144), Vector2(0.864, 0.784)])
+		panel.append_array(_flank(_width(z), 0.8))
+		if side < 0:
+			for j in panel.size():
+				panel[j].x *= -1
+			panel.reverse()
+		rings.append(panel)
+		depths.append(z)
+	to.sweep(rings, depths, LIVERY)
+
+
+## Project trim onto the sloping face below the shoulder.
+static func _trim(to: MassBuilder, side: float, z: float, y: float, length: float, height: float) -> void:
+	var slope := 0.041 / 0.232
+	var x := _width(z) - 0.008 + slope * (y - 0.64)
+	var yaw := side * (_width(z + 0.01) - _width(z - 0.01)) / 0.02
+	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -side * atan(slope))
+	var centre := Vector3(side * (x + 0.006), y, z)
+	var across := turn.z * length * -side * 0.5
+	var up := turn.y * height * 0.5
+	to.patch(centre - across - up, centre - across + up, centre + across + up, centre + across - up, DARK)
+
+
+static func _stations(to: MassBuilder, stations: Array[Vector3]) -> void:
+	var rings: Array[PackedVector2Array] = [_skin(stations[0].x, stations[0].y)]
+	var depths := PackedFloat32Array([stations[0].z])
+	for i in range(1, stations.size()):
+		var a := stations[i - 1]
+		var b := stations[i]
+		var before := stations[maxi(0, i - 2)]
+		var after := stations[mini(stations.size() - 1, i + 1)]
+		for step in range(1, 3):
+			var at := a.cubic_interpolate(b, before, after, step / 2.0)
+			rings.append(_skin(at.x, at.y))
+			depths.append(at.z)
+	to.sweep(rings, depths, LIVERY)
+
+
 static func _build_open_car(to: MassBuilder, is_taxi: bool) -> void:
-	const HULL_HW: float = 0.96
-	const CREAM: Color = Color("d8ceb2")
-	const MAROON: Color = Color("5f2422")
-	const MAROON_DARK: Color = Color("3b1515")
-	var roof_col: Color = CREAM if is_taxi else LIVERY
-	const TAILFIN_COL: Color = LIVERY
-
-	# --- 1. Armored floor tub, lower rocker skirts & belly lift vents ---
-	to.box(Vector3(1.88, 0.14, 4.70), Vector3(0.0, -0.02, -0.04), DARK)
-	to.box(Vector3(1.62, 0.08, 4.30), Vector3(0.0, -0.10, -0.04), IRON)
-	_add_belly(to, 0.88, 4.0, -0.10)
+	_stations(to, [Vector3(0.81, 0.468, -2.46), Vector3(0.963, 0.552, -2.32),
+			Vector3(1.045, 0.69, -2.02), Vector3(1.075, 0.795, -1.65),
+			Vector3(_width(-1.15), 0.80, -1.15)])
+	_stations(to, [Vector3(_width(1.36), 0.80, 1.36), Vector3(1.097, 0.867, 1.69),
+			Vector3(1.088, 0.879, 1.99), Vector3(1.01, 0.797, 2.31),
+			Vector3(0.907, 0.702, 2.46)])
+	to.loft(_section(0.9, -0.04, 0.148), _section(0.93, -0.04, 0.148), -2.27, 2.31, DARK)
+	to.loft(_section(0.799, 0.06, 0.287), _section(1.012, 0.018, 0.24), -2.477, -2.113, DARK)
+	to.prism(_section(0.618, 0.101, 0.255), -2.485, -2.46, GLASS)
+	to.prism(_section(0.787, 0.344, 0.435), -2.478, -2.45, GLASS)
+	to.prism(_section(0.888, 0.403, 0.629), 2.45, 2.475, GLASS)
+	to.lamp(Vector3(1.73, 0.032, 0.014), Vector3(0, 0.582, 2.477), TAIL, 3.0)
+	var roof_color := IVORY if is_taxi else LIVERY
+	var bows: Array[Vector3] = [Vector3(0.775, 1.318, -0.43), Vector3(0.79, 1.406, -0.06),
+			Vector3(0.8, 1.428, 0.36), Vector3(0.79, 1.402, 0.74), Vector3(0.775, 1.337, 1.035)]
+	for i in range(1, bows.size()):
+		var a := bows[i - 1]
+		var b := bows[i]
+		to.loft(_section(a.x, a.y - 0.08, a.y), _section(b.x, b.y - 0.08, b.y), a.z, b.z, roof_color)
 	for side: float in [-1.0, 1.0]:
-		# Heavy stepped rocker sill along door opening (door closes down onto this)
-		to.box(Vector3(0.24, 0.24, 1.48), Vector3(side * 0.94, 0.08, -0.10), DARK)
-		to.box(Vector3(0.06, 0.08, 1.38), Vector3(side * 1.06, 0.06, -0.10), IRON)
-		to.lamp(Vector3(0.03, 0.04, 0.24), Vector3(side * 1.08, 0.10, -0.62), AMBER, 2.2)
-		to.lamp(Vector3(0.03, 0.04, 0.24), Vector3(side * 1.08, 0.10, 0.42), TAIL, 2.0)
-
-	# --- 2. Aggressive Syd Mead front nose, splitter & quad recessed headlamps ---
-	# Low wide chin splitter
-	_hull(to, PackedVector2Array([
-		Vector2(2.08, -0.12), Vector2(2.08, 0.08), Vector2(2.60, 0.04), Vector2(2.54, -0.12),
-	]), 1.02, DARK)
-	# Heavy lower armored bumper bar
-	to.box(Vector3(2.26, 0.18, 0.34), Vector3(0.0, 0.12, -2.42), IRON)
-	to.box(Vector3(2.02, 0.10, 0.22), Vector3(0.0, 0.22, -2.52), DARK)
-	# Recessed dark front cooling grille + framed chrome slats (clean bezel, zero poke)
-	to.box(Vector3(1.22, 0.26, 0.12), Vector3(0.0, 0.31, -2.37), DARK)
-	to.box(Vector3(1.26, 0.04, 0.14), Vector3(0.0, 0.43, -2.40), IRON)
-	to.box(Vector3(1.26, 0.04, 0.14), Vector3(0.0, 0.19, -2.40), IRON)
-	for g: int in 9:
-		to.box(Vector3(0.032, 0.20, 0.05), Vector3(-0.48 + g * 0.12, 0.31, -2.425), CHROME.darkened(0.18))
-	# Sculpted center hood deck with raised muscular power-dome
-	_hull(to, PackedVector2Array([
-		Vector2(0.76, 0.04), Vector2(0.76, 0.72), Vector2(1.48, 0.66), Vector2(2.38, 0.50),
-		Vector2(2.48, 0.32), Vector2(2.36, 0.04),
-	]), 0.68, LIVERY)
-	_hull(to, PackedVector2Array([
-		Vector2(0.92, 0.66), Vector2(1.06, 0.77), Vector2(2.06, 0.60), Vector2(2.22, 0.50),
-	]), 0.38, LIVERY)
-	# Twin hood heat-extractor louvers + center nose badge crest
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.28, 0.04, 0.58), Vector3(side * 0.52, 0.64, -1.56), DARK, Basis(Vector3.RIGHT, -0.17))
-		for s: int in 3:
-			to.box(Vector3(0.24, 0.02, 0.06), Vector3(side * 0.52, 0.66 - s * 0.028, -1.40 - s * 0.16), IRON, Basis(Vector3.RIGHT, -0.17))
-	to.box(Vector3(0.06, 0.09, 0.04), Vector3(0.0, 0.48, -2.45), CHROME)
-	# Quad armored brow headlights (two bright warm-white + outer amber slit)
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.56, 0.24, 0.22), Vector3(side * 0.84, 0.42, -2.35), IRON)
-		to.box(Vector3(0.58, 0.06, 0.26), Vector3(side * 0.84, 0.54, -2.38), LIVERY)
-		to.lamp(Vector3(0.18, 0.12, 0.06), Vector3(side * 0.70, 0.41, -2.45), HEAD, 6.2)
-		to.lamp(Vector3(0.18, 0.12, 0.06), Vector3(side * 0.94, 0.41, -2.45), HEAD, 5.4)
-		to.lamp(Vector3(0.10, 0.07, 0.06), Vector3(side * 1.12, 0.36, -2.40), AMBER, 3.2)
-
-	# --- 3. Muscular flared front fender pontoons & forward lift nacelles ---
-	for side: float in [-1.0, 1.0]:
-		# Main sculpted shoulder flanking the hood
-		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.92, 0.0, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(0.76, 0.04), Vector2(0.76, 0.74), Vector2(2.14, 0.62), Vector2(2.40, 0.46),
-			Vector2(2.38, 0.14),
-		]), -0.26, 0.26, LIVERY)
-		# Flared muscular outer front cheek (tumblehome bevel)
-		to.frame = Transform3D(Basis(Vector3.BACK, -side * 0.24) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-				Vector3(side * 1.10, 0.38, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(0.84, -0.24), Vector2(0.88, 0.24), Vector2(2.04, 0.18), Vector2(2.26, -0.02), Vector2(2.12, -0.26),
-		]), -0.10, 0.10, LIVERY)
+		var foot := Vector3(side * 0.956, 0.772, -1.15)
+		var crown := Vector3(side * RAIL, 1.28, -0.43)
+		var back := Vector3(side * RAIL, 1.295, 1.035)
+		var tail := Vector3(side * 0.944, 0.867, 1.892)
+		_post(to, foot, crown, DARK)
+		_post(to, back, tail, DARK)
+		_post(to, Vector3(side * 0.95, 0.783, 0.258), Vector3(side * RAIL, 1.36, 0.258), DARK)
+		to.window(Vector3(side * 0.815, 1.146, 1.36), tail, Vector3(side * 0.95, 0.795, 1.36), Vector3(side * 0.8825, 0.9705, 1.36))
+		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.95, 0, 0))
+		to.prism(PackedVector2Array([Vector2(-1.88, 0.0), Vector2(-1.37, 0.198),
+				Vector2(0.1, 0.189), Vector2(1.37, 0.187), Vector2(1.81, 0.004)]), -0.058, 0.058, DARK)
 		to.frame = Transform3D.IDENTITY
-		# Front fender side vent scoop behind nacelle
-		to.box(Vector3(0.10, 0.22, 0.42), Vector3(side * 1.14, 0.36, -0.96), DARK)
-		for v: int in 3:
-			to.box(Vector3(0.12, 0.03, 0.34), Vector3(side * 1.15, 0.29 + v * 0.07, -0.96), IRON)
-		# Forward armored ram-air lift nacelle (Syd Mead pod — zero wheel look!)
-		_add_front_nacelle(to, Vector3(side * WING_AT.x, WING_AT.y, WING_AT.z), WING, side)
+		to.box(Vector3(0.11, 0.65, 0.052), Vector3(side * 0.905, 0.467, 0.258), DARK)
+		to.lamp(Vector3(0.491, 0.046, 0.022), Vector3(side * 0.546, 0.396, -2.484), HEAD, 3.4)
+		to.lamp(Vector3(0.206, 0.041, 0.025), Vector3(side * 0.852, 0.396, -2.414), HEAD, 3.4, Basis(Vector3.UP, -side * 0.764))
+		to.lamp(Vector3(0.31, 0.025, 0.014), Vector3(side * 0.665, 0.525, 2.477), TAIL, 3.0)
+		add_engine(to, Vector3(side * 0.848, 0.163, 2.038), 0.203, 0.929, IRON)
+	to.window(Vector3(-0.956, 0.772, -1.15), Vector3(-RAIL, 1.28, -0.43),
+			Vector3(RAIL, 1.28, -0.43), Vector3(0.956, 0.772, -1.15))
+	to.window(Vector3(-RAIL, 1.295, 1.035), Vector3(-0.944, 0.867, 1.892),
+			Vector3(0.944, 0.867, 1.892), Vector3(RAIL, 1.295, 1.035))
+	if is_taxi:
+		to.loft(_section(0.244, 1.42, 1.493), _section(0.273, 1.41, 1.532), 0.128, 0.365, DARK)
+		to.lamp(Vector3(0.421, 0.049, 0.015), Vector3(0, 1.456, 0.127), AMBER, 1.5)
+	to.loft(_section(0.68, -0.102, 0.02), _section(0.768, -0.102, 0.02), -2.051, 1.919, IRON)
+	_add_belly(to, 0.82, 4.0, -0.097)
+	_cockpit(to)
 
-	# --- 4. Widebody rear haunches, fastback buttresses & twin canted tailfins ---
-	# Rear bulkhead & trunk deck base behind passenger bench
-	_hull(to, PackedVector2Array([
-		Vector2(-2.40, -0.02), Vector2(-2.48, 0.36), Vector2(-2.20, 0.66), Vector2(-0.56, 0.72),
-		Vector2(-0.56, -0.02),
-	]), HULL_HW - 0.02, LIVERY)
-	for side: float in [-1.0, 1.0]:
-		# Wide rear muscular haunch swelling outward over rear turbine pod
-		to.frame = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(side * 0.96, 0.0, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(-2.42, 0.02), Vector2(-2.46, 0.56), Vector2(-2.00, 0.78), Vector2(-0.54, 0.72),
-			Vector2(-0.54, 0.02),
-		]), -0.28, 0.28, LIVERY)
-		# Beveled upper flare cheek
-		to.frame = Transform3D(Basis(Vector3.BACK, -side * 0.28) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-				Vector3(side * 1.16, 0.42, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(-2.34, -0.24), Vector2(-2.28, 0.22), Vector2(-1.82, 0.32), Vector2(-0.62, 0.24), Vector2(-0.62, -0.24),
-		]), -0.10, 0.10, LIVERY)
-		# Muscular Syd Mead canted tailfin crowning each rear haunch
-		to.frame = Transform3D(Basis(Vector3.BACK, -side * 0.34) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-				Vector3(side * 1.10, 0.70, 0.0))
-		to.prism(PackedVector2Array([
-			Vector2(-2.44, 0.0), Vector2(-2.54, 0.36), Vector2(-2.10, 0.40), Vector2(-1.05, 0.06), Vector2(-1.05, -0.02),
-		]), -0.055, 0.055, TAILFIN_COL)
-		# Ruby edge marker blade along trailing edge of fin
-		to.lamp(Vector3(0.05, 0.32, 0.06), Vector3(-2.49, 0.18, 0.0), TAIL, 4.4, Basis(Vector3.BACK, 0.24))
-		to.frame = Transform3D.IDENTITY
-		# Swept rear turbine shroud pod (extends past rear bumper so nozzles glow clearly)
-		_add_rear_thruster(to, Vector3(side * JET_AT.x, JET_AT.y, JET_AT.z), JET, side)
 
-	# --- 5. Louvred rear engine deck, armored diffuser & full-width tail blade ---
-	to.box(Vector3(1.48, 0.14, 1.32), Vector3(0.0, 0.78, 1.66), DARK, Basis(Vector3.RIGHT, -0.18))
-	to.lamp(Vector3(0.96, 0.04, 0.86), Vector3(0.0, 0.76, 1.62), AMBER, 0.9, Basis(Vector3.RIGHT, -0.18))
-	for lv: int in 6:
-		to.box(Vector3(1.44, 0.04, 0.12), Vector3(0.0, 0.90 - lv * 0.036, 1.14 + lv * 0.19), IRON, Basis(Vector3.RIGHT, -0.34))
-	# Heavy rear armored bumper, diffuser strakes & recessed lamp cove
-	to.box(Vector3(1.88, 0.20, 0.28), Vector3(0.0, 0.12, 2.40), DARK)
-	to.box(Vector3(1.82, 0.12, 0.22), Vector3(0.0, 0.24, 2.48), IRON)
-	for st_i: int in 5:
-		to.box(Vector3(0.06, 0.18, 0.26), Vector3(-0.62 + st_i * 0.31, 0.06, 2.38), DARK)
-	to.box(Vector3(1.78, 0.26, 0.10), Vector3(0.0, 0.44, 2.43), DARK)
-	to.lamp(Vector3(1.66, 0.07, 0.06), Vector3(0.0, 0.44, 2.48), TAIL, 4.4)
-	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.24, 0.14, 0.07), Vector3(side * 0.62, 0.44, 2.49), TAIL, 5.6)
-		to.lamp(Vector3(0.14, 0.08, 0.07), Vector3(side * 0.36, 0.36, 2.49), HEAD, 1.8)
+## Roof hinges share a longitudinal axis, but each row has its own leaf.
+static func get_door(side: float, rear: bool, is_taxi: bool) -> MassBuilder:
+	var key := 110 + int(side > 0) + 2 * int(rear) + 4 * int(is_taxi)
+	if _built.has(key):
+		return _built[key]
+	var to := MassBuilder.new()
+	_built[key] = to
+	var start := 0.286 if rear else -1.142
+	var end := 1.352 if rear else 0.23
+	to.frame = Transform3D(Basis.IDENTITY, Vector3(-side * RAIL, -ROOF, 0))
+	_door_skin(to, side, start, end)
+	var a := Vector3(side * 0.952, 0.782, start)
+	var b := Vector3(side * RAIL, 1.36 if rear else 1.28, start if rear else -0.43)
+	var c := Vector3(side * RAIL, 1.295 if rear else 1.36, 1.035 if rear else end)
+	var d := Vector3(side * 0.952, 0.782, end)
+	if not rear:
+		to.window(a, b, c, d)
+	_post(to, a, b, DARK)
+	if not rear:
+		_post(to, c, d, DARK)
+	_post(to, b, c, DARK)
+	_post(to, a, d, DARK)
+	if rear:
+		var corner := Vector3(side * 0.815, 1.146, end)
+		var split := a.lerp(d, (c.z - start) / (end - start))
+		to.window(a, b, c, split)
+		to.window(c, corner, d, split)
+		_post(to, c, corner, DARK)
+		_post(to, corner, d, DARK)
+	_trim(to, side, end - 0.207, 0.607, 0.194, 0.031)
+	if is_taxi:
+		var count := floori((end - start) / 0.06)
+		for i in count:
+			_trim(to, side, start + 0.036 + i * 0.06, 0.456 + 0.059 * (i % 2), 0.06, 0.06)
+	to.frame = Transform3D.IDENTITY
+	return to
 
-	# --- 6. Fastback roof spine, thick A/C pillars & windshield/rear glass ---
-	# Center structural roof spine carrying both gullwing hinges + solid front/rear headers
-	_hull(to, PackedVector2Array([
-		Vector2(-1.18, 1.24), Vector2(-0.96, 1.38), Vector2(0.06, 1.40), Vector2(0.32, 1.30),
-	]), 0.64, roof_col)
-	to.box(Vector3(1.28, 0.07, 0.14), Vector3(0.0, 1.32, -0.26), DARK)
-	to.box(Vector3(1.28, 0.07, 0.14), Vector3(0.0, 1.31, 0.56), DARK)
-	# Dark center gullwing hinge spine & overhead amber cockpit strip
-	to.box(Vector3(0.28, 0.06, 1.34), Vector3(0.0, 1.40, 0.02), DARK)
-	to.lamp(Vector3(0.08, 0.03, 0.86), Vector3(0.0, 1.28, -0.02), AMBER, 1.1)
-	for side: float in [-1.0, 1.0]:
-		# Sculpted angled A-pillar
-		_post_thick(to, Vector3(side * 0.88, 0.68, -0.92), Vector3(side * 0.62, 1.32, -0.24), 0.105, DARK)
-		# Muscular swept fastback B/C buttress sail panel framing rear deck
-		_post_thick(to, Vector3(side * 0.90, 0.70, 0.64), Vector3(side * 0.62, 1.32, 0.56), 0.115, roof_col)
-		_post_thick(to, Vector3(side * 0.94, 0.72, 1.66), Vector3(side * 0.62, 1.30, 0.94), 0.145, roof_col)
-		# Rear quarter privacy pane tucked behind the buttress
-		to.pane(Vector3(0.02, 0.56, 0.72), Vector3(side * 0.78, 1.00, 0.92), Basis(Vector3.BACK, side * 0.42))
-	# Steep wraparound fighter windshield & rear fastback window
-	to.pane(Vector3(1.48, 0.96, 0.02), Vector3(0.0, 1.01, -0.58), Basis(Vector3.RIGHT, 0.80))
-	to.pane(Vector3(1.36, 0.82, 0.02), Vector3(0.0, 1.01, 1.22), Basis(Vector3.RIGHT, -0.76))
 
-	# --- 7. Interior: firewall liner, maroon bolstered seats, console & Blade Runner dashboard ---
-	# Matte-dark cockpit firewall & footwell liner so zero outer livery leaks inside!
-	to.box(Vector3(1.88, 0.72, 0.12), Vector3(0.0, 0.36, -0.72), DARK)
+static func get_yoke() -> MassBuilder:
+	const KEY := 120
+	if _built.has(KEY):
+		return _built[KEY]
+	var to := MassBuilder.new()
+	_built[KEY] = to
+	to.prism(_section(0.087, -0.057, 0.043), -0.05, 0.039, IRON)
+	to.prism(_section(0.068, -0.043, 0.031), 0.039, 0.045, GLASS)
+	to.lamp(Vector3(0.052, 0.006, 0.006), Vector3(0, 0, 0.046), ICE, 1.3)
 	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(0.06, 0.44, 0.46), Vector3(side * 0.90, 0.46, -0.62), DARK)
+		var grip := Basis(Vector3.BACK, -side * 0.15)
+		to.box(Vector3(0.155, 0.042, 0.046), Vector3(side * 0.125, -0.044, 0), CHROME, Basis(Vector3.BACK, -side * 0.32))
+		to.box(Vector3(0.05, 0.18, 0.057), Vector3(side * YOKE_GRIP.x, YOKE_GRIP.y, 0), DARK, grip)
+		to.box(Vector3(0.076, 0.063, 0.075), Vector3(side * 0.19, 0.097, 0), IRON, grip)
+		to.lamp(Vector3(0.025, 0.018, 0.009), Vector3(side * 0.178, 0.096, 0.039), AMBER if side < 0 else TAIL, 1.0, grip)
+	return to
+
+
+static func _cockpit(to: MassBuilder) -> void:
 	for x: float in [-0.42, 0.42]:
 		for z: float in [0.12, 1.05]:
-			to.box(Vector3(0.56, 0.16, 0.54), Vector3(x, 0.25, z), MAROON)
-			to.box(Vector3(0.54, 0.62, 0.14), Vector3(x, 0.58, z + 0.30), MAROON, Basis(Vector3.RIGHT, 0.22))
-			# Headrest & side bolsters for sculpted seat look
-			to.box(Vector3(0.32, 0.20, 0.12), Vector3(x, 0.96, z + 0.38), MAROON_DARK)
-			for bs: float in [-1.0, 1.0]:
-				to.box(Vector3(0.08, 0.22, 0.50), Vector3(x + bs * 0.26, 0.31, z), MAROON_DARK)
-				to.box(Vector3(0.09, 0.48, 0.20), Vector3(x + bs * 0.25, 0.56, z + 0.24), MAROON_DARK, Basis(Vector3.RIGHT, 0.22))
-	# Center avionics tunnel + twin flight thrust levers
-	to.box(Vector3(0.28, 0.30, 1.98), Vector3(0.0, 0.22, -0.02), DARK)
-	to.box(Vector3(0.22, 0.06, 0.68), Vector3(0.0, 0.39, -0.44), IRON)
-	to.lamp(Vector3(0.12, 0.02, 0.16), Vector3(0.0, 0.42, -0.58), AMBER, 0.75)
-	for th: float in [-0.055, 0.055]:
-		to.box(Vector3(0.026, 0.19, 0.03), Vector3(th, 0.47, -0.28), CHROME, Basis(Vector3.RIGHT, -0.32))
-		to.box(Vector3(0.048, 0.042, 0.058), Vector3(th, 0.56, -0.31), DARK)
-	# Wraparound stepped Spinner cockpit dashboard
-	to.box(Vector3(1.86, 0.28, 0.52), Vector3(0.0, 0.56, -0.84), DARK)
-	to.box(Vector3(1.80, 0.08, 0.44), Vector3(0.0, 0.70, -0.90), IRON)
-	# Driver hooded telemetry binnacle (restrained glowing CRT screens with reticle bars)
-	to.box(Vector3(0.64, 0.22, 0.24), Vector3(-0.42, 0.78, -0.78), DARK)
-	to.box(Vector3(0.24, 0.13, 0.02), Vector3(-0.54, 0.77, -0.66), IRON, Basis(Vector3.RIGHT, -0.20))
-	to.lamp(Vector3(0.20, 0.09, 0.015), Vector3(-0.54, 0.77, -0.652), ICE.darkened(0.15), 0.72, Basis(Vector3.RIGHT, -0.20))
-	to.box(Vector3(0.20, 0.014, 0.018), Vector3(-0.54, 0.77, -0.649), DARK, Basis(Vector3.RIGHT, -0.20))
-	to.box(Vector3(0.014, 0.09, 0.018), Vector3(-0.54, 0.77, -0.649), DARK, Basis(Vector3.RIGHT, -0.20))
-	to.box(Vector3(0.22, 0.13, 0.02), Vector3(-0.29, 0.77, -0.66), IRON, Basis(Vector3.RIGHT, -0.20))
-	to.lamp(Vector3(0.18, 0.09, 0.015), Vector3(-0.29, 0.77, -0.652), AMBER.darkened(0.10), 0.68, Basis(Vector3.RIGHT, -0.20))
-	to.box(Vector3(0.18, 0.014, 0.018), Vector3(-0.29, 0.79, -0.649), DARK, Basis(Vector3.RIGHT, -0.20))
-	to.box(Vector3(0.18, 0.014, 0.018), Vector3(-0.29, 0.75, -0.649), DARK, Basis(Vector3.RIGHT, -0.20))
-	# Center navigation CRT (bezel + grid dividers) + passenger status pips
-	to.box(Vector3(0.36, 0.20, 0.02), Vector3(0.06, 0.62, -0.585), IRON, Basis(Vector3.RIGHT, -0.18))
-	to.lamp(Vector3(0.31, 0.15, 0.015), Vector3(0.06, 0.62, -0.576), ICE.darkened(0.20), 0.62, Basis(Vector3.RIGHT, -0.18))
-	to.box(Vector3(0.31, 0.014, 0.018), Vector3(0.06, 0.62, -0.572), DARK, Basis(Vector3.RIGHT, -0.18))
-	to.box(Vector3(0.014, 0.15, 0.018), Vector3(0.06, 0.62, -0.572), DARK, Basis(Vector3.RIGHT, -0.18))
-	for i in 5:
-		to.lamp(Vector3(0.045, 0.036, 0.02), Vector3(0.36 + i * 0.08, 0.62, -0.575), AMBER if i % 2 == 0 else ICE, 0.85)
-	# Steering column housing & collar (the rotating Blade Runner 1982 yoke attaches here!)
-	to.box(Vector3(0.11, 0.11, 0.34), Vector3(-0.42, 0.66, -0.60), DARK, Basis(Vector3.RIGHT, YOKE_TILT))
-	to.box(Vector3(0.13, 0.13, 0.04), Vector3(-0.42, 0.70, -0.49), IRON, Basis(Vector3.RIGHT, YOKE_TILT))
-
-	# --- 8. Tucked landing skids beneath the armored floor ---
-	to.frame = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.32, 0.0))
-	_add_skids(to, 0.62, 2.1, 0.24)
-	to.frame = Transform3D.IDENTITY
-
-	# --- 9. Taxi livery details: symmetric roof lightbox + zero-z-fight checker bands ---
-	if is_taxi:
-		# Symmetric front-and-rear glowing amber TAXI pod inside dark armored frame
-		to.box(Vector3(0.86, 0.05, 0.30), Vector3(0.0, 1.64, 0.22), DARK)
-		to.box(Vector3(0.86, 0.05, 0.30), Vector3(0.0, 1.44, 0.22), DARK)
-		for ex: float in [-0.41, 0.41]:
-			to.box(Vector3(0.06, 0.22, 0.30), Vector3(ex, 1.54, 0.22), DARK)
-		for lx: float in [-0.26, 0.26]:
-			to.box(Vector3(0.08, 0.09, 0.14), Vector3(lx, 1.40, 0.22), IRON)
-		to.lamp(Vector3(0.76, 0.15, 0.28), Vector3(0.0, 1.54, 0.22), AMBER, 3.0)
-		# Crisp checker strips proud of the side panels (zero z-fighting)
-		for side: float in [-1.0, 1.0]:
-			for i in 4:
-				var c := DARK if i % 2 == 0 else CREAM
-				to.box(Vector3(0.025, 0.08, 0.14), Vector3(side * 1.24, 0.44, -1.60 + i * 0.155), c)
-				to.box(Vector3(0.025, 0.08, 0.14), Vector3(side * 1.24, 0.36, -1.60 + i * 0.155), CREAM if i % 2 == 0 else DARK)
-
-
-## One sculpted upward-opening gullwing door (local origin = roof cantrail hinge).
-static func _build_open_door(to: MassBuilder, side: float, is_taxi: bool) -> void:
-	const CREAM: Color = Color("d8ceb2")
-	const MAROON: Color = Color("5f2422")
-	var roof_col: Color = CREAM if is_taxi else LIVERY
-	# Offsets relative to DOOR_HINGE (±0.62, 1.32, -0.06)
-	var ox: float = side * 0.40 # outer beltline sits ~1.02 m from car centerline
-	var half_len: float = 0.68
-	# Solid upper roof-lip hinge flap + steel window frame ribs
-	to.box(Vector3(0.22, 0.08, half_len * 1.62), Vector3(side * 0.06, 0.01, -0.05), roof_col)
-	_post_thick(to, Vector3(side * 0.04, -0.04, -0.60), Vector3(ox - side * 0.06, -0.60, -0.60), 0.065, DARK)
-	_post_thick(to, Vector3(side * 0.04, -0.04, 0.50), Vector3(ox - side * 0.06, -0.60, 0.50), 0.065, DARK)
-	_post_thick(to, Vector3(side * 0.04, -0.04, -0.05), Vector3(ox - side * 0.04, -0.60, -0.05), 0.042, DARK)
-	# Angled gullwing window pane following the tumblehome slope
-	var slope := Basis(Vector3.BACK, side * 0.56)
-	to.pane(Vector3(0.02, 0.66, half_len * 1.50), Vector3(side * 0.22, -0.32, -0.05), slope)
-	# Lower thick muscular door skin + waist crease + chrome flush handle
-	to.box(Vector3(0.12, 0.48, half_len * 1.98), Vector3(ox - side * 0.03, -0.86, -0.05), LIVERY)
-	to.box(Vector3(0.14, 0.07, half_len * 1.98), Vector3(ox - side * 0.02, -0.64, -0.05), DARK)
-	to.box(Vector3(0.15, 0.08, half_len * 1.96), Vector3(ox - side * 0.02, -1.06, -0.05), IRON)
-	to.box(Vector3(0.04, 0.04, 0.22), Vector3(ox + side * 0.048, -0.74, 0.34), CHROME)
-	# Inner padded maroon door card + armrest + glowing amber safety edge pip
-	to.box(Vector3(0.04, 0.40, half_len * 1.78), Vector3(ox - side * 0.10, -0.86, -0.05), MAROON)
-	to.box(Vector3(0.09, 0.06, 0.52), Vector3(ox - side * 0.13, -0.82, 0.06), DARK)
-	to.lamp(Vector3(0.04, 0.04, 0.18), Vector3(ox - side * 0.03, -1.09, -0.05), AMBER, 2.8)
-	if is_taxi:
-		# Proud by 0.035 m outside door skin so zero z-fighting at any angle/distance!
-		for i in 8:
-			var z_c: float = -0.60 + i * 0.165
-			to.box(Vector3(0.020, 0.088, 0.158), Vector3(ox + side * 0.062, -0.82, z_c), DARK if i % 2 == 0 else CREAM)
-			to.box(Vector3(0.020, 0.088, 0.158), Vector3(ox + side * 0.062, -0.908, z_c), CREAM if i % 2 == 0 else DARK)
-
-
-## Blade Runner 1982 Spinner twin-grip steering yoke (local origin = hub pivot).
-static func _build_yoke(to: MassBuilder) -> void:
-	# Central heavy hub casting + illuminated artificial horizon telemetry pod
-	to.box(Vector3(0.165, 0.105, 0.06), Vector3(0.0, 0.0, 0.0), DARK)
-	to.box(Vector3(0.145, 0.078, 0.025), Vector3(0.0, 0.005, 0.032), IRON)
-	to.lamp(Vector3(0.105, 0.020, 0.015), Vector3(0.0, 0.018, 0.046), ICE.darkened(0.08), 1.6)
-	to.lamp(Vector3(0.028, 0.014, 0.015), Vector3(-0.036, -0.014, 0.046), AMBER, 1.8)
-	to.lamp(Vector3(0.028, 0.014, 0.015), Vector3(0.036, -0.014, 0.046), TAIL, 1.8)
-	# Swept fighter-style twin lower arms + open top (classic 1982 Spinner silhouette!)
+			for edge: float in [-0.246, 0.246]:
+				to.box(Vector3(0.085, 0.63, 0.17), Vector3(x + edge, 0.615, z + 0.308), RUST.darkened(0.3), Basis(Vector3.RIGHT, 0.2))
+			to.box(Vector3(0.31, 0.13, 0.108), Vector3(x, 1.02, z + 0.41), DARK)
+			to.box(Vector3(0.56, 0.16, 0.52), Vector3(x, 0.27, z), RUST)
+			to.box(Vector3(0.54, 0.66, 0.12), Vector3(x, 0.62, z + 0.34), RUST, Basis(Vector3.RIGHT, 0.2))
+	to.box(Vector3(0.2, 0.2, 1.2), Vector3(0.0, 0.2, 0.0), IRON)
+	to.box(Vector3(1.78, 0.2, 0.42), Vector3(0.0, 0.56, -0.86), DARK)
+	to.frame = Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(-0.42, 0.705, -0.694))
+	to.box(Vector3(0.49, 0.147, 0.088), Vector3.ZERO, IRON)
+	to.box(Vector3(0.468, 0.13, 0.009), Vector3(0, 0, 0.045), GLASS)
+	to.box(Vector3(0.5, 0.017, 0.152), Vector3(0, 0.078, 0.024), DARK)
 	for side: float in [-1.0, 1.0]:
-		var arm_tilt := Basis(Vector3.BACK, -side * 0.24)
-		to.box(Vector3(0.16, 0.042, 0.044), Vector3(side * 0.135, -0.028, 0.0), IRON, arm_tilt)
-		to.box(Vector3(0.082, 0.030, 0.036), Vector3(side * 0.20, 0.014, 0.006), CHROME, Basis(Vector3.BACK, side * 0.18))
-		# Vertical canted ribbed pistol grips with red/amber thumb switches
-		var grip_tilt := Basis(Vector3.BACK, -side * 0.14) * Basis(Vector3.RIGHT, 0.12)
-		to.box(Vector3(0.046, 0.19, 0.052), Vector3(side * 0.225, 0.022, 0.022), DARK, grip_tilt)
-		for rib: int in 4:
-			to.box(Vector3(0.050, 0.013, 0.056), Vector3(side * 0.225, -0.038 + rib * 0.034, 0.022), IRON, grip_tilt)
-		to.lamp(Vector3(0.024, 0.022, 0.024), Vector3(side * 0.214, 0.118, 0.036), TAIL if side < 0.0 else AMBER, 2.2)
-
-
-## Muscular armored forward hover nacelle (horizontal ducted lift pod, not a wheel).
-static func _add_front_nacelle(to: MassBuilder, at: Vector3, size: Vector3, side: float) -> void:
-	var half := size * 0.5
-	var before := to.frame
-	to.frame = before * Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), at)
-	to.prism(PackedVector2Array([
-		Vector2(-half.z, -half.y * 0.8), Vector2(-half.z, half.y * 0.72), Vector2(-half.z * 0.45, half.y),
-		Vector2(half.z * 0.58, half.y * 0.92), Vector2(half.z, half.y * 0.22), Vector2(half.z * 0.88, -half.y * 0.85),
-	]), -half.x, half.x, DARK)
-	# Sculpted beveled outer armor cheek painted in body livery
-	to.frame = before * Transform3D(Basis(Vector3.BACK, -side * 0.20) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-			at + Vector3(side * (half.x - 0.04), 0.02, 0.0))
-	to.prism(PackedVector2Array([
-		Vector2(-half.z * 0.78, -half.y * 0.62), Vector2(-half.z * 0.70, half.y * 0.66),
-		Vector2(half.z * 0.58, half.y * 0.68), Vector2(half.z * 0.84, 0.0), Vector2(half.z * 0.72, -half.y * 0.66),
-	]), -0.045, 0.045, LIVERY)
-	to.frame = before * Transform3D(Basis.IDENTITY, at)
-	to.box(Vector3(size.x * 0.78, 0.05, size.z * 0.80), Vector3(0.0, half.y + 0.01, -0.02), IRON)
-	# Recessed glowing ram-air intake & underside cyan hover cushion
-	to.box(Vector3(size.x * 0.76, size.y * 0.48, 0.08), Vector3(0.0, 0.01, -half.z - 0.01), GLASS)
-	to.lamp(Vector3(size.x * 0.52, 0.05, 0.05), Vector3(0.0, -0.03, -half.z - 0.03), ICE, 2.4)
-	to.lamp(Vector3(size.x * 0.70, 0.04, size.z * 0.68), Vector3(0.0, -half.y - 0.01, 0.0), ICE, 3.6)
-	to.frame = before
-
-
-## Shrouded twin-vane rear vector-thrust turbine pod (heavy muscular housing).
-static func _add_rear_thruster(to: MassBuilder, at: Vector3, size: Vector3, side: float) -> void:
-	var half := size * 0.5
-	var before := to.frame
-	to.frame = before * Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), at)
-	to.prism(PackedVector2Array([
-		Vector2(-half.z, -half.y * 0.78), Vector2(-half.z, half.y * 0.65), Vector2(-half.z * 0.55, half.y),
-		Vector2(half.z * 0.45, half.y), Vector2(half.z, half.y * 0.35), Vector2(half.z * 0.90, -half.y),
-		Vector2(-half.z * 0.75, -half.y),
-	]), -half.x, half.x, DARK)
-	# Sculpted beveled outer armor cheek
-	to.frame = before * Transform3D(Basis(Vector3.BACK, -side * 0.18) * Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT),
-			at + Vector3(side * (half.x - 0.03), 0.02, -0.04))
-	to.prism(PackedVector2Array([
-		Vector2(-half.z * 0.78, -half.y * 0.60), Vector2(-half.z * 0.68, half.y * 0.68),
-		Vector2(half.z * 0.42, half.y * 0.70), Vector2(half.z * 0.76, 0.10), Vector2(half.z * 0.68, -half.y * 0.66),
-	]), -0.05, 0.05, LIVERY)
-	to.frame = before * Transform3D(Basis.IDENTITY, at)
-	to.box(Vector3(size.x * 0.86, 0.07, size.z * 0.58), Vector3(0.0, half.y + 0.02, -0.10), IRON)
-	# Twin horizontal thrust-vector vanes + bright cyan plasma core clearly visible aft
-	to.lamp(Vector3(size.x * 0.72, size.y * 0.50, 0.08), Vector3(0.0, 0.0, half.z + 0.03), ICE, 5.4)
-	to.box(Vector3(size.x * 0.84, 0.04, 0.14), Vector3(0.0, 0.06, half.z + 0.08), IRON)
-	to.box(Vector3(size.x * 0.84, 0.04, 0.14), Vector3(0.0, -0.07, half.z + 0.08), IRON)
-	to.lamp(Vector3(size.x * 0.66, 0.04, size.z * 0.66), Vector3(0.0, -half.y - 0.01, 0.0), ICE, 3.6)
-	to.frame = before
+		var centre := Vector3(side * 0.145, -0.019, 0.052)
+		for i in 13:
+			var dial := Basis(Vector3.BACK, (i - 6) * 0.27)
+			to.lamp(Vector3(0.004, 0.009 if i % 3 else 0.018, 0.003),
+					centre + dial.y * 0.067, AMBER if i < 3 else ICE, 1.25, dial)
+		var needle := Basis(Vector3.BACK, side * 0.65)
+		to.lamp(Vector3(0.004, 0.059, 0.003), centre + needle.y * 0.029, TAIL, 1.5, needle)
+	for i in 7:
+		to.lamp(Vector3(0.082 if i % 3 == 0 else 0.049, 0.004, 0.003),
+				Vector3(0, 0.043 - i * 0.013, 0.052), ICE, 0.95)
+	to.frame = Transform3D.IDENTITY
+	to.box(Vector3(0.34, 0.185, 0.035), Vector3(0.12, 0.58, -0.64), IRON)
+	to.box(Vector3(0.307, 0.084, 0.013), Vector3(0.12, 0.61, -0.62), GLASS)
+	for i in 10:
+		to.lamp(Vector3(0.018, 0.034, 0.006), Vector3(i * 0.028, 0.61, -0.612), AMBER, 1.1 if i < 6 else 0.12)
+		to.box(Vector3(0.019, 0.027, 0.028), Vector3(i * 0.028, 0.53, -0.61), DARK if i < 8 else RUST)
+	to.box(Vector3(0.074, 0.072, 0.29), Vector3(-0.42, 0.615, -0.54), IRON, Basis(Vector3.RIGHT, -0.35))
 
 
 ## A post from one point to another.
 static func _post(to: MassBuilder, from: Vector3, end: Vector3, color: Color) -> void:
-	_post_thick(to, from, end, 0.07, color)
-
-
-static func _post_thick(to: MassBuilder, from: Vector3, end: Vector3, thick: float, color: Color) -> void:
-	to.box(Vector3(thick, thick, from.distance_to(end) + thick), (from + end) * 0.5, color,
+	to.box(Vector3(0.07, 0.07, from.distance_to(end) + 0.06), (from + end) * 0.5, color,
 			Basis.looking_at(end - from, Vector3.RIGHT if absf((end - from).normalized().y) > 0.99 else Vector3.UP))
 
 

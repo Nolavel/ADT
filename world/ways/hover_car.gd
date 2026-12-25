@@ -36,15 +36,11 @@ var _metres: float = 0.0
 static var _rented: HoverCar = null
 
 var _driver: CharacterBody3D = null
+var _doors: Array[MeshInstance3D] = []
+var _lift := Vector4.ZERO
+var _yoke: MeshInstance3D
+var _pedestrian: Node3D
 var _beam: SpotLight3D
-var _door_left: MeshInstance3D = null
-var _door_right: MeshInstance3D = null
-var _yoke: MeshInstance3D = null
-var _door_left_open: float = 0.0
-var _door_right_open: float = 0.0
-## Negative = auto (proximity/seated), 0.0..1.0 = forced open amount.
-var _door_override: float = -1.0
-var _yoke_roll: float = 0.0
 ## Nobody is in it and it stands: nothing to work out until somebody gets in.
 var _is_settled: bool = false
 
@@ -81,26 +77,20 @@ func _ready() -> void:
 	var body := HoverShapes.get_open_car(is_taxi).furnish(self)
 	body.set_instance_shader_parameter(&"livery", livery)
 	body.visibility_range_end = DETAIL_RANGE * 3.0
-	_door_left = HoverShapes.get_open_door(-1.0, is_taxi).furnish(self)
-	_door_left.name = "GullwingDoorLeft"
-	_door_left.position = Vector3(-HoverShapes.DOOR_HINGE.x, HoverShapes.DOOR_HINGE.y, HoverShapes.DOOR_HINGE.z)
-	_door_left.set_instance_shader_parameter(&"livery", livery)
-	_door_left.visibility_range_end = DETAIL_RANGE
-	_door_right = HoverShapes.get_open_door(1.0, is_taxi).furnish(self)
-	_door_right.name = "GullwingDoorRight"
-	_door_right.position = HoverShapes.DOOR_HINGE
-	_door_right.set_instance_shader_parameter(&"livery", livery)
-	_door_right.visibility_range_end = DETAIL_RANGE
-	var yoke_mount := Node3D.new()
-	yoke_mount.name = "SteeringYokeMount"
-	yoke_mount.transform = Transform3D(Basis(Vector3.RIGHT, HoverShapes.YOKE_TILT), HoverShapes.YOKE_AT)
-	add_child(yoke_mount)
-	_yoke = HoverShapes.get_yoke().furnish(yoke_mount)
-	_yoke.name = "SteeringYoke"
-	_yoke.visibility_range_end = 55.0
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var door := HoverShapes.get_door(side, i >= 2, is_taxi).furnish(self)
+		door.position = Vector3(side * HoverShapes.RAIL, HoverShapes.ROOF, 0)
+		door.set_instance_shader_parameter(&"livery", livery)
+		door.visibility_range_end = body.visibility_range_end
+		_doors.append(door)
+	_yoke = HoverShapes.get_yoke().furnish(self)
+	_yoke.position = Vector3(-0.42, 0.66, -0.42)
+	_yoke.rotation.x = -0.35
+	_yoke.visibility_range_end = 35.0
 	_add_seats()
 	_beam = SpotLight3D.new()
-	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y - 0.15))
+	_beam.transform = Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0.0, 0.7, -HALF.y))
 	_beam.light_color = HoverShapes.HEAD
 	_beam.light_energy = 6.0
 	_beam.spot_range = 32.0
@@ -108,15 +98,10 @@ func _ready() -> void:
 	_beam.visible = false
 	add_child(_beam)
 	_reader.label = IrisAccess.make_sign("", 0.0034, 30.0)
-	_reader.label.position = Vector3(0.0, 2.02, 0.35)
+	_reader.label.position = Vector3(0.0, 1.95, 0.4)
 	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_reader.add_child(_reader.label)
 	add_child(_reader)
-
-
-## Force upward gullwing doors open/closed (0..1), or pass -1 for automatic proximity mode.
-func set_doors_open_override(amount: float) -> void:
-	_door_override = clampf(amount, -1.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -142,36 +127,45 @@ func _physics_process(delta: float) -> void:
 		_drive.steer(throttle, turn, climb, delta)
 		_is_settled = _driver == null and not _drive.is_flying and absf(velocity.y) < 0.02 and is_zero_approx(_drive.speed)
 		_show_to_others(not _is_settled)
-	_update_doors_and_yoke(turn, delta)
 	driver_seat.is_locked = absf(_drive.speed) > GET_OUT_SPEED or _drive.ground_below > GET_OUT_HEIGHT
+	_update_doors(delta)
+	if turn != 0.0 or not is_zero_approx(_yoke.rotation.z):
+		_yoke.rotation.z = move_toward(_yoke.rotation.z, -turn * 0.55, 3.5 * delta)
+	if _driver != null:
+		driver_seat.hold_wheel(_yoke.transform, HoverShapes.YOKE_GRIP.length(), 0.0, HoverShapes.YOKE_GRIP.angle())
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
 
 
-func _update_doors_and_yoke(turn: float, delta: float) -> void:
-	var target_l: float = 0.0
-	var target_r: float = 0.0
-	if _door_override >= 0.0:
-		target_l = _door_override
-		target_r = _door_override
-	elif _driver == null and absf(_drive.speed) <= GET_OUT_SPEED and _drive.ground_below <= GET_OUT_HEIGHT:
-		var player := get_tree().get_first_node_in_group(&"player") as Node3D
-		if player != null:
-			var local_p: Vector3 = to_local(player.global_position)
-			if local_p.length() < 4.2 and absf(local_p.y) < 2.2:
-				if local_p.x <= 0.4:
-					target_l = 1.0
-				if local_p.x >= -0.4:
-					target_r = 1.0
-	var rate: float = 1.0 - exp(-5.0 * delta)
-	_door_left_open = lerpf(_door_left_open, target_l, rate)
-	_door_right_open = lerpf(_door_right_open, target_r, rate)
-	if _door_left != null:
-		_door_left.rotation.z = -_door_left_open * HoverShapes.DOOR_MAX_ANGLE
-	if _door_right != null:
-		_door_right.rotation.z = _door_right_open * HoverShapes.DOOR_MAX_ANGLE
-	if _yoke != null:
-		_yoke_roll = lerpf(_yoke_roll, -turn * 0.62, 1.0 - exp(-10.0 * delta))
-		_yoke.rotation.z = _yoke_roll
+## Only the approached rail lifts. The seat still owns boarding and the exit check.
+func _update_doors(delta: float) -> void:
+	if not is_instance_valid(_pedestrian):
+		_pedestrian = get_tree().get_first_node_in_group("player") as Node3D
+	var at := Vector2.ZERO
+	if _pedestrian != null and global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
+		at = _get_doorway()
+	if at.x == 0.0 and _lift == Vector4.ZERO:
+		return
+	for i in 4:
+		var rail := -1.0 if i % 2 == 0 else 1.0
+		var near_row := at.y > 0.20 if i >= 2 else at.y < 0.33
+		_lift[i] = move_toward(_lift[i], 1.0 if at.x == rail and near_row else 0.0, delta * 2.2)
+		_doors[i].rotation.z = rail * 1.94 * smoothstep(0.0, 1.0, _lift[i])
+
+
+## Before which door somebody stands: -1 on the left, 1 on the right, 0 nowhere, and how far
+## back along that side. It is the door of their seat until they are through it, in or out.
+func _get_doorway() -> Vector2:
+	var sitting := Sitting.of(_pedestrian as CharacterBody3D)
+	if sitting.is_on_the_way() and sitting.seats.get_parent() == self:
+		var from := sitting.seats.transform * sitting.get_beside()
+		return Vector2(signf(from.x), sitting.seats.places[0].origin.z)
+	if PlayerState.mode != PlayerState.Mode.ON_FOOT or sitting.is_sitting() or driver_seat.is_locked \
+			or _drive.is_flying or absf(_drive.speed) >= 0.15:
+		return Vector2.ZERO
+	var at := to_local(_pedestrian.global_position)
+	if absf(at.x) > 0.9 and absf(at.x) < 2.65 and at.z > -1.12 and at.z < 1.39 and absf(at.y) < 1.1:
+		return Vector2(signf(at.x), at.z)
+	return Vector2.ZERO
 
 
 ## Whoever keeps to a lane looks out for it while it is not parked.

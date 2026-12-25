@@ -83,6 +83,64 @@ func prism(outline: PackedVector2Array, from_z: float, to_z: float, color: Color
 		_triangle(_paint, outline, [0, i + 1, i], from_z)
 
 
+## Two clockwise sections, looking along -Z. Match corners to keep the shoulder creases.
+func loft(front: PackedVector2Array, rear: PackedVector2Array, start: float, end: float, color: Color) -> void:
+	assert(front.size() == rear.size())
+	_has_paint = true
+	_paint.set_color(color.srgb_to_linear())
+	for i in front.size():
+		var j := (i + 1) % front.size()
+		_quad(_paint, frame * Vector3(front[i].x, front[i].y, start),
+				frame * Vector3(front[j].x, front[j].y, start),
+				frame * Vector3(rear[j].x, rear[j].y, end),
+				frame * Vector3(rear[i].x, rear[i].y, end))
+	for i in range(1, front.size() - 1):
+		_triangle(_paint, rear, [0, i, i + 1], end)
+		_triangle(_paint, front, [0, i + 1, i], start)
+
+
+## A closed shell. Blend along each rail but keep transverse creases sharp.
+## Only the two exposed ends receive caps.
+func sweep(rings: Array[PackedVector2Array], depths: PackedFloat32Array, color: Color) -> void:
+	_has_paint = true
+	_paint.set_color(color.srgb_to_linear())
+	var count := rings[0].size()
+	for i in count:
+		var points := PackedVector3Array()
+		for k in rings.size():
+			for j in [i, (i + 1) % count]:
+				var p := rings[k][j]
+				points.append(frame * Vector3(p.x, p.y, depths[k]))
+		var normals := PackedVector3Array()
+		for k in rings.size():
+			var chord := points[2 * k + 1] - points[2 * k]
+			for edge in 2:
+				var prev := points[2 * maxi(k - 1, 0) + edge]
+				var next := points[2 * mini(k + 1, rings.size() - 1) + edge]
+				normals.append((next - prev).cross(chord).normalized())
+		for k in rings.size() - 1:
+			for offset in [0, 1, 3, 0, 3, 2]:
+				var index: int = 2 * k + offset
+				_paint.set_normal(normals[index])
+				_paint.add_vertex(points[index])
+	for i in range(1, count - 1):
+		_triangle(_paint, rings[-1], [0, i, i + 1], depths[-1])
+		_triangle(_paint, rings[0], [0, i + 1, i], depths[0])
+
+
+## Flush trim has no hidden back or side faces.
+func patch(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_has_paint = true
+	_paint.set_color(color.srgb_to_linear())
+	_quad(_paint, frame * a, frame * b, frame * c, frame * d)
+
+
+func window(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_has_glass = true
+	_glass.set_color(Color.WHITE)
+	_quad(_glass, frame * a, frame * b, frame * c, frame * d)
+
+
 ## An outline for prism(): round, as far as eight corners go.
 static func get_ring(radius: float) -> PackedVector2Array:
 	var ring := PackedVector2Array()

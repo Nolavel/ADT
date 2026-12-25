@@ -78,19 +78,26 @@ void fragment() {
 	float cliff_mask = smoothstep(0.20, 0.50, slope);
 	col = mix(col, rock_col, cliff_mask);
 
-	// Dark coastal basalt near sea level.
-	if (v_height <= sea_level + 12.0) {
-		float coast_mask = smoothstep(sea_level + 12.0, sea_level, v_height);
-		col = mix(col, coast_rock_color.rgb * (0.85 + 0.3 * detail_n), coast_mask);
+	// The waterline is horizontal in world space even on transformed terrain.
+	float height = v_world_pos.y - sea_level;
+	float wet = 0.0;
+	if (height < 18.0) {
+		vec2 rock = v_world_pos.xz + vec2(0.4, -0.6) * height;
+		float joints = _value_noise(rock * 0.56);
+		float grain = _value_noise(rock * 3.9);
+		float h = height + (detail_n - 0.5) * 4.0 + (joints - 0.5) * 1.3;
+		float bed = 1.0 - smoothstep(3.0, 15.0, h);
+		float layers = fract(h * 0.57 + grain * 0.1);
+		vec3 basalt = mix(coast_rock_color.rgb, vec3(0.088, 0.11, 0.13), joints);
+		basalt *= (0.64 + 0.63 * grain) * (0.55 + 0.45 * smoothstep(0.0, 0.27, layers));
+		col = mix(col, basalt, bed);
+		float snow = smoothstep(0.32, 0.71, joints + grain * 0.26 - slope * 0.56);
+		float rime = snow * (1.0 - smoothstep(1.0, 8.0, h));
+		wet = 1.0 - smoothstep(0.04, 0.6 + 1.2 * joints, height + 0.19 * grain);
+		col = mix(col, shore_frost_color.rgb * 1.75, rime);
+		col = mix(col, basalt * 0.25, wet);
 	}
-
-	// Subtle frost collar where the island shoreline meets the frozen sea shelf.
-	if (v_height <= sea_level + 11.0) {
-		float frost_mask = smoothstep(sea_level + 11.0, sea_level, v_height);
-		col = mix(col, shore_frost_color.rgb, frost_mask * 0.72);
-	}
-
 	ALBEDO = col;
-	ROUGHNESS = mix(0.86, 0.74, cliff_mask * 0.4 + detail_n * 0.2);
-	SPECULAR = 0.12;
+	ROUGHNESS = mix(mix(0.86, 0.74, cliff_mask * 0.4 + detail_n * 0.2), 0.38, wet);
+	SPECULAR = 0.12 + wet * 0.18;
 }
