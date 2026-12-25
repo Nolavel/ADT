@@ -5,6 +5,9 @@
 extends RefCounted
 class_name WayMap
 
+## What lies farther above or below is in another stratum.
+const STRATUM_APART: float = 500.0
+
 const WAYS: Array[WayLine] = [
 	preload("res://data/ways/caldera_path.tres"),
 	preload("res://data/ways/metro_walk.tres"),
@@ -14,10 +17,19 @@ const WAYS: Array[WayLine] = [
 	preload("res://data/ways/finger_deck_2.tres"),
 	preload("res://data/ways/finger_deck_4.tres"),
 	preload("res://data/ways/finger_deck_5.tres"),
+	preload("res://data/ways/manifold_ring.tres"),
+	preload("res://data/ways/sky_square_0.tres"),
+	preload("res://data/ways/sky_square_2.tres"),
+	preload("res://data/ways/sky_square_5.tres"),
+	preload("res://data/ways/glare_crown.tres"),
+	preload("res://data/ways/glare_head_0.tres"),
+	preload("res://data/ways/glare_head_2.tres"),
+	preload("res://data/ways/glare_head_5.tres"),
 ]
 const AIRWAYS: Array[Airway] = [
 	preload("res://data/ways/air_b1.tres"),
 	preload("res://data/ways/air_b2.tres"),
+	preload("res://data/ways/air_b3.tres"),
 	preload("res://data/ways/air_caldera.tres"),
 	preload("res://data/ways/air_ring_high.tres"),
 	preload("res://data/ways/air_ring_low.tres"),
@@ -27,16 +39,32 @@ const AIRWAYS: Array[Airway] = [
 	preload("res://data/ways/air_finger_4.tres"),
 	preload("res://data/ways/air_finger_5.tres"),
 ]
-## Not a constant: what stands in one is read when scripts are compiled, before there is
-## a DeckPlates.
-static var plates: DeckPlates = preload("res://data/ways/plates.tres")
+## By WorldSystems.DECK_LEVELS. Not a constant: what stands in one is read when scripts
+## are compiled, before there is a DeckPlates.
+static var levels: Array[DeckPlates] = [
+	preload("res://data/ways/plates.tres"),
+	preload("res://data/ways/plates_manifold.tres"),
+	preload("res://data/ways/plates_glare.tres"),
+]
 
 
-## Metres to the edge of the nearest way or plate seen from above, below zero on it.
+## The plates of the level nearest to that height.
+static func get_plates(height: float) -> DeckPlates:
+	var best := 0
+	for i in WorldSystems.DECK_LEVELS.size():
+		if absf(WorldSystems.DECK_LEVELS[i] - height) < absf(WorldSystems.DECK_LEVELS[best] - height):
+			best = i
+	return levels[best]
+
+
+## Metres to the edge of the nearest way or plate of a stratum seen from above, below
+## zero on it.
 static func get_room(point: Vector3, with_squares: bool = true) -> float:
 	var room := INF
 	for way in WAYS:
-		room = minf(room, get_room_beside(way, point))
+		if absf(way.points[0].y - point.y) < STRATUM_APART:
+			room = minf(room, get_room_beside(way, point))
+	var plates := get_plates(point.y)
 	for plate in plates.get_near(point):
 		if with_squares or plates.kinds[plate] != DeckPlates.Kind.SQUARE:
 			room = minf(room, plates.get_room_beside(plate, point))

@@ -42,16 +42,22 @@ func _ready() -> void:
 		if way.kind != WayLine.Kind.PATH:
 			WayBuilder.new(way, ground).build(root, on_deck if way.kind == WayLine.Kind.DECK else on_ground)
 		_put_up_lamps(root, way, ground)
-	DeckBuilder.new(WayMap.plates).build(self, on_deck)
-	for place in WayMap.plates.doors:
-		_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 3.0, 0.8)))
-	for place in WayMap.plates.lifts:
-		_add_service_lift(place)
+	var plates_count := 0
+	for plates in WayMap.levels:
+		var root := Node3D.new()
+		root.name = "Decks%d" % get_child_count()
+		add_child(root)
+		DeckBuilder.new(plates).build(root, on_deck)
+		plates_count += plates.places.size()
+		for place in plates.doors:
+			_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 3.0, 0.8)))
+		for place in plates.lifts:
+			_add_service_lift(place)
 	var count := 0
 	for airway in WayMap.AIRWAYS:
 		count += _build_docks(airway)
 	print("[WaySystem] Ready: %d ways, %d plates, %d lamps, %d docks" % [
-		WayMap.WAYS.size(), WayMap.plates.places.size(), _lights.get_count(), count])
+		WayMap.WAYS.size(), plates_count, _lights.get_count(), count])
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -112,7 +118,7 @@ func _build_docks(airway: Airway) -> int:
 		var dock := Dock.new()
 		dock.name = "%s_%s%d" % [airway.bus_line.get_slice(" ", 0), airway.dock_titles[i].to_pascal_case(), i]
 		dock.title = airway.dock_titles[i]
-		dock.is_on_ground = berth.origin.y > WorldSystems.DECK_LEVEL + 2.0
+		dock.is_on_ground = WorldSystems.find_deck_level(berth.origin.y) < 0
 		dock.transform = berth * Transform3D(Basis.IDENTITY, Vector3(Dock.FROM_BUS, -Dock.STEP, 0.0))
 		add_child(dock)
 		_docks[airway].append(dock)

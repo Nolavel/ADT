@@ -7,8 +7,10 @@
 extends RefCounted
 class_name AirLane
 
-## What one bears to the side in a bend, m/s², and how hard one brakes before it.
+## What one bears to the side in a bend, m/s², sitting in a car and standing in a bus,
+## and how hard one brakes before it.
 const SIDE_PUSH: float = 5.0
+const SIDE_PUSH_STANDING: float = 2.0
 const BRAKING: float = 2.0
 const MOST_BANK: float = 0.55
 
@@ -113,13 +115,14 @@ func _get_point(at: float) -> int:
 func _measure_bends() -> void:
 	var points := airway.points
 	var count := points.size()
+	var most := SIDE_PUSH_STANDING if airway.buses > 0 else SIDE_PUSH
 	for i in count:
 		var before := points[i] - points[posmod(i - 1, count)]
 		var after := points[(i + 1) % count] - points[i]
 		var turn := Vector2(before.x, before.z).angle_to(Vector2(after.x, after.z))
 		## On the map X to Z is to the right.
 		_bends.append(way * turn / maxf((before.length() + after.length()) * 0.5, 0.1))
-		_limits.append(sqrt(SIDE_PUSH / maxf(absf(_bends[i]), 0.0001)))
+		_limits.append(sqrt(most / maxf(absf(_bends[i]), 0.0001)))
 	## Twice round against the way one flies: slower before a bend, not in it.
 	var step := length / count
 	for k in count * 2:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "SKY EAST ICE"
+kind = 2
+points = PackedVector3Array(1645.7872, 1547.5, 31.48417, 1635.3894, 1547.5, 31.273033, 1624.9916, 1547.5, 31.061895, 1614.5936, 1547.5, 30.850758, 1604.1958, 1547.5, 30.63962, 1593.798, 1547.5, 30.428482)
+half_width = 6.5
+lamp_step = 17.0

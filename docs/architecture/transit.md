@@ -87,9 +87,14 @@ between its trains and its lift or stairs.
 
 ## Where people walk (`core/world/ways/`, `world/ways/`, `data/ways/`)
 
-- **The frozen sea is empty.** The city over it stands on piles, and people walk 37 m above it,
-  at `WorldSystems.DECK_LEVEL`, at the feet of the towers. The tubes run just below that, M1
-  9.5 m above.
+- **One level in every stratum** (`WorldSystems.DECK_LEVELS`), all built alike. Doggerland `Y 82.5`,
+  at the feet of the towers that stand on the ice: the frozen sea itself is empty, the tubes run
+  just below the decks, M1 9.5 m above. The Manifold `Y 1547.5`, at the bridges of the tube: a ring
+  through the core, a square beside every station of M3, bus B3 from one to the other. The Glare
+  `Y 2697.5`, clear of the second clouds: a crown round Maruyama, a terrace at the head of every
+  shaft, and no bus. Above the clouds engines carry the decks.
+- **How one gets up**: the shaft of the tube at Maruyama stops at all three, the shafts at the
+  fingers come up beside M3 and at the terraces. Or by car.
 - **`WayLine`** is a line people walk, as data. `Kind.PATH`: nothing is built, the ground is as it
   is (the ring through the caldera). `WALK`: slabs, and `GroundGrading` cuts the terrain to them
   (the way up from the caldera to the lodging and the metro). `DECK`: hangs between the towers
@@ -98,11 +103,13 @@ between its trains and its lift or stairs.
   bridges, the walk round the foot of every tower, piers, landing pads. With it come the railings,
   piles, doors into the towers and the service lifts down to the ice.
 - **`WayMap`** has all of it, before any system is there. Whoever puts a column somewhere asks
-  `keep_off()`. **`WayMap.plates` is a static var, not a constant**: GDScript folds the properties
+  `keep_off()`. **`WayMap.levels` is a static var, not a constant**: GDScript folds the properties
   of a constant resource while it compiles, before `DeckPlates` exists.
-- **`WayPlanner` and `DeckPlanner` write it.** The net of bridges is a minimum spanning tree over
-  the gaps between facing walls plus every shortcut under 40 m: 166 of the 204 towers on the ice
-  hang together. **Run it again after the city has been generated anew or a station has moved**:
+- **`WayPlanner` and `DeckPlanner` write it**, one `DeckPlanner` for each level. The net of bridges
+  is a minimum spanning tree over the gaps between facing walls plus every shortcut under 40 m: 166
+  of the 204 towers on the ice hang together, 60 of 84 in the Manifold, all five in the Glare. No
+  bridge goes through the helix: its strands are turned so that north and south of Maruyama stay
+  open (`ArteryPlanner.HELIX_AT`), and no ramp of an artery comes near a deck. **Run it again after the city has been generated anew or a station has moved**:
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
   lane, way down to a dock and track of the metro with boxes and looks at every triangle drawn
@@ -112,7 +119,7 @@ between its trains and its lift or stairs.
 - **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`): a mesh and a shape for every 240 m, the
   railings as MultiMeshes that are drawn up close. By night the edges glow
   (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
-  nearest of 1300 lamps.
+  nearest of 1660 lamps.
 - `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
   `GroundGrading` cuts the terrain in its `_ready()` and shows the collider's own grid.
 

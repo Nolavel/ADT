@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Three strata one can walk
+
+The Manifold and the Glare have decks, bridges, doors and people of their own. At 1547 m a ring
+through the core, a square beside every station of M3 and bus B3 between them. Above the second
+clouds a crown round Maruyama and terraces at the heads of the shafts, which now end at 2700 m.
+The navmesh is baked for the stratum the player is in. `docs/architecture/transit.md`.
+
+> *Манифолд и Глэр ожили: свои палубы, мосты, двери, автобус B3 и люди на 1547 и 2697 метрах.*
+
 ## 2026-12-25 - Arteries
 
 Hovers stream through all three strata: rings, ways out over the fingers, straight lines that go

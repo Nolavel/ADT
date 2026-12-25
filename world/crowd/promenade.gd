@@ -15,6 +15,8 @@ const WINDOW: float = 170.0
 const IN_REACH: float = 230.0
 ## Metres of way for each person at the busiest hour.
 const ROOM: float = 4.6
+## The higher, the fewer: in the Glare one is seen (docs/core_loop.md, 10).
+const ROOM_IN_THE_GLARE: float = 11.0
 const NEWCOMERS_AT_ONCE: int = 4
 ## Farther than this nobody is missed, behind one's back and before one's eyes.
 const UNNOTICED: float = 45.0
@@ -25,13 +27,19 @@ const STAGGER: float = 0.3
 ## Metres from step to step. On bare ground more often, or they float over hollows.
 const STRIDE: Vector2 = Vector2(7.0, 10.0)
 const STRIDE_ON_GROUND: Vector2 = Vector2(3.0, 4.2)
+## Going round what stands on the way begins that far from its middle: farther than half
+## a step, or one leads through it.
+const ROUND_IT: float = 8.0
 
 var way: WayLine
 var _is_open: bool = false
 var _here: float = 0.0
+var _room: float
 ## Where one may turn off for good: { along, chance, take: Callable, which says whether
 ## it took them }.
 var _branches: Array[Dictionary] = []
+## What stands at one edge of it, a dock: { along, side, room }, metres free on that side.
+var _blocks: Array[Dictionary] = []
 ## Somebody is wanted somewhere else, once: { along, take: Callable }.
 var _turn_offs: Array[Dictionary] = []
 
@@ -39,6 +47,12 @@ var _turn_offs: Array[Dictionary] = []
 func _init(of_crowd: CrowdSystem, on_way: WayLine) -> void:
 	super._init(of_crowd)
 	way = on_way
+	_room = ROOM_IN_THE_GLARE if way.points[0].y > WorldSystems.STRATUM_MANIFOLD_TOP else ROOM
+
+
+## Who walks at that height.
+static func get_mix(height: float) -> CrowdMix:
+	return PlatformCrowd.MIX_HIGH if height > WorldSystems.STRATUM_DOGGERLAND_TOP else MIX
 
 
 func get_distance(point: Vector3) -> float:
@@ -57,6 +71,14 @@ func has_in_view(at: Vector3) -> bool:
 ## One in so many who come by goes in there, as long as there is room.
 func add_branch(at: Vector3, chance: float, take: Callable) -> void:
 	_branches.append({"along": way.find(at), "chance": chance, "take": take})
+
+
+## Something stands on the way, its inner face there.
+func go_round(at: Vector3) -> void:
+	var along := way.find(at)
+	var aside := (way.place(along).affine_inverse() * at).x
+	if absf(aside) < way.half_width + 0.5:
+		_blocks.append({"along": along, "side": signf(aside), "room": absf(aside) - 0.55})
 
 
 ## Whoever comes by next leaves the way there.
@@ -87,11 +109,13 @@ func look_after(now: float) -> void:
 	for citizen: Citizen in people.duplicate():
 		if absf(_get_ahead(citizen.along)) > WINDOW + 12.0:
 			crowd.dismiss(citizen)
-	var wanted := roundi(_get_window() / ROOM * crowd.get_share(crowd.RHYTHM.strollers))
+	var wanted := roundi(_get_window() / _room * crowd.get_share(crowd.RHYTHM.strollers))
 	if not _is_open:
 		_is_open = true
+		var from := -WINDOW if way.is_ring else maxf(-WINDOW, -_here)
+		var to := WINDOW if way.is_ring else minf(WINDOW, way.get_length() - _here)
 		for i in wanted - people.size():
-			_add_person(crowd.random.randf_range(-WINDOW, WINDOW))
+			_add_person(crowd.random.randf_range(from, to))
 	for i in mini(wanted - people.size(), NEWCOMERS_AT_ONCE):
 		_add_person(WINDOW * _get_emptier_end())
 	if people.size() > wanted:
@@ -135,10 +159,7 @@ func _walk_to(citizen: Citizen, along: float) -> void:
 
 ## Signed metres from the middle of the window, the short way round.
 func _get_ahead(along: float) -> float:
-	if not way.is_ring:
-		return along - _here
-	var length := way.get_length()
-	return fposmod(along - _here + length * 0.5, length) - length * 0.5
+	return _get_between(_here, along)
 
 
 ## Metres of way in the window: less where the way ends in it.
@@ -172,7 +193,7 @@ func _add_person(ahead: float) -> void:
 	if not way.is_ring and (along < 0.0 or along > way.get_length()):
 		## The way ends before the window does: from there nobody comes unseen.
 		return
-	var citizen := crowd.make_citizen(MIX)
+	var citizen := crowd.make_citizen(get_mix(way.points[0].y))
 	welcome(citizen)
 	citizen.way = 1 if crowd.random.randf() < 0.5 else -1
 	if absf(ahead) >= WINDOW:
@@ -183,7 +204,11 @@ func _add_person(ahead: float) -> void:
 
 
 func _place(citizen: Citizen) -> Vector3:
-	var at := way.place(citizen.along, (citizen.way * KEEP_RIGHT + citizen.aside) * way.half_width).origin
+	var aside := (citizen.way * KEEP_RIGHT + citizen.aside) * way.half_width
+	for block in _blocks:
+		if absf(_get_between(citizen.along, block["along"])) < ROUND_IT:
+			aside = minf(aside * float(block["side"]), block["room"]) * float(block["side"])
+	var at := way.place(citizen.along, aside).origin
 	return crowd.put_on_ground(at) if way.kind == WayLine.Kind.PATH else at
 
 
@@ -194,8 +219,12 @@ func _is_next(citizen: Citizen, along: float, step: float) -> bool:
 
 ## Metres until somebody passes a place along the way, below zero once they have.
 func _get_way_to(citizen: Citizen, along: float) -> float:
-	var ahead := along - citizen.along
-	if way.is_ring:
-		var length := way.get_length()
-		ahead = fposmod(ahead + length * 0.5, length) - length * 0.5
-	return ahead * citizen.way
+	return _get_between(citizen.along, along) * citizen.way
+
+
+## The short way round.
+func _get_between(from: float, to: float) -> float:
+	if not way.is_ring:
+		return to - from
+	var length := way.get_length()
+	return fposmod(to - from + length * 0.5, length) - length * 0.5

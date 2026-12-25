@@ -25,6 +25,8 @@ const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
 const MARK: Color = Color("edac45")
 const WARM: Color = Color("ffe2b8")
+## Over the clouds everything is lit colder.
+const EDGE_ABOVE: Color = Color("dcebff")
 
 var _plates: DeckPlates
 ## By square of the map: which plates, which rails (the first of their two points),
@@ -57,7 +59,12 @@ func build(parent: Node3D, material: Material) -> void:
 		_build_rails(edges, cell)
 	for cell in _doors:
 		_build_doors(edges, cell)
-	_build_piles(parent)
+	if _plates.piles.is_empty():
+		return
+	if _plates.piles[0].y < WorldSystems.STRATUM_DOGGERLAND_TOP:
+		_build_piles(parent)
+	else:
+		_build_lifters(parent)
 
 
 func _sort_in(cells: Dictionary[Vector2i, PackedInt32Array], at: Vector3, index: int) -> void:
@@ -167,6 +174,8 @@ func _add_edge(parent: Node3D, places: Array[Transform3D], height: float) -> Mul
 	var material := ShaderMaterial.new()
 	material.shader = EDGE_SHADER
 	material.set_shader_parameter("height", height)
+	if places[0].origin.y > WorldSystems.STRATUM_DOGGERLAND_TOP:
+		material.set_shader_parameter("tint", EDGE_ABOVE)
 	var instance := _add_copies(parent, edge, places, 0.0)
 	instance.material_override = material
 	return instance
@@ -217,6 +226,14 @@ func _build_piles(parent: Node3D) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(instance)
 	parent.add_child(body)
+
+
+## Nothing stands on the clouds: up there engines hang under the decks.
+func _build_lifters(parent: Node3D) -> void:
+	var places: Array[Transform3D] = []
+	for top in _plates.piles:
+		places.append(Transform3D(Basis.IDENTITY, top + Vector3.DOWN * 2.4))
+	_add_copies(parent, HoverShapes.get_lifter(), places, 0.0).name = "Lifters"
 
 
 func _make_pile_material() -> StandardMaterial3D:

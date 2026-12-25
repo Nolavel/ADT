@@ -33,7 +33,7 @@ const SIDE_PUSH: float = 9.0
 ## one stratum lie apart: they cross without meeting.
 const OVER_GROUND: Dictionary[String, float] = {"x": 140.0, "z": 172.0, "ring": 204.0, "ring 2": 268.0, "radial": 236.0}
 const MANIFOLD: Dictionary[String, float] = {"x": 1455.0, "z": 1490.0, "ring": 1625.0, "ring 2": 1692.0, "radial": 1660.0}
-const GLARE: Dictionary[String, float] = {"ring": 2955.0, "radial": 2990.0}
+const GLARE: Dictionary[String, float] = {"ring": 2760.0, "radial": 2795.0}
 const SMOOTH_GROUND: float = 260.0
 
 ## How many straight lines each way, and how far apart they keep.
@@ -52,6 +52,10 @@ const RUN_UP: float = 58.0
 const HELIX_UP: float = 74.0
 const HELIX_DOWN: float = 92.0
 const HELIX_RISE: float = 0.24
+## Where on its round either strand comes through the level of the Manifold, degrees.
+## Turned like that it leaves the north and the south of Maruyama open there and in the
+## Glare, and that is where the bridges are.
+const HELIX_AT: float = 33.0
 
 const PERIOD: float = ArteryNetwork.PERIOD
 ## Least time between two in one place, seconds.
@@ -158,10 +162,14 @@ func _init(ground: GroundHeight, towers: Array[Dictionary], layout: CityLayout) 
 	_random.seed = 2999
 
 
-func plan() -> void:
+## `decks`: what one walks on and where buses fly in the upper strata. Nobody else flies
+## there.
+func plan(decks: Array[DeckPlanner] = []) -> void:
 	var started := Time.get_ticks_msec()
 	_plan_through_lines()
 	_collect_boxes()
+	for deck in decks:
+		_keep_off(deck)
 	_plan_rings_and_radials()
 	_plan_helix()
 	_say("lines", started)
@@ -424,17 +432,37 @@ func _plan_rings_and_radials() -> void:
 			_add_line("%s F%d" % [name, finger], stratum, line, false)
 
 
+func _get_helix_foot() -> float:
+	return _get_smooth_ground(_summit) + OVER_GROUND["radial"] - 40.0
+
+
+## Radians round Maruyama at which a strand is that high.
+func _get_helix_angle(height: float, radius: float) -> float:
+	return deg_to_rad(HELIX_AT) + (height - WorldSystems.MANIFOLD_LEVEL) / (HELIX_RISE * radius)
+
+
+## Whether a point is nearer than `room` to where a strand winds past it, above or below.
+func is_in_helix(point: Vector3, room: float) -> bool:
+	var from_summit := Vector2(point.x, point.z) - _summit
+	for radius: float in [HELIX_UP, HELIX_DOWN]:
+		if absf(from_summit.length() - radius) < 9.0:
+			var off := angle_difference(_get_helix_angle(point.y, radius), from_summit.angle())
+			if absf(off) * radius * HELIX_RISE < room:
+				return true
+	return false
+
+
 func _plan_helix() -> void:
-	var from := _get_smooth_ground(_summit) + OVER_GROUND["radial"] - 40.0
+	var from := _get_helix_foot()
 	var to: float = GLARE["radial"] + 30.0
 	for is_up: bool in [true, false]:
 		var radius := HELIX_UP if is_up else HELIX_DOWN
 		var line := PackedVector3Array()
-		var turn := STEP / radius
 		var count := int((to - from) / (STEP * HELIX_RISE))
 		for i in count:
-			var on_map := _summit + Vector2.from_angle(i * turn) * radius
-			line.append(Vector3(on_map.x, from + i * STEP * HELIX_RISE, on_map.y))
+			var height := from + i * STEP * HELIX_RISE
+			var on_map := _summit + Vector2.from_angle(_get_helix_angle(height, radius)) * radius
+			line.append(Vector3(on_map.x, height, on_map.y))
 		if not is_up:
 			line.reverse()
 		for deck in DECKS.size():
@@ -472,6 +500,29 @@ func _collect_boxes() -> void:
 				_add_box(AABB((tower["position"] as Vector3) + piece["pos"] - piece["size"] * 0.5, piece["size"]), t)
 	for shaft in _get_shafts():
 		_add_box(AABB(Vector3(shaft.x - 4.0, 0.0, shaft.y - 4.0), Vector3(8.0, TubeNetworkSystem.GLARE_SHAFT_TOP_Y + 8.0, 8.0)), -1)
+
+
+func _keep_off(deck: DeckPlanner) -> void:
+	const HEADROOM: float = 7.0
+	for i in deck.plates.places.size():
+		var half := deck.plates.sizes[i] * 0.5
+		var pieces := maxi(ceili(half.y / 6.0), 1)
+		for k in pieces:
+			var middle := deck.plates.places[i] * Vector3(0.0, 0.0, lerpf(-half.y, half.y, (k + 0.5) / pieces))
+			var reach := maxf(half.x, half.y / pieces) + 1.0
+			_add_box(AABB(middle - Vector3(reach, 3.0, reach), Vector3(reach * 2.0, HEADROOM + 3.0, reach * 2.0)), -1)
+	for title in deck.ways:
+		var way := deck.ways[title]
+		for k in ceili(way.get_length() / 8.0):
+			var reach := way.half_width + 2.0
+			_add_box(AABB(way.get_point(k * 8.0) - Vector3(reach, 3.0, reach), Vector3(reach * 2.0, HEADROOM + 3.0, reach * 2.0)), -1)
+	for title in deck.airways:
+		var airway := deck.airways[title]
+		for k in ceili(airway.get_length() / 8.0):
+			_add_box(AABB(airway.get_point(k * 8.0) - Vector3(5.0, 2.0, 5.0), Vector3(10.0, 7.0, 10.0)), -1)
+		for i in airway.dock_at.size():
+			var berth := airway.place_berth(i).origin
+			_add_box(AABB(berth - Vector3(9.0, 2.0, 9.0), Vector3(18.0, airway.dock_drop[i] + 6.0, 18.0)), -1)
 
 
 func _add_box(box: AABB, owner: int) -> void:

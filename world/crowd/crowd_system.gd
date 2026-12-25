@@ -256,7 +256,7 @@ func put_on_ground(at: Vector3) -> Vector3:
 
 ## On the deck if it lies near one, or else on the ground.
 func put_on_floor(at: Vector3) -> Vector3:
-	return at if absf(at.y - WorldSystems.DECK_LEVEL) < 1.0 else put_on_ground(at)
+	return at if WorldSystems.find_deck_level(at.y) >= 0 else put_on_ground(at)
 
 
 ## On foot from one place to another, round whatever stands between, or nothing when
@@ -282,8 +282,9 @@ func send_along(citizen: Citizen, points: PackedVector3Array) -> void:
 		var to := points[i]
 		if i < points.size() - 1:
 			to += Vector3(random.randf_range(-0.35, 0.35), 0.0, random.randf_range(-0.35, 0.35))
-		if absf(to.y - WorldSystems.DECK_LEVEL) < 1.0:
-			to.y = WorldSystems.DECK_LEVEL
+		var level := WorldSystems.find_deck_level(to.y)
+		if level >= 0:
+			to.y = WorldSystems.DECK_LEVELS[level]
 			citizen.go(to)
 		else:
 			var steps := maxi(ceili(before.distance_to(to) / STEP_ON_GROUND), 1)

@@ -19,13 +19,14 @@ const TO_A_WAY: float = 0.55
 const INSIDE: float = -0.7
 const OUTSIDE: float = 1.3
 
-var _doors: Array[Transform3D]
+var _doors: Array[Transform3D] = []
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
 func _init(of_crowd: CrowdSystem) -> void:
 	super._init(of_crowd)
-	_doors = WayMap.plates.doors
+	for plates in WayMap.levels:
+		_doors.append_array(plates.doors)
 	for i in _doors.size():
 		var cell := _get_cell(_doors[i].origin)
 		if not _cells.has(cell):
@@ -84,7 +85,7 @@ func _send_out(door: Transform3D, to: Vector3, and_then: Callable) -> void:
 	var points := crowd.find_way(door * Vector3(0.0, 0.0, OUTSIDE), to, LONGEST_WAY)
 	if points.is_empty():
 		return
-	var citizen := crowd.make_citizen(Promenade.MIX)
+	var citizen := crowd.make_citizen(Promenade.get_mix(door.origin.y))
 	welcome(citizen)
 	citizen.is_out_of_reach = true
 	citizen.place_at(door * Vector3(crowd.random.randf_range(-0.5, 0.5), 0.0, INSIDE), door.basis.get_euler().y, crowd.get_now())
