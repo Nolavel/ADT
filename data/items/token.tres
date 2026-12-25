@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_itemres"]
+
+[resource]
+script = ExtResource("1_itemres")
+id = &"token"
+display_name = "Transit Token"
+weight = 0.01
+max_stack = 100

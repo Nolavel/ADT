@@ -160,6 +160,7 @@ func _define_ice_ring() -> void:
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, station.transform.origin.y - WorldSystems.SEA_LEVEL)
+		station.add_gates(IrisRecords.FARES.metro, true)
 	_add_trains(line, 4)
 
 
@@ -200,6 +201,9 @@ func _define_axis_express() -> void:
 	_open_stations(line)
 	caldera.add_stairs(_ground)
 	for station: MetroStation in line["stations"]:
+		## One comes to the gate from the platform of the ice ring and has paid there.
+		if station != gate:
+			station.add_gates(IrisRecords.FARES.metro, true)
 		if station == gate:
 			_add_lift(station, station.position.y - 92.0)
 		elif station != caldera:
@@ -222,6 +226,8 @@ func _define_sky_ring() -> void:
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, SKY_LIFT)
+		## Up here a token is a piece of brass.
+		station.add_gates(IrisRecords.FARES.sky, false)
 		_build_sky_landing(get_node("Lift_" + station.name) as Lift)
 	_add_trains(line, 4)
 

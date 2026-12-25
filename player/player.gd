@@ -62,6 +62,8 @@ signal shot_landed(position: Vector3)
 ## Emitted when a vehicle this character drives has knocked somebody down. The
 ## third way into the record, same subscriber, same Kind.ASSAULT.
 signal run_over(position: Vector3)
+## Something was taken out of the pocket of somebody lying there. Kind.THEFT.
+signal robbed(position: Vector3)
 
 ## --- Movement State ---
 enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
@@ -379,6 +381,9 @@ func _ready() -> void:
 	add_to_group("player")
 	add_to_group(Carriage.PASSENGERS)
 	_sitting = Sitting.of(self)
+	var search_component := SearchComponent.new()
+	search_component.name = "SearchComponent"
+	add_child(search_component)
 	var seat_component := SeatComponent.new()
 	seat_component.name = "SeatComponent"
 	add_child(seat_component)
@@ -1066,6 +1071,13 @@ func play_pickup_gesture(object_position: Vector3) -> void:
 	var clip := PlayerAnimationComponent.ANIM_PICKUP_BODY if height >= pickup_ground_height \
 			else PlayerAnimationComponent.ANIM_PICKUP_GROUND
 	_animation_component.play_weapon_gesture(clip)
+
+
+## SearchComponent has been through a pocket.
+func finish_search(position: Vector3, found: int) -> void:
+	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
+	if found > 0:
+		robbed.emit(position)
 
 
 func store_item(item: ItemResource) -> bool:

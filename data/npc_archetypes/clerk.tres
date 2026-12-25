@@ -6,6 +6,7 @@
 script = ExtResource("1_archdata")
 archetype_name = "Clerk"
 worth_taking = true
+pocket = Vector2i(2, 5)
 alert = true
 placeholder_color = Color(0.12, 0.28, 0.65, 1)
 walk_speed_multiplier = 0.85

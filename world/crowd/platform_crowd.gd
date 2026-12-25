@@ -98,7 +98,7 @@ func get_refuge(citizen: Citizen, threat: Vector3) -> Vector3:
 	var here := citizen.get_place(crowd.get_now())
 	var end := MetroStation.HALF_LENGTH - 2.0
 	return station.global_transform * station.get_place(
-			signf(here.x) * LANE, end if at.z > 0.0 else -end).origin
+			signf(here.x) * LANE, end if at.z > 0.0 else -_get_near_end()).origin
 
 
 ## Somebody is on the platform, from a train or up the stairs, and waits for a train
@@ -108,6 +108,10 @@ func go_and_wait(citizen: Citizen, side: int) -> void:
 		welcome(citizen)
 	citizen.way = side
 	var here := station.global_transform.affine_inverse() * citizen.get_position(crowd.get_now())
+	if station.gates != null and here.z > MetroStation.GATES_AT:
+		station.gates.lead_through(citizen, true)
+		citizen.then(func(who: Citizen) -> void: go_and_wait(who, side))
+		return
 	var place := _find_place(side, -here.z)
 	if place < 0:
 		leave(citizen)
@@ -150,8 +154,16 @@ func leave(citizen: Citizen) -> void:
 		citizen.wait(60.0)
 		return
 	var here := citizen.get_place(crowd.get_now())
-	_walk(citizen, here, -MetroStation.HALF_LENGTH + 1.6, 1 if here.x > 0.0 else -1)
+	if station.gates == null or here.z < MetroStation.GATES_AT:
+		_walk(citizen, here, -_get_near_end(), 1 if here.x > 0.0 else -1)
+		if station.gates != null:
+			station.gates.lead_through(citizen, false)
 	citizen.then(func(who: Citizen) -> void: way_out.take_down(who))
+
+
+## How far one can go towards the way out before something is in the way.
+func _get_near_end() -> float:
+	return MetroStation.HALF_LENGTH - 1.6 if station.gates == null else MetroStation.GATES_AT - 1.5
 
 
 ## Along the lane of a side, round the bend of the platform.

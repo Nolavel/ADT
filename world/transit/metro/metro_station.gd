@@ -23,6 +23,10 @@ const ROOF: float = 4.4
 const CLEARING: float = 4.5
 ## Higher than people step (StepClimber): a bench is not a stair.
 const BENCH_SOLID: float = StepClimber.MAX_STEP + 0.12
+## Where the gates stand, from the middle towards the way out, and how much before them
+## stays clear on the platform.
+const GATES_AT: float = 38.1
+const GATES_CLEAR: float = 1.8
 const DETAIL_RANGE: float = 700.0
 const SIGN_RANGE: float = 90.0
 ## The board is worked out again this often, seconds.
@@ -49,6 +53,8 @@ var way_out: float = Lift.HALF + 0.3
 var shaft_at: float = NAN
 
 var benches: Seats
+## Between the platform and the way out, or null where one comes from another platform.
+var gates: FareGates = null
 ## Per side, -1 left and 1 right of the axis.
 var _leaves: Dictionary[int, Array] = {-1: [], 1: []}
 var _shutters: Dictionary[int, Array] = {-1: [], 1: []}
@@ -111,11 +117,23 @@ func get_waiting_places(side: int) -> Array[Transform3D]:
 		for door in MetroCar.DOORS:
 			for beside: float in [-1.0, 1.0]:
 				var ahead := middle - door + beside * (DOOR_WIDTH * 0.5 + 0.5)
-				if absf(ahead - shaft_at) < CLEARING:
+				if absf(ahead - shaft_at) < CLEARING or gates != null and -ahead > GATES_AT - GATES_CLEAR:
 					continue
 				var at := get_place(side * 2.62, ahead)
 				places.append(Transform3D(at.basis * Basis(Vector3.UP, -PI * 0.5 * side), at.origin))
 	return places
+
+
+## A line of gates before the way out, and beside it a machine for whoever has tokens
+## if they are good for anything here.
+func add_gates(price: int, takes_tokens: bool) -> void:
+	gates = FareGates.new(price, takes_tokens)
+	gates.transform = _slice(-GATES_AT)
+	add_child(gates)
+	if takes_tokens:
+		var machine := ExchangeMachine.new()
+		machine.transform = get_place(SCREEN - 0.34, -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)
+		add_child(machine)
 
 
 ## The foot of the stairs in the platform's own terms, INF without any.

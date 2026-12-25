@@ -32,12 +32,14 @@ class_name NPCArchetypeData
 @export var archetype_name: String = ""
 
 @export_group("Two axes (§1)")
-## "Worth taking?" — does this archetype carry anything worth robbing. Not
-## consumed by any system yet (no search/robbery system exists — see
-## planned_scope.md's Combat entry); carried now so this resource matches
-## the spec in full rather than growing a second time once that system
-## lands.
+## "Worth taking?" — does this archetype carry anything worth robbing: whether
+## `pocket` is worth the risk, SearchComponent finds out.
 @export var worth_taking: bool = false
+## Tokens in their pocket, the least and the most.
+@export var pocket: Vector2i = Vector2i.ZERO
+## The city has an account for this one and they pay by looking. Without it they pay in
+## tokens, at the slot.
+@export var pays_by_eye: bool = true
 ## "Watching me?" — alert vs absorbed. Drives the Attention channel exports
 ## below; kept as its own bool so the archetype's declared intent stays
 ## legible even though vision_range/vision_angle_deg are the actual
