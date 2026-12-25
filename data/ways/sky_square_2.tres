@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "SKY SOUTH-WEST"
+kind = 2
+points = PackedVector3Array(-821.2588, 1547.5, 1468.0135, -815.877, 1547.5, 1459.1143, -810.49524, 1547.5, 1450.2151, -805.11346, 1547.5, 1441.3158, -799.7317, 1547.5, 1432.4166, -794.3499, 1547.5, 1423.5173)
+half_width = 6.5
+lamp_step = 17.0

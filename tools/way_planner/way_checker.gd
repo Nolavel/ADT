@@ -6,7 +6,7 @@
 # the finished world and asks the physics as well, whichever system put it there. Solid
 # things alone do not do: an arch or a sign may be nothing but a mesh.
 #
-# And of the decks themselves: is each of them joined to the others, and does no railing
+# It follows every flight on the arteries from tower to tower. And of the decks themselves: is each of them joined to the others, and does no railing
 # stand across a passage.
 #
 # RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
@@ -49,7 +49,9 @@ func look() -> Dictionary[String, Vector3]:
 		if not _is_at_home(node):
 			_look_at(node as GeometryInstance3D, found)
 	_ask_physics(found)
-	_look_at_decks(found)
+	_follow_flights(found)
+	for level in WayMap.levels.size():
+		_look_at_decks(level, found)
 	return found
 
 
@@ -68,9 +70,10 @@ func _fill_ways() -> void:
 		for i in count:
 			_add_box(way.place((i + 0.5) * long, 0.0, up), Vector3(way.half_width - 0.1, half_height, long * 0.5 - 0.05),
 					way.title, way.kind == WayLine.Kind.PATH)
-	var plates := WayMap.plates
-	for i in plates.places.size():
-		if plates.kinds[i] == DeckPlates.Kind.BRIDGE or plates.kinds[i] == DeckPlates.Kind.APRON:
+	for plates in WayMap.levels:
+		for i in plates.places.size():
+			if plates.kinds[i] != DeckPlates.Kind.BRIDGE and plates.kinds[i] != DeckPlates.Kind.APRON:
+				continue
 			_add_box(plates.places[i].translated_local(Vector3.UP * up),
 					Vector3(plates.sizes[i].x * 0.5 - 0.3, half_height, plates.sizes[i].y * 0.5 - 0.3), "plate %d" % i, false)
 
@@ -240,16 +243,46 @@ func _ask_physics(found: Dictionary[String, Vector3]) -> void:
 				found["%s, in %s" % [_world.get_path_to(body), box["what"]]] = query.transform.origin
 
 
+## Every flight on the arteries, but for the seconds in which it leaves its tower and
+## goes into the other.
+func _follow_flights(found: Dictionary[String, Vector3]) -> void:
+	const AT_HOME_FOR: float = 5.5
+	const STEP: float = 0.25
+	var network := ArteryTraffic.NETWORK
+	var space := _world.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 2.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
+	for flight in network.flights.size():
+		var since := AT_HOME_FOR
+		var at := network.get_point(flight, since)
+		while since < network.lengths[flight] - 1 - AT_HOME_FOR:
+			since += STEP
+			var next := network.get_point(flight, since)
+			query.transform = Transform3D(Basis.IDENTITY, at)
+			query.motion = next - at
+			if space.cast_motion(query)[0] < 1.0:
+				query.motion = Vector3.ZERO
+				query.transform.origin = next
+				for hit in space.intersect_shape(query, 4):
+					var body := hit["collider"] as Node
+					if not body.get_parent() is ArteryTraffic and not body.get_parent() is AirTraffic:
+						found["%s, on flight %d" % [_world.get_path_to(body), flight]] = next
+			at = next
+
+
 # -- The decks ------------------------------------------------------------
 
-func _look_at_decks(found: Dictionary[String, Vector3]) -> void:
-	var plates := WayMap.plates
+func _look_at_decks(level: int, found: Dictionary[String, Vector3]) -> void:
+	var plates := WayMap.levels[level]
 	var reached: Dictionary[int, bool] = {}
 	var next: Array[int] = []
 	## From the ways, and from there on over every plate that lies on one already reached.
 	for i in plates.places.size():
 		for way in WayMap.WAYS:
-			if way.kind == WayLine.Kind.DECK and not reached.has(i) and _touches_way(plates, i, way):
+			if _is_deck_of(way, level) and not reached.has(i) and _touches_way(plates, i, way):
 				reached[i] = true
 				next.append(i)
 	while not next.is_empty():
@@ -260,7 +293,7 @@ func _look_at_decks(found: Dictionary[String, Vector3]) -> void:
 				next.append(other)
 	for i in plates.places.size():
 		if not reached.has(i):
-			found["no way to plate %d" % i] = plates.places[i].origin
+			found["no way to plate %d on level %d" % [i, level]] = plates.places[i].origin
 	for i in range(0, plates.rails.size(), 2):
 		var from := plates.rails[i]
 		var to := plates.rails[i + 1]
@@ -268,10 +301,10 @@ func _look_at_decks(found: Dictionary[String, Vector3]) -> void:
 		## Its ends may stick out half a metre: that is how finely they are cut.
 		for k in range(1, int(from.distance_to(to) / 0.5) - 1):
 			var at := from.move_toward(to, (k + 0.5) * 0.5)
-			if _is_floor(plates, at + out) and _is_floor(plates, at - out):
+			if _is_floor(level, at + out) and _is_floor(level, at - out):
 				found["a railing across a passage"] = at
 	for door in plates.doors:
-		if absf(door.origin.y - WorldSystems.DECK_LEVEL) < 1.0 and not _is_floor(plates, door * Vector3(0.0, 0.0, 1.3)):
+		if WorldSystems.find_deck_level(door.origin.y) == level and not _is_floor(level, door * Vector3(0.0, 0.0, 1.3)):
 			found["a door over nothing"] = door.origin
 
 
@@ -304,9 +337,14 @@ func _touches_way(plates: DeckPlates, plate: int, way: WayLine) -> bool:
 			return WayMap.get_room_beside(way, point) < 0.0)
 
 
-func _is_floor(plates: DeckPlates, point: Vector3) -> bool:
+func _is_deck_of(way: WayLine, level: int) -> bool:
+	return way.kind == WayLine.Kind.DECK and WorldSystems.find_deck_level(way.points[0].y) == level
+
+
+func _is_floor(level: int, point: Vector3) -> bool:
+	var plates := WayMap.levels[level]
 	for plate in plates.get_near(point):
 		if plates.get_room_beside(plate, point) < -0.1:
 			return true
 	return WayMap.WAYS.any(func(way: WayLine) -> bool:
-			return way.kind == WayLine.Kind.DECK and WayMap.get_room_beside(way, point) < -0.1)
+			return _is_deck_of(way, level) and WayMap.get_room_beside(way, point) < -0.1)

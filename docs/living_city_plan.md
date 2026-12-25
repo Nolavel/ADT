@@ -29,7 +29,7 @@ stands in `CLAUDE.md`, Hard constraints. The picture:
 
 - **Three strata, one logic.** Each has a level where people walk, with decks, doors and docks:
   Doggerland at the feet of the towers (`Y 82.5`), the Manifold where the ring of the tube and M3
-  are (`Y ~1550`), the Glare at the heads of the shafts (`Y ~2950`).
+  are (`Y ~1550`), the Glare at the heads of the shafts (`Y ~2700`, over the second clouds).
 - **Arteries** for hovers: a ring and the fingers in every stratum, and straight ones across the
   city that go through the towers in their way, by portals cut into them.
 - **Between the strata** the stream winds up and down round Maruyama, through the clouds.
@@ -44,9 +44,11 @@ The order of work:
 2. [x] **Traffic in the air**, buses come down to docks, cars stand on landing pads and have
    engines. The caldera has no street: people walk the ground between the towers.
 3. [x] **The metro flies**: hoops at intervals, no beam between them.
-4. [ ] **Portals and arteries**: streams across all three strata, through the towers and round
+4. [x] **Portals and arteries**: streams across all three strata, through 79 towers and round
    Maruyama, every hover from one bay to another.
-5. [ ] **The Manifold and the Glare**: decks, bridges, doors, docks and people up there.
+5. [x] **The Manifold and the Glare**: decks, bridges, doors, docks and people up there.
+6. [ ] What the strata do to each other: who may go up, what is read at the shafts, what falls
+   down. Stan's call.
 
 ## Stages
 

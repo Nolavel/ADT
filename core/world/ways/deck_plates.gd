@@ -18,7 +18,7 @@ const CELL: float = 60.0
 ## Railings of plates and ways both, from one point to the next, two by two. None where
 ## one floor meets another.
 @export var rails: PackedVector3Array = PackedVector3Array()
-## Tops of the piles that carry it all.
+## Tops of the piles that carry it all. In the upper strata engines hang there.
 @export var piles: PackedVector3Array = PackedVector3Array()
 ## Ways into the towers: on the floor before the wall, +Z out of it.
 @export var doors: Array[Transform3D] = []

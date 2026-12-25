@@ -8,8 +8,9 @@
 #         caldera spawn / DoggerlandCrowdBlock low-surveillance per core_loop §11).
 #       * Manifold   (Y = 1350..1950 m): 5 regular cruisers.
 #       * Glare      (Y = 2750..3450 m): 6 dense cruisers.
-#   - 140 distant sky-lane civilian traffic silhouettes rendered in ONE MultiMesh
-#     (1 draw call, zero physics bodies) across Doggerland, Manifold, and Glare.
+#
+# Everybody else in the air is AirTraffic, by the decks, and ArteryTraffic, all over the
+# city.
 #
 # Physics layers use CollisionLayers constants exclusively.
 # =============================================================================
@@ -24,24 +25,17 @@ const DIRECT_DISPATCH_RADIUS: float = 450.0
 ## Seconds a cruiser spends at the scene; the way there and back comes on top.
 const DISPATCH_DURATION_SEC: float = 25.0
 const DISPATCH_HOVER_ALTITUDE: float = 28.0
-const TRAFFIC_AGENT_COUNT: int = 140
 ## Beyond this a craft is its hull and its lights; every part is a draw call.
 const DETAIL_RANGE: float = 500.0
 
 ## The ring boulevard tools/city_generator/city_layout.gd leaves open: the only
 ## circle round the island with no tower on it below the clouds.
 const BOULEVARD_RADIUS: float = 1650.0
-## Past the island's shore on every finger.
-const SHORE_RADIUS: float = 1500.0
 
 var _player: Node3D = null
 ## Null until the towers stand.
 var _air: AirRoutes = null
 var _patrol_units: Array[Dictionary] = []   # { hover, controller, stratum, cone, phase }
-
-var _traffic_head_mm: MultiMesh = null
-var _traffic_tail_mm: MultiMesh = null
-var _traffic_agents: Array[Dictionary] = []
 
 
 var _motes: GPUParticles3D = null
@@ -57,10 +51,8 @@ func _ready() -> void:
 		_searchlight_mat.shader = sl_shader
 
 	_spawn_brpd_patrols()
-	_build_distant_traffic()
 	_build_atmosphere_motes()
-	print("[CityTrafficAndPatrolSystem] Ready: %d BRPD cruisers, %d sky-lane agents"
-			% [_patrol_units.size(), TRAFFIC_AGENT_COUNT])
+	print("[CityTrafficAndPatrolSystem] Ready: %d BRPD cruisers" % _patrol_units.size())
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -79,7 +71,6 @@ func on_world_ready(context: WorldContext) -> void:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	_update_distant_traffic(delta)
 	_update_patrol_searchlights()
 	_update_atmosphere_motes()
 
@@ -324,82 +315,6 @@ func _on_incident_reported(incident: Incident) -> void:
 				_air.between(best_hover.global_position, scene), DISPATCH_DURATION_SEC)
 		print("[CityTrafficAndPatrolSystem] Dispatched BRPD cruiser to %s (witness=%s)"
 				% [inc_pos, str(is_witness_report)])
-
-
-# ── Distant Sky-Lane Dual-Color Traffic (2 MultiMesh calls) ──────────────────
-
-func _build_distant_traffic() -> void:
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(2.4, 1.1, 4.4)
-	var mat_head := StandardMaterial3D.new()
-	mat_head.albedo_color = Color(1.0, 0.90, 0.68, 1.0)
-	mat_head.emission_enabled = true
-	mat_head.emission = Color(1.0, 0.88, 0.58, 1.0)
-	mat_head.emission_energy_multiplier = 1.75
-
-	var tail_mesh := BoxMesh.new()
-	tail_mesh.size = Vector3(2.2, 0.9, 5.4)
-	var mat_tail := StandardMaterial3D.new()
-	mat_tail.albedo_color = Color(1.0, 0.24, 0.20, 1.0)
-	mat_tail.emission_enabled = true
-	mat_tail.emission = Color(1.0, 0.24, 0.20, 1.0)
-	mat_tail.emission_energy_multiplier = 1.65
-
-	_traffic_head_mm = _create_dynamic_multimesh("DistantSkyTrafficHeads", head_mesh, mat_head, TRAFFIC_AGENT_COUNT)
-	_traffic_tail_mm = _create_dynamic_multimesh("DistantSkyTrafficTails", tail_mesh, mat_tail, TRAFFIC_AGENT_COUNT)
-
-	var lanes: Array[float] = [160.0, 1380.0, 2050.0, 2950.0]
-	_traffic_agents.clear()
-	for i: int in TRAFFIC_AGENT_COUNT:
-		var lane_y: float = lanes[i % lanes.size()]
-		var radius: float = SHORE_RADIUS + float((i * 173) % 2400)
-		if lane_y >= 2500.0:
-			radius = 480.0 + float((i * 131) % 1400)
-		elif lane_y >= 1000.0:
-			radius = 700.0 + float((i * 157) % 1800)
-		var angle: float = TAU * float((i * 37) % TRAFFIC_AGENT_COUNT) / float(TRAFFIC_AGENT_COUNT)
-		var dir: float = 1.0 if (i % 2 == 0) else -1.0
-		var speed_mps: float = 42.0 + float(i % 6) * 8.0
-		_traffic_agents.append({
-			"y": lane_y + float(i % 5) * 14.0,
-			"r": radius,
-			"angle": angle,
-			"omega": dir * speed_mps / maxf(radius, 120.0),
-			"dir": dir,
-		})
-
-
-func _create_dynamic_multimesh(node_name: String, mesh: Mesh, mat: Material,
-		count: int) -> MultiMesh:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = count
-
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = node_name
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(mmi)
-	return mm
-
-
-func _update_distant_traffic(delta: float) -> void:
-	if _traffic_head_mm == null or _traffic_tail_mm == null:
-		return
-	for i: int in _traffic_agents.size():
-		var ag: Dictionary = _traffic_agents[i]
-		var angle: float = float(ag["angle"]) + float(ag["omega"]) * delta
-		ag["angle"] = angle
-		var r: float = float(ag["r"])
-		var pos := Vector3(SUMMIT_XZ.x + cos(angle) * r, float(ag["y"]), SUMMIT_XZ.y + sin(angle) * r)
-		var tangent := Vector3(-sin(angle), 0.0, cos(angle)) * float(ag["dir"])
-		var side: Vector3 = tangent.cross(Vector3.UP).normalized()
-		var basis := Basis(side, Vector3.UP, -tangent)
-		_traffic_head_mm.set_instance_transform(i, Transform3D(basis, pos + tangent * 2.6))
-		_traffic_tail_mm.set_instance_transform(i, Transform3D(basis, pos - tangent * 3.2))
 
 
 # ── Player-Following Soft Frost / Inversion Motes (1 GPUParticles3D) ─────────

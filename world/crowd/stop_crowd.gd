@@ -19,7 +19,7 @@ const PATIENCE: Vector2 = Vector2(120.0, 320.0)
 const GET_OFF: float = 0.3
 ## Between two people in one door, seconds.
 const APART: float = 0.9
-const FULL: int = 24
+const FULL: int = 18
 ## One in so many who come past waits there, while there is room.
 const TAKES_THE_BUS: float = 0.4
 
@@ -37,6 +37,7 @@ func _init(of_crowd: CrowdSystem, at: Dock, promenade: Promenade) -> void:
 	dock = at
 	_promenade = promenade
 	_promenade.add_branch(dock.get_approach()[0], TAKES_THE_BUS, _come)
+	_promenade.go_round(dock.global_position)
 
 
 func wants_more() -> bool:
@@ -84,7 +85,7 @@ func look_after(_now: float) -> void:
 	if not _is_open:
 		_is_open = true
 		while wants_more():
-			take_in(crowd.make_citizen(PlatformCrowd.MIX), true)
+			take_in(crowd.make_citizen(Promenade.get_mix(dock.global_position.y)), true)
 	var bus := crowd.traffic.get_bus_at(dock)
 	if bus == null:
 		_served = null

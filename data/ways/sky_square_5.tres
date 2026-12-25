@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "SKY AXIS GATE"
+kind = 2
+points = PackedVector3Array(816.40674, 1547.5, -1392.8656, 811.02496, 1547.5, -1383.9663, 805.6432, 1547.5, -1375.0671, 800.2614, 1547.5, -1366.1678, 794.87964, 1547.5, -1357.2687, 789.49786, 1547.5, -1348.3694)
+half_width = 6.5
+lamp_step = 17.0

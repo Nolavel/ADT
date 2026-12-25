@@ -207,6 +207,10 @@ one is how this file drifted four times.
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
   belong up there. On the ice itself stand pilings.
+- **Three strata, one logic** (Stan, 2026-12-25). Doggerland, the Manifold and the Glare lie at
+  different heights, and whatever moves people or hovers has to work in each and between them.
+  Hovers stream along arteries that go through the towers, everybody from somewhere to
+  somewhere; nothing circles for show. The metro flies: supports at intervals, no track.
 - **Renderer: Forward+.** No `renderer/rendering_method` override is set, so the
   Forward+ default applies. The performance target is low-end integrated
   graphics at ~55 FPS — the budget is tight and every effect is a real cost, but

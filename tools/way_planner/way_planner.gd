@@ -15,7 +15,7 @@
 extends RefCounted
 class_name WayPlanner
 
-const OUTPUT: String = "res://data/ways/%s.tres"
+const OUTPUT: String = "res://data/ways/%s.%s"
 
 const ANGLES: int = 360
 const COARSE: int = 2
@@ -74,14 +74,27 @@ func plan(tree: SceneTree, towers: Array[Dictionary]) -> void:
 	## Where the stations are does not depend on anything planned here.
 	var metro := HoverMetroSystem.new()
 	tree.root.add_child(metro)
-	var decks := DeckPlanner.new(towers)
-	decks.plan(metro.get_stations())
-	for name in decks.ways:
-		_save(decks.ways[name], name)
-	for name in decks.airways:
-		_save(decks.airways[name], name)
-	_add_doors(path, decks.plates)
-	_save(decks.plates, "plates")
+	var layout := CityLayout.new()
+	var arteries := ArteryPlanner.new(_ground, towers, layout)
+	var low := DeckPlanner.new(towers, layout)
+	low.plan_doggerland(metro.get_stations())
+	_add_doors(path, low.plates)
+	var middle := DeckPlanner.new(towers, layout, WorldSystems.MANIFOLD_LEVEL, arteries)
+	middle.plan_manifold(metro.get_stations())
+	var high := DeckPlanner.new(towers, layout, WorldSystems.GLARE_LEVEL, arteries)
+	high.plan_glare()
+	for decks: DeckPlanner in [low, middle, high]:
+		for name in decks.ways:
+			_save(decks.ways[name], name)
+		for name in decks.airways:
+			_save(decks.airways[name], name)
+	_save(low.plates, "plates")
+	_save(middle.plates, "plates_manifold")
+	_save(high.plates, "plates_glare")
+	metro.queue_free()
+	arteries.plan([middle, high] as Array[DeckPlanner])
+	_save(arteries.portals, "portals")
+	_save(arteries.network, "arteries", "res")
 
 
 ## Into the towers of the caldera beside the path, where the ground is level enough at
@@ -388,7 +401,7 @@ func _blur(values: PackedFloat32Array, width: float) -> PackedFloat32Array:
 	return result
 
 
-func _save(way: Resource, name: String) -> void:
-	var error := ResourceSaver.save(way, OUTPUT % name)
+func _save(way: Resource, name: String, format: String = "tres") -> void:
+	var error := ResourceSaver.save(way, OUTPUT % [name, format])
 	if error != OK:
-		push_error("[WayPlanner] cannot write %s: %s" % [OUTPUT % name, error_string(error)])
+		push_error("[WayPlanner] cannot write %s: %s" % [OUTPUT % [name, format], error_string(error)])

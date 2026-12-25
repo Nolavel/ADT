@@ -262,6 +262,7 @@ func _make_bus(lane: AirLane) -> BusFlyer:
 	bus.wanted_speed = BUS_SPEED
 	bus.acceleration = 1.2
 	bus.braking = 1.6
+	bus.leaning = 0.2
 	bus.stops = _get_stops(lane)
 	return bus
 
@@ -280,14 +281,14 @@ func _get_stops(lane: AirLane) -> Array[Dictionary]:
 	return stops
 
 
-## On the pads over the ice, and on level ground beside the path of the caldera.
+## On the pads of the decks, and on level ground beside the path of the caldera.
 func _park_cars() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 4107
-	var plates := WayMap.plates
-	for i in plates.places.size():
-		if plates.kinds[i] == DeckPlates.Kind.PAD and random.randf() < PADS_TAKEN:
-			_park_car(plates.places[i], random)
+	for plates in WayMap.levels:
+		for i in plates.places.size():
+			if plates.kinds[i] == DeckPlates.Kind.PAD and random.randf() < PADS_TAKEN:
+				_park_car(plates.places[i], random)
 	var ground := GroundHeight.new(get_tree())
 	for way in WayMap.WAYS:
 		if way.kind != WayLine.Kind.PATH:

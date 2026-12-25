@@ -18,9 +18,10 @@
 #   buildings  group "wall", box by box, so people walk between the pilings of
 #              a tower on the ice. A box blocks a little below itself too, see
 #              MIN_PASSAGE.
-#   decks      what WayMap has over the ice, with nothing under the edge: the
-#              navmesh keeps off it by itself. It is a second floor, 37 m above
-#              the first.
+#   decks      what WayMap has between the towers, with nothing under the edge:
+#              the navmesh keeps off it by itself. Over the ice it is a second
+#              floor, 37 m above the first. In the two upper strata the decks are
+#              all there is: a ring is baked for the stratum the player is in.
 #   the rest   static colliders on the floor layer under StreamContainer
 #              (LodgingRoom), parsed by the engine.
 # All of it is permanent, so a chunk is baked once. Block CONTENT carries no
@@ -80,6 +81,8 @@ var _obstacles := NavigationMeshSourceGeometryData3D.new()
 var _regions: Dictionary[Vector2i, NavigationRegion3D] = {}
 var _queue: Array[Vector2i] = []
 var _center: Vector2i = Vector2i.MAX
+## Place in WorldSystems.DECK_LEVELS of what the ring is baked for.
+var _level: int = 0
 ## One bake at a time: the target machine has two cores and is loading blocks on
 ## the other one.
 var _is_baking: bool = false
@@ -105,6 +108,13 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(PlayerState.current_hover):
 		anchor = PlayerState.current_hover
 	var center := _chunk_at(anchor.global_position)
+	var level := WorldSystems.get_stratum_by_height(anchor.global_position.y) as int
+	if level != _level:
+		_level = level
+		for chunk: Vector2i in _regions.keys():
+			_regions[chunk].queue_free()
+		_regions.clear()
+		_center = Vector2i.MAX
 	if center != _center:
 		_center = center
 		_refresh_ring()
@@ -146,19 +156,24 @@ func _start_bake(chunk: Vector2i) -> void:
 	var area := Rect2(Vector2(chunk) * CHUNK_SIZE, Vector2.ONE * CHUNK_SIZE).grow(BORDER)
 	var navigation_mesh := _make_navigation_mesh(area)
 	var source := NavigationMeshSourceGeometryData3D.new()
-	source.add_faces(_ground_faces(area), _terrain.global_transform)
+	if _level == 0:
+		source.add_faces(_ground_faces(area), _terrain.global_transform)
 	var decks := _deck_faces(area)
 	if not decks.is_empty():
 		source.add_faces(decks, Transform3D.IDENTITY)
+	elif _level > 0:
+		## Nothing but air.
+		_on_chunk_baked(chunk, _level, navigation_mesh)
+		return
 	source.merge(_obstacles)
 	NavigationServer3D.bake_from_source_geometry_data_async(
-		navigation_mesh, source, _on_chunk_baked.bind(chunk, navigation_mesh)
+		navigation_mesh, source, _on_chunk_baked.bind(chunk, _level, navigation_mesh)
 	)
 
 
-func _on_chunk_baked(chunk: Vector2i, navigation_mesh: NavigationMesh) -> void:
+func _on_chunk_baked(chunk: Vector2i, level: int, navigation_mesh: NavigationMesh) -> void:
 	_is_baking = false
-	if _ring_distance(chunk) > RING_CHUNKS + 1:
+	if level != _level or _ring_distance(chunk) > RING_CHUNKS + 1:
 		return
 	var region := NavigationRegion3D.new()
 	region.navigation_mesh = navigation_mesh
@@ -195,9 +210,13 @@ func _make_navigation_mesh(area: Rect2) -> NavigationMesh:
 	navigation_mesh.filter_walkable_low_height_spans = true
 	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_LAYERS
 	var bottom := WorldSystems.SEA_LEVEL - 1.0
+	var top := TOP_Y
+	if _level > 0:
+		bottom = WorldSystems.DECK_LEVELS[_level] - 3.0
+		top = bottom + 12.0
 	navigation_mesh.filter_baking_aabb = AABB(
 		Vector3(area.position.x, bottom, area.position.y),
-		Vector3(area.size.x, TOP_Y - bottom, area.size.y)
+		Vector3(area.size.x, top - bottom, area.size.y)
 	)
 	return navigation_mesh
 
@@ -223,10 +242,9 @@ func _collect_obstacles() -> void:
 				Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z),
 			])
 			var elevation := collider.global_position.y - half.y - MIN_PASSAGE
-			if elevation < TOP_Y:
-				_obstacles.add_projected_obstruction(
-					collider.global_transform * outline, elevation, box.size.y + MIN_PASSAGE, false
-				)
+			_obstacles.add_projected_obstruction(
+				collider.global_transform * outline, elevation, box.size.y + MIN_PASSAGE, false
+			)
 
 
 ## The triangles of the ground under an area, in the terrain collider's own
@@ -269,13 +287,13 @@ func _deck_faces(area: Rect2) -> PackedVector3Array:
 	var faces := PackedVector3Array()
 	var middle := area.get_center()
 	var half := area.size * 0.5
-	var plates := WayMap.plates
+	var plates := WayMap.levels[_level]
 	for i in plates.get_between(area):
 		var size := plates.sizes[i] * 0.5
 		_add_floor(faces, plates.places[i] * Vector3(-size.x, 0.0, -size.y), plates.places[i] * Vector3(size.x, 0.0, -size.y),
 				plates.places[i] * Vector3(size.x, 0.0, size.y), plates.places[i] * Vector3(-size.x, 0.0, size.y))
 	for way in WayMap.WAYS:
-		if way.kind != WayLine.Kind.DECK:
+		if way.kind != WayLine.Kind.DECK or WorldSystems.find_deck_level(way.points[0].y) != _level:
 			continue
 		var along := way.find(Vector3(middle.x, 0.0, middle.y))
 		var near := way.get_point(along)

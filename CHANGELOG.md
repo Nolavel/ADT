@@ -12,6 +12,25 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Three strata one can walk
+
+The Manifold and the Glare have decks, bridges, doors and people of their own. At 1547 m a ring
+through the core, a square beside every station of M3 and bus B3 between them. Above the second
+clouds a crown round Maruyama and terraces at the heads of the shafts, which now end at 2700 m.
+The navmesh is baked for the stratum the player is in. `docs/architecture/transit.md`.
+
+> *Манифолд и Глэр ожили: свои палубы, мосты, двери, автобус B3 и люди на 1547 и 2697 метрах.*
+
+## 2026-12-25 - Arteries
+
+Hovers stream through all three strata: rings, ways out over the fingers, straight lines that go
+through 79 towers by openings cut into them, and a helix round Maruyama from the bottom to the
+Glare. A thousand flights from bay to bay by timetable, worked out beforehand so that nobody
+touches anything; the shader draws them, those near the player are real. The 140 dots that used to
+circle through the walls are gone. `docs/architecture/transit.md`, Arteries.
+
+> *Появились артерии ховеров на трёх ярусах: сквозь башни, вокруг Маруямы, у каждой машины есть откуда и куда.*
+
 ## 2026-12-25 - A city without wheels
 
 The streets are gone, the ones on the ice and the one in the caldera. Over the frozen sea people

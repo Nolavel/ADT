@@ -56,9 +56,9 @@ const TUBE_CLEARANCE: float = 10.0
 ## Height of a tube's axis over a platform it stops at directly.
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
-const MANIFOLD_RING_Y: float = 1550.0
+const MANIFOLD_RING_Y: float = WorldSystems.MANIFOLD_LEVEL + TUBE_OVER_PLATFORM
 const MANIFOLD_RING_RADIUS: float = STATION_FIRST_M + SHAFT_AHEAD_M
-const GLARE_SHAFT_TOP_Y: float = 2950.0
+const GLARE_SHAFT_TOP_Y: float = WorldSystems.GLARE_LEVEL + TUBE_OVER_PLATFORM
 const TRANSFER_FINGERS: Array[int] = [0, 2, 5]
 const BRIDGE_WIDTH: float = 4.2
 ## The way through its rail to the lift of the metro.
@@ -416,6 +416,10 @@ func _build_stations() -> void:
 				station.has_parapet = true
 				if is_equal_approx(pt.y, MANIFOLD_RING_Y):
 					_face_transfer(station, Vector2(pt.x, pt.z))
+				if data.id.begins_with("shaft_") and station.bridge_width == 0.0:
+					## To the deck beside it: round Maruyama, or in from the end of a finger.
+					station.rotation.y = atan2(SUMMIT_XZ.x - pt.x, 0.0 if data.id == "shaft_maruyama" else SUMMIT_XZ.y - pt.z)
+					station.bridge_width = BRIDGE_WIDTH
 			elif absf(pt.y - ground.y) > TUBE_OVER_PLATFORM + 1.0:
 				var riser := Curve3D.new()
 				riser.add_point(station.position)
@@ -482,7 +486,7 @@ func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> Stri
 		return "→ Maruyama Hub" if station_idx == 0 else "↔ Shaft Transfer / Caldera"
 	if route_id.begins_with("shaft_"):
 		if y_pos < 500.0:
-			return "↑ Manifold 1550m / Glare 2950m"
+			return "↑ Manifold 1550m / Glare 2700m"
 		if y_pos < 2200.0:
 			return "F ↑ Glare   Shift+F ↓ Surface"
 		return "↓ Manifold 1550m / Surface"

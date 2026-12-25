@@ -72,8 +72,9 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
 	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers
+	ArteryTraffic,               # ← two thousand hovers from tower to tower through all three strata, by timetable
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
-	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols and MultiMesh sky-lane traffic
+	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 ]
 

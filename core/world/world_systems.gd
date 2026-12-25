@@ -45,6 +45,11 @@ const SEA_LEVEL: float = 45.0
 ## Where people walk over the ice: at the feet of the towers, whose piles leave 34 m open
 ## under them. The tubes run just below it, the ring line of the metro 9.5 m above.
 const DECK_LEVEL: float = 82.5
+## And where they walk in the two upper strata: beside the ring of the tube and M3, and
+## clear of the second clouds.
+const MANIFOLD_LEVEL: float = 1547.5
+const GLARE_LEVEL: float = 2697.5
+const DECK_LEVELS: Array[float] = [DECK_LEVEL, MANIFOLD_LEVEL, GLARE_LEVEL]
 
 ## Side length of the centered Aogashima island terrain mesh.
 const ISLAND_EXTENT_M: float = 3500.0
@@ -98,6 +103,14 @@ func set_current_district(district: String) -> void:
 	current_district = district
 	district_changed.emit(district)
 	print("[WorldSystems] District: ", district)
+
+
+## Which of DECK_LEVELS lies at that height, -1 for none.
+func find_deck_level(height: float) -> int:
+	for i in DECK_LEVELS.size():
+		if absf(height - DECK_LEVELS[i]) < 2.0:
+			return i
+	return -1
 
 
 ## Raw stratum lookup without hysteresis — use for static placement or teleports.

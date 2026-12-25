@@ -29,6 +29,8 @@ var length: float = 4.8
 var wanted_speed: float = 13.0
 var acceleration: float = 1.6
 var braking: float = 2.2
+## How much of the lean into a bend it takes. People stand in a bus.
+var leaning: float = 1.0
 ## Metres to the right of the middle of the lane, and below it.
 var shift: float = 0.0
 var drop: float = 0.0
@@ -76,7 +78,7 @@ func place(behind: float = 0.0) -> Transform3D:
 
 ## Into the bend.
 func _lean(flat: Transform3D) -> Transform3D:
-	var bank := lane.get_bank(at, speed)
+	var bank := lane.get_bank(at, speed) * leaning
 	if absf(bank) > 0.004:
 		flat.basis = flat.basis.rotated(flat.basis.z.normalized(), -bank)
 	return flat
