@@ -20,6 +20,11 @@
 # caissons + central service caisson + transfer deck at Y=34..44 m, leaving an
 # open 34 m undercroft above the ice with separate silhouette wall colliders.
 #
+# ARTERIES GO THROUGH TOWERS. ArteryPlanner says where (data/ways/portals.tres), and a
+# tower with an opening is a scene of its own. After planning anew run
+# generate_city_cli.gd: it builds the scenes and points world_data.tres and
+# map_source.tscn at them.
+#
 # Library filenames carry a `_rock` or `_ice` suffix so legacy `twr_48x48_h*.tscn`
 # scenes referenced by core/map_source/map_source.tscn stay intact.
 # =============================================================================
@@ -146,6 +151,9 @@ const MAT_CONTENT: String = "res://assets/tres/tower_facade_content.tres"
 const MAT_SILHOUETTE: String = "res://assets/tres/tower_facade_silhouette.tres"
 
 const BLOCKBASE_SCRIPT_PATH: String = "res://core/map_source/blockbase.gd"
+const PORTALS_PATH: String = "res://data/ways/portals.tres"
+const WORLD_DATA_PATH: String = "res://data/world_data.tres"
+const MAP_SOURCE_PATH: String = "res://core/map_source/map_source.tscn"
 
 ## Конвенция docs/CONTRIBUTING.md: маркеры с этим префиксом принадлежат
 ## генератору и удаляются при следующем прогоне. Снимешь префикс — маркер
@@ -186,6 +194,9 @@ func compute_layout() -> Array[Dictionary]:
 	placements.append_array(_place_walled_quarter(summit, seq_idx))
 	placements.append_array(_scatter(
 			summit, placements, placements.size(), TOTAL_TOWERS - placements.size()))
+	var portals := load(PORTALS_PATH) as TowerPortals if ResourceLoader.exists(PORTALS_PATH) else null
+	for p: Dictionary in placements:
+		p["portals"] = portals.get_of(p["id"]) if portals != null else ([] as Array[Dictionary])
 
 	_report_summary(placements)
 	return placements
@@ -506,10 +517,15 @@ func _find_summit() -> Vector2:
 func _library_key(p: Dictionary) -> String:
 	var f: Vector2 = p["footprint"]
 	var foundation: String = p["foundation"]
-	return "twr_%dx%d_h%d_%s" % [int(f.x), int(f.y), int(p["height"]), foundation]
+	var key: String = "twr_%dx%d_h%d_%s" % [int(f.x), int(f.y), int(p["height"]), foundation]
+	for portal: Dictionary in p.get("portals", []):
+		key += "_%s%d%s%d" % ["x" if portal["along_x"] else "z", roundi(portal["up"]),
+				"p" if portal["aside"] >= 0.0 else "m", absi(roundi(portal["aside"]))]
+	return key
 
 
-func build_library(placements: Array[Dictionary]) -> Dictionary:
+## `keep_built`: a scene that is there already is right as it is.
+func build_library(placements: Array[Dictionary], keep_built: bool = false) -> Dictionary:
 	var mat_content := load(MAT_CONTENT) as Material
 	var mat_silhouette := load(MAT_SILHOUETTE) as Material
 	if mat_content == null or mat_silhouette == null:
@@ -529,19 +545,87 @@ func build_library(placements: Array[Dictionary]) -> Dictionary:
 		var foundation: String = p["foundation"]
 		var content_path: String = "%s/%s.tscn" % [CONTENT_DIR, key]
 		var sil_path: String = "%s/%s_silhouette.tscn" % [SILHOUETTE_DIR, key]
-		if not _save_content(content_path, key, size, foundation, mat_content):
-			continue
-		if not _save_silhouette(sil_path, key, size, foundation, mat_silhouette):
-			continue
 		library[key] = {"content": content_path, "silhouette": sil_path}
+		if keep_built and FileAccess.file_exists(content_path) and FileAccess.file_exists(sil_path):
+			continue
+		var parts: Array[Dictionary] = _build_mass_parts(size, foundation, p.get("portals", []))
+		if not _save_content(content_path, key, size, foundation, mat_content, parts) \
+				or not _save_silhouette(sil_path, key, size, foundation, mat_silhouette, parts):
+			library.erase(key)
 
 	print("[CityGenerator] Library: %d unique tower archetypes (%d scenes)"
 			% [library.size(), library.size() * 2])
 	return library
 
 
-## Returns list of { "name": String, "size": Vector3, "center_y": float, "pos": Vector3 }.
-func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
+## Points the towers of the world and of the map scene at the scenes just built, by their
+## text: positions and everything set by hand stay as they are. Returns how many changed.
+func repoint(placements: Array[Dictionary], library: Dictionary) -> int:
+	var world: String = FileAccess.get_file_as_string(WORLD_DATA_PATH)
+	var map: String = FileAccess.get_file_as_string(MAP_SOURCE_PATH)
+	var changed: int = 0
+	var missing: Dictionary[String, String] = {}
+	for p: Dictionary in placements:
+		var key: String = _library_key(p)
+		var paths: Dictionary = library[key]
+		var before: String = world
+		world = _repoint_block(world, "id = \"%s\"" % p["id"], {
+			"silhouette_scene_path": paths["silhouette"], "content_scene_path": paths["content"],
+		})
+		changed += int(world != before)
+		map = _repoint_block(map, "id = \"%s\"" % p["id"], {
+			"block_name": key, "scene_path": paths["content"], "silhouette_scene_path": paths["silhouette"],
+		})
+		var preview: int = map.find("parent=\"BLOCKS/%s%s\"" % [MARKER_PREFIX, p["id"]])
+		if preview >= 0:
+			var from: int = map.find("instance=ExtResource(\"", preview) + 22
+			map = map.substr(0, from) + "s_" + key + map.substr(map.find("\"", from))
+			if not map.contains("id=\"s_%s\"]" % key):
+				missing[key] = paths["silhouette"]
+	for key: String in missing:
+		var at: int = map.find("[ext_resource")
+		map = map.insert(at, "[ext_resource type=\"PackedScene\" path=\"%s\" id=\"s_%s\"]\n" % [missing[key], key])
+	_store(WORLD_DATA_PATH, world)
+	_store(MAP_SOURCE_PATH, map)
+	return changed
+
+
+## In the block that has this line, up to the next empty one.
+func _repoint_block(text: String, line: String, values: Dictionary) -> String:
+	var from: int = text.find("\n" + line + "\n")
+	if from < 0:
+		return text
+	var to: int = text.find("\n\n", from)
+	var block: String = text.substr(from, to - from)
+	for field: String in values:
+		var at: int = block.find("\n" + field + " = \"")
+		if at >= 0:
+			var end: int = block.find("\n", at + 1)
+			block = block.substr(0, at) + "\n%s = \"%s\"" % [field, values[field]] + (block.substr(end) if end >= 0 else "")
+	return text.substr(0, from) + block + text.substr(to)
+
+
+func _store(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+## Scenes no tower uses any more: an opening has moved.
+func remove_stale(library: Dictionary) -> int:
+	var removed: int = 0
+	for dir: String in [CONTENT_DIR, SILHOUETTE_DIR]:
+		for file: String in DirAccess.get_files_at(dir):
+			var key: String = file.trim_suffix(".tscn").trim_suffix("_silhouette")
+			if key.begins_with("twr_") and not library.has(key) and (key.contains("_rock_") or key.contains("_ice_")):
+				DirAccess.remove_absolute("%s/%s" % [dir, file])
+				removed += 1
+	return removed
+
+
+## Returns list of { "name": String, "size": Vector3, "pos": Vector3 }, and "portals"
+## in the one part that a way through the tower goes through.
+func _build_mass_parts(size: Vector3, foundation: String, portals: Array = []) -> Array[Dictionary]:
 	var parts: Array[Dictionary] = []
 	var body_base_y: float = 0.0
 
@@ -613,7 +697,44 @@ func _build_mass_parts(size: Vector3, foundation: String) -> Array[Dictionary]:
 			"pos": Vector3(0.0, body_base_y + body_h + spire_h * 0.5, 0.0),
 		})
 
+	for portal: Dictionary in portals:
+		for part: Dictionary in parts:
+			var foot: float = part["pos"].y - part["size"].y * 0.5
+			if part["name"] in ["MainMass", "UpperMass"] and portal["up"] - TowerPortals.SIZE.y * 0.5 > foot \
+					and portal["up"] + TowerPortals.SIZE.y * 0.5 < foot + part["size"].y:
+				if not part.has("portals"):
+					part["portals"] = [] as Array[Dictionary]
+				part["portals"].append(portal)
+				break
 	return parts
+
+
+## What is left of a part with openings in it: { "size", "pos" }, from the bottom up.
+func _cut_openings(part: Dictionary) -> Array[Dictionary]:
+	if not part.has("portals"):
+		return [part]
+	var pieces: Array[Dictionary] = []
+	var size: Vector3 = part["size"]
+	var pos: Vector3 = part["pos"]
+	var from: float = pos.y - size.y * 0.5
+	for portal: Dictionary in part["portals"]:
+		var bottom: float = portal["up"] - TowerPortals.SIZE.y * 0.5
+		pieces.append(_make_slab(size, pos, from, bottom))
+		for side: float in [-1.0, 1.0]:
+			var axis: int = 2 if portal["along_x"] else 0
+			var edge: float = portal["aside"] + side * TowerPortals.SIZE.x * 0.5
+			var out: float = side * size[axis] * 0.5
+			var piece: Dictionary = _make_slab(size, pos, bottom, bottom + TowerPortals.SIZE.y)
+			piece["size"][axis] = absf(out - edge)
+			piece["pos"][axis] = pos[axis] + (out + edge) * 0.5
+			pieces.append(piece)
+		from = bottom + TowerPortals.SIZE.y
+	pieces.append(_make_slab(size, pos, from, pos.y + size.y * 0.5))
+	return pieces
+
+
+func _make_slab(size: Vector3, pos: Vector3, from: float, to: float) -> Dictionary:
+	return {"size": Vector3(size.x, to - from, size.z), "pos": Vector3(pos.x, (from + to) * 0.5, pos.z)}
 
 
 ## What the facade shader builds on a side of a part, FACE_* in
@@ -623,6 +744,10 @@ const SIDE_FACES: Dictionary[String, int] = {
 	"PilingCorner1": 3, "PilingCorner2": 3, "PilingCorner3": 3, "PilingCorner4": 3,
 }
 const FACE_UNDERSIDE: int = 4
+const FACE_PORTAL: int = 5
+const FACE_RIM: int = 6
+## The frame round the mouth of a portal: how thick, and how far it stands out.
+const RIM: Vector2 = Vector2(1.5, 1.8)
 
 
 ## All parts as ONE mesh, because a mesh is a draw call: with a MeshInstance3D
@@ -636,6 +761,9 @@ func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
 	var faces := PackedColorArray()
 	var indices := PackedInt32Array()
 	for part: Dictionary in parts:
+		if part.has("portals"):
+			_add_part_with_openings(part, vertices, normals, places, extents, faces, indices)
+			continue
 		var box := BoxMesh.new()
 		box.size = part["size"]
 		var arrays: Array = box.get_mesh_arrays()
@@ -675,8 +803,124 @@ func _build_mass_mesh(parts: Array[Dictionary]) -> ArrayMesh:
 	return mesh
 
 
+## Facades with holes in them. Every pane keeps the place it has on the whole facade,
+## so windows go on round an opening as if nothing had been cut.
+func _add_part_with_openings(part: Dictionary, vertices: PackedVector3Array, normals: PackedVector3Array,
+		places: PackedVector2Array, extents: PackedVector2Array, faces: PackedColorArray, indices: PackedInt32Array) -> void:
+	var size: Vector3 = part["size"]
+	var pos: Vector3 = part["pos"]
+	var half: Vector3 = size * 0.5
+	var add := func(corners: Array[Vector3], normal: Vector3, at: Array[Vector2], extent: Vector2, face: int) -> void:
+		var first: int = vertices.size()
+		for i: int in 4:
+			vertices.append(corners[i])
+			normals.append(normal)
+			places.append(at[i])
+			extents.append(extent)
+			faces.append(Color8(face, 0, 0))
+		## Clockwise as seen from where the normal points.
+		var is_clockwise: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) < 0.0
+		for index: int in ([0, 1, 2, 0, 2, 3] if is_clockwise else [0, 2, 1, 0, 3, 2]):
+			indices.append(first + index)
+
+	for up: float in [-1.0, 1.0]:
+		var y: float = pos.y + up * half.y
+		add.call([Vector3(-half.x, y, -half.z), Vector3(half.x, y, -half.z), Vector3(half.x, y, half.z), Vector3(-half.x, y, half.z)] as Array[Vector3],
+				Vector3.UP * up, [Vector2(0.0, 0.0), Vector2(size.x, 0.0), Vector2(size.x, size.z), Vector2(0.0, size.z)] as Array[Vector2],
+				Vector2(size.x, size.z), 0)
+
+	for axis: int in [0, 2]:
+		var other: int = 2 - axis
+		for side: float in [-1.0, 1.0]:
+			var normal := Vector3.ZERO
+			normal[axis] = side
+			for hole: Array in _get_panes(part, axis):
+				var corners: Array[Vector3] = []
+				var at: Array[Vector2] = []
+				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var across: float = hole[0] if corner.x < 0.5 else hole[1]
+					var up: float = hole[2] if corner.y < 0.5 else hole[3]
+					var point := Vector3(0.0, up, 0.0)
+					point[axis] = side * half[axis]
+					point[other] = across
+					corners.append(point)
+					at.append(Vector2(across + half[other], up - pos.y + half.y))
+				add.call(corners, normal, at, Vector2(size[other], size.y), SIDE_FACES.get(part["name"], 0))
+
+	for portal: Dictionary in part["portals"]:
+		_add_passage(portal, half, add)
+
+
+## What stays of a facade that looks along `axis`: { from and to across, from and to up }.
+func _get_panes(part: Dictionary, axis: int) -> Array[Array]:
+	var panes: Array[Array] = []
+	var other: int = 2 - axis
+	var half: float = part["size"][other] * 0.5
+	var from: float = part["pos"].y - part["size"].y * 0.5
+	for portal: Dictionary in part["portals"]:
+		if portal["along_x"] != (axis == 0):
+			continue
+		var bottom: float = portal["up"] - TowerPortals.SIZE.y * 0.5
+		var top: float = bottom + TowerPortals.SIZE.y
+		panes.append([-half, half, from, bottom])
+		panes.append([-half, portal["aside"] - TowerPortals.SIZE.x * 0.5, bottom, top])
+		panes.append([portal["aside"] + TowerPortals.SIZE.x * 0.5, half, bottom, top])
+		from = top
+	panes.append([-half, half, from, part["pos"].y + part["size"].y * 0.5])
+	return panes
+
+
+## Walls, floor and ceiling of the way through, and a frame round either mouth.
+func _add_passage(portal: Dictionary, half: Vector3, add: Callable) -> void:
+	var axis: int = 0 if portal["along_x"] else 2
+	var other: int = 2 - axis
+	var reach: float = half[axis]
+	var wide: float = TowerPortals.SIZE.x * 0.5
+	var high: float = TowerPortals.SIZE.y * 0.5
+	var point := func(along: float, across: float, up: float) -> Vector3:
+		var at := Vector3(0.0, portal["up"] + up, 0.0)
+		at[axis] = along
+		at[other] = portal["aside"] + across
+		return at
+	var long: float = reach * 2.0
+	for side: float in [-1.0, 1.0]:
+		var inward := Vector3.ZERO
+		inward[other] = -side
+		add.call([point.call(-reach, side * wide, -high), point.call(reach, side * wide, -high), point.call(reach, side * wide, high), point.call(-reach, side * wide, high)] as Array[Vector3],
+				inward, [Vector2(0.0, 0.0), Vector2(long, 0.0), Vector2(long, high * 2.0), Vector2(0.0, high * 2.0)] as Array[Vector2],
+				Vector2(long, high * 2.0), FACE_PORTAL)
+		add.call([point.call(-reach, -wide, side * high), point.call(reach, -wide, side * high), point.call(reach, wide, side * high), point.call(-reach, wide, side * high)] as Array[Vector3],
+				Vector3.UP * -side, [Vector2(0.0, 0.0), Vector2(long, 0.0), Vector2(long, wide * 2.0), Vector2(0.0, wide * 2.0)] as Array[Vector2],
+				Vector2(long, wide * 2.0), FACE_PORTAL)
+	for mouth: float in [-1.0, 1.0]:
+		for bar: Array in [
+			[Vector2(-wide - RIM.x, -high - RIM.x), Vector2(wide + RIM.x, -high)], [Vector2(-wide - RIM.x, high), Vector2(wide + RIM.x, high + RIM.x)],
+			[Vector2(-wide - RIM.x, -high), Vector2(-wide, high)], [Vector2(wide, -high), Vector2(wide + RIM.x, high)],
+		]:
+			_add_bar(point, bar[0], bar[1], mouth * (reach - 0.2), mouth * (reach + RIM.y), axis, add)
+
+
+## A box from one corner of its cross-section to the other, out of the facade.
+func _add_bar(point: Callable, low: Vector2, high: Vector2, from: float, to: float, axis: int, add: Callable) -> void:
+	var corners: Array[Vector2] = [low, Vector2(high.x, low.y), high, Vector2(low.x, high.y)]
+	var middle: Vector3 = point.call((from + to) * 0.5, (low.x + high.x) * 0.5, (low.y + high.y) * 0.5)
+	for i: int in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		var face: Array[Vector3] = [point.call(from, a.x, a.y), point.call(from, b.x, b.y), point.call(to, b.x, b.y), point.call(to, a.x, a.y)]
+		var normal: Vector3 = (face[1] - face[0]).cross(face[2] - face[0]).normalized()
+		if normal.dot(face[0] - middle) < 0.0:
+			normal = -normal
+		var long: float = a.distance_to(b)
+		add.call(face, normal, [Vector2(0.0, 0.0), Vector2(long, 0.0), Vector2(long, RIM.y), Vector2(0.0, RIM.y)] as Array[Vector2], Vector2(long, RIM.y), FACE_RIM)
+	var out := Vector3.ZERO
+	out[axis] = signf(to - from)
+	add.call([point.call(to, low.x, low.y), point.call(to, high.x, low.y), point.call(to, high.x, high.y), point.call(to, low.x, high.y)] as Array[Vector3],
+			out, [Vector2(0.0, 0.0), Vector2(high.x - low.x, 0.0), high - low, Vector2(0.0, high.y - low.y)] as Array[Vector2], high - low, FACE_RIM)
+
+
 func _save_content(path: String, key: String, size: Vector3,
-		foundation: String, mat: Material) -> bool:
+		foundation: String, mat: Material, parts: Array[Dictionary]) -> bool:
 	var root := Node3D.new()
 	root.name = key.to_pascal_case()
 	root.set_meta("gbx_size", size)
@@ -690,7 +934,7 @@ func _save_content(path: String, key: String, size: Vector3,
 
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
-	mi.mesh = _build_mass_mesh(_build_mass_parts(size, foundation))
+	mi.mesh = _build_mass_mesh(parts)
 	mi.material_override = mat
 	shared.add_child(mi)
 	mi.owner = root
@@ -699,7 +943,7 @@ func _save_content(path: String, key: String, size: Vector3,
 
 
 func _save_silhouette(path: String, key: String, size: Vector3,
-		foundation: String, mat: Material) -> bool:
+		foundation: String, mat: Material, parts: Array[Dictionary]) -> bool:
 	var root := Node3D.new()
 	root.name = "%sSilhouette" % key.to_pascal_case()
 	root.set_meta("gbx_size", size)
@@ -714,7 +958,6 @@ func _save_silhouette(path: String, key: String, size: Vector3,
 	root.add_child(body)
 	body.owner = root
 
-	var parts: Array[Dictionary] = _build_mass_parts(size, foundation)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = _build_mass_mesh(parts)
@@ -723,14 +966,16 @@ func _save_silhouette(path: String, key: String, size: Vector3,
 	mi.owner = root
 
 	for part: Dictionary in parts:
-		var box := BoxShape3D.new()
-		box.size = part["size"]
-		var cs := CollisionShape3D.new()
-		cs.name = "Col_%s" % part["name"]
-		cs.shape = box
-		cs.position = part["pos"]
-		body.add_child(cs)
-		cs.owner = root
+		var pieces: Array[Dictionary] = _cut_openings(part)
+		for i: int in pieces.size():
+			var box := BoxShape3D.new()
+			box.size = pieces[i]["size"]
+			var cs := CollisionShape3D.new()
+			cs.name = "Col_%s" % part["name"] if i == 0 else "Col_%s_%d" % [part["name"], i]
+			cs.shape = box
+			cs.position = pieces[i]["pos"]
+			body.add_child(cs)
+			cs.owner = root
 
 	return _pack_and_save(root, path)
 

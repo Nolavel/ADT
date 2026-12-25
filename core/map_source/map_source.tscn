@@ -1,5 +1,128 @@
 [gd_scene format=3 uid="uid://dnttjixnfgoka"]
 
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x181p0_silhouette.tscn" id="s_twr_48x48_h1600_rock_x181p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x166p0_silhouette.tscn" id="s_twr_48x48_h1000_rock_x166p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x121p8_silhouette.tscn" id="s_twr_48x48_h1000_rock_x121p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x208m5_silhouette.tscn" id="s_twr_52x52_h2300_rock_x208m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x208p8_silhouette.tscn" id="s_twr_52x52_h2000_rock_x208p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_x208m4_silhouette.tscn" id="s_twr_52x52_h2200_rock_x208m4"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1400_rock_x208m7_silhouette.tscn" id="s_twr_52x52_h1400_rock_x208m7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x191m1_silhouette.tscn" id="s_twr_52x52_h2300_rock_x191m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x169m5_silhouette.tscn" id="s_twr_52x52_h2300_rock_x169m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x203p10_silhouette.tscn" id="s_twr_52x52_h2000_rock_x203p10"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1900_rock_x163p8_z194p5_silhouette.tscn" id="s_twr_52x52_h1900_rock_x163p8_z194p5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_z171m8_silhouette.tscn" id="s_twr_48x48_h1000_rock_z171m8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h2100_rock_z181p6_silhouette.tscn" id="s_twr_48x48_h2100_rock_z181p6"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x215p0_silhouette.tscn" id="s_twr_48x48_h1600_rock_x215p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h600_rock_z173m8_silhouette.tscn" id="s_twr_48x48_h600_rock_z173m8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h800_rock_x160p1_z192p1_silhouette.tscn" id="s_twr_48x48_h800_rock_x160p1_z192p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_z1268p1_silhouette.tscn" id="s_twr_48x48_h1400_rock_z1268p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1300_ice_z172p3_silhouette.tscn" id="s_twr_56x56_h1300_ice_z172p3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1800_rock_z1337m1_silhouette.tscn" id="s_twr_48x48_h1800_rock_z1337m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z193p1_silhouette.tscn" id="s_twr_48x48_h1500_rock_z193p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172m1_silhouette.tscn" id="s_twr_56x56_h1100_ice_z172m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172m0_silhouette.tscn" id="s_twr_56x56_h1600_ice_z172m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z1117m0_silhouette.tscn" id="s_twr_48x48_h1500_rock_z1117m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_x200m7_z1342p0_silhouette.tscn" id="s_twr_48x48_h1400_rock_x200m7_z1342p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1900_rock_z251m7_silhouette.tscn" id="s_twr_48x48_h1900_rock_z251m7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h700_rock_z212p3_silhouette.tscn" id="s_twr_48x48_h700_rock_z212p3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_x140p10_silhouette.tscn" id="s_twr_56x56_h1400_ice_x140p10"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172p1_silhouette.tscn" id="s_twr_56x56_h1100_ice_z172p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h400_ice_x187m1_silhouette.tscn" id="s_twr_56x56_h400_ice_x187m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x147m1_silhouette.tscn" id="s_twr_56x56_h300_ice_x147m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h400_ice_x215m12_silhouette.tscn" id="s_twr_56x56_h400_ice_x215m12"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h700_rock_x163m7_z195p1_silhouette.tscn" id="s_twr_48x48_h700_rock_x163m7_z195p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h800_ice_x140p9_silhouette.tscn" id="s_twr_56x56_h800_ice_x140p9"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1200_ice_z172p1_silhouette.tscn" id="s_twr_56x56_h1200_ice_z172p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p1_silhouette.tscn" id="s_twr_56x56_h900_ice_z172p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p6_silhouette.tscn" id="s_twr_56x56_h900_ice_z172p6"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h900_ice_x140m11_silhouette.tscn" id="s_twr_56x56_h900_ice_x140m11"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_x140m2_silhouette.tscn" id="s_twr_56x56_h1100_ice_x140m2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_z172m1_silhouette.tscn" id="s_twr_56x56_h1400_ice_z172m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172p10_silhouette.tscn" id="s_twr_56x56_h1600_ice_z172p10"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h600_ice_z172m1_silhouette.tscn" id="s_twr_56x56_h600_ice_z172m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_z172m1_silhouette.tscn" id="s_twr_56x56_h600_ice_x140p1_z172m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x204p8_silhouette.tscn" id="s_twr_52x52_h2000_rock_x204p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x187m1_silhouette.tscn" id="s_twr_52x52_h2300_rock_x187m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x171m5_silhouette.tscn" id="s_twr_52x52_h2300_rock_x171m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x173p10_silhouette.tscn" id="s_twr_52x52_h2000_rock_x173p10"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_z197p1_silhouette.tscn" id="s_twr_52x52_h2200_rock_z197p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1900_rock_x162p8_z194p5_silhouette.tscn" id="s_twr_52x52_h1900_rock_x162p8_z194p5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h3000_rock_x139p0_silhouette.tscn" id="s_twr_52x52_h3000_rock_x139p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172p4_silhouette.tscn" id="s_twr_56x56_h1100_ice_z172p4"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_z174p6_silhouette.tscn" id="s_twr_48x48_h1000_rock_z174p6"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1300_ice_x140m12_silhouette.tscn" id="s_twr_56x56_h1300_ice_x140m12"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_z247m0_silhouette.tscn" id="s_twr_48x48_h1600_rock_z247m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140p1_silhouette.tscn" id="s_twr_56x56_h300_ice_x140p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x141m1_z173p1_silhouette.tscn" id="s_twr_48x48_h1000_rock_x141m1_z173p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_z172p0_silhouette.tscn" id="s_twr_56x56_h1400_ice_z172p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140m0_silhouette.tscn" id="s_twr_56x56_h300_ice_x140m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_z209p1_z1268p1_silhouette.tscn" id="s_twr_48x48_h1400_rock_z209p1_z1268p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1100_rock_z185m1_silhouette.tscn" id="s_twr_48x48_h1100_rock_z185m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h400_rock_x175m1_silhouette.tscn" id="s_twr_48x48_h400_rock_x175m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1800_rock_z224m5_z1337m1_silhouette.tscn" id="s_twr_48x48_h1800_rock_z224m5_z1337m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h400_rock_x163p0_silhouette.tscn" id="s_twr_48x48_h400_rock_x163p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140m1_silhouette.tscn" id="s_twr_56x56_h300_ice_x140m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172m0_z1445m0_silhouette.tscn" id="s_twr_56x56_h1600_ice_z172m0_z1445m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z173m0_z1117m0_silhouette.tscn" id="s_twr_48x48_h1500_rock_z173m0_z1117m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h400_ice_z172p1_silhouette.tscn" id="s_twr_56x56_h400_ice_z172p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_z232m8_z1342p0_silhouette.tscn" id="s_twr_48x48_h1400_rock_z232m8_z1342p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h800_rock_z172p0_silhouette.tscn" id="s_twr_48x48_h800_rock_z172p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z171p6_silhouette.tscn" id="s_twr_48x48_h1500_rock_z171p6"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h700_rock_z191p8_silhouette.tscn" id="s_twr_48x48_h700_rock_z191p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_z1164p0_silhouette.tscn" id="s_twr_48x48_h1400_rock_z1164p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1500_ice_z1445m4_silhouette.tscn" id="s_twr_56x56_h1500_ice_z1445m4"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_x1082p1_silhouette.tscn" id="s_twr_48x48_h1300_rock_x1082p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172m12_silhouette.tscn" id="s_twr_56x56_h1100_ice_z172m12"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h400_ice_z172m1_silhouette.tscn" id="s_twr_56x56_h400_ice_z172m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x147p0_silhouette.tscn" id="s_twr_48x48_h1000_rock_x147p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1900_rock_z233m7_silhouette.tscn" id="s_twr_48x48_h1900_rock_z233m7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_z171m5_silhouette.tscn" id="s_twr_48x48_h1300_rock_z171m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h500_ice_z210p1_silhouette.tscn" id="s_twr_56x56_h500_ice_z210p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140p11_silhouette.tscn" id="s_twr_56x56_h300_ice_x140p11"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h800_rock_x140p7_silhouette.tscn" id="s_twr_48x48_h800_rock_x140p7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_z1240p0_silhouette.tscn" id="s_twr_48x48_h1300_rock_z1240p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x147p7_silhouette.tscn" id="s_twr_56x56_h300_ice_x147p7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x1213m1_silhouette.tscn" id="s_twr_48x48_h1600_rock_x1213m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h2300_rock_x190p2_silhouette.tscn" id="s_twr_48x48_h2300_rock_x190p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h400_rock_z187m0_silhouette.tscn" id="s_twr_48x48_h400_rock_z187m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h400_ice_x215m4_silhouette.tscn" id="s_twr_56x56_h400_ice_x215m4"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_x1229m0_silhouette.tscn" id="s_twr_48x48_h1500_rock_x1229m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x1205m0_silhouette.tscn" id="s_twr_48x48_h1600_rock_x1205m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x140p8_silhouette.tscn" id="s_twr_48x48_h1000_rock_x140p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_z1225p2_silhouette.tscn" id="s_twr_48x48_h1300_rock_z1225p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h2000_rock_z266m3_silhouette.tscn" id="s_twr_48x48_h2000_rock_z266m3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h700_rock_x163m7_silhouette.tscn" id="s_twr_48x48_h700_rock_x163m7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h800_rock_z173p2_silhouette.tscn" id="s_twr_48x48_h800_rock_z173p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h700_ice_x146m1_silhouette.tscn" id="s_twr_56x56_h700_ice_x146m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1700_ice_z1445m0_silhouette.tscn" id="s_twr_56x56_h1700_ice_z1445m0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p2_silhouette.tscn" id="s_twr_56x56_h900_ice_z172p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h900_ice_x140m3_silhouette.tscn" id="s_twr_56x56_h900_ice_x140m3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h700_rock_z240m1_silhouette.tscn" id="s_twr_48x48_h700_rock_z240m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_x140p2_silhouette.tscn" id="s_twr_56x56_h1100_ice_x140p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1000_ice_z178p0_silhouette.tscn" id="s_twr_56x56_h1000_ice_z178p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_x192m5_silhouette.tscn" id="s_twr_48x48_h1300_rock_x192m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1200_rock_x1090p3_silhouette.tscn" id="s_twr_48x48_h1200_rock_x1090p3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172p10_z1445p2_silhouette.tscn" id="s_twr_56x56_h1600_ice_z172p10_z1445p2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h600_ice_z172p0_silhouette.tscn" id="s_twr_56x56_h600_ice_z172p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_z172p0_silhouette.tscn" id="s_twr_56x56_h600_ice_x140p1_z172p0"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_silhouette.tscn" id="s_twr_56x56_h600_ice_x140p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x215m5_silhouette.tscn" id="s_twr_52x52_h2300_rock_x215m5"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x204p8_z236m9_silhouette.tscn" id="s_twr_52x52_h2000_rock_x204p8_z236m9"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_x200m4_silhouette.tscn" id="s_twr_52x52_h2200_rock_x200m4"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1400_rock_x212m7_silhouette.tscn" id="s_twr_52x52_h1400_rock_x212m7"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2400_rock_x187p8_silhouette.tscn" id="s_twr_52x52_h2400_rock_x187p8"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_x1341m1_silhouette.tscn" id="s_twr_52x52_h1700_rock_x1341m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1500_rock_z191p1_silhouette.tscn" id="s_twr_52x52_h1500_rock_z191p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_x1345p1_silhouette.tscn" id="s_twr_52x52_h1800_rock_x1345p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1500_rock_x172p1_silhouette.tscn" id="s_twr_52x52_h1500_rock_x172p1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2500_rock_x176p10_silhouette.tscn" id="s_twr_52x52_h2500_rock_x176p10"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_x1343m3_silhouette.tscn" id="s_twr_52x52_h1800_rock_x1343m3"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_x1345m2_silhouette.tscn" id="s_twr_52x52_h1700_rock_x1345m2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x166m3_z198m2_silhouette.tscn" id="s_twr_52x52_h2300_rock_x166m3_z198m2"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h1900_rock_x157m1_silhouette.tscn" id="s_twr_52x52_h1900_rock_x157m1"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_52x52_h2800_rock_z173m6_silhouette.tscn" id="s_twr_52x52_h2800_rock_z173m6"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_72x72_h3700_rock_z172m10_silhouette.tscn" id="s_twr_72x72_h3700_rock_z172m10"]
 [ext_resource type="Script" uid="uid://yq6u1mda12pc" path="res://core/map_source/map_source.gd" id="1_upnkk"]
 [ext_resource type="Texture2D" uid="uid://duon8olb0ugbb" path="res://assets/textures/prototype_tex_kenney/PNG/Light/texture_07.png" id="3_moi5e"]
 [ext_resource type="Script" uid="uid://cr4yuevfslinn" path="res://core/map_source/blockbase.gd" id="5_753aq"]
@@ -170,12 +293,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h3000_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.251593, 204.47157, 199.94821)
 script = ExtResource("5_753aq")
 id = "cty_002"
-block_name = "twr_52x52_h3000_rock"
+block_name = "twr_52x52_h3000_rock_x139p0"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h3000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h3000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h3000_rock_x139p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h3000_rock_x139p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_002" unique_id=1628795690 instance=ExtResource("s_twr_52x52_h3000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_002" unique_id=1628795690 instance=ExtResource("s_twr_52x52_h3000_rock_x139p0")]
 
 [node name="GBX_cty_003" type="Node3D" parent="BLOCKS" unique_id=1060220413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -169.65453, 161.33432, 82.235428)
@@ -247,12 +370,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -257.0871, 118.19706, 184.21207)
 script = ExtResource("5_753aq")
 id = "cty_009"
-block_name = "twr_52x52_h1900_rock"
+block_name = "twr_52x52_h1900_rock_x163p8_z194p5"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1900_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1900_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1900_rock_x163p8_z194p5.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1900_rock_x163p8_z194p5_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_009" unique_id=1861400456 instance=ExtResource("s_twr_52x52_h1900_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_009" unique_id=1861400456 instance=ExtResource("s_twr_52x52_h1900_rock_x163p8_z194p5")]
 
 [node name="GBX_cty_010" type="Node3D" parent="BLOCKS" unique_id=31542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -300.29169, 108.39314, -61.862961)
@@ -269,34 +392,34 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1500_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -208.82004, 110.35393, -197.07608)
 script = ExtResource("5_753aq")
 id = "cty_011"
-block_name = "twr_52x52_h2200_rock"
+block_name = "twr_52x52_h2200_rock_z197p1"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2200_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2200_rock_z197p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_z197p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_011" unique_id=1867841368 instance=ExtResource("s_twr_52x52_h2200_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_011" unique_id=1867841368 instance=ExtResource("s_twr_52x52_h2200_rock_z197p1")]
 
 [node name="GBX_cty_012" type="Node3D" parent="BLOCKS" unique_id=2093819017]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.105007, 110.35393, -250.36203)
 script = ExtResource("5_753aq")
 id = "cty_012"
-block_name = "twr_52x52_h1700_rock"
+block_name = "twr_52x52_h1700_rock_x1345m2"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1700_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1700_rock_x1345m2.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_x1345m2_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_012" unique_id=495567322 instance=ExtResource("s_twr_52x52_h1700_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_012" unique_id=495567322 instance=ExtResource("s_twr_52x52_h1700_rock_x1345m2")]
 
 [node name="GBX_cty_013" type="Node3D" parent="BLOCKS" unique_id=1549930018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.582928, 112.31471, -248.74384)
 script = ExtResource("5_753aq")
 id = "cty_013"
-block_name = "twr_52x52_h1800_rock"
+block_name = "twr_52x52_h1800_rock_x1343m3"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1800_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1800_rock_x1343m3.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_x1343m3_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_013" unique_id=2100842479 instance=ExtResource("s_twr_52x52_h1800_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_013" unique_id=2100842479 instance=ExtResource("s_twr_52x52_h1800_rock_x1343m3")]
 
 [node name="GBX_cty_014" type="Node3D" parent="BLOCKS" unique_id=1501264264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 415.08231, 106.43236, 110.78867)
@@ -313,12 +436,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2400_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 390.05972, 116.23627, 201.68633)
 script = ExtResource("5_753aq")
 id = "cty_015"
-block_name = "twr_52x52_h2000_rock"
+block_name = "twr_52x52_h2000_rock_x203p10"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2000_rock_x203p10.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x203p10_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_015" unique_id=652135959 instance=ExtResource("s_twr_52x52_h2000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_015" unique_id=652135959 instance=ExtResource("s_twr_52x52_h2000_rock_x203p10")]
 
 [node name="GBX_cty_016" type="Node3D" parent="BLOCKS" unique_id=1080386834]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 296.21899, 114.27549, 326.345)
@@ -390,12 +513,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2200_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -412.67899, 112.31471, 196.96162)
 script = ExtResource("5_753aq")
 id = "cty_022"
-block_name = "twr_52x52_h2300_rock"
+block_name = "twr_52x52_h2300_rock_x169m5"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock_x169m5.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x169m5_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_022" unique_id=269691141 instance=ExtResource("s_twr_52x52_h2300_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_022" unique_id=269691141 instance=ExtResource("s_twr_52x52_h2300_rock_x169m5")]
 
 [node name="GBX_cty_023" type="Node3D" parent="BLOCKS" unique_id=1415808235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -419.38333, 112.31471, 107.06534)
@@ -434,12 +557,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2100_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -294.35065, 110.35393, -269.10938)
 script = ExtResource("5_753aq")
 id = "cty_026"
-block_name = "twr_52x52_h1800_rock"
+block_name = "twr_52x52_h1800_rock_x1345p1"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1800_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1800_rock_x1345p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1800_rock_x1345p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_026" unique_id=290397263 instance=ExtResource("s_twr_52x52_h1800_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_026" unique_id=290397263 instance=ExtResource("s_twr_52x52_h1800_rock_x1345p1")]
 
 [node name="GBX_cty_027" type="Node3D" parent="BLOCKS" unique_id=680871838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -157.24272, 112.31471, -352.5488)
@@ -478,12 +601,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1600_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 306.37033, 114.27549, -263.31732)
 script = ExtResource("5_753aq")
 id = "cty_030"
-block_name = "twr_52x52_h1700_rock"
+block_name = "twr_52x52_h1700_rock_x1341m1"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1700_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1700_rock_x1341m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1700_rock_x1341m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_030" unique_id=1451455278 instance=ExtResource("s_twr_52x52_h1700_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_030" unique_id=1451455278 instance=ExtResource("s_twr_52x52_h1700_rock_x1341m1")]
 
 [node name="GBX_cty_031" type="Node3D" parent="BLOCKS" unique_id=1279375496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 385.54279, 106.43236, -134.10739)
@@ -511,12 +634,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2500_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520.92017, 128.00098, 213.23524)
 script = ExtResource("5_753aq")
 id = "cty_033"
-block_name = "twr_52x52_h2300_rock"
+block_name = "twr_52x52_h2300_rock_x191m1"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock_x191m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x191m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_033" unique_id=248690200 instance=ExtResource("s_twr_52x52_h2300_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_033" unique_id=248690200 instance=ExtResource("s_twr_52x52_h2300_rock_x191m1")]
 
 [node name="GBX_cty_034" type="Node3D" parent="BLOCKS" unique_id=1747527628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 454.28717, 122.11863, 340.23605)
@@ -566,45 +689,45 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2400_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -142.43541, 118.19706, -508.63898)
 script = ExtResource("5_753aq")
 id = "cty_038"
-block_name = "twr_52x52_h1400_rock"
+block_name = "twr_52x52_h1400_rock_x208m7"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h1400_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1400_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h1400_rock_x208m7.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1400_rock_x208m7_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_038" unique_id=393398460 instance=ExtResource("s_twr_52x52_h1400_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_038" unique_id=393398460 instance=ExtResource("s_twr_52x52_h1400_rock_x208m7")]
 
 [node name="GBX_cty_039" type="Node3D" parent="BLOCKS" unique_id=2075783733]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.651836, 118.19706, -511.63)
 script = ExtResource("5_753aq")
 id = "cty_039"
-block_name = "twr_52x52_h2200_rock"
+block_name = "twr_52x52_h2200_rock_x208m4"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2200_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2200_rock_x208m4.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2200_rock_x208m4_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_039" unique_id=1131718999 instance=ExtResource("s_twr_52x52_h2200_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_039" unique_id=1131718999 instance=ExtResource("s_twr_52x52_h2200_rock_x208m4")]
 
 [node name="GBX_cty_040" type="Node3D" parent="BLOCKS" unique_id=1372760624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.742605, 118.19706, -523.98401)
 script = ExtResource("5_753aq")
 id = "cty_040"
-block_name = "twr_52x52_h2000_rock"
+block_name = "twr_52x52_h2000_rock_x208p8"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2000_rock_x208p8.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2000_rock_x208p8_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_040" unique_id=1919591630 instance=ExtResource("s_twr_52x52_h2000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_040" unique_id=1919591630 instance=ExtResource("s_twr_52x52_h2000_rock_x208p8")]
 
 [node name="GBX_cty_041" type="Node3D" parent="BLOCKS" unique_id=1438766816]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.01781, 118.19706, -511.29248)
 script = ExtResource("5_753aq")
 id = "cty_041"
-block_name = "twr_52x52_h2300_rock"
+block_name = "twr_52x52_h2300_rock_x208m5"
 district = "A1"
-scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_52x52_h2300_rock_x208m5.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h2300_rock_x208m5_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_041" unique_id=1255436811 instance=ExtResource("s_twr_52x52_h2300_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_041" unique_id=1255436811 instance=ExtResource("s_twr_52x52_h2300_rock_x208m5")]
 
 [node name="GBX_cty_042" type="Node3D" parent="BLOCKS" unique_id=1506028465]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 339.05072, 131.92255, -391.53455)
@@ -643,56 +766,56 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_52x52_h1400_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -259.42145, 45, 1763.11)
 script = ExtResource("5_753aq")
 id = "ice_045"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_x140p1_z172m1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_x140p1_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_045" unique_id=396313855 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_045" unique_id=396313855 instance=ExtResource("s_twr_56x56_h600_ice_x140p1_z172m1")]
 
 [node name="GBX_ice_046" type="Node3D" parent="BLOCKS" unique_id=1514907023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -194.42146, 45, 1763.11)
 script = ExtResource("5_753aq")
 id = "ice_046"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_x140p1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_x140p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_046" unique_id=571497082 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_046" unique_id=571497082 instance=ExtResource("s_twr_56x56_h600_ice_x140p1")]
 
 [node name="GBX_ice_047" type="Node3D" parent="BLOCKS" unique_id=484451781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -129.42146, 45, 1763.11)
 script = ExtResource("5_753aq")
 id = "ice_047"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_x140p1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_x140p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_047" unique_id=1054770652 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_047" unique_id=1054770652 instance=ExtResource("s_twr_56x56_h600_ice_x140p1")]
 
 [node name="GBX_ice_048" type="Node3D" parent="BLOCKS" unique_id=1598343499]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.421463, 45, 1763.11)
 script = ExtResource("5_753aq")
 id = "ice_048"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_x140p1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_x140p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_x140p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_048" unique_id=1985138092 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_048" unique_id=1985138092 instance=ExtResource("s_twr_56x56_h600_ice_x140p1")]
 
 [node name="GBX_ice_049" type="Node3D" parent="BLOCKS" unique_id=463966217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -259.42145, 45, 1828.11)
 script = ExtResource("5_753aq")
 id = "ice_049"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_z172m1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_049" unique_id=902230417 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_049" unique_id=902230417 instance=ExtResource("s_twr_56x56_h600_ice_z172m1")]
 
 [node name="GBX_ice_050" type="Node3D" parent="BLOCKS" unique_id=781834907]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -194.42146, 45, 1828.11)
@@ -731,12 +854,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -259.42145, 45, 1893.11)
 script = ExtResource("5_753aq")
 id = "ice_053"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_z172m1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_053" unique_id=1130292171 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_053" unique_id=1130292171 instance=ExtResource("s_twr_56x56_h600_ice_z172m1")]
 
 [node name="GBX_ice_054" type="Node3D" parent="BLOCKS" unique_id=567644799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -194.42146, 45, 1893.11)
@@ -775,12 +898,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -259.42145, 45, 1958.11)
 script = ExtResource("5_753aq")
 id = "ice_057"
-block_name = "twr_56x56_h600_ice"
+block_name = "twr_56x56_h600_ice_z172m1"
 district = "ICE_WALLED"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_057" unique_id=1941818130 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_057" unique_id=1941818130 instance=ExtResource("s_twr_56x56_h600_ice_z172m1")]
 
 [node name="GBX_ice_058" type="Node3D" parent="BLOCKS" unique_id=726750912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -194.42146, 45, 1958.11)
@@ -863,12 +986,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h700_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 693.51703, 45, 1431.85)
 script = ExtResource("5_753aq")
 id = "ice_065"
-block_name = "twr_56x56_h1600_ice"
+block_name = "twr_56x56_h1600_ice_z172p10"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1600_ice_z172p10.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172p10_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_065" unique_id=154929872 instance=ExtResource("s_twr_56x56_h1600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_065" unique_id=154929872 instance=ExtResource("s_twr_56x56_h1600_ice_z172p10")]
 
 [node name="GBX_cty_066" type="Node3D" parent="BLOCKS" unique_id=1565235571]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 715.62305, 243.68726, 451.5979)
@@ -918,12 +1041,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h500_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -702.08344, 365.25586, -338.94147)
 script = ExtResource("5_753aq")
 id = "cty_070"
-block_name = "twr_48x48_h1200_rock"
+block_name = "twr_48x48_h1200_rock_x1090p3"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1200_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1200_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1200_rock_x1090p3.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1200_rock_x1090p3_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_070" unique_id=676114886 instance=ExtResource("s_twr_48x48_h1200_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_070" unique_id=676114886 instance=ExtResource("s_twr_48x48_h1200_rock_x1090p3")]
 
 [node name="GBX_out_071" type="Node3D" parent="BLOCKS" unique_id=246877923]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1791.3302, 45, -3235.5183)
@@ -940,12 +1063,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h800_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -978.88708, 45, -1374.6356)
 script = ExtResource("5_753aq")
 id = "ice_072"
-block_name = "twr_56x56_h1400_ice"
+block_name = "twr_56x56_h1400_ice_z172m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1400_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1400_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_072" unique_id=1937577761 instance=ExtResource("s_twr_56x56_h1400_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_072" unique_id=1937577761 instance=ExtResource("s_twr_56x56_h1400_ice_z172m1")]
 
 [node name="GBX_cty_073" type="Node3D" parent="BLOCKS" unique_id=1651927705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 563.01483, 147.60883, 356.52374)
@@ -1127,12 +1250,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h800_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 691.71448, 45, -1364.2719)
 script = ExtResource("5_753aq")
 id = "ice_089"
-block_name = "twr_56x56_h1000_ice"
+block_name = "twr_56x56_h1000_ice_z178p0"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1000_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1000_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1000_ice_z178p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1000_ice_z178p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_089" unique_id=79736620 instance=ExtResource("s_twr_56x56_h1000_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_089" unique_id=79736620 instance=ExtResource("s_twr_56x56_h1000_ice_z178p0")]
 
 [node name="GBX_cty_090" type="Node3D" parent="BLOCKS" unique_id=2060642147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -862.93286, 261.33429, 508.07788)
@@ -1149,12 +1272,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2217.7703, 45, 213.82611)
 script = ExtResource("5_753aq")
 id = "ice_091"
-block_name = "twr_56x56_h1100_ice"
+block_name = "twr_56x56_h1100_ice_x140m2"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice_x140m2.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_x140m2_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_091" unique_id=744579850 instance=ExtResource("s_twr_56x56_h1100_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_091" unique_id=744579850 instance=ExtResource("s_twr_56x56_h1100_ice_x140m2")]
 
 [node name="GBX_ice_092" type="Node3D" parent="BLOCKS" unique_id=1571072328]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2408.4531, 45, -43.873802)
@@ -1193,45 +1316,45 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h700_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 780.80737, 45, 1735.152)
 script = ExtResource("5_753aq")
 id = "ice_095"
-block_name = "twr_56x56_h900_ice"
+block_name = "twr_56x56_h900_ice_x140m11"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice_x140m11.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_x140m11_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_095" unique_id=541250927 instance=ExtResource("s_twr_56x56_h900_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_095" unique_id=541250927 instance=ExtResource("s_twr_56x56_h900_ice_x140m11")]
 
 [node name="GBX_ice_096" type="Node3D" parent="BLOCKS" unique_id=1485367082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 633.52417, 45, -2188.2388)
 script = ExtResource("5_753aq")
 id = "ice_096"
-block_name = "twr_56x56_h900_ice"
+block_name = "twr_56x56_h900_ice_z172p6"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice_z172p6.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p6_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_096" unique_id=870151991 instance=ExtResource("s_twr_56x56_h900_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_096" unique_id=870151991 instance=ExtResource("s_twr_56x56_h900_ice_z172p6")]
 
 [node name="GBX_ice_097" type="Node3D" parent="BLOCKS" unique_id=689067088]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -969.23938, 45, -1784.0894)
 script = ExtResource("5_753aq")
 id = "ice_097"
-block_name = "twr_56x56_h900_ice"
+block_name = "twr_56x56_h900_ice_z172p1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice_z172p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_097" unique_id=1895405480 instance=ExtResource("s_twr_56x56_h900_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_097" unique_id=1895405480 instance=ExtResource("s_twr_56x56_h900_ice_z172p1")]
 
 [node name="GBX_ice_098" type="Node3D" parent="BLOCKS" unique_id=1648716533]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -945.46106, 45, 1972.1879)
 script = ExtResource("5_753aq")
 id = "ice_098"
-block_name = "twr_56x56_h1200_ice"
+block_name = "twr_56x56_h1200_ice_z172p1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1200_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1200_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1200_ice_z172p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1200_ice_z172p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_098" unique_id=2088057282 instance=ExtResource("s_twr_56x56_h1200_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_098" unique_id=2088057282 instance=ExtResource("s_twr_56x56_h1200_ice_z172p1")]
 
 [node name="GBX_ice_099" type="Node3D" parent="BLOCKS" unique_id=1210898371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 896.23248, 45, -1271.0239)
@@ -1281,12 +1404,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 654.25641, 243.68726, 671.95746)
 script = ExtResource("5_753aq")
 id = "cty_103"
-block_name = "twr_48x48_h800_rock"
+block_name = "twr_48x48_h800_rock_z173p2"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h800_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h800_rock_z173p2.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock_z173p2_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_103" unique_id=1133704197 instance=ExtResource("s_twr_48x48_h800_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_103" unique_id=1133704197 instance=ExtResource("s_twr_48x48_h800_rock_z173p2")]
 
 [node name="GBX_ice_104" type="Node3D" parent="BLOCKS" unique_id=1373287566]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 913.9682, 45, -1757.3729)
@@ -1325,12 +1448,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1700_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -847.00232, 45, 1658.7626)
 script = ExtResource("5_753aq")
 id = "ice_107"
-block_name = "twr_56x56_h800_ice"
+block_name = "twr_56x56_h800_ice_x140p9"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h800_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h800_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h800_ice_x140p9.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h800_ice_x140p9_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_107" unique_id=1135277196 instance=ExtResource("s_twr_56x56_h800_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_107" unique_id=1135277196 instance=ExtResource("s_twr_56x56_h800_ice_x140p9")]
 
 [node name="GBX_ice_108" type="Node3D" parent="BLOCKS" unique_id=1541427887]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1047.8821, 45, -2717.8799)
@@ -1347,12 +1470,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -920.70831, 190.74608, -552.65466)
 script = ExtResource("5_753aq")
 id = "cty_109"
-block_name = "twr_48x48_h700_rock"
+block_name = "twr_48x48_h700_rock_x163m7_z195p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h700_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h700_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h700_rock_x163m7_z195p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h700_rock_x163m7_z195p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_109" unique_id=1682082603 instance=ExtResource("s_twr_48x48_h700_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_109" unique_id=1682082603 instance=ExtResource("s_twr_48x48_h700_rock_x163m7_z195p1")]
 
 [node name="GBX_cty_110" type="Node3D" parent="BLOCKS" unique_id=1022842896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.042805, 141.72647, -621.28632)
@@ -1424,34 +1547,34 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h800_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -532.17389, 375.05978, -591.60187)
 script = ExtResource("5_753aq")
 id = "cty_116"
-block_name = "twr_48x48_h1000_rock"
+block_name = "twr_48x48_h1000_rock_x121p8"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock_x121p8.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x121p8_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_116" unique_id=186010744 instance=ExtResource("s_twr_48x48_h1000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_116" unique_id=186010744 instance=ExtResource("s_twr_48x48_h1000_rock_x121p8")]
 
 [node name="GBX_cty_117" type="Node3D" parent="BLOCKS" unique_id=232100172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -280.88525, 249.56961, 708.16852)
 script = ExtResource("5_753aq")
 id = "cty_117"
-block_name = "twr_48x48_h1600_rock"
+block_name = "twr_48x48_h1600_rock_x1205m0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock_x1205m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x1205m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_117" unique_id=1493185169 instance=ExtResource("s_twr_48x48_h1600_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_117" unique_id=1493185169 instance=ExtResource("s_twr_48x48_h1600_rock_x1205m0")]
 
 [node name="GBX_cty_118" type="Node3D" parent="BLOCKS" unique_id=731514387]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 234.15347, 226.04019, 700.27277)
 script = ExtResource("5_753aq")
 id = "cty_118"
-block_name = "twr_48x48_h1500_rock"
+block_name = "twr_48x48_h1500_rock_x1229m0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock_x1229m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_x1229m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_118" unique_id=306434605 instance=ExtResource("s_twr_48x48_h1500_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_118" unique_id=306434605 instance=ExtResource("s_twr_48x48_h1500_rock_x1229m0")]
 
 [node name="GBX_ice_119" type="Node3D" parent="BLOCKS" unique_id=475367971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2225.6489, 45, -108.14905)
@@ -1501,12 +1624,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h500_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1099.8881, 45, -472.45782)
 script = ExtResource("5_753aq")
 id = "ice_123"
-block_name = "twr_56x56_h400_ice"
+block_name = "twr_56x56_h400_ice_x215m12"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice_x215m12.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_x215m12_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_123" unique_id=1039821051 instance=ExtResource("s_twr_56x56_h400_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_123" unique_id=1039821051 instance=ExtResource("s_twr_56x56_h400_ice_x215m12")]
 
 [node name="GBX_ice_124" type="Node3D" parent="BLOCKS" unique_id=1011321911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 409.86035, 45, -1459.6401)
@@ -1589,12 +1712,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 656.18689, 102.51079, 985.3291)
 script = ExtResource("5_753aq")
 id = "cty_131"
-block_name = "twr_48x48_h400_rock"
+block_name = "twr_48x48_h400_rock_z187m0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h400_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h400_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h400_rock_z187m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h400_rock_z187m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_131" unique_id=1061204593 instance=ExtResource("s_twr_48x48_h400_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_131" unique_id=1061204593 instance=ExtResource("s_twr_48x48_h400_rock_z187m0")]
 
 [node name="GBX_out_132" type="Node3D" parent="BLOCKS" unique_id=503969840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2369.1218, 45, -2677.4241)
@@ -1622,23 +1745,23 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h2300_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.803635, 241.72647, 700.74829)
 script = ExtResource("5_753aq")
 id = "cty_134"
-block_name = "twr_48x48_h1600_rock"
+block_name = "twr_48x48_h1600_rock_x1213m1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock_x1213m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x1213m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_134" unique_id=632843351 instance=ExtResource("s_twr_48x48_h1600_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_134" unique_id=632843351 instance=ExtResource("s_twr_48x48_h1600_rock_x1213m1")]
 
 [node name="GBX_ice_135" type="Node3D" parent="BLOCKS" unique_id=43556094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1319.6118, 45, -502.92871)
 script = ExtResource("5_753aq")
 id = "ice_135"
-block_name = "twr_56x56_h300_ice"
+block_name = "twr_56x56_h300_ice_x147m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice_x147m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x147m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_135" unique_id=145016234 instance=ExtResource("s_twr_56x56_h300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_135" unique_id=145016234 instance=ExtResource("s_twr_56x56_h300_ice_x147m1")]
 
 [node name="GBX_ice_136" type="Node3D" parent="BLOCKS" unique_id=1914458381]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1421.0146, 45, -1415.5587)
@@ -1677,12 +1800,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -564.21204, 249.56961, 588.60406)
 script = ExtResource("5_753aq")
 id = "cty_139"
-block_name = "twr_48x48_h1300_rock"
+block_name = "twr_48x48_h1300_rock_z1240p0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1300_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1300_rock_z1240p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_z1240p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_139" unique_id=984505780 instance=ExtResource("s_twr_48x48_h1300_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_139" unique_id=984505780 instance=ExtResource("s_twr_48x48_h1300_rock_z1240p0")]
 
 [node name="GBX_ice_140" type="Node3D" parent="BLOCKS" unique_id=1512698332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1047.4808, 45, 2348.9109)
@@ -1842,12 +1965,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1300_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1330.0618, 45, 1708.8756)
 script = ExtResource("5_753aq")
 id = "ice_154"
-block_name = "twr_56x56_h300_ice"
+block_name = "twr_56x56_h300_ice_x140m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice_x140m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_154" unique_id=959492085 instance=ExtResource("s_twr_56x56_h300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_154" unique_id=959492085 instance=ExtResource("s_twr_56x56_h300_ice_x140m1")]
 
 [node name="GBX_cty_155" type="Node3D" parent="BLOCKS" unique_id=390175982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -304.86749, 369.17743, -925.58997)
@@ -1985,12 +2108,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1900_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -674.12073, 329.96176, -584.44293)
 script = ExtResource("5_753aq")
 id = "cty_167"
-block_name = "twr_48x48_h1000_rock"
+block_name = "twr_48x48_h1000_rock_x166p0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock_x166p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x166p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_167" unique_id=352226993 instance=ExtResource("s_twr_48x48_h1000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_167" unique_id=352226993 instance=ExtResource("s_twr_48x48_h1000_rock_x166p0")]
 
 [node name="GBX_ice_168" type="Node3D" parent="BLOCKS" unique_id=179246750]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2082.5444, 45, -23.41383)
@@ -2117,34 +2240,34 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 664.63098, 45, -1891.2809)
 script = ExtResource("5_753aq")
 id = "ice_179"
-block_name = "twr_56x56_h400_ice"
+block_name = "twr_56x56_h400_ice_z172m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_179" unique_id=1811417911 instance=ExtResource("s_twr_56x56_h400_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_179" unique_id=1811417911 instance=ExtResource("s_twr_56x56_h400_ice_z172m1")]
 
 [node name="GBX_ice_180" type="Node3D" parent="BLOCKS" unique_id=1925440119]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1322.8824, 45, 116.61903)
 script = ExtResource("5_753aq")
 id = "ice_180"
-block_name = "twr_56x56_h400_ice"
+block_name = "twr_56x56_h400_ice_x187m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h400_ice_x187m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h400_ice_x187m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_180" unique_id=1423931003 instance=ExtResource("s_twr_56x56_h400_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_180" unique_id=1423931003 instance=ExtResource("s_twr_56x56_h400_ice_x187m1")]
 
 [node name="GBX_ice_181" type="Node3D" parent="BLOCKS" unique_id=1968961593]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -945.3631, 45, 1482.1732)
 script = ExtResource("5_753aq")
 id = "ice_181"
-block_name = "twr_56x56_h1100_ice"
+block_name = "twr_56x56_h1100_ice_z172p1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice_z172p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_181" unique_id=663877032 instance=ExtResource("s_twr_56x56_h1100_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_181" unique_id=663877032 instance=ExtResource("s_twr_56x56_h1100_ice_z172p1")]
 
 [node name="GBX_ice_182" type="Node3D" parent="BLOCKS" unique_id=43449107]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -699.74384, 45, 1395.8125)
@@ -2172,12 +2295,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h300_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1591.7356, 45, 122.37126)
 script = ExtResource("5_753aq")
 id = "ice_184"
-block_name = "twr_56x56_h1400_ice"
+block_name = "twr_56x56_h1400_ice_x140p10"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1400_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1400_ice_x140p10.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1400_ice_x140p10_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_184" unique_id=1764014358 instance=ExtResource("s_twr_56x56_h1400_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_184" unique_id=1764014358 instance=ExtResource("s_twr_56x56_h1400_ice_x140p10")]
 
 [node name="GBX_cty_185" type="Node3D" parent="BLOCKS" unique_id=329132292]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -426.79541, 218.19707, 640.87109)
@@ -2238,12 +2361,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 702.6015, 373.099, -313.4834)
 script = ExtResource("5_753aq")
 id = "cty_190"
-block_name = "twr_48x48_h1300_rock"
+block_name = "twr_48x48_h1300_rock_x1082p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1300_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1300_rock_x1082p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1300_rock_x1082p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_190" unique_id=612164397 instance=ExtResource("s_twr_48x48_h1300_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_190" unique_id=612164397 instance=ExtResource("s_twr_48x48_h1300_rock_x1082p1")]
 
 [node name="GBX_ice_191" type="Node3D" parent="BLOCKS" unique_id=297463788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1895.5275, 45, -2579.1033)
@@ -2414,12 +2537,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -303.49268, 67.216667, 1074.1428)
 script = ExtResource("5_753aq")
 id = "cty_206"
-block_name = "twr_48x48_h700_rock"
+block_name = "twr_48x48_h700_rock_z212p3"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h700_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h700_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h700_rock_z212p3.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h700_rock_z212p3_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_206" unique_id=611749594 instance=ExtResource("s_twr_48x48_h700_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_206" unique_id=611749594 instance=ExtResource("s_twr_48x48_h700_rock_z212p3")]
 
 [node name="GBX_out_207" type="Node3D" parent="BLOCKS" unique_id=1779227296]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1771.3069, 45, -2920.345)
@@ -2579,12 +2702,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -982.24304, 45, -1515.7723)
 script = ExtResource("5_753aq")
 id = "ice_221"
-block_name = "twr_56x56_h900_ice"
+block_name = "twr_56x56_h900_ice_z172p2"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h900_ice_z172p2.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h900_ice_z172p2_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_221" unique_id=449904567 instance=ExtResource("s_twr_56x56_h900_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_221" unique_id=449904567 instance=ExtResource("s_twr_56x56_h900_ice_z172p2")]
 
 [node name="GBX_ice_222" type="Node3D" parent="BLOCKS" unique_id=856457398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2044.4165, 45, 430.85437)
@@ -2634,12 +2757,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1200_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -172.8378, 165.25589, -596.5592)
 script = ExtResource("5_753aq")
 id = "cty_226"
-block_name = "twr_48x48_h1900_rock"
+block_name = "twr_48x48_h1900_rock_z251m7"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1900_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1900_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1900_rock_z251m7.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1900_rock_z251m7_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_226" unique_id=765874465 instance=ExtResource("s_twr_48x48_h1900_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_226" unique_id=765874465 instance=ExtResource("s_twr_48x48_h1900_rock_z251m7")]
 
 [node name="GBX_ice_227" type="Node3D" parent="BLOCKS" unique_id=1541268649]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1745.1635, 45, 2537.0425)
@@ -2667,12 +2790,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -624.22644, 147.60883, 214.75648)
 script = ExtResource("5_753aq")
 id = "cty_229"
-block_name = "twr_48x48_h1400_rock"
+block_name = "twr_48x48_h1400_rock_x200m7_z1342p0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1400_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1400_rock_x200m7_z1342p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_x200m7_z1342p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_229" unique_id=2020077332 instance=ExtResource("s_twr_48x48_h1400_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_229" unique_id=2020077332 instance=ExtResource("s_twr_48x48_h1400_rock_x200m7_z1342p0")]
 
 [node name="GBX_ice_230" type="Node3D" parent="BLOCKS" unique_id=1384145557]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -877.32312, 45, 848.98389)
@@ -2799,34 +2922,34 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -611.51678, 373.099, -454.97717)
 script = ExtResource("5_753aq")
 id = "cty_241"
-block_name = "twr_48x48_h1500_rock"
+block_name = "twr_48x48_h1500_rock_z1117m0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock_z1117m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z1117m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_241" unique_id=1031120098 instance=ExtResource("s_twr_48x48_h1500_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_241" unique_id=1031120098 instance=ExtResource("s_twr_48x48_h1500_rock_z1117m0")]
 
 [node name="GBX_ice_242" type="Node3D" parent="BLOCKS" unique_id=1478670624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 712.16644, 45, 1600.4592)
 script = ExtResource("5_753aq")
 id = "ice_242"
-block_name = "twr_56x56_h1600_ice"
+block_name = "twr_56x56_h1600_ice_z172m0"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1600_ice_z172m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1600_ice_z172m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_242" unique_id=27432488 instance=ExtResource("s_twr_56x56_h1600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_242" unique_id=27432488 instance=ExtResource("s_twr_56x56_h1600_ice_z172m0")]
 
 [node name="GBX_ice_243" type="Node3D" parent="BLOCKS" unique_id=73618193]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1669.3982, 45, -527.31158)
 script = ExtResource("5_753aq")
 id = "ice_243"
-block_name = "twr_56x56_h300_ice"
+block_name = "twr_56x56_h300_ice_x140m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice_x140m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_243" unique_id=316087281 instance=ExtResource("s_twr_56x56_h300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_243" unique_id=316087281 instance=ExtResource("s_twr_56x56_h300_ice_x140m1")]
 
 [node name="GBX_out_244" type="Node3D" parent="BLOCKS" unique_id=639995380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2275.9578, 45, -3641.1445)
@@ -2865,12 +2988,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -942.71393, 45, 2093.2778)
 script = ExtResource("5_753aq")
 id = "ice_247"
-block_name = "twr_56x56_h1100_ice"
+block_name = "twr_56x56_h1100_ice_z172m1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1100_ice_z172m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice_z172m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_247" unique_id=1630273236 instance=ExtResource("s_twr_56x56_h1100_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_247" unique_id=1630273236 instance=ExtResource("s_twr_56x56_h1100_ice_z172m1")]
 
 [node name="GBX_out_248" type="Node3D" parent="BLOCKS" unique_id=1055994850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2101.4475, 45, -3831.1704)
@@ -3008,12 +3131,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 663.13391, 198.58922, 311.38831)
 script = ExtResource("5_753aq")
 id = "cty_260"
-block_name = "twr_48x48_h1500_rock"
+block_name = "twr_48x48_h1500_rock_z193p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1500_rock_z193p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1500_rock_z193p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_260" unique_id=124137425 instance=ExtResource("s_twr_48x48_h1500_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_260" unique_id=124137425 instance=ExtResource("s_twr_48x48_h1500_rock_z193p1")]
 
 [node name="GBX_ice_261" type="Node3D" parent="BLOCKS" unique_id=251160001]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1567.1215, 45, -2502.2305)
@@ -3030,12 +3153,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1300_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -623.11884, 153.49118, 80.776337)
 script = ExtResource("5_753aq")
 id = "cty_262"
-block_name = "twr_48x48_h1800_rock"
+block_name = "twr_48x48_h1800_rock_z1337m1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1800_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1800_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1800_rock_z1337m1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1800_rock_z1337m1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_262" unique_id=1669174818 instance=ExtResource("s_twr_48x48_h1800_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_262" unique_id=1669174818 instance=ExtResource("s_twr_48x48_h1800_rock_z1337m1")]
 
 [node name="GBX_ice_263" type="Node3D" parent="BLOCKS" unique_id=1144792385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 265.0094, 45, 1371.8423)
@@ -3129,12 +3252,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1200_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -947.15491, 45, 1800.6757)
 script = ExtResource("5_753aq")
 id = "ice_271"
-block_name = "twr_56x56_h1300_ice"
+block_name = "twr_56x56_h1300_ice_z172p3"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h1300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h1300_ice_z172p3.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1300_ice_z172p3_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_271" unique_id=2113431604 instance=ExtResource("s_twr_56x56_h1300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_271" unique_id=2113431604 instance=ExtResource("s_twr_56x56_h1300_ice_z172p3")]
 
 [node name="GBX_cty_272" type="Node3D" parent="BLOCKS" unique_id=1489994676]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -835.74243, 310.35391, -229.00853)
@@ -3228,12 +3351,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1600_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -592.66522, 222.11864, -216.59467)
 script = ExtResource("5_753aq")
 id = "cty_280"
-block_name = "twr_48x48_h1400_rock"
+block_name = "twr_48x48_h1400_rock_z1268p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1400_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1400_rock_z1268p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1400_rock_z1268p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_280" unique_id=1193181238 instance=ExtResource("s_twr_48x48_h1400_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_280" unique_id=1193181238 instance=ExtResource("s_twr_48x48_h1400_rock_z1268p1")]
 
 [node name="GBX_ice_281" type="Node3D" parent="BLOCKS" unique_id=461574784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 385.13104, 45, -1645.4406)
@@ -3250,23 +3373,23 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -993.11261, 226.04019, 191.30704)
 script = ExtResource("5_753aq")
 id = "cty_282"
-block_name = "twr_48x48_h800_rock"
+block_name = "twr_48x48_h800_rock_x160p1_z192p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h800_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h800_rock_x160p1_z192p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h800_rock_x160p1_z192p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_282" unique_id=1029865078 instance=ExtResource("s_twr_48x48_h800_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_282" unique_id=1029865078 instance=ExtResource("s_twr_48x48_h800_rock_x160p1_z192p1")]
 
 [node name="GBX_ice_283" type="Node3D" parent="BLOCKS" unique_id=1258277960]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 396.85541, 45, 1708.2515)
 script = ExtResource("5_753aq")
 id = "ice_283"
-block_name = "twr_56x56_h300_ice"
+block_name = "twr_56x56_h300_ice_x140m0"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice_x140m0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140m0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_283" unique_id=1627835480 instance=ExtResource("s_twr_56x56_h300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_283" unique_id=1627835480 instance=ExtResource("s_twr_56x56_h300_ice_x140m0")]
 
 [node name="GBX_ice_284" type="Node3D" parent="BLOCKS" unique_id=1652654062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1115.2678, 45, -2059.7141)
@@ -3459,12 +3582,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h500_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 663.3634, 347.60883, -475.3252)
 script = ExtResource("5_753aq")
 id = "cty_301"
-block_name = "twr_48x48_h1000_rock"
+block_name = "twr_48x48_h1000_rock_x141m1_z173p1"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock_x141m1_z173p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x141m1_z173p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_301" unique_id=344043002 instance=ExtResource("s_twr_48x48_h1000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_301" unique_id=344043002 instance=ExtResource("s_twr_48x48_h1000_rock_x141m1_z173p1")]
 
 [node name="GBX_ice_302" type="Node3D" parent="BLOCKS" unique_id=1723447973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149.15343, 45, -1478.8438)
@@ -3481,23 +3604,23 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1394.8896, 45, 1615.236)
 script = ExtResource("5_753aq")
 id = "ice_303"
-block_name = "twr_56x56_h300_ice"
+block_name = "twr_56x56_h300_ice_x140p1"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice_x140p1.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_x140p1_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_303" unique_id=775474238 instance=ExtResource("s_twr_56x56_h300_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_303" unique_id=775474238 instance=ExtResource("s_twr_56x56_h300_ice_x140p1")]
 
 [node name="GBX_cty_304" type="Node3D" parent="BLOCKS" unique_id=470974389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -139.79114, 331.92255, -1082.5305)
 script = ExtResource("5_753aq")
 id = "cty_304"
-block_name = "twr_48x48_h600_rock"
+block_name = "twr_48x48_h600_rock_z173m8"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h600_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h600_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h600_rock_z173m8.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h600_rock_z173m8_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_304" unique_id=476840934 instance=ExtResource("s_twr_48x48_h600_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_304" unique_id=476840934 instance=ExtResource("s_twr_48x48_h600_rock_z173m8")]
 
 [node name="GBX_out_305" type="Node3D" parent="BLOCKS" unique_id=1629536122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1498.7058, 45, -3181.2324)
@@ -3569,12 +3692,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 620.20605, 137.8049, 211.87334)
 script = ExtResource("5_753aq")
 id = "cty_311"
-block_name = "twr_48x48_h1600_rock"
+block_name = "twr_48x48_h1600_rock_x181p0"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1600_rock_x181p0.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x181p0_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_311" unique_id=19060044 instance=ExtResource("s_twr_48x48_h1600_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_311" unique_id=19060044 instance=ExtResource("s_twr_48x48_h1600_rock_x181p0")]
 
 [node name="GBX_ice_312" type="Node3D" parent="BLOCKS" unique_id=2138571864]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1088.3053, 45, 1763.6738)
@@ -3591,12 +3714,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1300_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245.87321, 192.70686, 626.88049)
 script = ExtResource("5_753aq")
 id = "cty_313"
-block_name = "twr_48x48_h2100_rock"
+block_name = "twr_48x48_h2100_rock_z181p6"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h2100_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h2100_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h2100_rock_z181p6.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h2100_rock_z181p6_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_313" unique_id=1018892635 instance=ExtResource("s_twr_48x48_h2100_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_313" unique_id=1018892635 instance=ExtResource("s_twr_48x48_h2100_rock_z181p6")]
 
 [node name="GBX_cty_314" type="Node3D" parent="BLOCKS" unique_id=1643532335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97.888481, 204.47157, 889.13123)
@@ -3635,12 +3758,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h500_rock
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.15665, 398.5892, -845.09802)
 script = ExtResource("5_753aq")
 id = "cty_317"
-block_name = "twr_48x48_h1000_rock"
+block_name = "twr_48x48_h1000_rock_z171m8"
 district = "A2"
-scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/twr_48x48_h1000_rock_z171m8.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_z171m8_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_317" unique_id=583591452 instance=ExtResource("s_twr_48x48_h1000_rock")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_cty_317" unique_id=583591452 instance=ExtResource("s_twr_48x48_h1000_rock_z171m8")]
 
 [node name="GBX_out_318" type="Node3D" parent="BLOCKS" unique_id=1170145226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1986.1305, 45, -3251.4602)
