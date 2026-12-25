@@ -55,6 +55,11 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 - **Over the decks**: finger lanes at `Y 98`, bus B2 at `Y 106`, the ring lanes at `Y 114`. **Under
   them**: a ring lane at `Y 62`. In the caldera bus B1 at `Y 137` and cars at `Y 147`. **BRPD** has
   the boulevard from `Y 195` up.
+- **Arteries** cross at different heights and never meet. In Doggerland over the ground: straight
+  along X 140 m, along Z 172 m, the ring 204 m, the fingers 236 m, a second ring 268 m. In the
+  Manifold `Y 1455 / 1490 / 1625 / 1660 / 1692`, in the Glare the ring at `Y 2955` and three ways out
+  at `Y 2990`. The helix round Maruyama has radius 74 m up and 92 m down. **Whatever is built up
+  there keeps off them**: `ArteryPlanner` has the numbers.
 - **A BRPD call** takes the shortest way between the towers (`AirRoutes`, one flat map of
   the whole city, `core/world/navigation/`), over the rim and down onto the scene: 20 s on
   the near ice, 50 s to the spawn, then back the same way. Every stratum answers its own
@@ -108,4 +113,4 @@ The pipeline is nowhere near its budget, and content is still the same grey box 
 - [x] **Phase 2 — Frozen sea & 320 skyscrapers** — `frozen_sea.gdshader`, `FrozenSea` scene/script wired into `world.tscn`, coastal frost tint in `aogashima_terrain.gdshader`, `CityLayout` 320-tower generator with rock plinths & open-undercroft ice pilings, baked scene library and `data/world_data.tres`.
 - [x] **Phase 3 — Inter-stratum fog & lighting** — 3 `EnvironmentLightingSettings` profiles (`data/environment/lighting_{doggerland,manifold,glare}.tres`) tuned to 10 km fog density (`0.00018–0.0009` base, peak `0.0038/0.0028` inside bands), altitude-blended `EnvironmentLightingSystem`, and paired painterly shader decks (`StrataFogDecks` at `Y=1000/1035` & `Y=2500/2535`).
 - [x] **Phase 4 — Pneumatic tube network** — `TubeRouteData`, `TubeStation` (`CollisionLayers.TRANSPORT_TRIGGERS`, hold-to-board, `requires_iris_check` seam), `TubeNetworkSystem` (spawn feeder, 5 active finger lines matching city stations, 4 vertical express shafts, Manifold ring, merged `ArrayMesh` + clamp `MultiMesh` + 48 ambient capsules, `TUBE_TRANSIT` ride flow), and upgraded `TubeTransitCameraComponent` (`InputSystems.get_look_delta()`).
-- [x] **Phase 5 — Public transit & BRPD patrols** — `AIHoverController` driving `HoverBase.set_move_intent()`, `HoverMetroSystem` (3 lines, rebuilt on 2026-12-25 so that one can ride them: `docs/architecture/transit.md`), and `CityTrafficAndPatrolSystem` (4 `HoverBus` shuttles, 13 stratified BRPD cruisers dispatching on `IncidentRegistry`, 140 distant `MultiMesh` sky-lane agents).
+- [x] **Phase 5 — Public transit & BRPD patrols** — `AIHoverController` driving `HoverBase.set_move_intent()`, `HoverMetroSystem` (3 lines, rebuilt on 2026-12-25 so that one can ride them: `docs/architecture/transit.md`), and `CityTrafficAndPatrolSystem` (13 stratified BRPD cruisers dispatching on `IncidentRegistry`; its sky lanes became `ArteryTraffic`).

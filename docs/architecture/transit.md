@@ -106,7 +106,7 @@ between its trains and its lift or stairs.
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
   lane, way down to a dock and track of the metro with boxes and looks at every triangle drawn
-  there and at everything solid. It also finds a deck nothing leads to and a railing across a
+  there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a
   passage. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
   through.
 - **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`): a mesh and a shape for every 240 m, the
@@ -130,6 +130,31 @@ between its trains and its lift or stairs.
   kind (`HoverShapes`: body, cabin and four engines, each a mass of its own) and get a solid box
   near the player.
 - Somebody's car in a lane is a standing hover to them (`AirTraffic.AIR_OBSTACLES`).
+
+## Arteries (`world/ways/artery_traffic.gd`, `data/ways/arteries.res`)
+
+What streams through the city, in all three strata. `AirTraffic` is the local traffic round the
+decks; this is everybody else, some five thousand hovers at the busiest hour.
+
+- **Lines.** A ring and a way out over every finger in each stratum, at heights of their own. Six
+  straight lines across the city below and three in the Manifold go **through the towers in their
+  way**, Maruyama too. One pair winds up and down round Maruyama, from stratum to stratum. Four
+  lanes to a line; ramps lead from one onto the other.
+- **Flights.** Everybody comes out of a bay in one tower and goes into a bay in another
+  (`ArteryNetwork`: where a flight is after every second). A flight leaves every 30 s for ever, and
+  how many of them really fly goes by the hour. How fast one goes is up to the place on the lane,
+  not to who goes there, so whoever follows keeps the distance; `ArteryPlanner` finds every flight a
+  time to leave at which nobody else is where it joins a lane.
+- **So nothing is simulated.** The clock says where everybody is: to the shader
+  (`artery_flight.gdshaderinc`), which draws the city's stream in one call and the light behind them
+  in a second one, and to `ArteryTraffic.get_place()` for those within 170 m of the player. They
+  get their proper shapes, are solid from 55 m, and go over whoever stands in their lane. The two
+  have to do the same sum: change one, change the other.
+- **`ArteryPlanner`** finds the straight lines by dynamic programming (most towers met square, none
+  askew), bends the ramps and tries each against every tower, and writes `portals.tres`.
+  `CityLayout` cuts those openings into the masses of the towers, windows go on round them. **After
+  planning anew build the towers anew**:
+  `godot --headless --script res://tools/city_generator/generate_city_cli.gd`.
 
 ## Flying by hand
 
