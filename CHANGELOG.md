@@ -12,13 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-25 - Two things found on the bus
+## 2026-12-25 - Three things found on the way
 
+Through one's own eyes, on any seat, one's own Votive blinked in and out of the picture: it hangs where
+the camera is, and is left out there.
 At the three squares of the Manifold bus B3 stood 22 cm deep in the railing: the squares lay a degree
 off the way it flies. They lie along it now, and `WayChecker` looks at every bus at its dock. The pair
 that asks for tickets no longer trips over a player who sits in a bus instead of a train.
 
-> *Автобус B3 больше не заходит бортом в перила, контролёры не сыплют ошибками, когда игрок в автобусе.*
+> *Автобус B3 больше не заходит бортом в перила, контролёры не сыплют ошибками, когда игрок в автобусе, свой вотив не мигает перед глазами.*
 
 ## 2026-12-25 - Something to eat
 
