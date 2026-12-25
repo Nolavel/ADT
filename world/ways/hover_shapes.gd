@@ -18,6 +18,12 @@ const SIZES: Dictionary[Kind, Vector3] = {
 	Kind.VAN: Vector3(3.7, 2.4, 6.0),
 	Kind.TRUCK: Vector3(4.6, 3.2, 9.2),
 }
+## How many times larger than the far mesh each of them is.
+const FROM_AFAR: Dictionary[Kind, Vector3] = {
+	Kind.SEDAN: Vector3.ONE,
+	Kind.VAN: Vector3(1.12, 1.55, 1.22),
+	Kind.TRUCK: Vector3(1.35, 1.95, 1.8),
+}
 ## Dirty enamel, nothing that shouts.
 const LIVERIES: Array[Color] = [
 	Color("7d3b2c"), Color("35525a"), Color("8a7a52"), Color("4c5560"), Color("9a8f7c"),
@@ -41,6 +47,7 @@ const ENGINES: Vector3 = Vector3(0.24, 1.25, 1.62)
 const LIFTER: int = 100
 
 static var _built: Dictionary[int, MassBuilder] = {}
+static var _far_mesh: ArrayMesh = null
 
 
 static func get_shape(kind: Kind) -> MassBuilder:
@@ -65,6 +72,40 @@ static func get_open_car(is_taxi: bool) -> MassBuilder:
 		_build_open_car(builder, is_taxi)
 		_built[key] = builder
 	return _built[key]
+
+
+## A hover from afar, a few pixels long: a hull as wide as its engines, a cabin, the
+## lamps and the glow below. Only the faces somebody could see, for there are thousands.
+## Its colours are for hover_from_afar.gdshaderinc.
+static func get_far_mesh() -> ArrayMesh:
+	if _far_mesh != null:
+		return _far_mesh
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var add := func(size: Vector3, at: Vector3, what: Color, faces: Array[Vector3]) -> void:
+		var box := BoxMesh.new()
+		box.size = size
+		var arrays := box.get_mesh_arrays()
+		for index: int in arrays[Mesh.ARRAY_INDEX]:
+			var normal: Vector3 = arrays[Mesh.ARRAY_NORMAL][index]
+			if not faces.has(normal.round()):
+				continue
+			surface.set_color(what)
+			surface.set_uv(Vector2(at.x, at.y))
+			surface.set_uv2(Vector2(at.z, 0.0))
+			surface.set_normal(normal)
+			surface.add_vertex(arrays[Mesh.ARRAY_VERTEX][index] + at)
+	var round_it: Array[Vector3] = [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Vector3.BACK]
+	add.call(Vector3(3.1, 0.6, 4.7), Vector3(0.0, 0.66, 0.0), Color(1.0, 0.0, 0.0, 0.0), round_it)
+	add.call(Vector3(3.1, 0.6, 4.7), Vector3(0.0, 0.66, 0.0), Color(0.0, 0.0, 0.0, 0.12), [Vector3.DOWN] as Array[Vector3])
+	add.call(Vector3(1.6, 0.55, 2.4), Vector3(0.0, 1.22, 0.45), Color(0.0, 0.0, 0.0, 0.0), round_it)
+	add.call(Vector3(1.7, 0.18, 0.08), Vector3(0.0, 0.66, -2.42), Color(0.0, 1.0, 0.0, 0.0),
+			[Vector3.FORWARD, Vector3.UP, Vector3.DOWN] as Array[Vector3])
+	add.call(Vector3(1.7, 0.15, 0.08), Vector3(0.0, 0.74, 2.42), Color(0.0, 0.0, 1.0, 0.0),
+			[Vector3.BACK, Vector3.UP, Vector3.DOWN] as Array[Vector3])
+	surface.index()
+	_far_mesh = surface.commit()
+	return _far_mesh
 
 
 ## Outline of the side of a car: metres ahead of its middle and up, clockwise as

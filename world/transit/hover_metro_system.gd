@@ -516,7 +516,7 @@ func _build_supports(line: Dictionary) -> void:
 
 	var hoop := MassBuilder.new()
 	_build_hoop(hoop, line["color"])
-	_add_multimesh("%s_Hoops" % line["id"], hoop, hoops)
+	Copies.add(self, "%s_Hoops" % line["id"], hoop.get_mesh(), hoops)
 	_make_solid_as("%s_HoopBodies" % line["id"], hoop.get_mesh().create_trimesh_shape(), hoops)
 	var yoke := MassBuilder.new()
 	yoke.box(Vector3(MetroStation.GAUGE * 2.0 + 1.6, 0.8, 1.5), Vector3(0.0, YOKE, 0.0), STEEL if is_high else CONCRETE)
@@ -525,15 +525,15 @@ func _build_supports(line: Dictionary) -> void:
 			HoverShapes.add_engine(yoke, Vector3(side * MetroStation.GAUGE * 0.45, YOKE - 0.9, 0.0), 0.7, 3.2, STEEL)
 	else:
 		yoke.box(Vector3(3.6, 1.2, 2.0), Vector3(0.0, YOKE - 0.4, 0.0), CONCRETE.darkened(0.1))
-	_add_multimesh("%s_Yokes" % line["id"], yoke, yokes)
+	Copies.add(self, "%s_Yokes" % line["id"], yoke.get_mesh(), yokes)
 	if is_high:
 		return
 	var arm := MassBuilder.new()
 	arm.box(Vector3(MetroStation.GAUGE * 2.0 + 2.2, 1.1, 2.4), Vector3(0.0, BEAM_TOP - 1.35, 0.0), CONCRETE)
-	_add_multimesh("%s_Arms" % line["id"], arm, arms)
+	Copies.add(self, "%s_Arms" % line["id"], arm.get_mesh(), arms)
 	var column := MassBuilder.new()
 	column.box(Vector3(2.2, 1.0, 1.8), Vector3(0.0, -0.5, 0.0), CONCRETE)
-	_add_multimesh("%s_Columns" % line["id"], column, columns)
+	Copies.add(self, "%s_Columns" % line["id"], column.get_mesh(), columns)
 	_make_solid("%s_ColumnBodies" % line["id"], Vector3(2.2, 1.0, 1.8), columns)
 
 
@@ -582,7 +582,7 @@ func _add_lifters(line: Dictionary) -> void:
 	for station: MetroStation in line["stations"]:
 		for along: float in [-30.0, 0.0, 30.0]:
 			places.append(station.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, BEAM_TOP - 2.6, along)))
-	_add_multimesh("%s_Lifters" % line["id"], HoverShapes.get_lifter(), places)
+	Copies.add(self, "%s_Lifters" % line["id"], HoverShapes.get_lifter().get_mesh(), places)
 
 
 # -- The tunnel through the rim -------------------------------------------
@@ -693,7 +693,13 @@ func _build_shells(line: Dictionary) -> void:
 	for train: MetroTrain in line["trains"]:
 		for car in MetroTrain.CARS:
 			places.append(train.place_car(car))
-	line["shells"] = _add_multimesh("%s_Trains" % line["id"], shell, places)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "%s_Trains" % line["id"]
+	instance.multimesh = shell.multiply(places)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(instance)
+	line["shells"] = instance.multimesh
 
 
 ## `places` stand on their heads: from the top of a column down, as long as their scale.
@@ -724,14 +730,3 @@ func _make_solid_as(node_name: String, shape: Shape3D, places: Array[Transform3D
 		body.shape_owner_set_transform(owner_id, place)
 		body.shape_owner_add_shape(owner_id, shape)
 	add_child(body)
-
-
-func _add_multimesh(node_name: String, piece: MassBuilder, places: Array[Transform3D]) -> MultiMesh:
-	var multimesh := piece.multiply(places)
-	var instance := MultiMeshInstance3D.new()
-	instance.name = node_name
-	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(instance)
-	return multimesh

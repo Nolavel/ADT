@@ -204,27 +204,18 @@ func _build_piles(parent: Node3D) -> void:
 	pile.height = shape.height
 	pile.radial_segments = 8
 	pile.rings = 1
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = pile
-	multimesh.instance_count = _plates.piles.size()
+	var places: Array[Transform3D] = []
 	var body := StaticBody3D.new()
 	body.name = "Piles"
 	body.collision_layer = CollisionLayers.WALL
 	body.collision_mask = 0
 	for i in _plates.piles.size():
 		var place := Transform3D(Basis.IDENTITY, _plates.piles[i] + Vector3.DOWN * shape.height * 0.5)
-		multimesh.set_instance_transform(i, place)
+		places.append(place)
 		var owner_id := body.create_shape_owner(body)
 		body.shape_owner_set_transform(owner_id, place)
 		body.shape_owner_add_shape(owner_id, shape)
-	var instance := MultiMeshInstance3D.new()
-	instance.name = "PileShapes"
-	instance.multimesh = multimesh
-	instance.material_override = _make_pile_material()
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(instance)
+	Copies.add(body, "PileShapes", pile, places, _make_pile_material())
 	parent.add_child(body)
 
 
@@ -233,7 +224,7 @@ func _build_lifters(parent: Node3D) -> void:
 	var places: Array[Transform3D] = []
 	for top in _plates.piles:
 		places.append(Transform3D(Basis.IDENTITY, top + Vector3.DOWN * 2.4))
-	_add_copies(parent, HoverShapes.get_lifter(), places, 0.0).name = "Lifters"
+	Copies.add(parent, "Lifters", HoverShapes.get_lifter().get_mesh(), places)
 
 
 func _make_pile_material() -> StandardMaterial3D:

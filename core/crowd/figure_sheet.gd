@@ -35,3 +35,22 @@ const NAMES: Dictionary[Clip, StringName] = {
 ## By Clip: first row, frames, seconds of one cycle, metres of ground one cycle
 ## covers (0 for whoever stands).
 @export var clips: Array[Vector4] = []
+
+var _coarser: Dictionary[float, ArrayMesh] = {}
+
+
+## The mesh with as few triangles as it can have without being farther off than that,
+## metres, and with still coarser ones in it for the engine to take from afar.
+func get_mesh(off: float) -> ArrayMesh:
+	if not _coarser.has(off):
+		var arrays := mesh.surface_get_arrays(0)
+		var versions := Copies.get_coarser(arrays)
+		for error: float in versions.keys():
+			if error <= off:
+				arrays[Mesh.ARRAY_INDEX] = versions[error]
+				versions.erase(error)
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], versions)
+		made.custom_aabb = mesh.custom_aabb
+		_coarser[off] = made
+	return _coarser[off]

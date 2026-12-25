@@ -102,12 +102,7 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 			place.origin.y = ground.at(Vector2(place.origin.x, place.origin.z)) - 0.1
 		places.append(place)
 		_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-LAMP_REACH, height - 0.2, 0.0)))
-	var instance := MultiMeshInstance3D.new()
-	instance.name = "Lamps"
-	instance.multimesh = post.multiply(places)
-	instance.material_override = NIGHT_PAINT
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	root.add_child(instance)
+	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
 
 
 ## Where a bus comes down, to the right of it.

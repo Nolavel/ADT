@@ -176,12 +176,16 @@ func _look_at(drawn: GeometryInstance3D, found: Dictionary[String, Vector3]) -> 
 	for place in places:
 		var bounds := place * mesh.get_aabb()
 		if bounds.size.x > 1500.0:
-			## The island, the sea: what they do under a way is up to GroundGrading.
+			## The sea.
 			continue
 		for index in _get_boxes_in(bounds):
 			if faces.is_empty():
 				faces = mesh.get_faces()
 			var box := _boxes[index]
+			## Where the rim rises over the rails there is a tunnel, and what hangs in it
+			## of the ground is not drawn (HoverMetroSystem).
+			if drawn.get_parent() is GroundPicture and box.has("mask"):
+				continue
 			if _is_in(faces, (box["place"] as Transform3D).affine_inverse() * place, box["half"]):
 				found["%s, in %s" % [_world.get_path_to(drawn), box["what"]]] = (box["place"] as Transform3D).origin
 				break
