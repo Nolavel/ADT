@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Steel, glass and the walk home (Codex, parallel with audio)
+
+StreamingSystems fits tower shells with mesh LODs, solid roof fins and inset occluders around the flight openings.
+Tower and way shaders separate cladding from glass and worn steel. DeckBuilder shelters crowd doors and simplifies piles.
+*Башни получили рельеф и разные завершения, входы — навесы. Город отсекает скрытые за башнями объекты.*
+
 ## 2026-12-25 - Three things found on the way
 
 Through one's own eyes, on any seat, one's own Votive blinked in and out of the picture: it hangs where
