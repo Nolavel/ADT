@@ -71,6 +71,8 @@ var haste: float = 1.0
 var sidestep: Vector3 = Vector3.ZERO
 var shove: Vector3 = Vector3.ZERO
 
+## Behind a door or in it: a picture however near the player is.
+var is_out_of_reach: bool = false
 ## In `_figures`, or -1. Figures sees to it.
 var slot: int = -1
 

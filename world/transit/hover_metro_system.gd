@@ -5,7 +5,7 @@
 # lines one can walk into, ride, and drive.
 #
 #   M1 Ice Ring      Y 92, r 1650: a train every two minutes each way round,
-#                    a stop at every finger, lifts down to the ice.
+#                    a stop at every finger, lifts down to the decks.
 #   M2 Axis Express  Y 121: from the Caldera, next to where the game starts,
 #                    through the rim in a tunnel and out along finger 5 to the
 #                    skyline on the sea.
@@ -36,10 +36,16 @@ const RETURN_RANGE: float = 460.0
 ## Farther than this a shell is put in its place every few frames only.
 const NEAR_SHELL: float = 1500.0
 const FAR_SHELL_FRAMES: int = 4
-const PIER_STEP: float = 115.0
-## Between two pieces of a guide beam.
-const BEAM_STEP: float = 40.0
+## Between two supports of a line. A platform stands on two, that far from its middle.
+const SUPPORT_STEP: float = 115.0
+const UNDER_PLATFORM: float = 24.0
+## Under the floor of a train and of a platform.
 const BEAM_TOP: float = -0.98
+## The hoop round a track, over the floor of the train: its middle, inside and outside.
+const HOOP_MIDDLE: float = 1.15
+const HOOP_IN: float = 3.85
+const HOOP_OUT: float = 4.35
+const YOKE: float = HOOP_MIDDLE - HOOP_OUT - 0.3
 const BOARD_TIME: float = 1.0
 
 const FINGER_NAMES: Array[String] = [
@@ -70,8 +76,7 @@ func _ready() -> void:
 	_define_axis_express()
 	_define_sky_ring()
 	for line in _lines:
-		_build_guide_beams(line)
-		_build_piers(line)
+		_build_supports(line)
 		_build_shells(line)
 	var count := 0
 	for line in _lines:
@@ -128,6 +133,14 @@ func get_stations() -> Dictionary[MetroStation, Lift]:
 	return stations
 
 
+## Every way trains take.
+func get_runs() -> Array[MetroRun]:
+	var runs: Array[MetroRun] = []
+	for line in _lines:
+		runs.append_array(line["runs"])
+	return runs
+
+
 ## For the lift of a sky station: the way across to the tube, then its two stops, all
 ## seen from the lift. Empty for any other.
 func get_sky_gates(lift: Lift) -> PackedVector3Array:
@@ -163,7 +176,7 @@ func _define_ice_ring() -> void:
 			station.shaft_at = AXIS_ASIDE
 	_open_stations(line)
 	for station: MetroStation in line["stations"]:
-		_add_lift(station, station.transform.origin.y - WorldSystems.SEA_LEVEL)
+		_add_lift(station, station.transform.origin.y - WorldSystems.DECK_LEVEL)
 	_add_trains(line, 4)
 
 
@@ -211,7 +224,7 @@ func _define_axis_express() -> void:
 		if station == gate:
 			_add_lift(station, station.position.y - 92.0)
 		elif station != caldera:
-			_add_lift(station, station.position.y - WorldSystems.SEA_LEVEL)
+			_add_lift(station, station.position.y - WorldSystems.DECK_LEVEL)
 
 	line["gantries"] = Vector2(axis.find(SUMMIT_XZ + finger * 1290.0), axis.find(SUMMIT_XZ + finger * 1445.0))
 	_build_tunnel(line)
@@ -231,6 +244,7 @@ func _define_sky_ring() -> void:
 	for station: MetroStation in line["stations"]:
 		_add_lift(station, SKY_LIFT)
 		_build_sky_landing(get_node("Lift_" + station.name) as Lift)
+	_add_lifters(line)
 	_add_trains(line, 4)
 
 
@@ -462,57 +476,86 @@ func _get_wait(run: MetroRun, stop: int) -> float:
 
 # -- What carries the trains ----------------------------------------------
 
-## Both beams of a line, in pieces short enough to follow the bends.
-func _build_guide_beams(line: Dictionary) -> void:
+## A train flies. What keeps it in its track stands at intervals: a hoop round either
+## track, both on one column, and between two of them there is nothing. Under a platform
+## the column carries that, and above the clouds, where nothing can stand, the hoops
+## fly as well.
+func _build_supports(line: Dictionary) -> void:
 	var axis: MetroAxis = line["axis"]
-	var count := ceili(axis.length / BEAM_STEP)
-	var long := axis.length / count
-	var piece := MassBuilder.new()
-	piece.box(Vector3(1.5, 0.34, long + 0.05), Vector3(0.0, BEAM_TOP - 0.17, 0.0), STEEL)
-	piece.box(Vector3(0.8, 0.5, long + 0.05), Vector3(0.0, BEAM_TOP - 0.55, 0.0), DARK)
-	for side: float in [-1.0, 1.0]:
-		for z: float in [-0.25, 0.25]:
-			piece.lamp(Vector3(0.14, 0.16, 1.4), Vector3(side * 0.78, BEAM_TOP - 0.2, z * long), GUIDE, 5.0)
-	var places: Array[Transform3D] = []
-	for run: MetroRun in line["runs"]:
-		for i in count:
-			var from := run.place(i * long).origin
-			var to := run.place((i + 1) * long).origin
-			places.append(Transform3D(Basis.looking_at(to - from, Vector3.UP), (from + to) * 0.5))
-	_add_multimesh("%s_Beams" % line["id"], piece, places)
-
-
-## A column in the middle with an arm to either side. Where something else needs
-## the middle, a gate over it.
-func _build_piers(line: Dictionary) -> void:
-	var axis: MetroAxis = line["axis"]
-	if axis.height > WorldSystems.STRATUM_DOGGERLAND_TOP:
-		return
+	var is_high := axis.height > WorldSystems.STRATUM_DOGGERLAND_TOP
 	var gantries: Vector2 = line["gantries"]
-	var arm := MassBuilder.new()
-	arm.box(Vector3(MetroStation.GAUGE * 2.0 + 2.2, 1.1, 2.4), Vector3(0.0, BEAM_TOP - 1.35, 0.0), CONCRETE)
-	var column := MassBuilder.new()
-	column.box(Vector3(2.2, 1.0, 1.8), Vector3(0.0, -0.5, 0.0), CONCRETE)
+	var hoops: Array[Transform3D] = []
+	var yokes: Array[Transform3D] = []
 	var arms: Array[Transform3D] = []
 	var columns: Array[Transform3D] = []
-	for wanted in _get_pier_places(line):
-		var along := StreetMap.keep_off(func(at: float) -> Vector3: return axis.place(at).origin, wanted, 1.8)
-		var place := axis.place(along)
-		if _is_in_tunnel(line, along):
+	for wanted in _get_support_places(line):
+		## A platform lies on an arm. So does the way over from one track to the other
+		## before a terminal, where a hoop would stand across it.
+		var is_on_arm := _is_at_a_platform(line, wanted)
+		var along := wanted
+		if not is_high:
+			along = WayMap.keep_off(func(at: float) -> Vector3: return axis.place(at).origin, wanted, 1.8)
+		if (line["runs"] as Array[MetroRun]).any(func(run: MetroRun) -> bool: return run.is_crossing(along)):
+			is_on_arm = true
+		if _is_in_tunnel(line, along) or is_high and is_on_arm:
 			continue
-		arms.append(place)
 		var is_gate := along > gantries.x and along < gantries.y
-		for aside: float in ([-MetroStation.GAUGE, MetroStation.GAUGE] if is_gate else [0.0]):
-			var top := axis.place(along, aside, BEAM_TOP - 1.9)
+		if is_on_arm:
+			arms.append(axis.place(along))
+		else:
+			for side: float in [-1.0, 1.0]:
+				hoops.append(axis.place(along, side * MetroStation.GAUGE, HOOP_MIDDLE))
+			if not is_gate:
+				yokes.append(axis.place(along))
+		if is_high:
+			continue
+		var top_at := BEAM_TOP - 1.9 if is_on_arm else (HOOP_MIDDLE - HOOP_OUT if is_gate else YOKE - 0.5)
+		for aside: float in ([-MetroStation.GAUGE, MetroStation.GAUGE] if is_gate and not is_on_arm else [0.0]):
+			var top := axis.place(along, aside, top_at)
 			var down := top.origin.y - _ground.under(Vector2(top.origin.x, top.origin.z), 1.5).x + 1.5
 			columns.append(top * Transform3D(Basis.from_scale(Vector3(1.0, down, 1.0)), Vector3.ZERO))
+
+	var hoop := MassBuilder.new()
+	_build_hoop(hoop, line["color"])
+	_add_multimesh("%s_Hoops" % line["id"], hoop, hoops)
+	_make_solid_as("%s_HoopBodies" % line["id"], hoop.get_mesh().create_trimesh_shape(), hoops)
+	var yoke := MassBuilder.new()
+	yoke.box(Vector3(MetroStation.GAUGE * 2.0 + 1.6, 0.8, 1.5), Vector3(0.0, YOKE, 0.0), STEEL if is_high else CONCRETE)
+	if is_high:
+		for side: float in [-1.0, 1.0]:
+			HoverShapes.add_engine(yoke, Vector3(side * MetroStation.GAUGE * 0.45, YOKE - 0.9, 0.0), 0.7, 3.2, STEEL)
+	else:
+		yoke.box(Vector3(3.6, 1.2, 2.0), Vector3(0.0, YOKE - 0.4, 0.0), CONCRETE.darkened(0.1))
+	_add_multimesh("%s_Yokes" % line["id"], yoke, yokes)
+	if is_high:
+		return
+	var arm := MassBuilder.new()
+	arm.box(Vector3(MetroStation.GAUGE * 2.0 + 2.2, 1.1, 2.4), Vector3(0.0, BEAM_TOP - 1.35, 0.0), CONCRETE)
 	_add_multimesh("%s_Arms" % line["id"], arm, arms)
+	var column := MassBuilder.new()
+	column.box(Vector3(2.2, 1.0, 1.8), Vector3(0.0, -0.5, 0.0), CONCRETE)
 	_add_multimesh("%s_Columns" % line["id"], column, columns)
+	_make_solid("%s_ColumnBodies" % line["id"], Vector3(2.2, 1.0, 1.8), columns)
+
+
+## Eight-sided round the track, what holds the train on the inside.
+func _build_hoop(to: MassBuilder, color: Color) -> void:
+	const DEEP: float = 1.5
+	const THICK: float = HOOP_OUT - HOOP_IN
+	var middle := (HOOP_IN + HOOP_OUT) * 0.5
+	for i in 8:
+		var turn := Basis(Vector3.BACK, TAU * i / 8.0)
+		var long := tan(PI / 8.0) * 2.0
+		to.box(Vector3(long * HOOP_OUT, THICK, DEEP), turn * Vector3(0.0, middle, 0.0), STEEL, turn)
+		to.lamp(Vector3(long * HOOP_IN * 0.7, 0.06, DEEP * 0.45), turn * Vector3(0.0, HOOP_IN - 0.02, 0.0), GUIDE, 5.0, turn)
+		if i % 2 == 0:
+			to.box(Vector3(1.5, THICK + 0.3, DEEP + 0.5), turn * Vector3(0.0, middle + 0.05, 0.0), DARK, turn)
+			for face: float in [-1.0, 1.0]:
+				to.lamp(Vector3(0.9, 0.16, 0.05), turn * Vector3(0.0, middle + 0.05, face * (DEEP * 0.5 + 0.26)), color, 4.0, turn)
 
 
 ## Two under every platform and the rest evenly between them.
-func _get_pier_places(line: Dictionary) -> PackedFloat32Array:
-	const UNDER_PLATFORM: float = 24.0
+func _get_support_places(line: Dictionary) -> PackedFloat32Array:
 	var axis: MetroAxis = line["axis"]
 	var stations: Array[MetroStation] = line["stations"]
 	var places := PackedFloat32Array()
@@ -523,10 +566,30 @@ func _get_pier_places(line: Dictionary) -> PackedFloat32Array:
 			break
 		var from := stations[i].along + UNDER_PLATFORM
 		var to := (stations[i + 1].along if i + 1 < stations.size() else axis.length + stations[0].along) - UNDER_PLATFORM
-		var count := ceili((to - from) / PIER_STEP)
+		var count := ceili((to - from) / SUPPORT_STEP)
 		for k in range(1, count):
 			places.append(lerpf(from, to, float(k) / count))
 	return places
+
+
+func _is_at_a_platform(line: Dictionary, along: float) -> bool:
+	return (line["stations"] as Array[MetroStation]).any(func(station: MetroStation) -> bool:
+			return is_equal_approx(absf(station.along - along), UNDER_PLATFORM))
+
+
+## Platforms above the clouds are carried by engines of their own.
+func _add_lifters(line: Dictionary) -> void:
+	var pod := MassBuilder.new()
+	var down := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+	pod.frame = down
+	HoverShapes.add_engine(pod, Vector3.ZERO, 1.5, 4.2, STEEL)
+	pod.frame = Transform3D.IDENTITY
+	pod.lamp(Vector3(1.8, 0.1, 1.8), Vector3(0.0, -2.15, 0.0), GUIDE, 6.0)
+	var places: Array[Transform3D] = []
+	for station: MetroStation in line["stations"]:
+		for along: float in [-30.0, 0.0, 30.0]:
+			places.append(station.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, BEAM_TOP - 2.6, along)))
+	_add_multimesh("%s_Lifters" % line["id"], pod, places)
 
 
 # -- The tunnel through the rim -------------------------------------------
@@ -638,6 +701,36 @@ func _build_shells(line: Dictionary) -> void:
 		for car in MetroTrain.CARS:
 			places.append(train.place_car(car))
 	line["shells"] = _add_multimesh("%s_Trains" % line["id"], shell, places)
+
+
+## `places` stand on their heads: from the top of a column down, as long as their scale.
+func _make_solid(node_name: String, size: Vector3, places: Array[Transform3D]) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.add_to_group(&"wall")
+	for place in places:
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		var down := place.basis.y.length()
+		shape.size = Vector3(size.x, down, size.z)
+		collider.shape = shape
+		collider.transform = Transform3D(place.basis.orthonormalized(), place * Vector3(0.0, -0.5, 0.0))
+		body.add_child(collider)
+	add_child(body)
+
+
+func _make_solid_as(node_name: String, shape: Shape3D, places: Array[Transform3D]) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	for place in places:
+		var owner_id := body.create_shape_owner(body)
+		body.shape_owner_set_transform(owner_id, place)
+		body.shape_owner_add_shape(owner_id, shape)
+	add_child(body)
 
 
 func _add_multimesh(node_name: String, piece: MassBuilder, places: Array[Transform3D]) -> MultiMesh:

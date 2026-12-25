@@ -1,8 +1,8 @@
 # =============================================================================
-# stairs_crowd.gd — StairsCrowd: people between the street and a station with stairs.
+# stairs_crowd.gd — StairsCrowd: people between a path and a station with stairs.
 #
-# From the pavement up the walk that branches off it, up the stairs, and the other
-# way. On the pavement they belong to its Promenade.
+# From the path up the walk that branches off it, up the stairs, and the other way. On
+# the path they belong to its Promenade.
 # =============================================================================
 extends WayOut
 class_name StairsCrowd
@@ -12,12 +12,12 @@ const ASIDE: float = 1.1
 
 var _promenade: Promenade
 var _platform: PlatformCrowd
-var _walk: StreetLine
+var _walk: WayLine
 ## Metres along the walk where the stairs come down beside it.
 var _branch: float
 
 
-func _init(of_crowd: CrowdSystem, platform: PlatformCrowd, walk: StreetLine, promenade: Promenade) -> void:
+func _init(of_crowd: CrowdSystem, platform: PlatformCrowd, walk: WayLine, promenade: Promenade) -> void:
 	super._init(of_crowd)
 	_platform = platform
 	_walk = walk

@@ -15,7 +15,7 @@ global uniform float city_lights;
 /// Lamps that burn when the city lights do: those of a street.
 uniform bool by_night = false;
 /// What is painted in LIVERY_KEY takes this colour, or in a MultiMesh the custom
-/// data of the instance (CarShapes).
+/// data of the instance (HoverShapes).
 instance uniform vec3 livery : source_color = vec3(0.35, 0.33, 0.30);
 const vec3 LIVERY_KEY = vec3(1.0, 0.0, 1.0);
 

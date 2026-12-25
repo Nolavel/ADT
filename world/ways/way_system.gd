@@ -1,0 +1,128 @@
+# =============================================================================
+# way_system.gd — WaySystem
+#
+# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for where people walk: the paths of
+# the caldera, the decks and bridges between the towers over the ice, and the docks
+# hovers come down to (WayMap, data/ways/). Stands before every system that asks how
+# high the ground is.
+#
+# What flies there is AirTraffic, who walks there is up to CrowdSystem.
+# =============================================================================
+class_name WaySystem
+extends Node3D
+
+const WAY_SHADER: Shader = preload("res://vfx/shaders/way.gdshader")
+const NIGHT_PAINT: ShaderMaterial = preload("res://assets/tres/painted_mass_night.tres")
+
+const LAMP_HEIGHT: float = 7.0
+## Under the beams of the metro.
+const DECK_LAMP_HEIGHT: float = 5.4
+const LAMP_REACH: float = 1.7
+const LAMP_COLOR: Color = Color("ffc27a")
+
+const STEEL: Color = Color("384856")
+const DARK: Color = Color("202d35")
+
+var _lights: LampLights
+var _docks: Dictionary[Airway, Array] = {}
+
+
+func _ready() -> void:
+	name = "WaySystem"
+	GroundGrading.lay(get_tree(), WayMap.WAYS)
+	var ground := GroundHeight.new(get_tree())
+	_lights = LampLights.new()
+	add_child(_lights)
+	var on_ground := _make_material(false)
+	var on_deck := _make_material(true)
+	for way in WayMap.WAYS:
+		var root := Node3D.new()
+		root.name = way.title.to_pascal_case()
+		add_child(root)
+		if way.kind != WayLine.Kind.PATH:
+			WayBuilder.new(way, ground).build(root, on_deck if way.kind == WayLine.Kind.DECK else on_ground)
+		_put_up_lamps(root, way, ground)
+	DeckBuilder.new(WayMap.plates).build(self, on_deck)
+	for place in WayMap.plates.doors:
+		_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 3.0, 0.8)))
+	for place in WayMap.plates.lifts:
+		_add_service_lift(place)
+	var count := 0
+	for airway in WayMap.AIRWAYS:
+		count += _build_docks(airway)
+	print("[WaySystem] Ready: %d ways, %d plates, %d lamps, %d docks" % [
+		WayMap.WAYS.size(), WayMap.plates.places.size(), _lights.get_count(), count])
+
+
+func on_world_ready(context: WorldContext) -> void:
+	var lighting := context.get_system(EnvironmentLightingSystem) as EnvironmentLightingSystem
+	lighting.city_lights_changed.connect(_lights.set_brightness)
+	_lights.set_brightness(lighting.city_lights)
+
+
+## The docks of an airway, in the order it names them.
+func get_docks(airway: Airway) -> Array[Dock]:
+	var docks: Array[Dock] = []
+	docks.assign(_docks[airway])
+	return docks
+
+
+func _make_material(is_deck: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = WAY_SHADER
+	material.set_shader_parameter("is_deck", 1.0 if is_deck else 0.0)
+	return material
+
+
+## One post on alternate sides, all of them one MultiMesh.
+func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
+	var is_deck := way.kind == WayLine.Kind.DECK
+	var height := DECK_LAMP_HEIGHT if is_deck else LAMP_HEIGHT
+	var post := MassBuilder.new()
+	post.box(Vector3(0.34, 0.7, 0.34), Vector3(0.0, 0.35, 0.0), DARK)
+	post.box(Vector3(0.14, height, 0.14), Vector3(0.0, height * 0.5, 0.0), STEEL)
+	post.box(Vector3(LAMP_REACH, 0.1, 0.1), Vector3(-LAMP_REACH * 0.5, height, 0.0), STEEL)
+	post.box(Vector3(0.1, 0.9, 0.08), Vector3(-0.35, height - 0.4, 0.0), STEEL, Basis(Vector3.BACK, 0.75))
+	post.box(Vector3(0.95, 0.14, 0.34), Vector3(-LAMP_REACH, height, 0.0), DARK)
+	post.lamp(Vector3(0.8, 0.05, 0.26), Vector3(-LAMP_REACH, height - 0.09, 0.0), LAMP_COLOR, 7.5)
+	var count := roundi(way.get_length() / way.lamp_step)
+	var aside := way.half_width - 0.35 if way.kind != WayLine.Kind.PATH else way.half_width + 0.4
+	var places: Array[Transform3D] = []
+	for i in count:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var place := way.place(way.get_length() * (i + 0.5) / count, side * aside)
+		place.basis = Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI))
+		if way.kind == WayLine.Kind.PATH:
+			place.origin.y = ground.at(Vector2(place.origin.x, place.origin.z)) - 0.1
+		places.append(place)
+		_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-LAMP_REACH, height - 0.2, 0.0)))
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "Lamps"
+	instance.multimesh = post.multiply(places)
+	instance.material_override = NIGHT_PAINT
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	root.add_child(instance)
+
+
+## Where a bus comes down, to the right of it.
+func _build_docks(airway: Airway) -> int:
+	_docks[airway] = []
+	for i in airway.dock_at.size():
+		var berth := airway.place_berth(i)
+		var dock := Dock.new()
+		dock.name = "%s_%s%d" % [airway.bus_line.get_slice(" ", 0), airway.dock_titles[i].to_pascal_case(), i]
+		dock.title = airway.dock_titles[i]
+		dock.is_on_ground = berth.origin.y > WorldSystems.DECK_LEVEL + 2.0
+		dock.transform = berth * Transform3D(Basis.IDENTITY, Vector3(Dock.FROM_BUS, -Dock.STEP, 0.0))
+		add_child(dock)
+		_docks[airway].append(dock)
+	return airway.dock_at.size()
+
+
+## Down to the ice, for whoever has business there or has fallen on it.
+func _add_service_lift(place: Transform3D) -> void:
+	var down := WorldSystems.DECK_LEVEL - WorldSystems.SEA_LEVEL
+	var lift := Lift.new(down - 0.02)
+	lift.transform = place * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.02 - down, 0.0))
+	lift.name = "ServiceLift%d" % get_child_count()
+	add_child(lift)

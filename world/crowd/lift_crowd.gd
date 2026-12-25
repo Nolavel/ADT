@@ -1,8 +1,8 @@
 # =============================================================================
 # lift_crowd.gd — LiftCrowd: the people who use the lift of a station.
 #
-# Up to the platform and down from it, to the ice or to the platform below. They
-# wait at the door until it comes, like the player does.
+# Up to the platform and down from it, to the deck beside it or to the platform below.
+# They wait at the door until it comes, like the player does.
 # =============================================================================
 extends WayOut
 class_name LiftCrowd
@@ -10,21 +10,19 @@ class_name LiftCrowd
 const CABIN: int = 5
 ## In front of the door, seen from the lift: the door is at -Z.
 const LANDING: float = -2.5
-## On the ice they come from that far away and walk off as far.
-const FROM_AFAR: Vector2 = Vector2(38.0, 60.0)
 const INSIDE: Array[Vector3] = [
 	Vector3(-0.75, 0.0, 0.75), Vector3(0.75, 0.0, 0.7), Vector3(0.0, 0.0, 0.85), Vector3(-0.8, 0.0, -0.1), Vector3(0.8, 0.0, -0.15),
 ]
 
-## What Citizen.along says here: at the door, and out on the ice with nothing left to do.
+## What Citizen.along says here: at the door, and with nothing left to do.
 const WAITING: float = -1.0
 const GONE: float = -2.0
 
 var lift: Lift
 var upper: PlatformCrowd
-## The platform the lift comes down to, or null for the ice.
+## The platform the lift comes down to, or null.
 var lower: PlatformCrowd = null
-## The street the lift comes down beside, if it does.
+## The way the lift comes down beside, if it does.
 var pavement: Promenade = null
 ## Where people come from and go to beside the lift, and the point they pass on the
 ## way there, seen from the lift: the stops of the tube, up in the Manifold.
@@ -88,16 +86,6 @@ func send_somebody_up() -> void:
 		arrived.go(_at(0, crossing))
 		_queue(arrived, 0)
 		return
-	var angle := crowd.random.randf_range(-1.1, 1.1)
-	var way := Basis(Vector3.UP, angle) * Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
-	var from := lift.global_transform * way
-	if crowd.is_seen(from) and not crowd.is_far(from, 70.0):
-		return
-	var citizen := crowd.make_citizen(PlatformCrowd.MIX)
-	welcome(citizen)
-	from.y = WorldSystems.SEA_LEVEL
-	citizen.place_at(from, 0.0, crowd.get_now())
-	_queue(citizen, 0)
 
 
 ## Somebody from the platform upstairs.
@@ -145,10 +133,9 @@ func _ride(citizen: Citizen, level: int) -> void:
 			who.go(_at(0, Vector3(0.0, 0.0, LANDING))).go(_at(0, crossing))
 			who.go(_at(0, gates[crowd.random.randi() % gates.size()]))
 		else:
+			## Nobody is near enough to see where they go.
 			welcome(who)
-			var out := Basis(Vector3.UP, crowd.random.randf_range(-1.1, 1.1)) \
-					* Vector3(0.0, 0.0, -crowd.random.randf_range(FROM_AFAR.x, FROM_AFAR.y))
-			who.go(_at(0, out)))
+			who.go(_at(0, Vector3(0.0, 0.0, LANDING))))
 
 
 func _at(level: int, point: Vector3) -> Vector3:

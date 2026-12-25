@@ -35,8 +35,9 @@ const REPATH_DISTANCE: float = 1.0
 ## A body farther than this from the navmesh is not on its way back to it, it is
 ## outside the ring. The middle of the widest building is 28 m from the outside.
 const MAX_DISTANCE_TO_NAVMESH: float = 32.0
-## How far above and below a point to look for the navmesh under it.
-const SNAP_HEIGHT: float = 50.0
+## How far above and below a point to look for the navmesh under it. Less than from
+## the ice to the decks over it.
+const SNAP_HEIGHT: float = 18.0
 ## Slower than this, metres per second, is not walking. The slowest stroll in
 ## the crowd is 1.2.
 const BLOCKED_SPEED: float = 0.3

@@ -247,7 +247,7 @@ func _build_walls(to: MassBuilder) -> void:
 		_build_furniture(to, shaft, fare > 0 and car == MetroTrain.CARS - 1))
 	for side: float in [-1.0, 1.0]:
 		to.frame = _slice(-HALF_LENGTH - 0.05)
-		to.lamp(Vector3(0.14, 5.0, 0.14), Vector3(side * (HALF_WIDTH + 0.2), 2.4, 0.0), color, 3.0)
+		to.lamp(Vector3(0.14, 5.0, 0.14), Vector3(side * (HALF_WIDTH - 0.09), 2.4, 0.0), color, 3.0)
 	var tail := HALF_LENGTH - MetroTrain.LENGTH * 0.5
 	for i in 2:
 		var way := -1.0 if i == 0 else 1.0
