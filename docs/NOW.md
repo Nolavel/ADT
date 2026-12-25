@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`lane-cars` on `main`)
+Last updated: 2026-12-25 by Claude (`lane-vans` on `main`)
 
 ## Current task
 

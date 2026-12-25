@@ -4,17 +4,15 @@
 # Whoever flies them (AirTraffic, ArteryTraffic) says in every frame where each one is:
 # start(), draw() for everybody near, finish(). One MultiMesh a shape.
 #
-# The car has two versions by how far off it is, the way HoverCar has them, and throws the
-# shadow of the simpler one. In the lanes nobody opens a door, so the version with a cabin
-# is never drawn here.
+# Of every kind there are two versions by how far off it is, the one with its lines and an
+# outline, which throws the shadow of both. In the lanes nobody opens a door, so the car with
+# a cabin is never drawn here.
 # =============================================================================
 extends Node3D
 class_name HoverFleet
 
-enum Shape { CAR, CAR_OUTLINE, VAN, TRUCK }
-
 const FINISH: Shader = preload("res://vfx/shaders/coachwork.gdshader")
-## Up to here a car has its lines and lamps, farther off its outline will do, metres.
+## Up to here a hover has its lines and lamps, farther off its outline will do, metres.
 const LINES: float = 75.0
 ## Pixels, as in hover_from_afar.gdshaderinc.
 const LEAST_LAMP: float = 1.25
@@ -22,10 +20,11 @@ const WHOLE_MAP: AABB = AABB(Vector3(-6000.0, 0.0, -6000.0), Vector3(12000.0, 45
 
 ## Of each shape.
 var _most: int
+## Of every kind the one with its lines, then its outline.
 var _shapes: Array[MultiMesh] = []
-var _drawn := PackedInt32Array([0, 0, 0, 0])
-## Of all cars, whichever version they are.
-var _shadows: MultiMesh
+var _drawn := PackedInt32Array()
+## Of every kind, whichever version they are.
+var _shadows: Array[MultiMesh] = []
 
 
 func _init(most: int) -> void:
@@ -33,18 +32,23 @@ func _init(most: int) -> void:
 	name = "HoverFleet"
 	var enamel := ShaderMaterial.new()
 	enamel.shader = FINISH
-	_shapes.append(add_copies(self, "Cars", HoverShapes.get_car(false), most, enamel,
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
-	## Its lamps are as wide as those from afar when these take over.
-	var outline := enamel.duplicate() as ShaderMaterial
-	outline.set_shader_parameter("least", LEAST_LAMP)
-	_shapes.append(add_copies(self, "Outlines", HoverShapes.get_car(true), most, outline,
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
-	for kind: HoverShapes.Kind in [HoverShapes.Kind.VAN, HoverShapes.Kind.TRUCK]:
-		_shapes.append(add_copies(self, "Vans" if kind == HoverShapes.Kind.VAN else "Trucks",
-				HoverShapes.get_shape(kind).get_mesh(), most))
-	_shadows = add_copies(self, "CarShadows", HoverShapes.get_car(true), most * 2, enamel,
-			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	## The outline sticks out of the other one here and there. By its far side, seen from the
+	## sun, it throws the same shadow and none on what it stands for.
+	var shade := StandardMaterial3D.new()
+	shade.cull_mode = BaseMaterial3D.CULL_FRONT
+	for kind: HoverShapes.Kind in HoverShapes.Kind.values():
+		var title: String = (HoverShapes.Kind.find_key(kind) as String).to_pascal_case()
+		_shapes.append(add_copies(self, title, HoverShapes.get_mesh(kind, false), most, enamel,
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+		## Its lamps are as wide as those from afar when these take over.
+		var outline := enamel.duplicate() as ShaderMaterial
+		outline.set_shader_parameter("least", LEAST_LAMP)
+		outline.set_shader_parameter("bars_at", HoverShapes.BARS_AT[kind])
+		_shapes.append(add_copies(self, title + "Outline", HoverShapes.get_mesh(kind, true), most, outline,
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+		_shadows.append(add_copies(self, title + "Shadow", HoverShapes.get_mesh(kind, true), most * 2, shade,
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY))
+	_drawn.resize(_shapes.size())
 	start()
 	finish()
 
@@ -76,15 +80,14 @@ func start() -> void:
 ## `place` is where the skids would touch, `livery` a linear colour, `away` the square of how
 ## far off they are. False when there is no room for one more.
 func draw(kind: HoverShapes.Kind, place: Transform3D, livery: Color, away: float) -> bool:
-	var shape := Shape.VAN if kind == HoverShapes.Kind.VAN else Shape.TRUCK
-	if kind == HoverShapes.Kind.SEDAN:
-		shape = Shape.CAR if away < LINES * LINES and _drawn[Shape.CAR] < _most else Shape.CAR_OUTLINE
+	var shape := kind * 2
+	if away >= LINES * LINES or _drawn[shape] >= _most:
+		shape += 1
 	var i := _drawn[shape]
 	if i >= _most:
 		return false
-	if kind == HoverShapes.Kind.SEDAN:
-		place = place.translated_local(Vector3.UP * HoverShapes.COACH_UP)
-		_shadows.set_instance_transform(_drawn[Shape.CAR] + _drawn[Shape.CAR_OUTLINE], place)
+	place = place.translated_local(Vector3.UP * HoverShapes.FLOOR_UP)
+	_shadows[kind].set_instance_transform(_drawn[kind * 2] + _drawn[kind * 2 + 1], place)
 	_shapes[shape].set_instance_transform(i, place)
 	_shapes[shape].set_instance_custom_data(i, livery)
 	_drawn[shape] = i + 1
@@ -92,6 +95,14 @@ func draw(kind: HoverShapes.Kind, place: Transform3D, livery: Color, away: float
 
 
 func finish() -> void:
-	for shape in _shapes.size():
-		_shapes[shape].visible_instance_count = _drawn[shape]
-	_shadows.visible_instance_count = _drawn[Shape.CAR] + _drawn[Shape.CAR_OUTLINE]
+	for kind in _shadows.size():
+		var near := _drawn[kind * 2]
+		var far := _drawn[kind * 2 + 1]
+		_shapes[kind * 2].visible_instance_count = near
+		_shapes[kind * 2 + 1].visible_instance_count = far
+		_shadows[kind].visible_instance_count = near + far
+		## Of every kind three nodes, as in _init(). One with nobody in it is still a draw call,
+		## and the shadow another one in every cascade of the sun.
+		(get_child(kind * 3) as Node3D).visible = near > 0
+		(get_child(kind * 3 + 1) as Node3D).visible = far > 0
+		(get_child(kind * 3 + 2) as Node3D).visible = near + far > 0

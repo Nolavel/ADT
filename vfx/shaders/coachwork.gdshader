@@ -5,11 +5,11 @@ shader_type spatial;
 instance uniform vec3 livery : source_color = vec3(0.35, 0.38, 0.42);
 instance uniform bool checks = false;
 instance uniform bool cruise = false;
-/// Pixels a lamp is high at the least, 0 for as it is.
+/// Pixels a lamp is high at the least, 0 for as it is. The lamps in front and behind are
+/// bars, and that far up the middle, metres (HoverShapes.BARS_AT).
 uniform float least = 0.0;
-// The lamps in front and behind are bars: so high, and that far up the middle, metres.
+uniform vec2 bars_at = vec2(0.395, 0.57);
 const float BAR = 0.05;
-const vec2 BARS_AT = vec2(0.395, 0.57);
 varying vec3 local;
 varying flat vec3 coat;
 
@@ -20,7 +20,7 @@ void vertex() {
 	if (least > 0.0 && COLOR.a < 0.85 && VERTEX.y > 0.0) {
 		float pixel = distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD) * 2.0
 				/ (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-		float middle = VERTEX.z < 0.0 ? BARS_AT.x : BARS_AT.y;
+		float middle = VERTEX.z < 0.0 ? bars_at.x : bars_at.y;
 		VERTEX.y = middle + (VERTEX.y - middle) * max(1.0, pixel * least / BAR);
 	}
 }
