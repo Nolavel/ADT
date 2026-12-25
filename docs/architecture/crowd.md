@@ -31,6 +31,7 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 | `Promenade` | one `WayLine`, a path or a deck, 170 m either way of the player |
 | `DoorsCrowd` | out of a door of a tower, over the bridges, into another or onto a way |
 | `StopCrowd` | a dock; whoever flies the bus there, the timetable or the player |
+| `StallCrowd` | a stall: the cook, who waits, who eats (`needs.md`) |
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
 | `Ride` | everybody in one car, bus or lift |

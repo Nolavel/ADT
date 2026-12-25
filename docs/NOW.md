@@ -1,14 +1,14 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`lane-on-foot` on `world-10km-strata`)
+Last updated: 2026-12-25 by Claude (`needs` on `world-10km-strata`)
 
 ## Current task
 
-**A city without wheels** (`docs/living_city_plan.md`, How the city moves; contracts in
-`docs/architecture/transit.md`, `crowd.md`, `money.md`). From the spawn down the lane: metro M2,
-below it people on the ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads.
-Overhead the arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and
-the Glare, with decks and people of their own. Stan's by eye: how dense, how it handles, prices.
+**A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
+`crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
+ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After
+five minutes one is hungry. Stan's by eye: how dense, how it handles, prices, what hunger costs.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the

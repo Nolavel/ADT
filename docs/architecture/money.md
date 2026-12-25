@@ -36,6 +36,8 @@ There are two kinds, and the difference is who remembers. What things cost is in
 | Bus | 2, the front door | 1, the box at the rear door | The rear door, nobody looks |
 | Tube | 6, through the clouds 12 | no | no |
 | Car | 4, then 1 for every 500 m | no | no |
+| A bowl at a stall | 3, in the Manifold 6, in the Glare 12 | 1, below the clouds | With the cook on the floor one helps oneself: a theft, if anybody sees it |
+| A bed | 10 | no | One sleeps and owes it |
 
 While something is owed nothing that reads eyes lets one pass, until there is enough for the
 debt and the price. Then it takes both.
@@ -69,6 +71,6 @@ every stop.
 
 ## Not decided
 
-What else costs something: a bed, food. Whether the city keeps where and when it read one.
+Whether the city keeps where and when it read one.
 Whether credit is cut off for somebody it is looking for. The quick money that is paid for in
 dependence.

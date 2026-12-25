@@ -182,6 +182,9 @@ Current events, and the character each pool is written to:
 | `npc_throws_off` | And has none |
 | `player_takes` | Brass out of somebody else's pocket |
 | `player_finds_nothing` | An empty pocket |
+| `player_hungry` | The stomach, once, when it has been too long |
+| `player_tired` | A yawn, and a head that sinks |
+| `player_eats` | Something hot out of a bowl |
 
 ---
 
