@@ -5,8 +5,14 @@
 //   COLOR            r how much of it is livery, g head lamp, b tail lamp, a what glows
 //                    under it
 //   UV, UV2          middle of a lamp: x, y and z, so that it can grow
-//   CUSTOM0          the same corner on a car, and how much of it is livery there
-//   CUSTOM1          and which way it faces there
+// VERTEX, NORMAL and COLOR.r are those of a truck. The same corner elsewhere:
+//   CUSTOM0, CUSTOM1 on a car: where it is and how much of it is livery, which way it faces
+//   CUSTOM2, CUSTOM3 on a van
+
+/// HoverShapes.Kind.
+const int CAR = 0;
+const int VAN = 1;
+const int TRUCK = 2;
 
 global uniform float city_lights;
 

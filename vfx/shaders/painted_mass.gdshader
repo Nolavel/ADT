@@ -14,10 +14,6 @@ const float LAMP = 8.0;
 global uniform float city_lights;
 /// Lamps that burn when the city lights do: those of a street.
 uniform bool by_night = false;
-/// What is painted in LIVERY_KEY takes this colour, or in a MultiMesh the custom
-/// data of the instance (HoverShapes).
-instance uniform vec3 livery : source_color = vec3(0.35, 0.33, 0.30);
-const vec3 LIVERY_KEY = vec3(1.0, 0.0, 1.0);
 
 varying vec3 at;
 varying vec3 facing;
@@ -38,9 +34,6 @@ float wash(vec2 p) {
 void vertex() {
 	at = VERTEX;
 	facing = NORMAL;
-	if (distance(COLOR.rgb, LIVERY_KEY) < 0.01) {
-		COLOR.rgb = INSTANCE_CUSTOM.a > 0.0 ? INSTANCE_CUSTOM.rgb : livery;
-	}
 }
 
 void fragment() {

@@ -319,8 +319,6 @@ func _build_stream() -> void:
 	## the trail of somebody near is still there: a light behind them and not a thing.
 	_add_stream("Stream", HoverShapes.get_far_mesh(), SHADER, texture, NEAR, custom, rooms, 3000.0)
 	## The same as near the player, see HoverFleet and _look_at().
-	_materials[0].set_shader_parameter("glare", WorldSystems.STRATUM_MANIFOLD_TOP)
-	_materials[0].set_shader_parameter("sizes", PackedVector3Array(HoverShapes.FROM_AFAR.values()))
 	_materials[0].set_shader_parameter("liveries", PackedColorArray(HoverShapes.LIVERIES))
 	_materials[0].set_shader_parameter("liveries_high", PackedColorArray(HoverShapes.LIVERIES_HIGH))
 	_add_stream("Trails", _make_trail(), TRAIL_SHADER, texture, 14.0, custom, rooms)
@@ -334,6 +332,7 @@ func _add_stream(title: String, mesh: Mesh, shader: Shader, table: Texture2D, ne
 	material.set_shader_parameter("table", table)
 	material.set_shader_parameter("period", ArteryNetwork.PERIOD)
 	material.set_shader_parameter("near", near)
+	material.set_shader_parameter("glare", WorldSystems.STRATUM_MANIFOLD_TOP)
 	_materials.append(material)
 	var root := Node3D.new()
 	root.name = title

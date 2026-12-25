@@ -137,13 +137,15 @@ between its trains and its lift or stairs.
   into the lane. `HoverBus` is the `Carriage` lent to it near the player. Cars near the player get
   a solid box. **Nothing dark and round goes at the corner of a car**: four engines did, and
   everybody saw wheels.
-- **What they look like** goes by how far off they are, here and on the arteries. Near the player
-  `HoverFleet` draws one MultiMesh a shape: vans and trucks (`HoverShapes`), and the car from Blender,
-  up to 75 m with its lines and then as an outline. The version with a cabin is never drawn there;
-  its pads shine under the other two, for from a deck one sees a lane from below. Farther off all are
-  one mesh of 34 triangles that the shader makes a van or a car (`hover_from_afar.gdshaderinc`).
-  Nobody may change on the way in: kind, colour (`get_livery()`, pearl or black for whoever sets out
-  in the Glare) and the size of a lamp are the same on both sides of the change.
+- **What they look like** goes by how far off they are, here and on the arteries. The car, the van
+  and the truck come from Blender (`tools/coachwork/README.md`). Near the player `HoverFleet` draws
+  them as MultiMeshes, up to 75 m with their lines and then as outlines that throw the shadow of
+  both. The car with a cabin is never drawn there; its pads shine under the other two, for from a
+  deck one sees a lane from below. Farther off all are one mesh of 34 triangles
+  (`HoverShapes.get_far_mesh()`). Every corner of it is in three places, on the car, the van and the
+  truck, and the shader takes one of them (`hover_from_afar.gdshaderinc`). Nobody may change on the
+  way in: kind, colour (`get_livery()`, pearl or black for whoever sets out in the Glare) and the
+  size of a lamp are the same on both sides of the change.
 - Somebody's car in a lane is a standing hover to them (`AirTraffic.AIR_OBSTACLES`).
 
 ## Arteries (`world/ways/artery_traffic.gd`, `data/ways/arteries.res`)

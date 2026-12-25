@@ -17,6 +17,8 @@ uniform float wide = 0.85;
 uniform float energy = 1.0;
 /// What is left of it by day.
 uniform float by_day = 0.34;
+/// Metres from the middle of a car, a van and a truck to where it begins.
+const float TAILS[3] = { 2.3, 2.8, 4.45 };
 
 varying vec3 glow;
 varying vec2 on_strip;
@@ -27,7 +29,7 @@ void vertex() {
 	float away = length(to_eye);
 	float pixel = away * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float broad = max(wide, pixel * least);
-	float back = 2.3 + VERTEX.z * f.speed * lasts;
+	float back = TAILS[f.kind] + VERTEX.z * f.speed * lasts;
 	vec3 middle = f.at + f.up * 0.7 - f.ahead * back;
 	vec3 across = normalize(cross(f.ahead, to_eye) + vec3(0.0, 1e-4, 0.0));
 	VERTEX = f.is_there && f.speed > 12.0 ? middle + across * VERTEX.x * broad : vec3(0.0);
