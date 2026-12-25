@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Relay Three on the ice walk (Codex)
+
+DeckBuilder fits the four crowd doors of one tower with a three-bar blade, patched
+ductwork, cable loops and short-range pools of warm light. No change to access.
+*У одной башни появились ориентир из трёх полос, вентиляция и свет на настиле.*
+
 ## 2026-12-25 - Blackrock districts (Codex)
 
 TowerShell steps plant rooms against selected spires. The facade groups floors into

@@ -98,6 +98,16 @@ shifts from smoked glass to pale panels between radii 750 and 1550 m. Glazed win
 and mechanical galleries span several floors so they remain readable as individual
 windows fade. Clerestories above the lower deck use the existing dusk signal.
 
+### Relay Three
+
+Follow the walk to (1535.72, 82.5, 285.38). Look along the wall for three amber
+bars above the canopy, then approach the warm patch on the floor. The blade faces
+both ways. Only the four door transforms pointing out from the tower centred at
+(1507.721, 82.5, 285.378) carry this treatment. If the tower moves, update the
+anchor in DeckBuilder. Fittings share one opaque MultiMesh per occupied cell,
+visible to 240 m. Each door has one shadowless cone fading from 32 to 48 m.
+Keep the door itself on the crowd route and free of player prompts.
+
 ### The city at night
 
 - **Windows are drawn, not lit**: `vfx/shaders/tower_facade.gdshader` gives them emission,
