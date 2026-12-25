@@ -50,15 +50,16 @@ ground before physics can answer, and `lay_over()` lifts a line over the hills.
 - **The metro** takes the boulevard (M1, `Y 92`) and the Axis avenue (M2, `Y 121`). M2 starts
   in the Caldera 100 m from the spawn and passes under the rim in a tunnel. Out on the ice it
   lies 7.5 m to the right of the avenue's middle: the tube has that. No track: hoops at intervals.
-- **The sea is empty.** People walk on decks at `Y 82.5` (`docs/architecture/transit.md`): beside
-  M1, along every finger, round the towers and over the bridges between them.
+- **The sea is empty.** People walk on decks (`docs/architecture/transit.md`): at `Y 82.5` beside
+  M1, along every finger, round the towers and over the bridges between them; at `Y 1547.5` in the
+  Manifold, where bus B3 flies at `Y 1571`; at `Y 2697.5` in the Glare. The shafts end there.
 - **Over the decks**: finger lanes at `Y 98`, bus B2 at `Y 106`, the ring lanes at `Y 114`. **Under
   them**: a ring lane at `Y 62`. In the caldera bus B1 at `Y 137` and cars at `Y 147`. **BRPD** has
   the boulevard from `Y 195` up.
 - **Arteries** cross at different heights and never meet. In Doggerland over the ground: straight
   along X 140 m, along Z 172 m, the ring 204 m, the fingers 236 m, a second ring 268 m. In the
-  Manifold `Y 1455 / 1490 / 1625 / 1660 / 1692`, in the Glare the ring at `Y 2955` and three ways out
-  at `Y 2990`. The helix round Maruyama has radius 74 m up and 92 m down. **Whatever is built up
+  Manifold `Y 1455 / 1490 / 1625 / 1660 / 1692`, in the Glare the ring at `Y 2760` and three ways out
+  at `Y 2795`. The helix round Maruyama has radius 74 m up and 92 m down. **Whatever is built up
   there keeps off them**: `ArteryPlanner` has the numbers.
 - **A BRPD call** takes the shortest way between the towers (`AirRoutes`, one flat map of
   the whole city, `core/world/navigation/`), over the rim and down onto the scene: 20 s on

@@ -42,6 +42,7 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
   day for walkers, passengers and cars. **Who they are**: `CrowdMix` (`data/crowd/`).
 - **Where something branches off a way people turn off**: a venue beside it asks for the next one
   who comes past (`Promenade.expect_turn_off`) or takes one in so many (`add_branch`).
+- **The higher, the fewer and the better dressed** (`Promenade.get_mix`, `ROOM_IN_THE_GLARE`).
 - **Between places they walk where the navmesh leads** (`CrowdSystem.find_way`), so nobody has to
   say which bridge joins what. It exists around the player only, like the crowd.
 - New kinds of places are new venues. Nothing else has to change.
