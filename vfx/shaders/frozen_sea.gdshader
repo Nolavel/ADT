@@ -4,7 +4,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 // World-locked pack ice. One tileable scalar field supplies the wind scour,
 // pressure distortion and surface slopes at independent physical scales.
 uniform sampler2D field : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform float island_shore_radius = 1520.0;
+uniform sampler2D supports : filter_nearest, repeat_disable, hint_default_black;
+uniform sampler2D coast : filter_linear, repeat_disable, hint_default_black;
+uniform mat4 to_grid;
 uniform float outer_breakup_radius = 4550.0;
 uniform float floe_scale = 0.012;
 
@@ -108,8 +110,37 @@ void fragment() {
 		col = mix(col, mix(floe, crack_color.rgb, seams * 0.85), far_off);
 	}
 
-	float shore = 1.0 - smoothstep(0.0, 260.0, abs(radial_dist - island_shore_radius + 170.0 * broad));
-	col = mix(col, brine_color.rgb, shore * (0.20 + 0.28 * drift) * (1.0 - frost));
+	// A dirty tide mark, wet pressure seam and wind-loaded apron of shards.
+	vec2 grid = (to_grid * vec4(v_world_pos, 1.0)).xz;
+	vec2 coast_uv = grid / vec2(textureSize(coast, 0)) + 0.5;
+	float land = texture(coast, coast_uv).r;
+	float contact = land * (1.0 + 0.14 * mottling + 0.08 * scour);
+	float wash = smoothstep(0.08, 0.83, contact);
+	float rubble = smoothstep(0.46, 0.76, contact) * (1.0 - smoothstep(0.78, 0.93, contact));
+	float wet = smoothstep(0.81, 0.97, contact);
+	col = mix(col, brine_color.rgb, wash * 0.69);
+	col = mix(col, snow, rubble * clamp(0.33 + 1.8 * mottling + scour, 0.0, 0.9));
+	col = mix(col, crack_color.rgb, wet * 0.88);
+	float relief = 0.15 * rubble + 0.11 * wash * scour;
+	vec4 site = texture(supports, xz / (8.0 * vec2(textureSize(supports, 0))) + 0.5);
+	if (site.b > 0.0 && pixel < 2.5) {
+		vec2 rel = mod(xz - site.rg * 48.0 + 24.0, 48.0) - 24.0;
+		float radius = site.b * 8.0;
+		float dist = (site.a > 0.75 ? max(abs(rel.x), abs(rel.y)) : length(rel)) - radius;
+		float fade = (1.0 - smoothstep(3.3, 5.2, dist)) * (1.0 - smoothstep(0.65, 2.5, pixel));
+		float d = dist + 0.54 * scour + 0.29 * mottling;
+		float foot = 1.0 - smoothstep(0.03, 0.46 + pixel, d);
+		float ring = smoothstep(0.1, 0.5, d) * (1.0 - smoothstep(0.58, 1.5 + 0.65 * drift, d));
+		float angle = atan(rel.y, rel.x + 0.0001);
+		float fault = abs(sin(angle * 5.0 + 0.42 * sin(angle * 3.0) + 0.4 * mottling + 0.25 * scour));
+		float ray = (1.0 - smoothstep(0.012, 0.09 + pixel, fault)) * (1.0 - smoothstep(0.03, 0.5, pixel));
+		float chips = ring * clamp(0.61 + scour + mottling, 0.05, 1.0);
+		col = mix(col, ice_shadow_color.rgb * 0.48, fade * 0.52);
+		col = mix(col, snow, chips * fade);
+		col = mix(col, crack_color.rgb, max(foot, ray * 0.76) * fade);
+		relief += (0.18 * chips - 0.04 * ray) * fade;
+		wet = max(wet, foot * fade);
+	}
 	float edge = smoothstep(outer_breakup_radius - 300.0, outer_breakup_radius + 750.0, radial_dist);
 	float water = edge * (1.0 - 0.65 * step(edge, pack.y * 0.85 + 0.15));
 	col = mix(col, open_water_color.rgb, water);
@@ -120,11 +151,11 @@ void fragment() {
 	vec3 r1 = cross(dy, NORMAL);
 	vec3 r2 = cross(NORMAL, dx);
 	float det = dot(dx, r1);
-	float height = 0.09 * lip - 0.045 * split + 0.0015 * grit + 0.012 * scour + 0.05 * frost;
+	float height = relief + 0.09 * lip - 0.045 * split + 0.0015 * grit + 0.012 * scour + 0.05 * frost;
 	vec3 slope = (dFdx(height) * r1 + dFdy(height) * r2) * sign(det) / max(abs(det), 1e-8);
 	NORMAL = normalize(NORMAL - clamp(slope, vec3(-0.28), vec3(0.28)) * (1.0 - water));
 	float far_view = smoothstep(65.0, 380.0, length(VERTEX));
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.32, 0.82, max(frost, lip)), 0.75, far_view);
+	ROUGHNESS = mix(mix(0.32, 0.82, max(frost, lip) * (1.0 - wet)), 0.75, far_view);
 	SPECULAR = mix(0.34, 0.18, frost);
 }

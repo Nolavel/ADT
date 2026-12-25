@@ -75,6 +75,20 @@ Only the edge facing that span opens. Station signs show the current and next
 finger in ring order. The Maruyama shaft has no direct connection to the ring.
 Hold Shift while confirming a ride to descend at a middle landing.
 
+### Ice at the waterline
+
+At StreamingSystems.initialized, FrozenSea samples crossings of the terrain height
+grid with sea level. A six-cell falloff follows the inlets. A separate 1280²
+nearest-filtered atlas covers 10240 m. Each texel points to the closest stamped
+support at its centre. Coordinates wrap every 48 m to preserve local precision.
+Keep these scales in sync with frozen_sea.gdshader. Closely spaced piles can
+share a texel. The atlas is for shading only, never for navigation.
+
+The tide mark in tower_facade.gdshader assumes the 20 m buried segment in
+CityLayout. Copies batches the scattered fragments into 180 m cells with a
+245 m visibility range. Check the east coast from (1410,82,275) and the piling
+from (1541,47.2,254). Keep ice footsteps and the landing plane intact.
+
 ### Tower shells and sight lines
 
 `world/city_lights/tower_shell.gd` fits the baked wall, using the actual transfer deck,

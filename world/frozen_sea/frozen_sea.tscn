@@ -18,7 +18,6 @@ noise = SubResource("Noise_ice")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_frozen_sea"]
 shader = ExtResource("2_frozen_shader")
-shader_parameter/island_shore_radius = 1520.0
 shader_parameter/outer_breakup_radius = 4550.0
 shader_parameter/field = SubResource("NoiseTexture_ice")
 shader_parameter/floe_scale = 0.012
