@@ -215,6 +215,8 @@ one is how this file drifted four times.
   The Relay Three windbreak uses solid wall panels. Keep the sight gap between
   runs clear of collision and leave recognition to ordinary perception.
   Roof plant shares the crown collision and remains visible at every mesh LOD.
+- **Ice relief is visual.** The shelf stays level at SEA_LEVEL for walking and
+  landing. Surface fractures and drifts use world coordinates. They do not open holes.
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
   belong up there. On the ice itself stand pilings.

@@ -12,6 +12,18 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Floes from above
+
+The new ice kept its frost at any distance, and from a tower that was a pattern. Farther than 130 m it goes
+over into floes again, each in its own tone, with Codex's crooked seams round them. Costs no more than before.
+> *Вблизи иней и трещины, сверху снова читаются крупные льдины.*
+
+## 2026-12-25 - Wind-scoured ice (Codex)
+
+FrozenSea uses a seamless noise field for drift, uneven fracture lips and relief.
+The floor, collision, tower footings and outer shelf limits stay put.
+*На льду видны полосы инея по ветру, тёмные разломы и светлые края. Проходимость прежняя.*
+
 ## 2026-12-25 - Nobody stands in the lens
 
 In a full metro car somebody's back filled the picture for the whole ride. People and their Votives are
