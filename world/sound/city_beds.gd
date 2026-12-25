@@ -34,8 +34,10 @@ func _ready() -> void:
 	name = "CityBeds"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for id: StringName in [&"bed_low", &"bed_mid", &"bed_high", &"wind"]:
-		var bed := AudioStreamPlayer.new()
 		var def := SoundSystems.get_def(id)
+		if def == null:
+			continue
+		var bed := AudioStreamPlayer.new()
 		bed.stream = def.streams[0]
 		bed.bus = def.bus
 		add_child(bed)
@@ -65,6 +67,8 @@ func update(delta: float, ear: Vector3, openness: float, hour: float) -> void:
 
 
 func _set_level(id: StringName, wanted: float, delta: float) -> void:
+	if not _beds.has(id):
+		return
 	_levels[id] = lerpf(_levels[id], wanted, Smoothing.damp_factor(1.1, delta))
 	var bed := _beds[id]
 	var is_heard := _levels[id] > 0.004

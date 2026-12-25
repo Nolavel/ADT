@@ -40,7 +40,8 @@ closed set of autoloads on 2026-12-25; until then nothing in the game made a noi
 - **What sounds in a cabin rides along**: `SoundSystems` carries a speaker with the cabin it is in,
   and whoever hums on board gives `heard.ear_velocity` for their own.
 - **The game stops its sounds before it closes** and waits 150 ms (`SoundSystems.LAST_MIX`): the
-  engine reports whatever it still holds then as an error, and CI fails on it.
+  engine reports whatever it still holds then as an error, and CI fails on it. With `--write-movie`
+  there is no mix after the last frame, so whoever only wants pictures starts with `-- --silent`.
 - **Nothing hums for free.** `tell()` runs ten times a second. Look first at who is near at all, and
   only then at where exactly.
 

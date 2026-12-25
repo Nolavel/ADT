@@ -28,6 +28,8 @@ enum Part { ALL, CITY, OWN }
 ## not every script that ever makes a noise without a compiler.
 const BANK_PATH: String = "res://data/sound_bank.tres"
 const SETTINGS: String = "user://sound.cfg"
+## `godot … -- --silent`: for whoever only wants to look (tools/render_probe).
+const SILENT_RUN: String = "--silent"
 const SPEAKERS: int = 20
 const FLAT_SPEAKERS: int = 5
 const SILENT: float = -60.0
@@ -59,12 +61,8 @@ var _until_saved: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var bank := load(BANK_PATH) as SoundBank
-	if bank == null:
-		push_error("[SoundSystems] no bank at %s, the game stays silent" % BANK_PATH)
-	else:
-		for def in bank.sounds:
-			_defs[def.id] = def
+	if not OS.get_cmdline_user_args().has(SILENT_RUN):
+		_open_bank()
 	for i in SPEAKERS:
 		var speaker := AudioStreamPlayer3D.new()
 		speaker.area_mask = 0
@@ -95,6 +93,16 @@ func _process(delta: float) -> void:
 		_until_saved -= delta
 		if _until_saved <= 0.0:
 			_save_settings()
+
+
+## Without a bank every name in the game is a name it does not know, and it is silent.
+func _open_bank() -> void:
+	var bank := load(BANK_PATH) as SoundBank
+	if bank == null:
+		push_error("[SoundSystems] no bank at %s, the game stays silent" % BANK_PATH)
+		return
+	for def in bank.sounds:
+		_defs[def.id] = def
 
 
 # -- Once -----------------------------------------------------------------

@@ -65,12 +65,17 @@ mkdir -p "$OUT_DIR"
 # draws, so frame N is always the same moment of game time no matter how long
 # the machine took to get there. That is what makes two screenshots
 # comparable across runs.
+#
+# --silent: a movie is mixed frame by frame, so whatever still sounds in the last frame is
+# never taken back by the engine, which calls it an error. This looks, it does not listen;
+# the boot job starts the same world with its sound on.
 xvfb-run -a -s "-screen 0 1280x720x24" \
 	godot --display-driver x11 --rendering-driver "$DRIVER" \
 	--resolution 1280x720 \
 	--fixed-fps "$FPS" \
 	--write-movie "$OUT_DIR/frame.png" \
 	--quit-after "$FRAMES" \
+	-- --silent \
 	> "$OUT_DIR/render.log" 2>&1 || true
 
 LAST=$(ls "$OUT_DIR"/frame*.png 2>/dev/null | tail -n 1)

@@ -247,6 +247,8 @@ func _find_cabin(delta: float) -> void:
 
 ## The ride from inside, higher and louder the faster it is.
 func _ride(delta: float, id: StringName) -> void:
+	if SoundSystems.get_def(id) == null:
+		id = &""
 	_inside_level = move_toward(_inside_level, 1.0 if id == _inside_id and id != &"" else 0.0, delta * 3.0)
 	if _inside_level <= 0.0 and id != _inside_id:
 		_inside_id = id
