@@ -3,10 +3,24 @@
 [ext_resource type="Script" path="res://world/frozen_sea/frozen_sea.gd" id="1_frozen_sea"]
 [ext_resource type="Shader" path="res://vfx/shaders/frozen_sea.gdshader" id="2_frozen_shader"]
 
+[sub_resource type="FastNoiseLite" id="Noise_ice"]
+seed = 417
+frequency = 0.025
+fractal_octaves = 5
+fractal_gain = 0.54
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture_ice"]
+width = 512
+height = 512
+seamless = true
+generate_mipmaps = true
+noise = SubResource("Noise_ice")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_frozen_sea"]
 shader = ExtResource("2_frozen_shader")
 shader_parameter/island_shore_radius = 1520.0
 shader_parameter/outer_breakup_radius = 4550.0
+shader_parameter/field = SubResource("NoiseTexture_ice")
 shader_parameter/floe_scale = 0.012
 shader_parameter/ice_base_color = Color(0.46, 0.56, 0.62, 1)
 shader_parameter/ice_shadow_color = Color(0.24, 0.32, 0.38, 1)

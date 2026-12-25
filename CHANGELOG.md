@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-25 - Wind-scoured ice (Codex)
+
+FrozenSea uses a seamless noise field for drift, uneven fracture lips and relief.
+The floor, collision, tower footings and outer shelf limits stay put.
+*На льду видны полосы инея по ветру, тёмные разломы и светлые края. Проходимость прежняя.*
+
 ## 2026-12-25 - A break in the wind (Codex)
 
 DeckBuilder mounts two patched screens on the outer rail at Relay Three.
