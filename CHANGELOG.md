@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — pipilazio ordinata (Codex)
+
+Reshape the coupe fenders and tail, inset the lift pods and replace the badges.
+Project the new lettering onto the deck. Keep the passenger vehicle unchanged.
+
+*У купе изменены крылья, корма, посадка модулей и надпись на кузове.*
+
 ## 2026-12-26 — Revival hover coupe (Codex)
 
 Add a Blender generator for a separate exterior study with four canted lift

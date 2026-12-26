@@ -1,9 +1,9 @@
 # NOW
 
-Last updated: 2026-12-26 by Codex (`codex/revival` on `main`)
+Last updated: 2026-12-26 by Codex (`codex/ordinata` on `main`)
 
 ## Current task
-Revival exterior study in tools/coachwork. Blackrock stays in service.
+pipilazio ordinata exterior study in tools/coachwork. Blackrock stays in service.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
