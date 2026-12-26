@@ -12,6 +12,19 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland 5 distinct functional kits (`world-10km-strata`)
+
+Saved two new concept sheets (`doggerland_5_kits_lineup.jpg`, `doggerland_mixed_street_detail.jpg`)
+into `docs/concepts/doggerland_lower/` and updated `docs/doggerland_lower_district_plan.md` with the
+5-kit breakdown and Blender game-ready + LOD roadmap. Replaced the single-kit pilot geometry with
+`DoggerlandKitParts` (`world/doggerland/kits/doggerland_kit_parts.gd`) and `DoggerlandKits`
+(`world/doggerland/kits/doggerland_kits.gd`): `01 Tenement Hive`, `02 Market Arcade`,
+`03 Hover Repair Dock`, `04 Utility Pump House`, and `05 Freight & Taxi Transfer`, showcased side
+by side in `LowerDoggerlandPilot` with recessed openings, drip lintels, shutters, flanged pipes,
+AC cages, cisterns, gantry crane, truss lift tower, and two `5 × 7 m` H-pads.
+
+> *Добавлены 2 новых концепт-листа в `docs/concepts/doggerland_lower/`, обновлён план под 5 функциональных китов и будущий Blender game-ready/LOD пайплайн. Пилот `LowerDoggerlandPilot` пересобран на библиотеке `DoggerlandKitParts`/`DoggerlandKits` из 5 различных типов зданий с архитектурной детализацией.*
+
 ## 2026-12-26 - Lower Doggerland pilot terraced block (`world-10km-strata`)
 
 Built `LowerDoggerlandPilot` (`world/doggerland/lower_doggerland_pilot.gd`, registered after
