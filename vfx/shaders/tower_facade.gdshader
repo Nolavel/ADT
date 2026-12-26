@@ -31,6 +31,9 @@ const int FACE_PRECAST = 12;
 const int FACE_COPPER = 13;
 const int FACE_LOUVRE = 14;
 const int FACE_HATCH = 15;
+const int FACE_DIFFUSER = 16;
+const int FACE_WARNING = 17;
+const int FACE_STENCIL = 18;
 
 const float BAY = 4.0;
 const float STOREY = 4.0;
@@ -268,6 +271,12 @@ void fragment() {
 		navigation = sodium * slot * joint.x * (1.0 - pier) * smoothstep(0.25, 0.8, occupied) * (0.5 + dusk);
 		day *= 0.52 + 0.48 * smoothstep(0.32, 0.48, height);
 		rough = 0.68;
+	} else if (face == FACE_DIFFUSER) {
+		day = vec3(0.83, 0.62, 0.33);
+		navigation = vec3(3.0, 1.94, 0.81);
+	} else if (face == FACE_WARNING || face == FACE_STENCIL) {
+		day = face == FACE_WARNING ? vec3(0.82, 0.31, 0.033) : vec3(0.72, 0.77, 0.71);
+		navigation = day * (0.12 + 0.22 * dusk);
 	} else if (face >= FACE_PRECAST && face <= FACE_HATCH) {
 		// Metre UVs. Fade each frequency before the joints become subpixel.
 		vec2 px = max(fwidth(UV), vec2(0.001));

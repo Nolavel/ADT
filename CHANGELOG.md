@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Terrace service bays (Codex)
+
+Equip Maruyama entrances 01–04 with air returns, feeds, junction boxes and signs.
+Bake small fixtures into the nearest LOD only. Fade four downward lights by 80 m.
+Keep the shared collision resource and both reduced index buffers intact.
+
+*У четырёх служебных входов появились номера, вентиляция, кабели и свет под козырьками.*
+
 ## 2026-12-26 — Citadel cladding (Codex)
 
 Bake four facade codes into Maruyama's Glare mesh. Filter panel joints and

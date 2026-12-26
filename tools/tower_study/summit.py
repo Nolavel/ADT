@@ -27,6 +27,52 @@ def loft(name, base, top, w, d, face, x=0, z=0, taper=1, cut=.31, lod=2):
     parts.append([name, face, lod, verts, faces])
 
 
+def service_bay(x, side, number):
+    """Viewer-relative metres. Decorative equipment stays out of the collision hull."""
+    def box(label, u, y, z, width, height, depth, finish):
+        a, b, c = x+side*u, 3362+y, side*(156+z)
+        verts = [[a+i*width/2, b+j*height/2, c+k*depth/2]
+                 for j in (-1, 1) for i,k in ((-1,-1),(1,-1),(1,1),(-1,1))]
+        faces = [[0,1,2,3], [7,6,5,4]]
+        for i in range(4):
+            n = (i+1) % 4
+            faces.append([i, i+4, n+4, n])
+        parts.append([label, finish, 0, verts, faces, False])
+
+    # Two independently sized air returns on the equipment side.
+    hand = 1 if number in (1, 4) else -1
+    for u, count in [(4.15, 9), (6.05, 6)]:
+        box('Intake', hand*u, 1.77, .07, 1.75, 1.92, .2, 14)
+        for i in range(count):
+            box('Slat', hand*u, .99+i*1.58/(count-1), .195, 1.59, .084, .15, 12)
+    for i in range(3):
+        u = hand*(2.32+i*.19)
+        finish = 13 if i == 1 else 12
+        box('Riser', u, 1.53+i*.08, .14, .104, 3.06+i*.16, .115, finish)
+        box('Feed', (u+hand*7.2)/2, 3.06+i*.16, .14, 7.29-abs(u), .107, .115, finish)
+    for y in (.35, 1.42, 2.72):
+        box('Clamp', hand*2.51, y, .205, .68, .08, .125, 14)
+    box('Junction', hand*2.51, 1.93, .19, .78, .74, .32, 14)
+    box('Pilot', hand*2.51, 2.11, .36, .25, .055, .04, 16)
+    for s in [-1, 1]:
+        box('Door jamb', s*1.72, 1.65, .16, .16, 3.3, .38, 12)
+        box('Warning', s*1.72, 1.2, .36, .145, .28, .04, 17)
+        box('Canopy brace', s*6.9, 3.37, 2.05, .18, .46, 4.25, 12)
+    box('Work light', 0, 3.48, 1.87, 3.6, .22, .46, 14)
+    box('Diffuser', 0, 3.35, 1.87, 3.42, .055, .36, 16)
+    # Recessed, two-digit block stencil. Orient outward on both sides.
+    centre = -hand*4.35
+    box('Plate', centre, 1.91, .08, 2.73, 2.48, .20, 14)
+    box('Band', centre, .91, .195, 2.48, .12, .05, 17)
+    segments = [(0,.74),(.41,.37),(.41,-.37),(0,-.74),(-.41,-.37),(-.41,.37),(0,0)]
+    glyphs = ['012345','12','01643','01623','5612']
+    for offset, digit in [(-.57,0),(.57,number)]:
+        for index in glyphs[digit]:
+            dx,dy = segments[int(index)]
+            w,h = (.81,.144) if dx == 0 else (.144,.72)
+            box('Stencil', centre+offset+dx, 2.04+dy, .196, w, h, .045, 18)
+
+
 # Doggerland. Retaining walls and furnace ribs climb past the inhabited terraces.
 loft('Rock shoe', -30, 32, 37.44, 37.44, 7, cut=.16)
 loft('Kiln', 32, 780, 31, 31, 9, taper=.69)
@@ -105,6 +151,7 @@ for sign in [-1, 1]:
     # Maintenance access at terrace level. Keep the central flight path open.
     for side in [-1, 1]:
         x = sign*126
+        service_bay(x, side, 1 + int(sign < 0) + 2*int(side < 0))
         loft('Service vestibule', 3362, 3367, 8, 3, 14, x, side*153, lod=1)
         loft('Sliding doors', 3362, 3365.2, 1.65, .24, 15, x, side*156, lod=1)
         loft('Canopy', 3365.6, 3366.1, 9, 5, 13, x, side*156, lod=1)
