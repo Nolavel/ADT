@@ -6,8 +6,9 @@
 # way is free again. So it follows a wall to its corner and does not dither in front of it.
 # Rising ground is no wall, DroneBase climbs with it.
 #
-# Every trip has its time. Some places cannot be reached, and nobody should fly round a tower
-# for the rest of their life.
+# It has no map. The towers are blocks and it finds its way round them, but in a dead end
+# deeper than it feels it goes back and forth. So every trip has its time, and then it is
+# given up.
 # =============================================================================
 extends RefCounted
 class_name DronePilot
