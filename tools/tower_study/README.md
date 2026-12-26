@@ -1,7 +1,23 @@
 # Three stations in the ice
 
-Design study only. The national references are proposals for architectural schools.
-No political borders, new collision, transit routes or production placements are implied.
+Runtime replacements in CityLayout.HUBS retain the existing IDs, positions and heights.
+Relay replaces out_152 (600 m), Gate ice_197 (600 m), Meridian ice_276 (500 m).
+Architectural references do not assign political borders. These are exterior landmarks.
+No new routes or station services. The table describes the original Blender scale.
+
+From an imported project root run
+
+```sh
+blender -b tools/tower_study/ADT_Towers.blend --python-exit-code 1 -P tools/tower_study/export.py
+godot --headless --script tools/tower_study/bake.gd
+godot --headless --script tools/tower_study/check.gd --quit-after 30
+```
+
+Expect “Hub checks passed”. The bake shares one surface between streaming rings.
+The two reduced index buffers preserve the main openings. Collision uses the original
+shell plus four piling boxes. Ground navigation uses low structural parts below +50 m.
+Keep widths within ArteryPlanner.HUB_HALF and update beacon offsets if moving masts.
+
 The comparison is in metres, with a shared deck at +34 m. Heights include masts.
 
 | Study | Reading at 2 km | Approach by hover | Walk from the station |

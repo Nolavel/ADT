@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Shape3D" path="res://world/city_lights/hubs/meridian_wall.res" id="1_vqvtb"]
+[ext_resource type="Material" path="res://assets/tres/tower_facade_silhouette.tres" id="2_b45pj"]
+[ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/meridian.res" id="3_2eih5"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7rm6e"]
+size = Vector3(15.600002, 52, 14.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vqli7"]
+size = Vector3(15.600002, 52, 14.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kxpyy"]
+size = Vector3(15.600002, 52, 14.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_u5nni"]
+size = Vector3(15.600002, 52, 14.82)
+
+[node name="Meridian" type="Node3D" unique_id=1328908668]
+metadata/gbx_size = Vector3(142.74, 500, 104.13)
+metadata/gbx_kind = "silhouette"
+metadata/gbx_foundation = "ice"
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=976917230 groups=["wall"]]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Col_Shell" type="CollisionShape3D" parent="StaticBody3D" unique_id=1033927399]
+shape = ExtResource("1_vqvtb")
+metadata/navigation_boxes = Array[AABB]([AABB(-48.75, 1, 14.82, 22.62, 5, 20.279999), AABB(-48.75, 1, -35.1, 22.62, 5, 20.279999), AABB(26.13, 1, 14.82, 22.62, 5, 20.279999), AABB(26.13, 1, -35.1, 22.62, 5, 20.279999), AABB(-67.86, 28, -40.95, 135.72, 5, 81.9), AABB(-71.37, 33, -43.68, 142.74, 2, 87.36), AABB(-60.9255, 1.9958, 19.7309, 28.251, 43.5206, 20.598202), AABB(-60.9255, 1.9958, -40.3291, 28.251, 43.5206, 20.598202), AABB(-60.45, 35, 22.62, 44.460003, 8.895699, 18.72), AABB(32.6745, 1.9958, 19.7309, 28.251, 43.5206, 20.598202), AABB(32.6745, 1.9958, -40.3291, 28.251, 43.5206, 20.598202), AABB(15.99, 35, 22.62, 44.460007, 8.895699, 18.72), AABB(-14.82, 41.4696, 33.54, 29.64, 1.2129974, 14.040001), AABB(-13.26, 43.087, 31.2, 26.52, 1.2129974, 18.719997), AABB(-11.7, 44.7043, 28.86, 23.4, 1.2131004, 23.399998), AABB(-9.789, 35, 39.39, 0.8579998, 7.2783012, 2.3400002), AABB(-6.669, 35, 39.39, 0.8580003, 7.2783012, 2.3400002), AABB(-3.549, 35, 39.39, 0.85800004, 7.2783012, 2.3400002), AABB(-0.429, 35, 39.39, 0.858, 7.2783012, 2.3400002), AABB(2.691, 35, 39.39, 0.85800004, 7.2783012, 2.3400002), AABB(5.811, 35, 39.39, 0.8580003, 7.2783012, 2.3400002), AABB(8.931, 35, 39.39, 0.8579998, 7.2783012, 2.3400002), AABB(-65.13, 43.087, -44.07, 130.26, 47.713, 88.14), AABB(-64.74, 43.087, 35.1, 8.579998, 54.1826, 8.580002), AABB(-64.74, 43.087, -43.68, 8.579998, 54.1826, 8.580002), AABB(56.16, 43.087, 35.1, 8.579998, 54.1826, 8.580002), AABB(56.16, 43.087, -43.68, 8.579998, 54.1826, 8.580002), AABB(-13.65, 43.8957, 33.15, 27.3, 98.660805, 16.379997), AABB(-13.65, 43.8957, -49.53, 27.3, 98.660805, 16.379997)])
+
+[node name="Col_Piling0" type="CollisionShape3D" parent="StaticBody3D" unique_id=1627479968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.440002, 6, 24.96)
+shape = SubResource("BoxShape3D_7rm6e")
+
+[node name="Col_Piling1" type="CollisionShape3D" parent="StaticBody3D" unique_id=1062023945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.440002, 6, -24.96)
+shape = SubResource("BoxShape3D_vqli7")
+
+[node name="Col_Piling2" type="CollisionShape3D" parent="StaticBody3D" unique_id=1294257358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.440002, 6, 24.96)
+shape = SubResource("BoxShape3D_kxpyy")
+
+[node name="Col_Piling3" type="CollisionShape3D" parent="StaticBody3D" unique_id=1694703597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.440002, 6, -24.96)
+shape = SubResource("BoxShape3D_u5nni")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=122999756]
+material_override = ExtResource("2_b45pj")
+mesh = ExtResource("3_2eih5")

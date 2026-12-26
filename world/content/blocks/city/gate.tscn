@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/tres/tower_facade_content.tres" id="1_a7gui"]
+[ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/gate.res" id="2_374vq"]
+
+[node name="Gate" type="Node3D" unique_id=982438267]
+metadata/beacon_offset = Vector3(-37.24, 0, 0)
+metadata/gbx_size = Vector3(165.29999, 600, 85.12)
+metadata/gbx_kind = "content"
+metadata/gbx_foundation = "ice"
+
+[node name="Shared" type="Node3D" parent="." unique_id=1140011540]
+
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=1942127777]
+material_override = ExtResource("1_a7gui")
+mesh = ExtResource("2_374vq")

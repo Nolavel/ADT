@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/tres/tower_facade_content.tres" id="1_p5xwj"]
+[ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/meridian.res" id="2_lwdmr"]
+
+[node name="Meridian" type="Node3D" unique_id=1899757251]
+metadata/gbx_size = Vector3(142.74, 500, 104.13)
+metadata/gbx_kind = "content"
+metadata/gbx_foundation = "ice"
+
+[node name="Shared" type="Node3D" parent="." unique_id=1815071311]
+
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=1252969362]
+material_override = ExtResource("1_p5xwj")
+mesh = ExtResource("2_lwdmr")
