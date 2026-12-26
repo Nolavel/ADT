@@ -180,3 +180,20 @@ What goes round a tube has its origin in the middle of it, and the tube goes alo
 way out stand on the floor, under the bell and under the mouth; the board of the one and the way out
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
+
+## Revival hover coupe study
+
+Reconstruct the four supplied H. David Willke 356 revival views with four
+canted lift ducts. This is a static exterior with opaque smoked glazing.
+The taxi contributes the chassis layout only. No seats, flight controller
+or passenger interaction. The envelope including pods is 4.521 × 2.627 ×
+1.350 m. Keep this out of the Blackrock passenger swap.
+
+Run in Blender 4.3.2 from project root, with output outside the Godot import tree.
+
+```sh
+OUT="$PWD/../Revival" SAVE=1 TAG=Revival PCT=80 SAMPLES=40 VIEWS="Front Back Face Plan" blender -b --python-exit-code 1 -P tools/coachwork/revival.py
+```
+
+The editable file is saved before conversion. The GLB has a single mesh
+with nine material surfaces. It omits the camera, lighting and stage.
