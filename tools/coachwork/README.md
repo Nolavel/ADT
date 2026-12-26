@@ -180,22 +180,3 @@ What goes round a tube has its origin in the middle of it, and the tube goes alo
 way out stand on the floor, under the bell and under the mouth; the board of the one and the way out
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
-
-## Porsche 356 Revival Hover Coupe (standalone PBR asset)
-
-`porsche356_hover.py` builds a standalone dark satin-graphite neo-retro hover coupe closely
-following the H. David Willke 356 Revival concept, with **all four wheels and road chassis replaced
-by hover turbines**: tucked downward-vectored corner repulsor nacelles, outer turbine spoke discs
-with thin cyan stator halo rings, flat carbon belly pan, and twin rear boost nozzles. Saves
-`Porsche356Hover.blend` (`LOD0` and hidden `LOD1` collections with clean named parts) and exports
-merged multi-material PBR GLBs (does not modify `Blackrock` / `HoverCar`).
-
-```sh
-blender -b -t 4 --python-exit-code 1 -P tools/coachwork/porsche356_hover.py
-```
-
-| Asset | GLB | Triangles | Primitives (materials) |
-| --- | ---: | ---: | ---: |
-| `LOD0` (`porsche356_hover.glb`) | 1 146 KB | 41 026 | 18 |
-| `LOD1` (`porsche356_hover_lod1.glb`) | 389 KB | 13 162 | 15 |
-

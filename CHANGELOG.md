@@ -12,22 +12,6 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-26 - Porsche 356 Revival Hover Coupe (Blender PBR LOD0/LOD1, `world-10km-strata`)
-
-Authored standalone Blender 4.0+ parametric coachwork asset `tools/coachwork/porsche356_hover.py`
-→ `tools/coachwork/Porsche356Hover.blend`, exporting merged multi-material PBR GLBs
-`assets/vehicles/porsche356_hover.glb` (**LOD0**, `41 026 tris`, `1 146 KB`, `18` primitives) and
-`assets/vehicles/porsche356_hover_lod1.glb` (**LOD1**, `13 162 tris`, `389 KB`, `15` primitives).
-Closely matches the H. David Willke 356 Revival silhouette (recessed round DRL headlight tunnels,
-conformal vertical-slatted cheek intakes with ice-blue fog projectors, seamless wrap-around smoked
-canopy, knife-blade digital mirrors, 31-slat rear louver oval, `PORSCHE` lettering, raycast-snapped
-unbroken 148° glowing tail blade) with **all four wheels replaced by hover engines** (tucked
-downward repulsor nacelles, outer turbine-spoke aero discs with cyan halo rings, carbon belly pan,
-and twin rear boost nozzles). Standalone asset — `Blackrock` / `HoverCar` untouched. Verified in
-Godot 4.8 Forward+ studio (`8` angles, `DRAW=45–65`).
-
-> *Собран в Blender по 4 референсам отдельный PBR-ассет ховер-купе **Porsche 356 Revival** (`porsche356_hover.py` → `Porsche356Hover.blend`, `porsche356_hover.glb` LOD0 `41 026 tris` и `porsche356_hover_lod1.glb` LOD1 `13 162 tris`): круглые фары с горизонтальными DRL, жалюзийные передние воздухозаборники с голубыми ПТФ, зеркала-лезвия, 31-ламельная задняя решётка, шильдик `PORSCHE`, сплошная 148° задняя световая полоса; вместо колёс и шасси — 4 утопленных вниз ховер-гондолы, боковые турбинные диски со спицами и циановым кольцом, карбоновое днище и 2 кормовых буст-сопла.*
-
 ## 2026-12-26 - Lower Doggerland Kits 07–09: Heavy Repair, Med Clinic & Capsule Hotel (`world-10km-strata`)
 
 Authored three new game-ready Blender LOD0/1/2 kits via `tools/doggerland_kits/build_kits_07_09.py`
