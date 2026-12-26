@@ -29,6 +29,14 @@ ball one hits are as they were. `SearchlightBeam` is the light in the air of cru
 pale disc at its end.
 > *Дроны сделаны заново: по глазу видно, куда смотрит, сбитый гаснет и лежит на боку.*
 
+## 2026-12-26 — Maruyama landmark (Codex)
+
+Replace both streaming shells in place. Terraced Doggerland, twin Manifold
+blades and a Glare lantern meet inside the inversion decks.
+Reserve the envelope in the planner and test clearance against the baked shell.
+
+*На вершине острова одна башня проходит через три страты с разной архитектурой.*
+
 ## 2026-12-26 — Three ice landmarks (Codex)
 
 Replace out_152, ice_197 and ice_276 in place with Relay, Gate and Meridian.

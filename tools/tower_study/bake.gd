@@ -101,10 +101,11 @@ func bake(key: String, parts: Array) -> void:
 		elif key == "gate":
 			root.set_meta(&"beacon_offset", Vector3(-37.24, 0, 0))
 		var bounds := mesh.get_aabb().size
-		bounds.y -= 20
+		var summit := key == "twr_72x72_h3700_rock"
+		bounds.y -= 30 if summit else 20
 		root.set_meta("gbx_size", bounds)
 		root.set_meta("gbx_kind", ring)
-		root.set_meta("gbx_foundation", "ice")
+		root.set_meta("gbx_foundation", "rock" if summit else "ice")
 		var parent := root
 		if ring == "silhouette":
 			var body := StaticBody3D.new()
