@@ -55,6 +55,14 @@ const CATALOG: Dictionary = {
 }
 
 
+const PROP_CATALOG: Dictionary = {
+	"drain_channel": preload("res://assets/buildings/doggerland/drain_channel.glb"),
+	"lantern_bollard": preload("res://assets/buildings/doggerland/lantern_bollard.glb"),
+	"plaza_bench": preload("res://assets/buildings/doggerland/plaza_bench.glb"),
+	"pipe_bridge": preload("res://assets/buildings/doggerland/pipe_bridge.glb"),
+}
+
+
 ## Instantiate a Blender kit GLB under `parent` at `local_xf`, wire LOD visibility
 ## ranges + painterly material, and return collision/pad metadata.
 static func spawn_kit(parent: Node3D, kit_id: String, local_xf: Transform3D,
@@ -64,7 +72,7 @@ static func spawn_kit(parent: Node3D, kit_id: String, local_xf: Transform3D,
 	var inst := scene.instantiate() as Node3D
 	inst.name = node_name if not node_name.is_empty() else kit_id.capitalize()
 	inst.transform = local_xf
-	_configure_lods(inst)
+	_configure_lods(inst, LOD0_END, LOD1_END, LOD2_END)
 	parent.add_child(inst)
 
 	var pads: Array[Transform3D] = []
@@ -78,7 +86,19 @@ static func spawn_kit(parent: Node3D, kit_id: String, local_xf: Transform3D,
 	}
 
 
-static func _configure_lods(root: Node) -> void:
+## Instantiate a Blender landscape/utility prop GLB under `parent` with tighter prop LODs.
+static func spawn_prop(parent: Node3D, prop_id: String, local_xf: Transform3D,
+		node_name: String = "") -> Node3D:
+	var scene: PackedScene = PROP_CATALOG[prop_id]
+	var inst := scene.instantiate() as Node3D
+	inst.name = node_name if not node_name.is_empty() else prop_id.capitalize()
+	inst.transform = local_xf
+	_configure_lods(inst, 55.0, 140.0, 420.0)
+	parent.add_child(inst)
+	return inst
+
+
+static func _configure_lods(root: Node, l0_end: float, l1_end: float, l2_end: float) -> void:
 	for child in root.get_children():
 		if child is MeshInstance3D:
 			var mi := child as MeshInstance3D
@@ -88,16 +108,16 @@ static func _configure_lods(root: Node) -> void:
 			match mi.name:
 				"LOD0":
 					mi.visibility_range_begin = 0.0
-					mi.visibility_range_end = LOD0_END
+					mi.visibility_range_end = l0_end
 					mi.visibility_range_end_margin = 6.0
 				"LOD1":
-					mi.visibility_range_begin = LOD0_END
+					mi.visibility_range_begin = l0_end
 					mi.visibility_range_begin_margin = 6.0
-					mi.visibility_range_end = LOD1_END
+					mi.visibility_range_end = l1_end
 					mi.visibility_range_end_margin = 12.0
 				"LOD2":
-					mi.visibility_range_begin = LOD1_END
+					mi.visibility_range_begin = l1_end
 					mi.visibility_range_begin_margin = 12.0
-					mi.visibility_range_end = LOD2_END
+					mi.visibility_range_end = l2_end
 					mi.visibility_range_end_margin = 24.0
-		_configure_lods(child)
+		_configure_lods(child, l0_end, l1_end, l2_end)

@@ -12,6 +12,19 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland full 19-building expansion & Blender LOD props (`world-10km-strata`)
+
+Authored four game-ready Blender LOD0/1/2 landscape/utility props (`tools/doggerland_kits/build_props.py`
+→ `assets/buildings/doggerland/{drain_channel,lantern_bollard,plaza_bench,pipe_bridge}.glb`, 145 KB total).
+Built all three terrain-informed expansion wings around the Pilot Spine in `world/doggerland/doggerland_wings.gd`
+(wired from `LowerDoggerlandPilot`): Wing 1 Downhill Market Basin (`y=113.6 m`, 6 buildings),
+Wing 2 Drainage Swale & Utility Toe (`y=108.0 m`, 3 buildings + anchored brine pipe bridges), and
+Wing 3 North Upper Bench Overlook (`y=123.4 m`, 4 buildings). Total: **19 buildings, 6 staggered
+`5 × 7 m` H-pads (4 parked, 2 open), 37 Blender props**, clear of `cty_030` (`52 × 52 m`), `0` orphans/errors,
+`6/6 on_floor=true`, `DRAW=456–730`.
+
+> *Собраны 4 Blender-пропса с LOD0/1/2 (`drain_channel`, `lantern_bollard`, `plaza_bench`, `pipe_bridge`) и все 3 крыла района вокруг пилота (19 зданий, 6 падов `5×7 м`, 37 пропсов, без пересечения с `cty_030`, `6/6 on_floor=true`, `DRAW=456–730`).*
+
 ## 2026-12-26 - Lower Doggerland Blender kits (LOD0/1/2) & expansion study (`world-10km-strata`)
 
 Authored all five functional Lower Doggerland kits in Blender 4.0.2 (`tools/doggerland_kits/` —

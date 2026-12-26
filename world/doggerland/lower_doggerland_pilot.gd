@@ -45,6 +45,7 @@ func _ready() -> void:
 
 	_mb = MassBuilder.new()
 	_build_five_kit_block()
+	var wing_stats: Dictionary = DoggerlandWings.build_all(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
 
 	var mesh_inst := _mb.furnish(self)
 	mesh_inst.name = "PilotBlockMeshes"
@@ -52,8 +53,9 @@ func _ready() -> void:
 
 	_add_local_lights()
 	_spawn_rooftop_hover_cars()
-	print("[LowerDoggerlandPilot] 5-kit block at %s (base_y=%.1f m, %d pads, %d floors, %d walls)"
-			% [str(SITE_XZ), _origin_y, _pad_world_transforms.size(), _floor_bodies.size(), _wall_bodies.size()])
+	print("[LowerDoggerlandPilot] Full district at %s (base_y=%.1f m, +%d bldgs, +%d props, %d pads, %d floors, %d walls)"
+			% [str(SITE_XZ), _origin_y, int(wing_stats["buildings"]), int(wing_stats["props"]),
+			_pad_world_transforms.size(), _floor_bodies.size(), _wall_bodies.size()])
 
 
 func get_rooftop_pads() -> Array[Transform3D]:
@@ -244,17 +246,18 @@ func _add_local_lights() -> void:
 
 
 func _spawn_rooftop_hover_cars() -> void:
-	if _pad_world_transforms.size() >= 1:
-		var taxi := HoverCar.new()
-		taxi.name = "DoggerlandPad1_Taxi"
-		taxi.is_taxi = true
-		taxi.livery = Color("b98a1e")
-		add_child(taxi)
-		taxi.global_transform = _pad_world_transforms[0]
-	if _pad_world_transforms.size() >= 2:
-		var civ := HoverCar.new()
-		civ.name = "DoggerlandPad2_Hover"
-		civ.is_taxi = false
-		civ.livery = Color("35525a")
-		add_child(civ)
-		civ.global_transform = _pad_world_transforms[1]
+	var slots: Array[Array] = [
+		[0, "DoggerlandPad1_Taxi", true, "b98a1e"],
+		[1, "DoggerlandPad2_Hover", false, "35525a"],
+		[3, "DoggerlandW1_TransferTaxi", true, "b98a1e"],
+		[5, "DoggerlandW3_OverlookHover", false, "5a4a3c"],
+	]
+	for s: Array in slots:
+		var idx: int = s[0]
+		if idx < _pad_world_transforms.size():
+			var car := HoverCar.new()
+			car.name = s[1]
+			car.is_taxi = s[2]
+			car.livery = Color(s[3])
+			add_child(car)
+			car.global_transform = _pad_world_transforms[idx]

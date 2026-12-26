@@ -1,7 +1,7 @@
 # Lower Doggerland — Landscape, Architectural & Engineering Expansion Study
 
-Status: **Proposal for review before building Phase 2 expansion (`world-10km-strata`)**  
-Baseline already implemented: **5 Blender game-ready kits with LOD0/1/2** (`tools/doggerland_kits/`, `assets/buildings/doggerland/*.glb`) wired into the 3-terrace pilot block at `(368, -274)`.
+Status: **Implemented & verified (`world-10km-strata`) — all 3 wings + Pilot Spine live (19 buildings, 6 H-pads, 37 Blender LOD0/1/2 props)**  
+Implementation: `world/doggerland/doggerland_wings.gd` + `world/doggerland/lower_doggerland_pilot.gd` + `tools/doggerland_kits/build_props.py`.
 
 ---
 

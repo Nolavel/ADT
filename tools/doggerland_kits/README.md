@@ -28,6 +28,15 @@ done
 | `04 Utility Pump House` (`utility_pump_house.glb`) | 248 KB | 2 240 tris | 536 tris | 240 tris |
 | `05 Freight & Taxi Transfer` (`freight_taxi_transfer.glb`) | 212 KB | 1 452 tris | 644 tris | 344 tris |
 
+### Landscape & Utility Props (`build_props.py`, LOD0 0–55 m / LOD1 55–140 m / LOD2 140–420 m)
+
+| Prop | GLB | LOD0 | LOD1 | LOD2 |
+| --- | ---: | ---: | ---: | ---: |
+| `DrainChannel` (`drain_channel.glb`) | 41 KB | 316 tris | 108 tris | 12 tris |
+| `LanternBollard` (`lantern_bollard.glb`) | 26 KB | 188 tris | 80 tris | 24 tris |
+| `PlazaBench` (`plaza_bench.glb`) | 35 KB | 288 tris | 48 tris | 12 tris |
+| `PipeBridge` (`pipe_bridge.glb`) | 43 KB | 288 tris | 168 tris | 12 tris |
+
 ## Coordinate & Material Contract
 
 - Authoring functions take Godot metres (`+X` street facade outward, `+Y` up, `+Z` along street) and convert to Blender Z-up via `(x, -z, y)` so glTF export (`+Y` up) aligns 1:1 with Godot.

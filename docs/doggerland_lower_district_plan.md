@@ -1,6 +1,6 @@
 # Lower Doggerland — Five Functional Terraced Kits Plan
 
-Status: **Blender game-ready kits with LOD0/1/2 integrated (`world-10km-strata`) — next: Phase 2 expansion ([doggerland_expansion_study.md](doggerland_expansion_study.md))**
+Status: **Full 19-building district + 4 Blender LOD prop kits integrated (`world-10km-strata`) — see [doggerland_expansion_study.md](doggerland_expansion_study.md)**
 
 ## Concept & Blueprint References
 
