@@ -15,11 +15,13 @@ extends Node3D
 
 ## What is written on the houses, by kind and in the order they stand in the plans.
 const NAMES: Dictionary[String, Array] = {
-	"market_arcade": ["SALT & SMOKE", "NINE BOWLS", "THE LOW KITCHEN", "RIDGE MARKET", "PRODUCE HALL"],
+	"market_arcade": ["SALT & SMOKE", "NINE BOWLS", "THE LOW KITCHEN", "RIDGE MARKET", "PRODUCE HALL", "THE NARROW TABLE", "UNDER THE TOWER", "HALL OF STEAM", "LAST SOUP BEFORE THE ICE", "COLD PLATES"],
 	"hover_repair_dock": ["HOVER REPAIR", "PADS & JETS", "SWALE HOVERS"],
 	"freight_taxi_transfer": ["TAXI  -  LIFT TO THE PAD"],
 	"utility_pump_house": ["BRINE WORKS 4", "BRINE WORKS 7", "BRINE WORKS 9"],
 	"hydroponic_stack": ["GREENHOUSE 6"],
+	"row_house": ["IRIS FIXED", "BEDS BY THE HOUR", "WARM WATER", "SPARE HANDS", "TOOTH & NAIL", "LAST SOCKS", "TEA, OR SO", "NO QUESTIONS", "EELS"],
+	"row_house_shut": ["PAWN", "KEYS CUT", "HAIR  2 TOKENS", "WAKE-UP CALLS", "LETTERS WRITTEN", "SAINT OF PIPES", "BLANKETS", "CLOSED"],
 }
 const LIVERIES: Array[Color] = [Color("7d3527"), Color("41585c"), Color("8c7442")]
 const CLOTHS: Array[Color] = [Color("8c7442"), Color("9aa39c"), Color("7d3f2e"), Color("3f6466"), Color("b7ab90"), Color("55606a")]
@@ -99,9 +101,11 @@ func _build(plan: QuarterPlan) -> void:
 	var masses := MassBuilder.new()
 	for i in plan.gates.size():
 		_put_up_gate(masses, plan, i)
+	for i in plan.signs.size():
+		_put_up_sign(masses, plan.signs[i], plan.sign_texts[i].split("\n"))
 	for i in plan.washing.size():
 		_hang(masses, plan.lines[i * 2], plan.lines[i * 2 + 1], plan.washing[i] > 0, i)
-	if not plan.gates.is_empty() or not plan.washing.is_empty():
+	if not (plan.gates.is_empty() and plan.washing.is_empty() and plan.signs.is_empty()):
 		masses.frame = Transform3D.IDENTITY
 		masses.furnish(self).name = "Lines%d" % _number("lines")
 	print("[LowerDoggerland] %s: %d houses, %d lifts to the roofs, %d benches, %d things that stand about" % [
@@ -210,6 +214,29 @@ func _put_up_gate(to: MassBuilder, plan: QuarterPlan, gate: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		to.lamp(Vector3(half * 2.0 - 0.6, 0.06, 0.07), Vector3(0.0, GATE_HEIGHT + 0.2, side * 0.14), WARM, 5.0)
 		_write(body, plan.gate_titles[gate], 0.44, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, GATE_HEIGHT + 0.62, side * 0.09)))
+
+
+## A board on two posts, a line of light over it.
+func _put_up_sign(to: MassBuilder, place: Transform3D, lines: PackedStringArray) -> void:
+	const LETTERS: float = 0.2
+	const ROW: float = 0.36
+	const FOOT: float = 1.75
+	var high := lines.size() * ROW + 0.16
+	var wide := 0.0
+	for text in lines:
+		wide = maxf(wide, text.length() * LETTERS * 0.86 + 0.5)
+	var body := _make_solid("Sign%d" % _number("sign"), place)
+	to.frame = place
+	for side: float in [-1.0, 1.0]:
+		var x := side * (wide * 0.5 - 0.12)
+		to.box(Vector3(0.12, FOOT + high + 0.1, 0.12), Vector3(x, (FOOT + high + 0.1) * 0.5, 0.0), RUST_DARK)
+		DoggerlandKits.add_box(body, Transform3D(Basis.IDENTITY, Vector3(x, 1.0, 0.0)), Vector3(0.2, 2.0, 0.2))
+	to.box(Vector3(wide, high, 0.08), Vector3(0.0, FOOT + high * 0.5, 0.0), STEEL.darkened(0.45))
+	to.lamp(Vector3(wide - 0.2, 0.05, 0.14), Vector3(0.0, FOOT + high + 0.08, 0.0), WARM, 5.0)
+	for i in lines.size():
+		for side: float in [1.0, -1.0]:
+			_write(body, lines[i], LETTERS if i > 0 else LETTERS * 1.12, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI),
+					Vector3(0.0, FOOT + high - 0.08 - (i + 0.5) * ROW, side * 0.045)))
 
 
 ## Slack from wall to wall. Washing hangs on the middle of it.

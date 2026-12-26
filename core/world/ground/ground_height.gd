@@ -53,6 +53,60 @@ func at(point: Vector2) -> float:
 	return lerpf(near, far, part.y) - _sea + WorldSystems.SEA_LEVEL
 
 
+## The same as the collider has it: two triangles to a cell, not a smooth sheet.
+func get_surface(point: Vector2) -> float:
+	var grid := _find(point)
+	var cell := Vector2i(floori(grid.x), floori(grid.y))
+	var part := grid - Vector2(cell)
+	var b := _corner(cell + Vector2i(1, 0))
+	var c := _corner(cell + Vector2i(0, 1))
+	var height: float
+	if part.x + part.y <= 1.0:
+		var a := _corner(cell)
+		height = a + (b - a) * part.x + (c - a) * part.y
+	else:
+		var d := _corner(cell + Vector2i(1, 1))
+		height = d + (c - d) * (1.0 - part.x) + (b - d) * (1.0 - part.y)
+	return height - _sea + WorldSystems.SEA_LEVEL
+
+
+## Smooth, for light.
+func get_normal(point: Vector2) -> Vector3:
+	const REACH: float = 4.0
+	return Vector3(at(point - Vector2(REACH, 0.0)) - at(point + Vector2(REACH, 0.0)), 2.0 * REACH,
+			at(point - Vector2(0.0, REACH)) - at(point + Vector2(0.0, REACH))).normalized()
+
+
+## The triangles of the collider that may lie under an outline, seen from above.
+func get_triangles(outline: PackedVector2Array) -> Array[PackedVector2Array]:
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for point in outline:
+		var grid := _find(point)
+		low = low.min(grid)
+		high = high.max(grid)
+	var found: Array[PackedVector2Array] = []
+	for z in range(floori(low.y), floori(high.y) + 1):
+		for x in range(floori(low.x), floori(high.x) + 1):
+			var a := _get_place(Vector2(x, z))
+			var b := _get_place(Vector2(x + 1, z))
+			var c := _get_place(Vector2(x, z + 1))
+			found.append(PackedVector2Array([a, b, c]))
+			found.append(PackedVector2Array([b, _get_place(Vector2(x + 1, z + 1)), c]))
+	return found
+
+
+func _find(point: Vector2) -> Vector2:
+	var grid := _to_grid * Vector3(point.x, 0.0, point.y)
+	return Vector2(grid.x, grid.z) + Vector2(_size.x - 1, _size.y - 1) * 0.5
+
+
+func _get_place(grid: Vector2) -> Vector2:
+	var half := Vector2(_size.x - 1, _size.y - 1) * 0.5
+	var place := _to_grid.affine_inverse() * Vector3(grid.x - half.x, 0.0, grid.y - half.y)
+	return Vector2(place.x, place.z)
+
+
 ## Lowest (x) and highest (y) ground under a square of the map.
 func under(centre: Vector2, half_side: float) -> Vector2:
 	var low := INF

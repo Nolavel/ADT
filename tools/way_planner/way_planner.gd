@@ -296,6 +296,8 @@ func _plan_ring() -> WayLine:
 	way.title = "CALDERA PATH"
 	way.kind = WayLine.Kind.PATH
 	way.half_width = 3.0
+	way.is_paved = true
+	way.line = StreetLines.RING
 	way.is_ring = true
 	for i in flat.size():
 		way.points.append(Vector3(flat[i].x, heights[i], flat[i].y))

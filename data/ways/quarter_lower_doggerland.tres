@@ -16,6 +16,7 @@ lamps = Array[Transform3D]([Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.
 gates = Array[Transform3D]([Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 289.8, 113.6, -211)])
 gate_titles = PackedStringArray("LOWER DOGGERLAND")
 gate_widths = PackedFloat32Array(5.6)
+sign_texts = PackedStringArray()
 portal_titles = PackedStringArray()
 gallery_bays = PackedInt32Array()
 gallery_is_open = PackedByteArray()

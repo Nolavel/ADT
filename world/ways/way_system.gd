@@ -43,6 +43,8 @@ func _ready() -> void:
 		add_child(root)
 		if way.kind != WayLine.Kind.PATH:
 			WayBuilder.new(way, ground).build(root, on_deck if way.kind == WayLine.Kind.DECK else on_ground)
+		if way.is_paved or way.line.a > 0.0:
+			Paving.new(way, ground).build(root)
 		_put_up_lamps(root, way, ground)
 	var plates_count := 0
 	for plates in WayMap.levels:

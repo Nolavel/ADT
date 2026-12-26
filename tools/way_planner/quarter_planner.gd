@@ -79,6 +79,25 @@ func add_house(kit: StringName, at: Vector3, yaw: float = 0.0, sunk: float = 0.0
 	_open(DoggerlandKits.get_kit(kit), place, sunk > 0.0)
 
 
+## Houses side by side, as close as they fit. They look to the right of the way the row goes, their
+## fronts on the line of it, or their backs where that is the wall of a tower. `row` names them
+## in turn: a kit, or [kit, metres] for one that is sunk, or a number for metres left free.
+func line_up(from: Vector3, along: Vector3, row: Array, backs_on_it: bool = false) -> void:
+	var ahead := along.normalized()
+	var front := ahead.cross(Vector3.UP)
+	var yaw := rad_to_deg(atan2(-front.z, front.x))
+	var at := from
+	for entry: Variant in row:
+		if entry is float or entry is int:
+			at += ahead * float(entry)
+			continue
+		var kind: StringName = entry[0] if entry is Array else entry
+		var kit := DoggerlandKits.get_kit(kind)
+		at += ahead * kit.half_long
+		add_house(kind, at + front * (kit.back if backs_on_it else -kit.forward), yaw, entry[1] if entry is Array else 0.0)
+		at += ahead * kit.half_long
+
+
 func add_stall(at: Vector3, yaw: float) -> void:
 	plan.stalls.append(_upright(_place(at, yaw)))
 
@@ -160,20 +179,30 @@ func add_gate(title: String, at: Vector3, yaw: float, width: float) -> void:
 	_add_lamp(frame * (at + Vector3.UP * 3.6))
 
 
+## A board on two posts that says where to go, read from +Z and from behind: one line for each.
+func add_sign(text: String, at: Vector3, yaw: float) -> void:
+	plan.signs.append(_upright(_place(at, yaw)))
+	plan.sign_texts.append(text)
+
+
 ## From wall to wall, high over the heads.
 func add_line(from: Vector3, to: Vector3, has_washing: bool) -> void:
 	plan.lines.append_array([frame * from, frame * to])
 	plan.washing.append(1 if has_washing else 0)
 
 
-## A way people take through the quarter.
-func add_way(name: String, title: String, points: PackedVector3Array, half_width: float) -> void:
+## A way people take through the quarter. Where there is no floor under it it may be paved. A main
+## street has a line of its own colour (StreetLines).
+func add_way(name: String, title: String, points: PackedVector3Array, half_width: float, is_paved: bool = false,
+		line: Color = Color.TRANSPARENT) -> void:
 	var way := WayLine.new()
 	way.title = title
 	way.kind = WayLine.Kind.PATH
 	way.points = points
 	way.half_width = half_width
 	way.lamp_step = INF
+	way.is_paved = is_paved
+	way.line = Color(0.0, 0.0, 0.0, 0.0) if line == Color.TRANSPARENT else line
 	ways[name] = way
 
 

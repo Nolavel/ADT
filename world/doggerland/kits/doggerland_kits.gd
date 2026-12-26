@@ -28,6 +28,13 @@ class Kit:
 	var model: PackedScene
 	## Boxes one bumps into: middle and size.
 	var walls: Array[AABB] = []
+	## Solid as well, but over one's head: nobody has to walk round it.
+	var overhead: Array[AABB] = []
+	## In a row of houses (QuarterPlanner.line_up): how far its back and its front are from the
+	## middle, and half of what it takes of the street.
+	var back: float = 4.4
+	var forward: float = 4.4
+	var half_long: float = 6.4
 	## Middles of the doorsteps. Empty when nobody comes out of it.
 	var doors := PackedVector3Array()
 	## A roof one gets up to, seen from above (x and z), and how high. No area for none.
@@ -70,6 +77,7 @@ static var _kits: Dictionary[StringName, Kit] = {}
 static func get_kit(kind: StringName) -> Kit:
 	if _kits.is_empty():
 		_fill()
+		_fill_slum()
 		_fill_gallery()
 	return _kits[kind]
 
@@ -80,6 +88,15 @@ static func put_up(kind: StringName, parent: Node3D, body: CollisionObject3D) ->
 	_show(kit.model, parent, kit.ranges)
 	for wall in kit.walls:
 		add_box(body, Transform3D(Basis.IDENTITY, wall.position + wall.size * 0.5), wall.size)
+	if kit.overhead.is_empty():
+		return
+	var above := StaticBody3D.new()
+	above.name = "Overhead"
+	above.collision_layer = CollisionLayers.WALL
+	above.collision_mask = 0
+	parent.add_child(above)
+	for box in kit.overhead:
+		add_box(above, Transform3D(Basis.IDENTITY, box.position + box.size * 0.5), box.size)
 
 
 ## The same small thing in many places, for one draw call.
@@ -193,6 +210,54 @@ static func _fill() -> void:
 	stack.sign_size = 0.34
 
 
+## For where there is hardly any room: between a street and the foot of a tower.
+static func _fill_slum() -> void:
+	for kind: StringName in [&"row_house", &"row_house_shut"]:
+		var is_shut := kind == &"row_house_shut"
+		var ground: Array[AABB] = [_box(-4.2, 1.8, 0.0, 3.1, -2.55, 2.55), _box(1.8, 3.5, 0.0, 3.1, 0.95, 2.55)]
+		## Behind the counter it is open, behind the shutter it is not.
+		ground.append(_box(1.8, 3.5, 0.0, 3.1, -2.55, 0.95 if is_shut else -2.45))
+		var house := _add(kind, ground)
+		house.overhead = [_box(-4.2, 4.7, 3.1, 11.8, -2.55, 2.55)]
+		house.doors.append(Vector3(3.5, 0.0, 1.72))
+		house.lamps.append(Vector3(4.3, 2.95, 0.75))
+		house.sign_at = Vector3(4.73, 3.42, -0.75)
+		house.sign_size = 0.25
+		house.back = 4.2
+		house.forward = 4.7
+		house.half_long = 2.6
+		if not is_shut:
+			house.counter = Vector3(2.75, 0.0, -0.8)
+
+	var cells := _add(&"cell_stack", [
+		_box(-3.0, 2.25, 0.0, 2.7, -3.1, -0.3), _box(-3.0, 2.1, 0.0, 2.7, 2.85, 3.15), _box(-3.0, -2.7, 0.0, 2.7, -3.1, 3.1),
+		_box(0.4, 2.1, 0.0, 1.3, 0.75, 1.65), _box(1.7, 2.3, 0.0, 0.9, 2.0, 2.6),
+	])
+	cells.overhead = [_box(-3.2, 3.4, 2.7, 13.9, -3.2, 3.2)]
+	cells.doors.append(Vector3(2.25, 0.0, -1.6))
+	cells.lamps.append(Vector3(2.9, 2.5, -0.5))
+	cells.back = 3.1
+	cells.forward = 3.45
+	cells.half_long = 3.3
+
+	## Its Z runs along the street it stands over.
+	var over := _add(&"over_street", [
+		_box(-3.62, -3.32, 0.0, 4.4, -3.12, -2.68), _box(-3.62, -3.32, 0.0, 4.4, 2.68, 3.12),
+		_box(3.32, 3.62, 0.0, 4.4, -3.12, -2.68), _box(3.32, 3.62, 0.0, 4.4, 2.68, 3.12),
+	])
+	over.overhead = [_box(-3.62, 3.62, 4.4, 10.2, -3.4, 3.4)]
+	over.lamps = PackedVector3Array([Vector3(0.6, 4.05, -1.1), Vector3(0.6, 4.05, 1.1)])
+	over.has_plinth = false
+
+	var cling := _add(&"tower_cling", [])
+	cling.overhead = [_box(-2.0, 2.2, 5.5, 11.2, -5.0, 5.0), _box(-2.0, 2.2, 11.2, 17.0, -2.2, 4.6)]
+	cling.lamps = PackedVector3Array([Vector3(0.4, 5.3, -3.0), Vector3(0.4, 5.3, 3.0)])
+	cling.has_plinth = false
+	cling.back = 2.0
+	cling.forward = 2.2
+	cling.half_long = 5.1
+
+
 ## Bays of the great gallery and the gate at its ends (Gallery). One walks along -Z of them, the
 ## wall is on the right, and doors and counters are in that.
 static func _fill_gallery() -> void:
@@ -220,7 +285,10 @@ static func _fill_gallery() -> void:
 			masonry.append(_box(-15.6, lerpf(-9.3, -0.1, float(i) / STEPS), from, to, -2.0, 2.0))
 			masonry.append(_box(lerpf(7.7, -0.1, float(i) / STEPS), 15.6, from, to, -2.0, 2.0))
 		masonry.append(_box(-15.6, 15.6, HIGH, 20.8, -2.0, 2.0))
-		_add(kind, masonry).has_plinth = false
+		var gate := _add(kind, masonry)
+		gate.has_plinth = false
+		if kind == &"gallery_mouth":
+			gate.lamps = PackedVector3Array([Vector3(-13.0, 5.2, 3.9), Vector3(12.0, 5.2, 3.9), Vector3(-5.0, 5.4, 3.2), Vector3(4.0, 5.4, 3.2)])
 
 
 static func _add(kind: StringName, walls: Array[AABB]) -> Kit:

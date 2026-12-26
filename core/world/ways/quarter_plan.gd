@@ -32,6 +32,9 @@ const REACH_UP: float = 1.2
 @export var gates: Array[Transform3D] = []
 @export var gate_titles: PackedStringArray = PackedStringArray()
 @export var gate_widths: PackedFloat32Array = PackedFloat32Array()
+## Boards that say where to go, on the floor in the middle, read from +Z, and what is on them.
+@export var signs: Array[Transform3D] = []
+@export var sign_texts: PackedStringArray = PackedStringArray()
 ## Mouths of tunnels: on the floor in the middle, +Z out of the mountain, and what is written
 ## over them.
 @export var portals: Array[Transform3D] = []

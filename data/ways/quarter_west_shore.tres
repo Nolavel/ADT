@@ -15,6 +15,7 @@ lamps = Array[Transform3D]([Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.
 gates = Array[Transform3D]([Transform3D(0.9727759, 0, -0.2317479, 0, 1, 0, 0.2317479, 0, 0.9727759, -357.9046, 109.95, -95.97779)])
 gate_titles = PackedStringArray("WEST SHORE")
 gate_widths = PackedFloat32Array(7.6)
+sign_texts = PackedStringArray()
 portal_titles = PackedStringArray()
 gallery_bays = PackedInt32Array()
 gallery_is_open = PackedByteArray()

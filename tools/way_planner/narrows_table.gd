@@ -3,9 +3,10 @@
 # Caldera to the gate of the great gallery. How to plan it anew: LowerDoggerlandTable.
 #
 # It is one of the main streets of the island (docs/island_streets_plan.md), and the
-# narrowest: two rows of houses with their backs to towers a mile high, and behind each row
-# a lane along the foot of the tower. It climbs in two flights to the forecourt of the gate.
-# From the market of Lower Doggerland steps come down into it.
+# narrowest: two rows of houses with their backs to towers a mile high, houses across the
+# street, nests on the walls of the towers over the roofs, and behind each row a lane as wide
+# as one's shoulders. It climbs in two flights to the forecourt of the gate. From the market of
+# Lower Doggerland steps come down into it.
 # =============================================================================
 extends RefCounted
 class_name NarrowsTable
@@ -20,8 +21,9 @@ const HIGH: float = 118.0
 const STREET: float = -175.5
 const NORTH: float = -179.0
 const SOUTH: float = -172.0
-## From the front of a house to its middle.
-const DEEP: float = 4.4
+## The walls of the towers on both sides.
+const NORTH_TOWER: float = -190.4
+const SOUTH_TOWER: float = -160.1
 
 
 static func fill(to: QuarterPlanner) -> void:
@@ -34,49 +36,61 @@ static func fill(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(453.6, -190.2, 54.4, 41.0), HIGH)
 	to.add_gate("THE NARROWS", Vector3(325.0, LOW, STREET), -90.0, 7.6)
 	## Down from the market of Lower Doggerland.
-	to.add_flight(Vector3(350.6, LOW, -193.4), Vector3(350.6, LowerDoggerlandTable.MARKET, -200.0), 2.6)
+	to.add_flight(Vector3(350.6, LOW, -193.0), Vector3(350.6, LowerDoggerlandTable.MARKET, -200.0), 2.6)
 	_line_up(to)
 	_furnish(to)
+	to.add_sign("EAST STREET\nTHE LONG LIGHT  220 M\nEAST ICE  1300 M", Vector3(300.6, 109.5, -166.4), -112.0)
+	to.add_sign("LOWER DOGGERLAND\nMARKET  30 M UP", Vector3(353.6, LOW, -179.6), 180.0)
+	to.add_sign("CALDERA RING\nMETRO  230 M", Vector3(488.0, HIGH, -181.6), 78.0)
 	_lay_ways(to)
 
 
 static func _line_up(to: QuarterPlanner) -> void:
-	for house: Array in [
-		[&"tenement_hive", 341.0, LOW, 0.0], [&"market_arcade", 360.6, LOW, 0.0], [&"tenement_hive", 374.0, LOW, 2.8],
-		[&"market_arcade", 389.3, LOW, 0.0], [&"tenement_hive", 401.6, LOW, 0.0],
-		[&"market_arcade", 422.6, MIDDLE, 0.0], [&"tenement_hive", 438.2, MIDDLE, 0.0],
-		[&"market_arcade", 460.6, HIGH, 0.0], [&"tenement_hive", 474.0, HIGH, 0.0],
-	]:
-		to.add_house(house[0], Vector3(house[1], house[2], NORTH - DEEP), -90.0, house[3])
-	for house: Array in [
-		[&"market_arcade", 341.6, LOW, 0.0], [&"tenement_hive", 355.0, LOW, 0.0], [&"tenement_hive", 368.2, LOW, 2.8],
-		[&"market_arcade", 383.2, LOW, 0.0], [&"tenement_hive", 396.6, LOW, 0.0],
-		[&"tenement_hive", 422.4, MIDDLE, 0.0], [&"market_arcade", 437.4, MIDDLE, 0.0],
-		[&"tenement_hive", 460.6, HIGH, 0.0], [&"market_arcade", 474.0, HIGH, 0.0],
-	]:
-		to.add_house(house[0], Vector3(house[1], house[2], SOUTH + DEEP), 90.0, house[3])
+	## On the north side from west to east, on the south side back again.
+	to.line_up(Vector3(333.0, LOW, NORTH), Vector3.RIGHT, [
+		&"cell_stack", &"row_house_shut", 7.6, &"market_arcade", &"row_house", &"row_house_shut", 0.3, &"tenement_hive", 2.6,
+		&"cell_stack", &"row_house",
+	])
+	to.line_up(Vector3(415.6, MIDDLE, NORTH), Vector3.RIGHT, [&"market_arcade", 0.2, &"row_house", &"cell_stack", &"row_house_shut"])
+	to.line_up(Vector3(453.8, HIGH, NORTH), Vector3.RIGHT, [&"tenement_hive", 0.2, &"row_house", &"cell_stack", &"row_house_shut"])
+	to.line_up(Vector3(484.6, HIGH, SOUTH), Vector3.LEFT, [&"cell_stack", &"row_house", &"row_house_shut", 0.2, &"market_arcade"])
+	to.line_up(Vector3(446.2, MIDDLE, SOUTH), Vector3.LEFT, [&"row_house_shut", &"row_house", &"cell_stack", 0.2, &"tenement_hive"])
+	to.line_up(Vector3(404.4, LOW, SOUTH), Vector3.LEFT, [
+		&"cell_stack", 0.2, &"market_arcade", &"row_house", &"row_house_shut", 2.6, [&"tenement_hive", 2.8], 0.2, &"cell_stack",
+		&"row_house", 0.2, &"market_arcade",
+	])
+	## Round the forecourt, their backs to the tower and to the hill.
+	to.line_up(Vector3(485.6, HIGH, NORTH_TOWER + 0.1), Vector3.RIGHT, [&"cell_stack"], true)
+	to.line_up(Vector3(498.6, HIGH, -149.4), Vector3.LEFT, [&"row_house", &"row_house_shut"], true)
+	for over: Array in [[359.5, LOW], [394.6, LOW], [421.6, MIDDLE], [462.0, HIGH]]:
+		to.add_house(&"over_street", Vector3(over[0], over[1], STREET), 90.0)
+	## Up on the walls of the towers, over the roofs of the rows.
+	for nest: Array in [[466.0, 7.4], [478.0, 9.8], [500.4, 0.0]]:
+		to.add_house(&"tower_cling", Vector3(nest[0], HIGH + nest[1], NORTH_TOWER + 2.0), -90.0)
+	for nest: Array in [[366.0, 3.0], [378.0, 8.6], [392.0, 8.0], [404.0, 10.4]]:
+		to.add_house(&"tower_cling", Vector3(nest[0], LOW + nest[1], SOUTH_TOWER - 2.0), 90.0)
 
 
 static func _furnish(to: QuarterPlanner) -> void:
 	for x in range(338, 404, 8):
 		to.add_prop(&"drain_channel", Vector3(x, LOW, STREET), 90.0)
-	to.add_row(&"lantern_bollard", LOW, [[330.0, -178.6, 0], [330.0, -172.4, 0], [350.6, -186.0, 0], [404.6, -172.6, 0]])
-	to.add_row(&"lantern_bollard", MIDDLE, [[430.4, -178.4, 0], [430.2, -172.6, 0]])
-	to.add_row(&"lantern_bollard", HIGH, [[483.0, -178.6, 0], [483.0, -172.4, 0], [505.0, -187.0, 0], [505.0, -152.4, 0], [488.0, -152.4, 0]])
-	to.add_row(&"plaza_bench", HIGH, [[492.0, -187.6, 0], [499.0, -187.6, 0], [494.0, -151.4, 180]])
-	to.add_row(&"stall", HIGH, [[485.2, -159.0, 90]])
-	to.add_row(&"haunt", LOW, [[331.0, -177.6, -70], [349.6, -177.6, 180], [381.4, -177.8, 170], [390.2, -173.0, 0]])
-	to.add_row(&"haunt", MIDDLE, [[430.6, -177.4, 180], [429.8, -173.4, 10]])
-	to.add_row(&"haunt", HIGH, [[486.0, -184.0, 90], [503.0, -186.0, -40], [490.0, -154.0, 150], [502.0, -156.0, -160]])
+	to.add_row(&"lantern_bollard", LOW, [[329.6, -178.6, 0], [329.6, -172.4, 0], [353.3, -190.6, 0], [406.2, -179.6, 0], [406.2, -171.4, 0]])
+	to.add_row(&"lantern_bollard", HIGH, [[486.0, -181.0, 0], [486.0, -169.2, 0], [506.0, -187.6, 0], [506.0, -152.4, 0]])
+	to.add_row(&"plaza_bench", LOW, [[348.0, -190.6, 0]])
+	to.add_row(&"plaza_bench", HIGH, [[498.0, -187.8, 0], [502.6, -187.8, 0], [503.4, -151.4, 180]])
+	to.add_row(&"stall", LOW, [[325.6, -184.6, 90]])
+	to.add_row(&"haunt", LOW, [[331.0, -177.6, -70], [347.2, -181.4, 160], [392.0, -180.6, 170], [372.4, -169.6, 0], [327.0, -168.0, 40], [345.8, -186.0, 90]])
+	to.add_row(&"haunt", MIDDLE, [[416.8, -177.8, 160], [445.6, -173.0, 20]])
+	to.add_row(&"haunt", HIGH, [[494.6, -184.6, 30], [505.0, -184.6, -30], [490.0, -161.0, 170], [501.0, -156.0, -160]])
 	for line: Array in [
-		[345.0, 6.4, 345.6, 5.0, true], [358.0, 5.6, 357.0, 7.4, true], [371.0, 5.2, 366.0, 5.4, false], [386.0, 5.6, 387.0, 5.4, true],
-		[398.0, 7.6, 395.0, 7.8, true], [404.0, 5.2, 399.0, 5.0, false],
+		[342.0, 6.6, 341.0, 5.0, true], [353.0, 5.4, 351.0, 7.4, false], [368.6, 7.4, 367.0, 5.6, true], [376.0, 5.4, 375.2, 8.0, true],
+		[384.0, 7.6, 386.0, 5.4, true], [401.6, 7.6, 402.0, 5.2, false],
 	]:
 		to.add_line(Vector3(line[0], LOW + line[1], NORTH), Vector3(line[2], LOW + line[3], SOUTH), line[4])
-	to.add_line(Vector3(424.0, MIDDLE + 5.6, NORTH), Vector3(420.0, MIDDLE + 7.2, SOUTH), true)
-	to.add_line(Vector3(440.0, MIDDLE + 7.4, NORTH), Vector3(436.0, MIDDLE + 5.8, SOUTH), true)
-	to.add_line(Vector3(464.0, HIGH + 5.8, NORTH), Vector3(462.0, HIGH + 7.6, SOUTH), true)
-	to.add_line(Vector3(472.0, HIGH + 7.2, NORTH), Vector3(476.0, HIGH + 5.8, SOUTH), false)
+	to.add_line(Vector3(430.0, MIDDLE + 5.6, NORTH), Vector3(431.4, MIDDLE + 7.4, SOUTH), true)
+	to.add_line(Vector3(440.0, MIDDLE + 7.4, NORTH), Vector3(438.0, MIDDLE + 5.6, SOUTH), true)
+	to.add_line(Vector3(470.0, HIGH + 5.6, NORTH), Vector3(471.0, HIGH + 7.6, SOUTH), true)
+	to.add_line(Vector3(479.0, HIGH + 7.4, NORTH), Vector3(477.0, HIGH + 5.6, SOUTH), true)
 
 
 ## One street all the way, from the ring round Maruyama to the bridge over the ice.
@@ -102,7 +116,7 @@ static func _lay_ways(to: QuarterPlanner) -> void:
 			points.append(GreatGalleryTable.get_start(run + 1))
 	points.append(GreatGalleryTable.EAST_GATE)
 	points.append_array(ColdStairsTable.get_way_down())
-	to.add_way("east_street", "EAST STREET", points, 2.6)
+	to.add_way("east_street", "EAST STREET", points, 2.6, true, StreetLines.EAST)
 	to.add_way("narrows_steps", "MARKET STEPS", PackedVector3Array([
 		Vector3(350.4, LOW, -176.4), Vector3(350.6, LOW, -184.0), Vector3(350.6, LOW, -193.2), Vector3(350.6, LowerDoggerlandTable.MARKET, -200.2),
 		Vector3(349.8, LowerDoggerlandTable.MARKET, -206.0), Vector3(347.0, LowerDoggerlandTable.MARKET, -212.6),
