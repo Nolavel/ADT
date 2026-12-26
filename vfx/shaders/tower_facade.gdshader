@@ -26,6 +26,14 @@ const int FACE_OXIDE = 8;
 const int FACE_SCREEN = 9;
 const int FACE_GLASS = 10;
 const int FACE_TRANSFER = 11;
+// Baked Maruyama upper works only.
+const int FACE_PRECAST = 12;
+const int FACE_COPPER = 13;
+const int FACE_LOUVRE = 14;
+const int FACE_HATCH = 15;
+const int FACE_DIFFUSER = 16;
+const int FACE_WARNING = 17;
+const int FACE_STENCIL = 18;
 
 const float BAY = 4.0;
 const float STOREY = 4.0;
@@ -263,6 +271,54 @@ void fragment() {
 		navigation = sodium * slot * joint.x * (1.0 - pier) * smoothstep(0.25, 0.8, occupied) * (0.5 + dusk);
 		day *= 0.52 + 0.48 * smoothstep(0.32, 0.48, height);
 		rough = 0.68;
+	} else if (face == FACE_DIFFUSER) {
+		day = vec3(0.83, 0.62, 0.33);
+		navigation = vec3(3.0, 1.94, 0.81);
+	} else if (face == FACE_WARNING || face == FACE_STENCIL) {
+		day = face == FACE_WARNING ? vec3(0.82, 0.31, 0.033) : vec3(0.72, 0.77, 0.71);
+		navigation = day * (0.12 + 0.22 * dusk);
+	} else if (face >= FACE_PRECAST && face <= FACE_HATCH) {
+		// Metre UVs. Fade each frequency before the joints become subpixel.
+		vec2 px = max(fwidth(UV), vec2(0.001));
+		vec2 pitch = face == FACE_COPPER ? vec2(6.0, 3.0) : vec2(8.0, 4.0);
+		vec2 cell = UV / pitch;
+		vec2 edge = abs(fract(cell + 0.5) - 0.5) * pitch;
+		vec2 fade = 1.0 - smoothstep(pitch * 0.13, pitch * 0.48, px);
+		vec2 joints = (1.0 - smoothstep(vec2(0.015), vec2(0.058) + px * 0.48, edge))
+				* fade * min(vec2(1.0), 0.24 / px);
+		float seam = max(joints.x, joints.y);
+		float batch = hash(floor(cell), seed);
+		float column = hash(vec2(floor(cell.x), seed), tower);
+		float cap = max(0.0, extent.y - UV.y);
+		float trail = exp(-cap / (2.0 + 18.0 * column)) * fade.x;
+		float streak = hash(vec2(floor(UV.x * 2.5), 1.0), seed);
+		float fine = 1.0 - smoothstep(0.08, 0.45, px.x);
+		float runoff = trail * (0.24 + 0.6 * exp(-edge.x * 1.4)
+				+ fine * 0.32 * streak * streak);
+		float drip = hash(vec2(floor(UV.x * 0.6), 3.0), seed);
+		runoff += drip * drip * exp(-cap * 0.065) * 0.37 * (1.0 - smoothstep(0.4, 1.5, px.x));
+		float apron = exp(-UV.y * 0.38);
+		vec3 stone = vec3(0.103,0.126,0.139);
+		vec3 bronze = mix(vec3(0.186,0.084,0.044), vec3(0.051,0.102,0.094),
+				clamp(runoff + 0.26 * apron, 0.0, 1.0));
+		day = face == FACE_COPPER ? bronze : stone;
+		if (face == FACE_LOUVRE) {
+			float slat = 0.5 + 0.5 * cos(UV.y * 6.28318 / 1.2);
+			day = iron * (1.32 + slat * (1.0 - smoothstep(0.12, 0.54, px.y)));
+		}
+		day *= 1.0 + (batch - 0.5) * 0.42 * fade.x * fade.y;
+		day *= (1.0 - seam * 0.49) * (1.0 - 0.51 * runoff - 0.24 * apron);
+		rough = clamp(0.63 + runoff * 0.2 + seam * 0.14 - apron * 0.19, 0.3, 0.98);
+		if (face == FACE_HATCH) {
+			vec2 door = vec2(abs(UV.x - extent.x * 0.5), UV.y);
+			float split = 1.0 - smoothstep(0.018, 0.035 + px.x, door.x);
+			float port = 1.0 - smoothstep(0.0, 0.045 + px.x,
+					max(abs(door.x - 0.77) - 0.41, abs(door.y - 1.62) - 0.26));
+			day = mix(stone, iron, max(split, port));
+			day *= 1.0 - 0.63 * (1.0 - smoothstep(0.16, 0.21, UV.y));
+			float strip = 1.0 - smoothstep(0.055, 0.11 + px.y, abs(cap - 0.34));
+			navigation = cold_white * port * 0.12 + sodium * strip * min(1.0, 0.18 / px.y) * (0.55 + dusk);
+		}
 	} else if (face == FACE_BAND || face >= FACE_STEEL) {
 		float span = max(fwidth(UV.y), 0.001);
 		float rib = smoothstep(0.31, 0.47, abs(fract(UV.y / 2.6) - 0.5));

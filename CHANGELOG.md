@@ -21,6 +21,22 @@ camera are gone. The ring no longer runs through its own bridges nor the finger 
 have steps. Model: `tools/coachwork/tube.py`, contract: `docs/architecture/transit.md`.
 > *Трубы сделаны заново: капсула приезжает за тобой, заходишь в неё сам и едешь стоя, а вокруг город.*
 
+## 2026-12-26 — Terrace service bays (Codex)
+
+Equip Maruyama entrances 01–04 with air returns, feeds, junction boxes and signs.
+Bake small fixtures into the nearest LOD only. Fade four downward lights by 80 m.
+Keep the shared collision resource and both reduced index buffers intact.
+
+*У четырёх служебных входов появились номера, вентиляция, кабели и свет под козырьками.*
+
+## 2026-12-26 — Citadel cladding (Codex)
+
+Bake four facade codes into Maruyama's Glare mesh. Filter panel joints and
+runoff by pixel footprint. Add terrace service bays, rails and side ledges
+to the existing surface. The far index buffer keeps the same triangle count.
+
+*На цитадели появились медная облицовка с патиной, швы, потёки и служебные входы.*
+
 ## 2026-12-26 — Glare citadel (Codex)
 
 Replace Maruyama's needle with a cantilevered council complex and open court.

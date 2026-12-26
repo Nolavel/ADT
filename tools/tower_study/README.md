@@ -46,3 +46,14 @@ Stay inside the 51 m radius up to local Y 2680 to clear the spiral.
 From 2680 to 3100, the bearings fit within 176 × 160 m between the neighbouring
 roofs. Above 3100 the citadel spans up to 496 × 384 m. Mirror these bounds in
 ArteryPlanner._collect_boxes. The central court opens along Z at local Y 3362–3602.
+
+Glare cladding uses red vertex codes 12–15 for precast panels, weathered
+copper, louvres and hatches. Keep these in sync with tower_facade.gdshader.
+UV and UV2 are in metres. Four service bays at local Y 3362 are exterior
+details with no interaction. Rails are near-only. Canopies and side ledges
+last through the middle LOD. The far mesh keeps the original silhouette.
+
+Bay trim uses 16 for diffusers, 17 for warning paint and 18 for stencil strokes.
+Each trim record ends with false to exclude small parts from shell collision.
+One downward light per diffuser lives in the streamed content scene, with no
+shadows and a 48–80 m fade. The entrance numbers read from outside the building.

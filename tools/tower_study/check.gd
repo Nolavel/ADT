@@ -17,6 +17,17 @@ func check() -> void:
 		var detail: Node3D = load(block.content_scene_path).instantiate()
 		assert(shell.get_node("Mesh").mesh == detail.get_node("Shared/Mesh").mesh)
 		assert(is_equal_approx(shell.get_node("Mesh").mesh.get_aabb().size.y, block.height))
+		if block.id == "landmark":
+			assert(shell.find_children("*", "Light3D", true, false).is_empty())
+			var lamps := detail.find_children("BayLight*", "SpotLight3D", true, false)
+			assert(lamps.size() == 4)
+			var locations := {}
+			for lamp: SpotLight3D in lamps:
+				assert(lamp.distance_fade_enabled and not lamp.shadow_enabled)
+				assert(lamp.distance_fade_begin + lamp.distance_fade_length <= 80)
+				assert((-lamp.basis.z).dot(Vector3.DOWN) > 0.99)
+				locations[Vector2(signf(lamp.position.x), signf(lamp.position.z))] = true
+			assert(locations.size() == 4)
 		detail.free()
 		if block.id == "landmark":
 			shell.position.x = 200
