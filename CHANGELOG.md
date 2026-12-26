@@ -14,13 +14,26 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2026-12-26 - Lower Doggerland is lived in
 
-The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`), and ground,
-navmesh, crowd, stalls and traffic take their part from it. No more grass over the decks: every yard and all six
-roofs can be reached, by steps, a bridge or a lift. `YardCrowd` (mechanics, benches), workshops with a hover one can
-fly out of, counters under the arcades, lamps by day, signs, washing, steam. The kits got their other three walls.
-CI checks that something leads to every floor. The greenhouse (Kit 06) is a quarter of its own, `west_shore_table.gd`, 22 m
-off the path round Maruyama, on which it stood. Replaces `LowerDoggerlandPilot`, `DoggerlandWings`, `DoggerlandWestShore`.
-> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём; теплица рядом с тропой.*
+The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`): ground, navmesh, crowd,
+stalls and traffic take their part from it. No more grass over the decks, and a way to every yard and roof, checked in CI.
+`YardCrowd` (mechanics, benches), workshops with a hover one can fly out of, counters under the arcades, lamps by day, signs,
+washing, steam; the kits got their other three walls. The cluster round Kit 06 is a second plan, `west_shore_table.gd`: it stood
+across the path round Maruyama, now that is its street, with an arch towards the bus stop West Foot. Replaces
+`LowerDoggerlandPilot`, `DoggerlandWings` and `DoggerlandWestShore`.
+> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём. На западном берегу тропа стала улицей: теплица, рынок, такси.*
+
+## 2026-12-26 - Lower Doggerland West Shore Agro-Cluster (`world-10km-strata`)
+
+Expanded `world/doggerland/doggerland_west_shore.gd` around Kit 06 `(-360, -80)` into a
+5-building agro-cluster tucked cleanly between `cty_010`, `cty_024`, and `cty_025`:
+`06 Hydroponic Stack` facing `02 Market Arcade` across an `11.8 m` produce court (`y = 111.4 m`),
+`04 Pump House` (`y = 109.8 m`) with twin `pipe_bridge` racks locked directly into Kit 06,
+`05 Freight & Taxi Transfer` (`Pad #7` with parked `HoverCar`), and a 2-storey `01 Tenement`
+(`y = 113.8 m`). Linked by `<= 18.9°` pedestrian ramps, `drain_channel` sluices, benches, and
+bollards (zero wheeled roads). Removed accidental `tools/doggerland_kits/HydroponicStack.blend1`.
+Verified `0` orphans, `0` import errors, `3/3 on_floor=true`, `DRAW=294–706`.
+
+> *Вокруг Kit 06 на западном берегу собран агро-кластер из 5 зданий (между `cty_010`, `cty_024` и `cty_025`): рынок напротив окна выдачи, насосная с двумя трубными эстакадами к Kit 06, грузовой лифт с падом #7 и `HoverCar`, и 2-этажный жилой блок. Удалён случайный бэкап `HydroponicStack.blend1`.*
 
 ## 2026-12-26 - Lower Doggerland Kit 06: Hydroponic & Condensate Stack (`world-10km-strata`)
 

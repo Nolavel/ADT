@@ -2,8 +2,8 @@
 # lower_doggerland.gd — LowerDoggerland
 #
 # Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for the poorest quarters of the city: the
-# one on the slope between the first station of the metro and the ridge, and the greenhouse
-# across the caldera from it. The houses and what is written on them, the lifts to their
+# one on the slope between the first station of the metro and the ridge, and the street round
+# the greenhouse across the caldera from it. The houses and what is written on them, the lifts to their
 # roofs, hovers in the workshops, benches, lamps and the washing over the alley. The floors,
 # flights and railings between them are laid by WaySystem (QuarterBuilder), where everything
 # is says the plan (WayMap.quarters), and who spends their time there is up to YardCrowd.
@@ -13,12 +13,12 @@
 class_name LowerDoggerland
 extends Node3D
 
-## What is written on the houses, by kind and in the order they stand in the plan.
+## What is written on the houses, by kind and in the order they stand in the plans.
 const NAMES: Dictionary[String, Array] = {
-	"market_arcade": ["SALT & SMOKE", "NINE BOWLS", "THE LOW KITCHEN", "RIDGE MARKET"],
+	"market_arcade": ["SALT & SMOKE", "NINE BOWLS", "THE LOW KITCHEN", "RIDGE MARKET", "PRODUCE HALL"],
 	"hover_repair_dock": ["HOVER REPAIR", "PADS & JETS", "SWALE HOVERS"],
 	"freight_taxi_transfer": ["TAXI  -  LIFT TO THE PAD"],
-	"utility_pump_house": ["BRINE WORKS 4", "BRINE WORKS 7"],
+	"utility_pump_house": ["BRINE WORKS 4", "BRINE WORKS 7", "BRINE WORKS 9"],
 	"hydroponic_stack": ["GREENHOUSE 6"],
 }
 const LIVERIES: Array[Color] = [Color("7d3527"), Color("41585c"), Color("8c7442")]
@@ -39,6 +39,8 @@ const SEATS: Array[float] = [-1.15, -0.5, 0.5, 1.15]
 ## By quarter, as in WayMap.quarters.
 var benches: Array[Array] = []
 
+var _numbers: Dictionary[String, int] = {}
+
 
 func _ready() -> void:
 	name = "LowerDoggerland"
@@ -47,10 +49,9 @@ func _ready() -> void:
 
 
 func _build(plan: QuarterPlan) -> void:
-	var named: Dictionary[String, int] = {}
 	benches.append([] as Array[Seats])
 	for i in plan.houses.size():
-		_put_up_house(plan.kits[i], plan.houses[i], named)
+		_put_up_house(plan.kits[i], plan.houses[i])
 	var things: Dictionary[String, Array] = {}
 	for i in plan.props.size():
 		var kind := plan.prop_kinds[i]
@@ -62,12 +63,12 @@ func _build(plan: QuarterPlan) -> void:
 		DoggerlandKits.lay_out(kind, things[kind], self)
 	for i in plan.hoists.size():
 		var lift := Lift.new(plan.rises[i])
-		lift.name = "RoofLift%d" % i
+		lift.name = "RoofLift%d" % _number("lift")
 		lift.transform = plan.hoists[i].translated_local(Vector3.UP * 0.02)
 		add_child(lift)
 	for i in plan.hovers.size():
 		var hover := HoverCar.new()
-		hover.name = "InForRepair%d" % i
+		hover.name = "InForRepair%d" % _number("hover")
 		hover.livery = LIVERIES[i % LIVERIES.size()]
 		hover.transform = plan.hovers[i].translated_local(Vector3.UP * HoverCar.RIDE_HEIGHT)
 		add_child(hover)
@@ -78,15 +79,21 @@ func _build(plan: QuarterPlan) -> void:
 		_hang(masses, plan.lines[i * 2], plan.lines[i * 2 + 1], plan.washing[i] > 0, i)
 	if not plan.gates.is_empty() or not plan.washing.is_empty():
 		masses.frame = Transform3D.IDENTITY
-		masses.furnish(self).name = "Lines"
+		masses.furnish(self).name = "Lines%d" % _number("lines")
 	print("[LowerDoggerland] %s: %d houses, %d lifts to the roofs, %d benches, %d things that stand about" % [
 		plan.title, plan.houses.size(), plan.hoists.size(), benches[-1].size(), plan.props.size()])
 
 
-func _put_up_house(kind: String, place: Transform3D, named: Dictionary[String, int]) -> void:
+## How many of a kind there were before, in all the quarters.
+func _number(kind: String) -> int:
+	var nth: int = _numbers.get(kind, 0)
+	_numbers[kind] = nth + 1
+	return nth
+
+
+func _put_up_house(kind: String, place: Transform3D) -> void:
 	var kit := DoggerlandKits.get_kit(kind)
-	var nth: int = named.get(kind, 0)
-	named[kind] = nth + 1
+	var nth := _number(kind)
 	var body := _make_solid("%s%d" % [kind.to_pascal_case(), nth], place)
 	DoggerlandKits.put_up(kind, body, body)
 	if kind == "utility_pump_house":
@@ -157,7 +164,7 @@ func _write(on: Node3D, text: String, height: float, place: Transform3D) -> void
 func _put_up_gate(to: MassBuilder, plan: QuarterPlan, gate: int) -> void:
 	var place := plan.gates[gate]
 	var half := plan.gate_widths[gate] * 0.5
-	var body := _make_solid("Gate%d" % gate, place)
+	var body := _make_solid("Gate%d" % _number("gate"), place)
 	to.frame = place
 	for side: float in [-1.0, 1.0]:
 		to.box(Vector3(0.3, GATE_HEIGHT + 0.4, 0.3), Vector3(side * half, GATE_HEIGHT * 0.5 + 0.2, 0.0), RUST_DARK)

@@ -145,7 +145,8 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
 
 
-## On alternate sides of a way. The planner asks as well: nothing goes where a post is.
+## On alternate sides of a way, except where a quarter has its floors and lamps of its own.
+## The planner asks as well: nothing goes where a post is.
 static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 	var count := roundi(way.get_length() / way.lamp_step)
 	var aside := way.half_width - 0.35 if way.kind != WayLine.Kind.PATH else way.half_width + 0.4
@@ -154,7 +155,8 @@ static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var place := way.place(way.get_length() * (i + 0.5) / count, side * aside)
 		place.basis = Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI))
-		places.append(place)
+		if WayMap.get_room_to_quarters(place.origin) > 0.5:
+			places.append(place)
 	return places
 
 

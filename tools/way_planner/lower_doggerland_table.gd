@@ -56,15 +56,15 @@ static func _lay_market(to: QuarterPlanner) -> void:
 	to.add_house(&"freight_taxi_transfer", Vector3(342.0, MARKET, -223.4), 180.0)
 	to.add_house(&"tenement_hive", Vector3(358.0, MARKET, -205.3), 180.0)
 	to.add_house(&"tenement_hive", Vector3(358.0, MARKET, -222.0), 180.0, 2.8)
-	_add(to, &"stall", MARKET, [[341.0, -201.1, 180], [347.6, -201.1, 180], [317.0, -226.9, 0], [326.0, -226.9, 0]])
+	to.add_row(&"stall", MARKET, [[341.0, -201.1, 180], [347.6, -201.1, 180], [317.0, -226.9, 0], [326.0, -226.9, 0]])
 	for i in 8:
 		to.add_prop(&"drain_channel", Vector3(314.0 + i * 4.0, MARKET, -213.5), 90.0)
-	_add(to, &"plaza_bench", MARKET, [[291.0, -204.2, -90], [291.0, -198.4, -90], [320.0, -210.6, 180],
+	to.add_row(&"plaza_bench", MARKET, [[291.0, -204.2, -90], [291.0, -198.4, -90], [320.0, -210.6, 180],
 			[334.0, -210.6, 180], [329.0, -219.0, 0]])
-	_add(to, &"lantern_bollard", MARKET, [
+	to.add_row(&"lantern_bollard", MARKET, [
 		[290.4, -201.3, 0], [290.4, -195.0, 0], [308.6, -207.0, 0], [313.0, -218.5, 0], [327.0, -210.6, 0],
 		[322.0, -219.0, 0], [336.0, -218.6, 0], [344.0, -208.0, 0]])
-	_add(to, &"haunt", MARKET, [
+	to.add_row(&"haunt", MARKET, [
 		[290.5, -206.8, -90], [290.5, -196.4, -90], [298.4, -207.0, 180], [310.0, -223.5, 90], [309.4, -205.6, 90],
 		[312.0, -200.9, 180],
 		[319.6, -203.6, 160], [336.6, -203.2, 200], [338.4, -214.6, -90], [352.2, -209.6, -90],
@@ -76,19 +76,19 @@ static func _lay_market(to: QuarterPlanner) -> void:
 
 	## North of it a yard over the hollow, and steps down to the next.
 	to.add_floor(Rect2(346.8, -247.5, 10.2, 19.5), MARKET)
-	_add(to, &"stall", MARKET, [[347.9, -238.5, 90]])
-	_add(to, &"plaza_bench", MARKET, [[355.9, -240.0, -90]])
-	_add(to, &"lantern_bollard", MARKET, [[356.2, -236.6, 0], [347.6, -230.0, 0]])
-	_add(to, &"haunt", MARKET, [[352.6, -229.4, 10], [356.0, -245.6, -90], [347.8, -245.6, 40]])
+	to.add_row(&"stall", MARKET, [[347.9, -238.5, 90]])
+	to.add_row(&"plaza_bench", MARKET, [[355.9, -240.0, -90]])
+	to.add_row(&"lantern_bollard", MARKET, [[356.2, -236.6, 0], [347.6, -230.0, 0]])
+	to.add_row(&"haunt", MARKET, [[352.6, -229.4, 10], [356.0, -245.6, -90], [347.8, -245.6, 40]])
 	to.add_flight(Vector3(350.0, PUMP_YARD, -251.9), Vector3(350.0, MARKET, -247.5), 4.0)
 
 
 static func _lay_alley(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(341.0, -266.0, 20.0, 14.5), PUMP_YARD)
 	to.add_flight_down(Vector3(359.2, PUMP_YARD, -251.5), Vector3.BACK, 3.0)
-	_add(to, &"plaza_bench", PUMP_YARD, [[342.4, -256.0, 90]])
-	_add(to, &"lantern_bollard", PUMP_YARD, [[347.0, -252.4, 0], [342.0, -260.0, 0], [355.4, -252.2, 0]])
-	_add(to, &"haunt", PUMP_YARD, [[342.2, -263.4, 90], [345.4, -252.8, 200], [353.8, -252.6, 180],
+	to.add_row(&"plaza_bench", PUMP_YARD, [[342.4, -256.0, 90]])
+	to.add_row(&"lantern_bollard", PUMP_YARD, [[347.0, -252.4, 0], [342.0, -260.0, 0], [355.4, -252.2, 0]])
+	to.add_row(&"haunt", PUMP_YARD, [[342.2, -263.4, 90], [345.4, -252.8, 200], [353.8, -252.6, 180],
 			[349.0, -264.9, 180]])
 
 	to.frame = Transform3D(Basis(Vector3.UP, deg_to_rad(ALLEY_YAW)), ALLEY)
@@ -109,13 +109,13 @@ static func _lay_alley(to: QuarterPlanner) -> void:
 	to.add_house(&"hover_repair_dock", Vector3(7.4, TIER_2, -11.8), 180.0)
 	to.add_house(&"freight_taxi_transfer", Vector3(-7.3, TIER_3, -34.4))
 	to.add_house(&"tenement_hive", Vector3(7.2, TIER_3, -34.4), 180.0, 2.8)
-	_add(to, &"plaza_bench", TIER_3, [[-8.4, -24.0, 0]])
-	_add(to, &"lantern_bollard", TIER_3, [[-3.0, -22.8, 0], [-14.4, -27.4, 0], [6.4, -22.9, 0], [2.6, -40.2, 0]])
-	_add(to, &"lantern_bollard", PUMP_YARD, [[2.9, 4.7, 0]])
-	_add(to, &"lantern_bollard", TIER_2, [[-2.4, -6.5, 0]])
-	_add(to, &"haunt", PUMP_YARD, [[-2.5, 6.0, 80]])
-	_add(to, &"haunt", TIER_2, [[-2.1, -8.6, 90], [1.9, -15.4, -100]])
-	_add(to, &"haunt", TIER_3, [[-14.2, -23.6, -20], [-5.0, -23.0, 0], [9.0, -23.2, 0], [11.0, -26.6, -80],
+	to.add_row(&"plaza_bench", TIER_3, [[-8.4, -24.0, 0]])
+	to.add_row(&"lantern_bollard", TIER_3, [[-3.0, -22.8, 0], [-14.4, -27.4, 0], [6.4, -22.9, 0], [2.6, -40.2, 0]])
+	to.add_row(&"lantern_bollard", PUMP_YARD, [[2.9, 4.7, 0]])
+	to.add_row(&"lantern_bollard", TIER_2, [[-2.4, -6.5, 0]])
+	to.add_row(&"haunt", PUMP_YARD, [[-2.5, 6.0, 80]])
+	to.add_row(&"haunt", TIER_2, [[-2.1, -8.6, 90], [1.9, -15.4, -100]])
+	to.add_row(&"haunt", TIER_3, [[-14.2, -23.6, -20], [-5.0, -23.0, 0], [9.0, -23.2, 0], [11.0, -26.6, -80],
 			[2.0, -37.6, -90]])
 	## From house to house over the alley.
 	to.add_line(Vector3(-3.15, PUMP_YARD + 5.6, 15.4), Vector3(2.8, PUMP_YARD + 5.8, 14.6), false)
@@ -137,13 +137,13 @@ static func _lay_bench(to: QuarterPlanner) -> void:
 	to.add_house(&"market_arcade", Vector3(358.0, BENCH, -312.0), 180.0)
 	to.add_house(&"tenement_hive", Vector3(340.0, BENCH, -330.0))
 	to.add_house(&"tenement_hive", Vector3(361.0, BENCH, -330.0), 180.0, 2.8)
-	_add(to, &"stall", BENCH, [[350.6, -333.9, 0]])
+	to.add_row(&"stall", BENCH, [[350.6, -333.9, 0]])
 	for i in 4:
 		to.add_prop(&"drain_channel", Vector3(349.0, BENCH, -311.5 - i * 4.0))
-	_add(to, &"plaza_bench", BENCH, [[345.6, -301.6, 0], [350.4, -301.6, 0], [346.6, -321.6, 90]])
-	_add(to, &"lantern_bollard", BENCH, [[348.0, -300.8, 0], [345.8, -318.6, 0], [352.4, -321.5, 0],
+	to.add_row(&"plaza_bench", BENCH, [[345.6, -301.6, 0], [350.4, -301.6, 0], [346.6, -321.6, 90]])
+	to.add_row(&"lantern_bollard", BENCH, [[348.0, -300.8, 0], [345.8, -318.6, 0], [352.4, -321.5, 0],
 			[345.6, -328.0, 0]])
-	_add(to, &"haunt", BENCH, [[353.0, -301.0, 0], [343.8, -300.9, 0], [344.4, -317.8, 90], [355.2, -321.0, -90],
+	to.add_row(&"haunt", BENCH, [[353.0, -301.0, 0], [343.8, -300.9, 0], [344.4, -317.8, 90], [355.2, -321.0, -90],
 			[347.0, -334.0, 0], [354.6, -333.8, -30]])
 	to.add_line(Vector3(344.4, BENCH + 6.2, -325.0), Vector3(356.6, BENCH + 5.0, -325.6), true)
 	to.add_line(Vector3(342.7, BENCH + 5.3, -309.0), Vector3(353.6, BENCH + 6.0, -310.6), false)
@@ -161,19 +161,19 @@ static func _lay_swale(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(389.0, -254.0, 11.0, 13.5), UPPER_SWALE)
 	to.add_flight(Vector3(391.5, SWALE, -232.2), Vector3(391.5, UPPER_SWALE, -240.5), 3.0)
 	to.add_house(&"tenement_hive", Vector3(404.0, UPPER_SWALE, -247.0), 180.0)
-	_add(to, &"stall", SWALE, [[396.6, -236.9, 0]])
+	to.add_row(&"stall", SWALE, [[396.6, -236.9, 0]])
 	for i in 5:
 		to.add_prop(&"drain_channel", Vector3(382.0 + i * 4.0, SWALE, -228.0), 90.0)
 	to.add_prop(&"pipe_bridge", Vector3(403.0, SWALE + 6.4, -238.0), 90.0)
-	_add(to, &"plaza_bench", UPPER_SWALE, [[394.6, -253.0, 0]])
-	_add(to, &"plaza_bench", SWALE, [[396.4, -219.6, 180]])
-	_add(to, &"lantern_bollard", SWALE, [[381.0, -222.5, 0], [388.4, -231.8, 0], [398.4, -220.4, 0]])
-	_add(to, &"lantern_bollard", UPPER_SWALE, [[390.0, -252.6, 0]])
-	_add(to, &"lantern_bollard", MARKET, [[366.2, -210.2, 0], [363.4, -229.4, 0]])
-	_add(to, &"haunt", SWALE, [[380.0, -231.4, 90], [398.2, -232.4, -90], [403.6, -236.8, -100],
+	to.add_row(&"plaza_bench", UPPER_SWALE, [[394.6, -253.0, 0]])
+	to.add_row(&"plaza_bench", SWALE, [[396.4, -219.6, 180]])
+	to.add_row(&"lantern_bollard", SWALE, [[381.0, -222.5, 0], [388.4, -231.8, 0], [398.4, -220.4, 0]])
+	to.add_row(&"lantern_bollard", UPPER_SWALE, [[390.0, -252.6, 0]])
+	to.add_row(&"lantern_bollard", MARKET, [[366.2, -210.2, 0], [363.4, -229.4, 0]])
+	to.add_row(&"haunt", SWALE, [[380.0, -231.4, 90], [398.2, -232.4, -90], [403.6, -236.8, -100],
 			[402.6, -217.2, -120]])
-	_add(to, &"haunt", UPPER_SWALE, [[390.2, -246.4, 90]])
-	_add(to, &"haunt", MARKET, [[365.6, -211.4, -90], [364.0, -228.8, 180]])
+	to.add_row(&"haunt", UPPER_SWALE, [[390.2, -246.4, 90]])
+	to.add_row(&"haunt", MARKET, [[365.6, -211.4, -90], [364.0, -228.8, 180]])
 	to.add_line(Vector3(399.4, SWALE + 5.6, -226.0), Vector3(388.0, SWALE + 5.4, -219.8), false)
 
 
@@ -207,17 +207,6 @@ static func _lay_ways(to: QuarterPlanner) -> void:
 		Vector3(359.2, 108.6, -245.6), Vector3(359.2, PUMP_YARD, -251.5), Vector3(357.0, PUMP_YARD, -255.6),
 		Vector3(351.6, PUMP_YARD, -258.0),
 	]), 1.3)
-
-
-## A row of the same thing on one floor: x, z, and which way it looks, degrees. Benches,
-## stalls and people look along +Z.
-static func _add(to: QuarterPlanner, what: StringName, height: float, where: Array) -> void:
-	for entry: Array in where:
-		var at := Vector3(entry[0], height, entry[1])
-		match what:
-			&"stall": to.add_stall(at, entry[2])
-			&"haunt": to.add_haunt(at, entry[2])
-			_: to.add_prop(what, at, entry[2])
 
 
 static func _in_alley(at: Vector3) -> Vector3:

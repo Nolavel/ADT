@@ -83,6 +83,22 @@ func add_haunt(at: Vector3, yaw: float) -> void:
 	plan.haunts.append(_place(at, yaw))
 
 
+## A row of the same thing on one floor: x, z, and which way it looks, degrees. Benches,
+## stalls and people look along +Z.
+func add_row(what: StringName, height: float, where: Array) -> void:
+	for entry: Array in where:
+		var at := Vector3(entry[0], height, entry[1])
+		match what:
+			&"stall": add_stall(at, entry[2])
+			&"haunt": add_haunt(at, entry[2])
+			_: add_prop(what, at, entry[2])
+
+
+## Points of the frame of the moment, for a way.
+func put(points: PackedVector3Array) -> PackedVector3Array:
+	return frame * points
+
+
 ## An arch over a way in.
 func add_gate(title: String, at: Vector3, yaw: float, width: float) -> void:
 	plan.gates.append(_place(at, yaw))
@@ -97,7 +113,7 @@ func add_line(from: Vector3, to: Vector3, has_washing: bool) -> void:
 	plan.washing.append(1 if has_washing else 0)
 
 
-## A way people take through the quarter, in the frame of the moment for every point.
+## A way people take through the quarter.
 func add_way(name: String, title: String, points: PackedVector3Array, half_width: float) -> void:
 	var way := WayLine.new()
 	way.title = title

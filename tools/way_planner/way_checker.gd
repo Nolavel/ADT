@@ -535,4 +535,11 @@ func _join_floors(quarter: QuarterPlan) -> PackedInt32Array:
 					break
 		if ends.size() == 2:
 			join.call(ends[0], ends[1])
+	## Where flights come down to the ground, one walks over that from one to the next.
+	var on_the_ground := -1
+	for plate in quarter.places.size():
+		if quarter.ends_on_the_ground(plate):
+			if on_the_ground >= 0:
+				join.call(on_the_ground, plate)
+			on_the_ground = plate
 	return joined

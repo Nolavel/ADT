@@ -7,7 +7,8 @@ Last updated: 2026-12-26 by Claude (`lower-doggerland`, on top of `world-10km-st
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
-taxis on the roofs, 200 people by day. Its layout is one table (`QuarterPlan` in `transit.md`). Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
+greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
 minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 

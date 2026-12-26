@@ -15,6 +15,8 @@ const WAYS: Array[WayLine] = [
 	preload("res://data/ways/swale_row.tres"),
 	preload("res://data/ways/hollow_path.tres"),
 	preload("res://data/ways/west_shore.tres"),
+	preload("res://data/ways/west_court.tres"),
+	preload("res://data/ways/west_hill.tres"),
 	preload("res://data/ways/ring_deck.tres"),
 	preload("res://data/ways/finger_deck_0.tres"),
 	preload("res://data/ways/finger_deck_1.tres"),
@@ -72,6 +74,16 @@ static func get_floor(at: Vector3) -> float:
 		if not is_nan(height):
 			return height
 	return NAN
+
+
+## Metres to the edge of the nearest floor of a quarter seen from above, below zero on it.
+static func get_room_to_quarters(at: Vector3) -> float:
+	var room := INF
+	for quarter in quarters:
+		for plate in quarter.get_near(at):
+			if absf(quarter.places[plate].origin.y - at.y) < STRATUM_APART:
+				room = minf(room, quarter.get_room_beside(plate, at))
+	return room
 
 
 ## The plates of the level nearest to that height.
