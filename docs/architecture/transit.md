@@ -121,8 +121,8 @@ between its trains and its lift or stairs.
   slides that close it round a pod while the doors are open. The planners know nothing of it:
   `DeckBuilder` cuts the plates by `get_wells()`, and `step_aside()` keeps its piles out of a tube
   that runs under the decks.
-- On a slope a station opens to where the ground comes up to it, and steps lead down
-  (`_lead_to_the_ground()`). The ring climbs over the platforms where people change.
+- On a slope a station stands along it, where one comes to its door on the level, and steps lead
+  down (`_stand_on_the_slope()`). The ring climbs over the platforms where people change.
 - The lamp that hangs over the player does not light the render layer `TubePod.OWN_LAMPS`: under a
   ceiling of two metres it burned a hole into it and stood in every pane.
 - The model from Blender follows the numbers here (`tools/coachwork/tube.py`).

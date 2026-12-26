@@ -579,9 +579,17 @@ func _build_stations() -> void:
 			station.foundation_depth += ground.y - ground.x
 			if pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP:
 				_hang_in_the_sky(station, pt)
+			elif data.id == "spawn_feeder" and s_i == 0:
+				## The street comes up to it from the spawn point (world/doggerland/): the
+				## sign and the way out look down it.
+				var street := WorldSystems.spawn_point - station.position
+				station.rotation.y = atan2(street.x, street.z)
 			else:
-				_turn_station(station, pt)
-				_lead_to_the_ground(station)
+				var looks_at_a_way := _turn_station(station, pt)
+				if station.position.y > WorldSystems.DECK_LEVEL + 1.0:
+					if not looks_at_a_way:
+						_stand_on_the_slope(station)
+					_lead_to_the_ground(station)
 			_join(station, pt)
 			_name_station(station)
 			add_child(station)
@@ -607,46 +615,63 @@ func _hang_in_the_sky(station: TubeStation, pt: Vector3) -> void:
 		station.bridge_width = BRIDGE_WIDTH
 
 
-func _turn_station(station: TubeStation, pt: Vector3) -> void:
-	if station.route_id == "spawn_feeder" and station.station_index == 0:
-		## The street comes up from the spawn point (world/doggerland/): the
-		## sign and the way out look down it.
-		var street := WorldSystems.spawn_point - station.position
-		station.rotation.y = atan2(street.x, street.z)
-	elif station.route_id.begins_with("shaft_finger") or station.route_id.begins_with("shaft_axis"):
-		if station.position.y < WorldSystems.STRATUM_DOGGERLAND_TOP:
-			## Across the finger, to where everybody comes past.
-			var out := (Vector2(pt.x, pt.z) - SUMMIT_XZ).angle()
-			var across := -Vector2.from_angle(snappedf(out, TAU / SPOKE_COUNT)).orthogonal()
-			station.rotation.y = atan2(across.x, across.y)
-	else:
-		_face_way(station)
+## To whoever comes by. False where nobody does.
+func _turn_station(station: TubeStation, pt: Vector3) -> bool:
+	if station.route_id.begins_with("shaft_finger") or station.route_id.begins_with("shaft_axis"):
+		## Across the finger, to where everybody comes past.
+		var out := (Vector2(pt.x, pt.z) - SUMMIT_XZ).angle()
+		var across := -Vector2.from_angle(snappedf(out, TAU / SPOKE_COUNT)).orthogonal()
+		station.rotation.y = atan2(across.x, across.y)
+		return true
+	return _face_way(station)
 
 
-## On a slope it opens to where the ground comes up to it, and steps do the rest.
-func _lead_to_the_ground(station: TubeStation) -> void:
-	const EASY: float = 0.45
-	const TURNS: int = 8
-	if station.position.y <= WorldSystems.DECK_LEVEL + 1.0:
-		return
-	var least := _get_drop(station, station.rotation.y, 0.6)
-	var best := station.rotation.y
-	if least > EASY:
-		for i in range(1, TURNS):
-			var yaw := station.rotation.y + TAU * i / TURNS
-			var drop := _get_drop(station, yaw, 0.6)
-			if drop < least - 0.1:
-				least = drop
-				best = yaw
+## Along the slope and not into it: where one comes to its door on the level. And where
+## people change, to the same side as the stop they come from.
+func _stand_on_the_slope(station: TubeStation) -> void:
+	const TURNS: int = 16
+	const COMES_FROM: float = 8.0
+	const OTHER_SIDE: float = 3.0
+	var least := INF
+	var best := 0.0
+	var hub: TubeStation = _routes["spawn_feeder"]["stations"][1] if station.route_id == "shaft_maruyama" else null
+	for i in TURNS:
+		var yaw := TAU * i / TURNS
+		var heights := PackedFloat32Array()
+		for before in range(0, 5):
+			heights.append(_get_ground(station, yaw, 0.0, TubeStation.PLATFORM_HALF + COMES_FROM * before / 4.0))
+		heights.sort()
+		var cost := heights[-1] - heights[0]
+		if hub != null:
+			cost += OTHER_SIDE * (0.5 - 0.5 * cos(yaw - hub.rotation.y))
+		if cost < least:
+			least = cost
+			best = yaw
 	station.rotation.y = best
-	while _get_drop(station, best, TubeStation.STEP_RUN * station.steps) > TubeStation.STEP_RISE * station.steps + 0.1:
+	## Nothing of the hill comes up through it.
+	var under := PackedFloat32Array()
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			under.append(_get_ground(station, best, x * TubeStation.PLATFORM_HALF * 0.5, z * TubeStation.PLATFORM_HALF * 0.5))
+	under.sort()
+	station.position.y = under[-1] + 0.03
+	station.foundation_depth = TubeStation.SLAB + under[-1] - under[0]
+
+
+func _lead_to_the_ground(station: TubeStation) -> void:
+	const MOST: int = 30
+	while station.steps < MOST:
+		var foot := _get_ground(station, station.rotation.y, 0.0,
+				TubeStation.PLATFORM_HALF + TubeStation.STEP_RUN * station.steps)
+		if station.position.y - TubeStation.STEP_RISE * station.steps - foot <= 0.1:
+			return
 		station.steps += 1
 
 
-## How far down the ground is that far before a platform that looks that way, metres.
-func _get_drop(station: TubeStation, yaw: float, before: float) -> float:
-	var at := station.position + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, TubeStation.PLATFORM_HALF + before)
-	return maxf(station.position.y - _ground.at(Vector2(at.x, at.z)), 0.0)
+## The height of the ground at a place in the frame of a station that looks that way.
+func _get_ground(station: TubeStation, yaw: float, x: float, z: float) -> float:
+	var at := station.position + Basis(Vector3.UP, yaw) * Vector3(x, 0.0, z)
+	return _ground.at(Vector2(at.x, at.z))
 
 
 ## Its leg: from the middle of a pod that stands in the gate to the line.
@@ -695,6 +720,8 @@ func _name_station(station: TubeStation) -> void:
 		station.board = ["F   UP TO THE GLARE", "F   UP TO THE GLARE\nSHIFT + F   DOWN", "F   DOWN TO THE GROUND"][at]
 		station.destination_hint = [
 			"F  ↑ MANIFOLD, GLARE", "F  ↑ GLARE     SHIFT+F  ↓ GROUND", "F  ↓ MANIFOLD, GROUND"][at]
+		if id == "shaft_maruyama" and at == 0:
+			station.board += "\nCALDERA LINE   OUT, " + _get_side_of(station, HUB_XZ)
 		return
 	if get_data(id).is_loop:
 		station.place = HoverMetroSystem.FINGER_NAMES[TRANSFER_FINGERS[at]]
@@ -712,9 +739,17 @@ func _name_station(station: TubeStation) -> void:
 	if at == 0 or at == last:
 		station.destination_hint = "F  → " + (on if at == 0 else back)
 		station.board = "F   TO " + (on if at == 0 else back)
+		if id == "spawn_feeder" and at == last:
+			station.board += "\nSHAFT UP   OUT, " + _get_side_of(station, HUB_SHAFT_XZ)
 	else:
 		station.destination_hint = "F  → %s     SHIFT+F  ← %s" % [on, back]
 		station.board = "F   TO %s\nSHIFT + F   TO %s" % [on, back]
+
+
+## Of somebody who comes out of its door.
+func _get_side_of(station: TubeStation, place: Vector2) -> String:
+	var aside := (station.transform.affine_inverse() * _on_map(place, station.position.y)).x
+	return "THEN LEFT" if aside > 0.0 else "THEN RIGHT"
 
 
 func _get_shaft_name(route_id: String) -> String:
@@ -747,12 +782,13 @@ func _get_floor(xz: Vector2) -> Vector2:
 
 ## A stop beside a way shows it the sign and the way out. The arch behind it would
 ## otherwise stand wherever north happens to be.
-func _face_way(station: TubeStation) -> void:
+func _face_way(station: TubeStation) -> bool:
 	for way in WayMap.WAYS:
 		var near := way.get_point(way.find(station.position)) - station.position
 		if absf(near.y) < 3.0 and WayMap.get_room_beside(way, station.position) < BESIDE_A_WAY:
 			station.rotation.y = atan2(near.x, near.z)
-			return
+			return true
+	return false
 
 
 ## The two matching stations face each other. Non-transfer stops keep all rails.
