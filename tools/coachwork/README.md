@@ -181,15 +181,15 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-03 clay
+## pipilazio ordinata PO-04 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO03" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO04" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO03.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO04.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
 and Zebra. Zebra overrides the material in memory after the file is saved.

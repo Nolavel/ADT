@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-04 (Codex)
+
+Raise the hood centre and belt between the arches. Ease the rear trough.
+Keep the cameras and opening cutters fixed for comparison with PO-03.
+
+*Подняты середина капота и линия борта, смягчён переход к задним крыльям.*
+
 ## 2026-12-27 — pipilazio ordinata PO-03 (Codex)
 
 Build a separate editable clay shell with a recessed rear shoulder, wheel wells,
