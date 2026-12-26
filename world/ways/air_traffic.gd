@@ -53,6 +53,8 @@ const AT_THE_DOCK: float = 1.6
 ## path.
 const PADS_TAKEN: float = 0.8
 const PARKED_EVERY: float = 120.0
+## Nothing is parked nearer than that to the floors of a quarter, metres: its steps come down there.
+const FROM_QUARTERS: float = 4.5
 ## Kinds after those of HoverShapes.
 const BUS_KIND: int = 3
 
@@ -331,27 +333,29 @@ func _get_stops(lane: AirLane) -> Array[Dictionary]:
 func _park_cars() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 4107
-	for plates in WayMap.levels:
+	for plates in WayMap.get_all_plates():
 		for i in plates.places.size():
 			if plates.kinds[i] == DeckPlates.Kind.PAD and random.randf() < PADS_TAKEN:
 				_park_car(plates.places[i], random)
 	var ground := GroundHeight.new(get_tree())
 	for way in WayMap.WAYS:
-		if way.kind != WayLine.Kind.PATH:
+		## The path of the caldera. The ways of a quarter have no room beside them.
+		if way.kind != WayLine.Kind.PATH or not way.is_ring:
 			continue
 		var along := 25.0
 		while along < way.get_length():
 			var side := 1.0 if random.randf() < 0.5 else -1.0
 			var place := way.place(along, side * (way.half_width + 2.6))
 			var under := ground.under(Vector2(place.origin.x, place.origin.z), 2.6)
-			if under.y - under.x < 1.1 and _is_far_from_docks(place.origin):
+			if under.y - under.x < 1.1 and _is_far_from_docks(place.origin) \
+					and WayMap.get_room_to_quarters(place.origin) > FROM_QUARTERS:
 				place.origin.y = under.y
 				_park_car(place, random)
 				along += PARKED_EVERY * random.randf_range(0.4, 1.0)
 			along += 9.0
 
 
-## Nor from where somebody eats.
+## Neither where a bus comes down nor where somebody eats.
 func _is_far_from_docks(point: Vector3) -> bool:
 	for airway in WayMap.AIRWAYS:
 		for i in airway.dock_at.size():

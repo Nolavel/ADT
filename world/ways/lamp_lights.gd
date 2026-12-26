@@ -19,6 +19,8 @@ const COLOR: Color = Color("ffc27a")
 
 ## Under the bulb, -Z down where it shines.
 var _places: Array[Transform3D] = []
+## Which of them burn by day as well: under an arcade, in a yard the sun never sees.
+var _is_always_on: PackedByteArray = PackedByteArray()
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _lights: Array[SpotLight3D] = []
 ## Which lamp a light is at, -1 for none.
@@ -42,12 +44,13 @@ func _ready() -> void:
 		_at.append(-1)
 
 
-func add(place: Transform3D) -> void:
+func add(place: Transform3D, is_always_on: bool = false) -> void:
 	var cell := _get_cell(place.origin)
 	if not _cells.has(cell):
 		_cells[cell] = PackedInt32Array()
 	_cells[cell].append(_places.size())
 	_places.append(place)
+	_is_always_on.append(1 if is_always_on else 0)
 
 
 func get_count() -> int:
@@ -65,9 +68,7 @@ func _physics_process(_delta: float) -> void:
 	if Engine.get_physics_frames() % EVERY_TICKS != 0:
 		return
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or _brightness < 0.02:
-		for light in _lights:
-			light.visible = false
+	if camera == null:
 		return
 	var eye := camera.global_position
 	var near := _find_near(eye)
@@ -84,19 +85,20 @@ func _physics_process(_delta: float) -> void:
 	for i in LIGHTS:
 		_lights[i].visible = _at[i] >= 0
 		if _at[i] >= 0:
-			_lights[i].light_energy = ENERGY * _brightness \
+			_lights[i].light_energy = ENERGY * (1.0 if _is_always_on[_at[i]] > 0 else _brightness) \
 					* smoothstep(REACH, DIM_FROM, eye.distance_to(_places[_at[i]].origin))
 
 
-## The nearest lamps to the eye, no more than there are lights.
+## The nearest lamps to the eye that burn, no more than there are lights.
 func _find_near(eye: Vector3) -> Array:
+	var is_dark := _brightness >= 0.02
 	var found: Array[Array] = []
 	var here := _get_cell(eye)
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			for lamp in _cells.get(here + Vector2i(x, y), PackedInt32Array()):
 				var away := eye.distance_squared_to(_places[lamp].origin)
-				if away < REACH * REACH:
+				if away < REACH * REACH and (is_dark or _is_always_on[lamp] > 0):
 					found.append([away, lamp])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.slice(0, LIGHTS).map(func(entry: Array) -> int: return entry[1])

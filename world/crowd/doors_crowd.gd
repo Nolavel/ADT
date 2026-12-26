@@ -25,7 +25,7 @@ var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 
 func _init(of_crowd: CrowdSystem) -> void:
 	super._init(of_crowd)
-	for plates in WayMap.levels:
+	for plates in WayMap.get_all_plates():
 		_doors.append_array(plates.doors)
 	for i in _doors.size():
 		var cell := _get_cell(_doors[i].origin)
@@ -59,14 +59,15 @@ func look_after(now: float) -> void:
 			_send_out(door, other * Vector3(0.0, 0.0, OUTSIDE), _go_in.bind(other))
 
 
-## Somebody out of a door near that place, who has something to do there, or null.
-func send_out_to(place: Vector3, and_then: Callable) -> Citizen:
+## Somebody out of a door near that place, who has something to do there, or null. Anybody,
+## unless it takes one of a kind.
+func send_out_to(place: Vector3, and_then: Callable, kind: NPCArchetypeData = null) -> Citizen:
 	const NEAR_IT: float = 110.0
 	var near: Array[Transform3D] = []
 	for i in _find_near():
 		if _doors[i].origin.distance_to(place) < NEAR_IT:
 			near.append(_doors[i])
-	return null if near.is_empty() else _send_out(near[crowd.random.randi() % near.size()], place, and_then)
+	return null if near.is_empty() else _send_out(near[crowd.random.randi() % near.size()], place, and_then, kind)
 
 
 ## Whoever was on their way and has been driven off it: to the nearest door.
@@ -91,11 +92,11 @@ func direct(citizen: Citizen, now: float) -> void:
 	crowd.take_in_stray(citizen, now)
 
 
-func _send_out(door: Transform3D, to: Vector3, and_then: Callable) -> Citizen:
+func _send_out(door: Transform3D, to: Vector3, and_then: Callable, kind: NPCArchetypeData = null) -> Citizen:
 	var points := crowd.find_way(door * Vector3(0.0, 0.0, OUTSIDE), to, LONGEST_WAY)
 	if points.is_empty():
 		return null
-	var citizen := crowd.make_citizen(Promenade.get_mix(door.origin.y))
+	var citizen := crowd.make_citizen(Promenade.get_mix(door.origin.y)) if kind == null else crowd.make_somebody(kind)
 	welcome(citizen)
 	citizen.is_out_of_reach = true
 	citizen.place_at(door * Vector3(crowd.random.randf_range(-0.5, 0.5), 0.0, INSIDE), door.basis.get_euler().y, crowd.get_now())

@@ -224,24 +224,38 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 - **`DeckPlates`** is everything else one walks on over the ice: squares under the stations,
   bridges, the walk round the foot of every tower, piers, landing pads. With it come the railings,
   piles, doors into the towers and the service lifts down to the ice.
+- **`QuarterPlan`** is a piece of city on a slope of the island: `DeckPlates` of which each lies at
+  a height of its own. A yard, a flight of steps (a tilted plate), a bridge, a roof one gets up to.
+  With it come the houses, doors, counters, lifts, lamps, benches, and the places where somebody works
+  or hangs about. `WayMap.get_floor()` says how high the floor is at a point.
+- **Whoever needs floors takes them from there**, and nobody is told by hand: `GroundGrading` cuts
+  the hill to them, the navmesh covers them, the crowd walks on them, `DoorsCrowd`, `StallCrowd` and
+  `YardCrowd` find their doors, counters and yards, `AirTraffic` parks hovers on the pads.
 - **`WayMap`** has all of it, before any system is there. Whoever puts a column somewhere asks
-  `keep_off()`. **`WayMap.levels` is a static var, not a constant**: GDScript folds the properties
-  of a constant resource while it compiles, before `DeckPlates` exists.
+  `keep_off()`. **`WayMap.levels` and `WayMap.quarters` are static vars, not constants**: GDScript folds
+  the properties of a constant resource while it compiles, before `DeckPlates` exists.
 - **`WayPlanner` and `DeckPlanner` write it**, one `DeckPlanner` for each level. The net of bridges
   is a minimum spanning tree over the gaps between facing walls plus every shortcut under 40 m: 166
   of the 204 towers on the ice hang together, 60 of 84 in the Manifold, all five in the Glare. No
   bridge goes through the helix: its strands are turned so that north and south of Maruyama stay
   open (`ArteryPlanner.HELIX_AT`), and no ramp of an artery comes near a deck. **Run it again after the city has been generated anew or a station has moved**:
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
+- **`QuarterPlanner` writes a quarter from a table** (`lower_doggerland_table.gd`, `west_shore_table.gd`): where floors lie
+  and how high, which flights join them, where houses stand and which way they look. What follows from
+  that it works out: a flight that ends in the air goes on down to the ground, a kit
+  (`DoggerlandKits`) brings its door, roof, pad, counter and lift, a railing stands along every edge
+  one could fall from and nowhere else. **After a change of the table or of a kit**:
+  `plan_ways_cli.gd -- quarters`, a second, then `check_ways_cli.gd`.
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
   lane, way down to a dock, track of the metro and tube with boxes and looks at every triangle drawn
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a
-  passage. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
+  passage. In a quarter one gets to every yard and every roof, and whoever is meant to stand somewhere
+  has a floor there. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
   through.
-- **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`): a mesh and a shape for every 240 m, the
+- **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`, `QuarterBuilder`): a mesh and a shape for every 240 m, the
   railings as MultiMeshes that are drawn up close. By night the edges glow
   (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
-  nearest of 1660 lamps.
+  nearest of 1860 lamps. Those of a quarter burn by day as well: the sun does not get there.
 - `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
   `GroundGrading` cuts the terrain in its `_ready()`, and `GroundPicture` shows that grid.
 

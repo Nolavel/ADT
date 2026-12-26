@@ -12,6 +12,102 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland is lived in
+
+The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`): ground, navmesh, crowd,
+stalls and traffic take their part from it. No more grass over the decks, and a way to every yard and roof, checked in CI.
+`YardCrowd` (mechanics, benches), workshops with a hover one can fly out of, counters under the arcades, lamps by day, signs,
+washing, steam; the kits got their other three walls. The cluster round Kit 06 is a second plan, `west_shore_table.gd`: it stood
+across the path round Maruyama, now that is its street, with an arch towards the bus stop West Foot. Replaces
+`LowerDoggerlandPilot`, `DoggerlandWings` and `DoggerlandWestShore`.
+> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём. На западном берегу тропа стала улицей: теплица, рынок, такси.*
+
+## 2026-12-26 - Lower Doggerland West Shore Agro-Cluster (`world-10km-strata`)
+
+Expanded `world/doggerland/doggerland_west_shore.gd` around Kit 06 `(-360, -80)` into a
+5-building agro-cluster tucked cleanly between `cty_010`, `cty_024`, and `cty_025`:
+`06 Hydroponic Stack` facing `02 Market Arcade` across an `11.8 m` produce court (`y = 111.4 m`),
+`04 Pump House` (`y = 109.8 m`) with twin `pipe_bridge` racks locked directly into Kit 06,
+`05 Freight & Taxi Transfer` (`Pad #7` with parked `HoverCar`), and a 2-storey `01 Tenement`
+(`y = 113.8 m`). Linked by `<= 18.9°` pedestrian ramps, `drain_channel` sluices, benches, and
+bollards (zero wheeled roads). Removed accidental `tools/doggerland_kits/HydroponicStack.blend1`.
+Verified `0` orphans, `0` import errors, `3/3 on_floor=true`, `DRAW=294–706`.
+
+> *Вокруг Kit 06 на западном берегу собран агро-кластер из 5 зданий (между `cty_010`, `cty_024` и `cty_025`): рынок напротив окна выдачи, насосная с двумя трубными эстакадами к Kit 06, грузовой лифт с падом #7 и `HoverCar`, и 2-этажный жилой блок. Удалён случайный бэкап `HydroponicStack.blend1`.*
+
+## 2026-12-26 - Lower Doggerland Kit 06: Hydroponic & Condensate Stack (`world-10km-strata`)
+
+Authored **Kit 06 (`HydroponicStack.blend` → `assets/buildings/doggerland/hydroponic_stack.glb`,
+632 KB, LOD0 `5672` / LOD1 `1284` / LOD2 `540` tris)** via `tools/doggerland_kits/build_kit06.py`:
+4–5 storey (`15.2 m` body / `19.5 m` stack) food & condensate tower with battered concrete plinth,
+proud armored airlock, ration pickup window, flanged brine pipes + valve wheel, muted sage/amber
+grow-bay storeys (`kit_common.py` vertex-color swatches, zero new textures), external braced
+scrubber riser, sawtooth skylights, twin horizontal nutrient tanks, and amber aviation beacon.
+Placed on the opposite caldera shelf `(-360, -80)` (`world/doggerland/doggerland_west_shore.gd`,
+wired from `LowerDoggerlandPilot`) with pedestrian apron & Blender LOD props (`on_floor=true`, `0`
+orphans/errors, `DRAW=327–486`). Archived both Kit 06 concept sheets under `docs/concepts/doggerland_lower/`.
+
+> *Собран новый **Kit 06 — Hydroponic & Condensate Stack** (`15.2 м` / труба `19.5 м`) в Blender с LOD0/1/2 (`5672 / 1284 / 540 tris`), приглушённые оливково-шалфейные и янтарные гроу-боксы без неона, вытяжной скруббер и два горизонтальных бака. Поставлен на противоположный берег `(-360, -80)` с пешеходной площадкой и пропсами (`on_floor=true`, `0` ошибок).*
+
+## 2026-12-26 - Lower Doggerland full 19-building expansion & Blender LOD props (`world-10km-strata`)
+
+Authored four game-ready Blender LOD0/1/2 landscape/utility props (`tools/doggerland_kits/build_props.py`
+→ `assets/buildings/doggerland/{drain_channel,lantern_bollard,plaza_bench,pipe_bridge}.glb`, 145 KB total).
+Built all three terrain-informed expansion wings around the Pilot Spine in `world/doggerland/doggerland_wings.gd`
+(wired from `LowerDoggerlandPilot`): Wing 1 Downhill Market Basin (`y=113.6 m`, 6 buildings),
+Wing 2 Drainage Swale & Utility Toe (`y=108.0 m`, 3 buildings + anchored brine pipe bridges), and
+Wing 3 North Upper Bench Overlook (`y=123.4 m`, 4 buildings). Total: **19 buildings, 6 staggered
+`5 × 7 m` H-pads (4 parked, 2 open), 37 Blender props**, clear of `cty_030` (`52 × 52 m`), `0` orphans/errors,
+`6/6 on_floor=true`, `DRAW=456–730`.
+
+> *Собраны 4 Blender-пропса с LOD0/1/2 (`drain_channel`, `lantern_bollard`, `plaza_bench`, `pipe_bridge`) и все 3 крыла района вокруг пилота (19 зданий, 6 падов `5×7 м`, 37 пропсов, без пересечения с `cty_030`, `6/6 on_floor=true`, `DRAW=456–730`).*
+
+## 2026-12-26 - Lower Doggerland Blender kits (LOD0/1/2) & expansion study (`world-10km-strata`)
+
+Authored all five functional Lower Doggerland kits in Blender 4.0.2 (`tools/doggerland_kits/` —
+`kit_common.py`, `build_kits.py`, `export_kits.py`, `.blend` sources with `LOD0/LOD1/LOD2`, `UVMap`,
+and linear `Paint` vertex colors) and exported single-surface runtime GLBs to
+`assets/buildings/doggerland/*.glb` (1.4 MB total, LOD0 1452–4028 tris → LOD2 132–344 tris). Added
+painterly shader `vfx/shaders/doggerland_kit.gdshader` (`assets/tres/doggerland_kit.tres`) with
+vertical soot/rain drips, basal volcanic dampness, rooftop puddles, and night lamps. Switched
+`DoggerlandKits` + `LowerDoggerlandPilot` to the GLBs with native `visibility_range` LOD switching
+(5/5 `on_floor=true`, `0` orphans/errors). Documented the contour-, hydrology-, and engineering-driven
+Phase 2 expansion proposal in `docs/doggerland_expansion_study.md` before building further.
+
+> *Собраны 5 game-ready китов в Blender (`tools/doggerland_kits/*.blend` → `assets/buildings/doggerland/*.glb`) с bevel-фасками, I-балками, вентилями, UV и LOD0/1/2, добавлен шейдер `doggerland_kit.gdshader`. Пилот переведён на `.glb` (`5/5 on_floor=true`, `0` ошибок). Подготовлено ландшафтно-архитектурно-инженерное обоснование расширения `docs/doggerland_expansion_study.md` на реальных отметках Аогасимы.*
+
+## 2026-12-26 - Lower Doggerland 5 distinct functional kits (`world-10km-strata`)
+
+Saved two new concept sheets (`doggerland_5_kits_lineup.jpg`, `doggerland_mixed_street_detail.jpg`)
+into `docs/concepts/doggerland_lower/` and updated `docs/doggerland_lower_district_plan.md` with the
+5-kit breakdown and Blender game-ready + LOD roadmap. Replaced the single-kit pilot geometry with
+`DoggerlandKitParts` (`world/doggerland/kits/doggerland_kit_parts.gd`) and `DoggerlandKits`
+(`world/doggerland/kits/doggerland_kits.gd`): `01 Tenement Hive`, `02 Market Arcade`,
+`03 Hover Repair Dock`, `04 Utility Pump House`, and `05 Freight & Taxi Transfer`, showcased side
+by side in `LowerDoggerlandPilot` with recessed openings, drip lintels, shutters, flanged pipes,
+AC cages, cisterns, gantry crane, truss lift tower, and two `5 × 7 m` H-pads.
+
+> *Добавлены 2 новых концепт-листа в `docs/concepts/doggerland_lower/`, обновлён план под 5 функциональных китов и будущий Blender game-ready/LOD пайплайн. Пилот `LowerDoggerlandPilot` пересобран на библиотеке `DoggerlandKitParts`/`DoggerlandKits` из 5 различных типов зданий с архитектурной детализацией.*
+
+## 2026-12-26 - Lower Doggerland pilot terraced block (`world-10km-strata`)
+
+Built `LowerDoggerlandPilot` (`world/doggerland/lower_doggerland_pilot.gd`, registered after
+`WaySystem` in `world.gd`) on the profiled clear slope `(368, -274)` (`108.6–119.4 m`): three
+cascading concrete terraces with deep buttresses/stilts, rusty cantilevered add-ons, `3.2 m`
+navmesh-safe alley, `20.8°` ramps, stall alcove, cables, 4 shadowless sodium lights, and three
+staggered `5 × 7 m` rooftop H-pads holding live `HoverCar` instances. All batched via `MassBuilder`.
+
+> *Собран пилотный квартал нижнего Доггерлэнда на склоне `(368, -274)`: 3 террасы со сваями, переулок `3.2 м`, пандусы `20.8°`, лавка еды с тёплым натрием, 3 разнесённых крышных пада `5×7 м` с разметкой `H` и живыми `HoverCar`.*
+
+## 2026-12-26 - Lower Doggerland terraced district concept & plan
+
+Added `docs/doggerland_lower_district_plan.md` and three concept/blueprint sheets in
+`docs/concepts/doggerland_lower/` (protected with `.gdignore`): stepped 2–4 storey parasitic
+low-rise infill on the volcanic slope, `2.8–3.5 m` navmesh-safe alleys with low overhangs,
+and staggered `5.0 × 7.0 m` rooftop hover-car parking pads linked to the street.
+
+> *Добавлены план и 3 концепт-арта/схемы террасной застройки нижнего Доггерлэнда с паркингом ховеров на крышах и обоснованием размеров под движок.*
+
 ## 2026-12-26 - Tubes in all three strata
 
 Eight lines and 26 stops, a network in every stratum: from the start one flies to East Ice or to the far end of the

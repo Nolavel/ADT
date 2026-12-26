@@ -37,6 +37,7 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
 | `TubeCrowd` | a stop of the tubes: who waits for their turn, who lands and walks off. Where no way is near they come out of doors (`DoorsCrowd.send_out_to`) (`transit.md`) |
+| `YardCrowd` | the yards of a quarter: who works at a bench or a valve from morning to evening, who sits or stands about for a while |
 | `Ride` | everybody in one car, bus or lift |
 | `Wayside` | whoever was driven off; gone once nobody looks |
 
@@ -48,7 +49,8 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
   who comes past (`Promenade.expect_turn_off`) or takes one in so many (`add_branch`).
 - **The higher, the fewer and the better dressed** (`Promenade.get_mix`, `ROOM_IN_THE_GLARE`).
 - **Between places they walk where the navmesh leads** (`CrowdSystem.find_way`), so nobody has to
-  say which bridge joins what. It exists around the player only, like the crowd.
+  say which bridge joins what. On which floor somebody is at a point, a deck, a yard of a quarter or
+  the ground, says `put_on_floor()`. It exists around the player only, like the crowd.
 - New kinds of places are new venues. Nothing else has to change.
 
 ## Manners

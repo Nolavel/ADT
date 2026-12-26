@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_ffwcu"]
+
+[resource]
+script = ExtResource("1_ffwcu")
+title = "PRODUCE COURT"
+points = PackedVector3Array(-361.50815, 110.5, -81.93047, -357.90887, 110.5, -81.073006, -356.9361, 111, -80.84126, -352.09055, 111, -81.331665, -350.51923, 111, -88.358826, -349.9167, 109.8, -90.88804, -350.4909, 109.8, -92.36122, -353.02014, 109.8, -92.96377, -355.1834, 110.3, -93.376335, -358.34265, 110.4, -93.92337)
+half_width = 1.2
+lamp_step = inf

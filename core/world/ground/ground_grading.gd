@@ -1,6 +1,6 @@
 # =============================================================================
-# ground_grading.gd — GroundGrading: cuts the terrain to the ways laid on it, and
-# shows the very ground that people stand on.
+# ground_grading.gd — GroundGrading: cuts the terrain to the ways laid on it and to the
+# floors of the quarters (QuarterPlan), and shows the very ground that people stand on.
 #
 # The collider is a grid of heights, the picture was a second one read from an
 # 8-bit image: on average 0.7 m lower and up to 4 m off, so everybody stood in the
@@ -23,11 +23,18 @@ const STEP: float = 3.0
 const PICTURE_UNDER: float = 0.03
 
 
-static func lay(tree: SceneTree, ways: Array[WayLine]) -> void:
+static func lay(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPlan]) -> void:
+	var terrain := cut(tree, ways, quarters)
+	if terrain != null:
+		_show(terrain, terrain.shape as HeightMapShape3D, (terrain.shape as HeightMapShape3D).map_data)
+
+
+## Without showing it: planners ask as well.
+static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPlan]) -> CollisionShape3D:
 	var terrain := GroundHeight.find_terrain(tree)
 	if terrain == null:
 		push_error("[GroundGrading] no HeightMapShape3D in group 'floor'")
-		return
+		return null
 	var shape := terrain.shape as HeightMapShape3D
 	var heights := shape.map_data
 	var on_land := ways.filter(func(way: WayLine) -> bool: return way.kind == WayLine.Kind.WALK)
@@ -36,8 +43,37 @@ static func lay(tree: SceneTree, ways: Array[WayLine]) -> void:
 	## Where two ways meet, the bank of the higher one would lie on the lower.
 	for way: WayLine in on_land:
 		_cut(heights, shape, terrain.global_transform, way, false)
+	for quarter in quarters:
+		for plate in quarter.places.size():
+			if quarter.kinds[plate] != DeckPlates.Kind.PAD and quarter.kinds[plate] != DeckPlates.Kind.ROOF:
+				_cut_under(heights, shape, terrain.global_transform, quarter, plate)
 	shape.map_data = heights
-	_show(terrain, shape, heights)
+	return terrain
+
+
+## A floor stands on walls of its own where the ground is lower, so nothing is filled up. At
+## the foot of a flight that ends on the ground it is level with that, or one could not get on.
+static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Transform3D,
+		quarter: QuarterPlan, plate: int) -> void:
+	var cell := at.basis.get_scale().x
+	var place := quarter.places[plate]
+	var size := quarter.sizes[plate] * 0.5
+	var reach := size.length() + cell + REACH
+	var middle := at.affine_inverse() * place.origin
+	var half := Vector2(shape.map_width - 1, shape.map_depth - 1) * 0.5
+	var span := ceili(reach / cell)
+	var from := Vector2i(roundi(middle.x + half.x), roundi(middle.z + half.y))
+	var foot := (place * Vector3(0.0, 0.0, -size.y)).y if quarter.ends_on_the_ground(plate) else -INF
+	for z in range(maxi(from.y - span, 0), mini(from.y + span + 1, shape.map_depth)):
+		for x in range(maxi(from.x - span, 0), mini(from.x + span + 1, shape.map_width)):
+			var corner := at * Vector3(x - half.x, 0.0, z - half.y)
+			corner.y = quarter.get_height(plate, corner)
+			var inside := place.affine_inverse() * corner
+			var nearest := place * Vector3(clampf(inside.x, -size.x, size.x), 0.0, clampf(inside.z, -size.y, size.y))
+			var away := Vector2(corner.x - nearest.x, corner.z - nearest.z).length()
+			var bed := maxf(nearest.y - DEPTH, foot) + maxf(away - cell, 0.0) * SLOPE
+			var index := z * shape.map_width + x
+			heights[index] = minf(heights[index], bed - at.origin.y)
 
 
 ## Every corner of the grid near a way looks for the nearest point of it: under

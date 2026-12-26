@@ -64,7 +64,8 @@ to go. No controller walks straight at a point by itself.
   Beyond it `is_direct()` is true, the path is a straight line, and the
   controller's forward ray is what stops it at a wall.
 - **It is baked from colliders, never from meshes, once, when Ring 0 spawns.**
-  What people walk on is the terrain or the ice, whichever is higher, the decks of
+  What people walk on is the terrain or the ice, whichever is higher, the floors of the
+  quarters on the slopes (`QuarterPlan`), the decks of
   `WayMap`, plus static bodies on the floor layer under `StreamContainer`. In the
   two upper strata the decks are all there is, and the ring is baked for the
   stratum the anchor is in. What they walk round is every

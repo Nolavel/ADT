@@ -31,7 +31,7 @@ var _stalls: Array[Stall] = []
 func _ready() -> void:
 	add_to_group(Heard.GROUP)
 	name = "WaySystem"
-	GroundGrading.lay(get_tree(), WayMap.WAYS)
+	GroundGrading.lay(get_tree(), WayMap.WAYS, WayMap.quarters)
 	var ground := GroundHeight.new(get_tree())
 	_lights = LampLights.new()
 	add_child(_lights)
@@ -57,6 +57,16 @@ func _ready() -> void:
 			_add_service_lift(place)
 		for place in plates.stalls:
 			_add_stall(place)
+	for quarter in WayMap.quarters:
+		var root := Node3D.new()
+		root.name = quarter.title.to_pascal_case()
+		add_child(root)
+		QuarterBuilder.new(quarter, ground).build(root)
+		plates_count += quarter.places.size()
+		for place in quarter.stalls:
+			_add_stall(place, true)
+		for place in quarter.lamps:
+			_lights.add(place, true)
 	var count := 0
 	for airway in WayMap.AIRWAYS:
 		count += _build_docks(airway)
@@ -98,14 +108,14 @@ func _physics_process(_delta: float) -> void:
 		_stalls[i].look_for(camera.global_position)
 
 
-func _add_stall(place: Transform3D) -> void:
+func _add_stall(place: Transform3D, burns_by_day: bool = false) -> void:
 	var stall := Stall.new()
 	stall.kind = absi(roundi(place.origin.x * 0.13) + roundi(place.origin.z * 0.29))
 	stall.name = "Stall%d" % _stalls.size()
 	stall.transform = place
 	add_child(stall)
 	_stalls.append(stall)
-	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)))
+	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)), burns_by_day)
 
 
 ## Of what one walks on, for whoever builds a deck of their own as well.
@@ -135,7 +145,8 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
 
 
-## On alternate sides of a way. The planner asks as well: nothing goes where a post is.
+## On alternate sides of a way, except where a quarter has its floors and lamps of its own.
+## The planner asks as well: nothing goes where a post is.
 static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 	var count := roundi(way.get_length() / way.lamp_step)
 	var aside := way.half_width - 0.35 if way.kind != WayLine.Kind.PATH else way.half_width + 0.4
@@ -144,7 +155,8 @@ static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var place := way.place(way.get_length() * (i + 0.5) / count, side * aside)
 		place.basis = Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI))
-		places.append(place)
+		if WayMap.get_room_to_quarters(place.origin) > 0.5:
+			places.append(place)
 	return places
 
 
