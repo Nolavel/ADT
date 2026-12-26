@@ -1,7 +1,8 @@
 # Coachwork
 
 The hovers that come from Blender: the car people get into, the van and the truck of the
-lanes, and the bus. `kit.py` holds the paints and shapes all of them are put together from.
+lanes, the bus, and the cars of the metro. `kit.py` holds the paints and shapes all of them are
+put together from.
 
 ## Blackrock four-seat hover
 
@@ -22,8 +23,7 @@ point to a separate .glb path for a single private vehicle without alternate mes
 
 The runtime GLB contains alternatives in the same space. Instantiate HoverCar, which
 selects a single level and applies coachwork.gdshader. Surface 0 uses linear vertex
-paint, alpha .94 for body paint, 1 for trim, below .85 for lamps and .87 for the windows of an
-outline, dark by day and lit by night. Surface 1 is glass.
+paint; its alpha says what a thing is made of, and coachwork.gdshader has the list. Surface 1 is glass.
 No image textures or UV atlas are required. Keep the Glass and Enamel material names.
 
 | Set | Meshes | Triangles | Outbound / inbound switch |
@@ -75,3 +75,26 @@ export.py on Bus.blend.
 poles, wheel and boards stand there in numbers, with everything one bumps into. The side has
 one section all along the doors, for the leaves slide on it, and nothing sticks out farther
 than the edge of a dock lets it (1.5 m from the middle).
+
+## Metro
+
+`metro.py` builds the cars of all three lines, saves Metro.blend and exports
+`assets/vehicles/metro.glb`. It **overwrites the Blender source** too; after an edit by hand run
+export.py on Metro.blend.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Cab | 8294 | the car at either end of a train, with its room and the driver's |
+| Middle | 6860 | the two between them |
+| Fore, Aft | 594 each | the leaves on the right that slide ahead, and back; half a turn makes the left ones |
+| Lever | 60 | round its hinge, `MetroCar.LEVER` puts it in its place |
+| CabFar, MiddleFar | 499, 374 | closed outlines, drawn beyond 110 m and for every train far away |
+| CabShade, MiddleShade | 195, 144 | nobody sees them: they throw the shadow, with holes for the windows |
+
+**The model follows `world/transit/metro/metro_car.gd`**: floor, doors, benches, poles, the wall of
+the cab, seat, levers and boards. The side has one section all along the doors. A platform begins
+2.44 m from the middle, the lining of the tunnel 3.1 m. The line of light along a train has its height
+in coachwork.gdshader (`LINE_AT`), the bars at its ends theirs in `MetroCar.BARS_AT`.
+
+One part may wear two shaders, paint and glass. **Their `instance uniform`s share the same slots**
+unless each says which one it wants (`instance_index`): see coach_glass.gdshader.

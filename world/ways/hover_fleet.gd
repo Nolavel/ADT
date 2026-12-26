@@ -12,6 +12,7 @@ extends Node3D
 class_name HoverFleet
 
 const FINISH: Shader = preload("res://vfx/shaders/coachwork.gdshader")
+const GLASS: Shader = preload("res://vfx/shaders/coach_glass.gdshader")
 ## Up to here a hover has its lines and lamps, farther off its outline will do, metres.
 const LINES: float = 75.0
 ## Pixels, as in hover_from_afar.gdshaderinc.
@@ -25,6 +26,9 @@ var _shapes: Array[MultiMesh] = []
 var _drawn := PackedInt32Array()
 ## Of every kind, whichever version they are.
 var _shadows: Array[MultiMesh] = []
+
+static var _enamel: ShaderMaterial = null
+static var _glass: ShaderMaterial = null
 
 
 func _init(most: int) -> void:
@@ -47,6 +51,23 @@ func _init(most: int) -> void:
 	_drawn.resize(_shapes.size())
 	start()
 	finish()
+
+
+## A part of a cabin from tools/coachwork: paint, and glass if it has any, which has closed
+## where the outline of the cabin takes over, metres away. `room` is where people sit in it,
+## seen lit from outside.
+static func dress(part: MeshInstance3D, livery: Color, outline_from: float, room: AABB) -> void:
+	if _enamel == null:
+		_enamel = ShaderMaterial.new()
+		_enamel.shader = FINISH
+		_glass = ShaderMaterial.new()
+		_glass.shader = GLASS
+	part.set_surface_override_material(0, _enamel)
+	part.set_instance_shader_parameter(&"livery", livery)
+	part.set_instance_shader_parameter(&"room", Vector4(room.end.x, room.position.z, room.end.z, room.end.y))
+	if part.mesh.get_surface_count() > 1:
+		part.set_surface_override_material(1, _glass)
+		part.set_instance_shader_parameter(&"closed_from", outline_from * 0.95)
 
 
 ## The enamel of an outline. Its lamps, bars at those two heights, never get narrower than

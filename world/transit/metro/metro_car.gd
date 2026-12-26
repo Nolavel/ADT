@@ -5,7 +5,8 @@
 # cars at the two ends have a cab at -Z; the last one simply stands the other way
 # round in the train.
 #
-# Meshes and shapes are built once per colour and shared.
+# What one sees comes from Blender (tools/coachwork/metro.py). What one bumps into, sits on
+# and holds is here in numbers, and the model follows them.
 # =============================================================================
 extends Carriage
 class_name MetroCar
@@ -21,24 +22,28 @@ const DOOR_HEIGHT: float = 2.1
 const CAB_WALL: float = -7.45
 const CAB_END: float = -10.5
 const DRIVER_SEAT: Vector3 = Vector3(0.0, 0.0, -8.75)
-## The levers on both sides of it, from the seat.
+## The levers on both sides of it, from the seat: the doors on its left, on its right the
+## power and the brake.
 const LEVER: Vector3 = Vector3(0.37, 0.31, -0.36)
+## From its hinge to where one holds it, metres, and how far it goes either way, radians.
+const LEVER_LENGTH: float = 0.47
+const LEVER_TURN: float = 0.2
 const SEAT_HEIGHT: float = 0.46
 const SEAT_PITCH: float = 0.56
-## Beyond this nobody sees in.
-const INSIDE_RANGE: float = 420.0
+## Up to here a car has its lines and a room one sees into. Its outline takes over until all
+## of the train is one (HoverMetroSystem.RETURN_RANGE).
+const DETAIL_RANGE: float = 110.0
+const OUTLINE_RANGE: float = 520.0
+## The same for every part, so that they come and go together.
+const AROUND: AABB = AABB(Vector3(-2.4, -0.9, -11.4), Vector3(4.8, 4.4, 22.8))
 
-const HULL: Color = Color("4a545e")
-const DARK: Color = Color("202d35")
-const IRON: Color = Color("384856")
-const TEAL: Color = Color("386064")
 const CHALK: Color = Color("a89f8c")
-const RUST: Color = Color("a44531")
 const PAINT: Color = Color("edac45")
 const WARM: Color = Color("ffe2b8")
-const ICE: Color = Color("8ce5df")
-const HEAD: Color = Color("fff2d0")
-const TAIL: Color = Color("ff3a30")
+
+const MODEL: PackedScene = preload("res://assets/vehicles/metro.glb")
+## How high the bars of light at both ends of a train are (HoverFleet).
+const BARS_AT: Vector2 = Vector2(0.42, 0.42)
 
 var has_cab: bool = false
 var benches: Seats
@@ -51,11 +56,18 @@ var _shutters: Dictionary[int, Array] = {-1: [], 1: []}
 ## What the panels at both ends of the car say, and the one on the driver's desk.
 var _panels: Array[Label3D] = []
 var _desk: Label3D = null
-var _head_lamps: MeshInstance3D = null
-var _tail_lamps: MeshInstance3D = null
+## Over the windscreen: the line, and where the train goes.
+var _front: Label3D = null
+var _levers: Array[MeshInstance3D] = []
+## What shines at the end of a train, from near and from afar.
+var _faces: Array[MeshInstance3D] = []
+var _is_leading: bool = true
 var _open: Dictionary[int, float] = {-1: 0.0, 1: 0.0}
 
-static var _built: Dictionary[String, MassBuilder] = {}
+static var _solids: Dictionary[String, MassBuilder] = {}
+static var _meshes: Dictionary[StringName, Mesh] = {}
+static var _outline: ShaderMaterial = null
+static var _shade: StandardMaterial3D = null
 
 
 static func create(color: Color, with_cab: bool) -> MetroCar:
@@ -71,16 +83,10 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 	car.add_child(car.benches)
 	car.speaker = Speaker.new(&"pa_train", Vector3(0.0, CEILING - 0.15, 0.0))
 	car.add_child(car.speaker)
-	_get_part("body %s %s" % [color.to_html(), with_cab], _build_body.bind(color, with_cab)) \
-			.furnish(car, car).visibility_range_end = INSIDE_RANGE * 1.2
+	car._add_model(color)
+	_get_solids("car %s" % with_cab, _build_solids.bind(with_cab)).add_solids(car)
 	for side: int in [-1, 1]:
-		for way: int in [-1, 1]:
-			var leaf := _get_part("leaf %s %d %d" % [color.to_html(), side, way],
-					_build_leaves.bind(side, way, color)).furnish(car)
-			leaf.visibility_range_end = INSIDE_RANGE
-			car._leaves[side].append(leaf)
-		for shutter in _get_part("shutter %d" % side, _build_shutters.bind(side)).add_solids(car):
-			car._shutters[side].append(shutter)
+		car._shutters[side].assign(_get_solids("shutter %d" % side, _build_shutters.bind(side)).add_solids(car))
 	for z: float in [-4.6, 4.6]:
 		car.add_child(_make_light(Vector3(0.0, CEILING - 0.3, z)))
 	for way: float in [-1.0, 1.0]:
@@ -94,8 +100,9 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 		car.driver_seat.has_controls = true
 		car.driver_seat.beside = Vector3(0.85, 0.0, 0.3)
 		car.driver_seat.reach = 1.2
-		car.driver_seat.hands = PackedVector3Array([LEVER * Vector3(-1.0, 1.0, 1.0), LEVER])
+		car.driver_seat.hands.resize(2)
 		car.add_child(car.driver_seat)
+		car.set_levers(0.0, 0.0, 1.0)
 		car._desk = _make_label(Vector3(0.0, 1.01, -10.16), 0.0, 0.0014, 5.0)
 		car.add_child(car._desk)
 		var legend := _make_label(Vector3(0.0, 0.812, -9.72), 0.0, 0.0007, 3.0)
@@ -103,10 +110,20 @@ static func create(color: Color, with_cab: bool) -> MetroCar:
 		legend.rotate_object_local(Vector3.RIGHT, -PI * 0.5 + 0.2)
 		legend.modulate = CHALK
 		car.add_child(legend)
-		car._head_lamps = _get_part("head", _build_lamps.bind(HEAD, 6.0)).furnish(car)
-		car._tail_lamps = _get_part("tail", _build_lamps.bind(TAIL, 4.0)).furnish(car)
-		car.set_leading(true)
+		car._front = _make_label(Vector3(0.0, 2.6, -10.285), PI, 0.003, 90.0)
+		car.add_child(car._front)
 	return car
+
+
+## A part of the model by its name there: "CabFar" and "MiddleFar" are the outlines of a car
+## with a cab and of one without.
+static func get_part(part: StringName) -> Mesh:
+	if _meshes.is_empty():
+		var model := MODEL.instantiate()
+		for each: MeshInstance3D in model.get_children():
+			_meshes[each.name] = each.mesh
+		model.free()
+	return _meshes[part]
 
 
 func get_benches() -> Array[Seats]:
@@ -140,10 +157,29 @@ func set_doors(side: int, open: float) -> void:
 	is_open = _open[side] > 0.7
 
 
+## White lamps ahead, red ones behind.
 func set_leading(is_leading: bool) -> void:
-	if has_cab:
-		_head_lamps.visible = is_leading
-		_tail_lamps.visible = not is_leading
+	if is_leading == _is_leading:
+		return
+	_is_leading = is_leading
+	for face in _faces:
+		face.set_instance_shader_parameter(&"is_last", not is_leading)
+
+
+## The way the train is driven: the power from -1 to 1, the doors from 0 to 1. The hands of
+## whoever drives go with them.
+func set_levers(power: float, doors: float, delta: float) -> void:
+	for i in 2:
+		var goal := lerpf(LEVER_TURN, -LEVER_TURN, doors) if i == 0 else -power * LEVER_TURN
+		var lever := _levers[i]
+		lever.rotation.x = move_toward(lever.rotation.x, goal, LEVER_TURN * 8.0 * delta)
+		driver_seat.hands[i] = driver_seat.places[0].affine_inverse() \
+				* (lever.transform * (Vector3.UP * LEVER_LENGTH))
+
+
+func set_front(text: String) -> void:
+	if _front != null and _front.text != text:
+		_front.text = text
 
 
 func set_panels(text: String) -> void:
@@ -167,6 +203,52 @@ func is_doorway_taken(side: int) -> bool:
 					return absf(at.z - door) < DOOR_WIDTH * 0.5 + 0.2):
 			return true
 	return false
+
+
+func _add_model(color: Color) -> void:
+	var kind := "Cab" if has_cab else "Middle"
+	var body := _add_part(kind, color)
+	for side: int in [-1, 1]:
+		for way: int in [-1, 1]:
+			## Half a turn makes a leaf of the left side out of one of the right.
+			var leaf := _add_part("Fore" if way * side < 0 else "Aft", color)
+			leaf.rotation.y = 0.0 if side > 0 else PI
+			_leaves[side].append(leaf)
+	if _outline == null:
+		_outline = HoverFleet.make_outline_finish(BARS_AT)
+		_shade = StandardMaterial3D.new()
+		_shade.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var outline := _add_part(kind + "Far", color)
+	outline.material_override = _outline
+	outline.visibility_range_begin = DETAIL_RANGE
+	outline.visibility_range_end = OUTLINE_RANGE
+	## Whichever of them one sees: walls with holes for the sun, 2 % of what has all the lines.
+	var shade := _add_part(kind + "Shade", color)
+	shade.material_override = _shade
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = OUTLINE_RANGE
+	if not has_cab:
+		return
+	_faces = [body, outline]
+	for side: float in [-1.0, 1.0]:
+		var lever := _add_part("Lever", color)
+		lever.position = DRIVER_SEAT + LEVER * Vector3(side, 1.0, 1.0) + Vector3.UP * (SEAT_HEIGHT - LEVER_LENGTH)
+		_levers.append(lever)
+
+
+func _add_part(part: String, color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = part
+	instance.mesh = get_part(part)
+	## Behind the wall of a cab nobody has the light on.
+	var from := CAB_WALL if has_cab else -HALF_LENGTH + 0.1
+	HoverFleet.dress(instance, color, DETAIL_RANGE,
+			AABB(Vector3(-2.12, 0.0, from), Vector3(4.24, CEILING, HALF_LENGTH - 0.1 - from)))
+	instance.custom_aabb = AROUND
+	instance.visibility_range_end = DETAIL_RANGE
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance, true)
+	return instance
 
 
 static func _make_label(at: Vector3, yaw: float, pixel: float, seen_from: float) -> Label3D:
@@ -195,12 +277,12 @@ static func _make_light(at: Vector3) -> OmniLight3D:
 	return light
 
 
-static func _get_part(key: String, build: Callable) -> MassBuilder:
-	if not _built.has(key):
+static func _get_solids(key: String, build: Callable) -> MassBuilder:
+	if not _solids.has(key):
 		var builder := MassBuilder.new()
 		build.call(builder)
-		_built[key] = builder
-	return _built[key]
+		_solids[key] = builder
+	return _solids[key]
 
 
 ## Along a side: what lies between the doors, from and to.
@@ -236,156 +318,37 @@ static func _get_seats(with_cab: bool) -> Array[Transform3D]:
 	return places
 
 
-static func _build_body(to: MassBuilder, color: Color, with_cab: bool) -> void:
-	var length := HALF_LENGTH * 2.0
-	# Underneath: frame, tanks and the strips it floats on.
-	to.block(Vector3(4.4, 0.16, length), Vector3(0.0, -0.08, 0.0), DARK)
-	to.box(Vector3(3.5, 0.62, length - 1.4), Vector3(0.0, -0.46, 0.0), IRON)
-	to.box(Vector3(4.2, 0.3, 4.6), Vector3(0.0, -0.4, 3.2), DARK)
+# -- What one bumps into --------------------------------------------------
+
+static func _build_solids(to: MassBuilder, with_cab: bool) -> void:
+	const LONG: float = HALF_LENGTH * 2.0
+	to.solid(Vector3(4.4, 0.16, LONG), Vector3(0.0, -0.08, 0.0))
+	to.solid(Vector3(HALF_WIDTH * 2.0, 0.3, LONG), Vector3(0.0, 2.85, 0.0))
 	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.42, 0.1, length - 3.0), Vector3(side * 1.25, -0.82, 0.0), ICE, 2.2)
-	# The floor and a worn way along the middle.
-	to.box(Vector3(4.3, 0.02, length - 0.3), Vector3(0.0, 0.0, 0.0), DARK.lightened(0.10))
-	to.box(Vector3(1.5, 0.024, length - 0.5), Vector3(0.0, 0.002, 0.0), DARK.lightened(0.22))
-
-	for side: int in [-1, 1]:
-		_build_side(to, side, color, with_cab)
-
-	# Roof: a flat lid with bent edges, and what breathes on top of it.
-	to.prism(PackedVector2Array([
-		Vector2(-HALF_WIDTH, 2.7), Vector2(-1.72, 3.18), Vector2(1.72, 3.18), Vector2(HALF_WIDTH, 2.7),
-	]), -HALF_LENGTH, HALF_LENGTH, HULL.darkened(0.15))
-	to.solid(Vector3(HALF_WIDTH * 2.0, 0.3, length), Vector3(0.0, 2.85, 0.0))
-	for z: float in [-4.6, 3.8]:
-		to.box(Vector3(2.2, 0.34, 3.4), Vector3(0.0, 3.3, z), IRON)
-		to.box(Vector3(1.6, 0.06, 2.6), Vector3(0.0, 3.5, z), DARK)
-	to.lamp(Vector3(4.36, 0.03, length - 0.2), Vector3(0.0, CEILING + 0.02, 0.0), CHALK, 0.35)
+		for span in _get_spans(with_cab):
+			to.solid(Vector3(0.24, CEILING + 0.2, span.y - span.x),
+					Vector3(side * (HALF_WIDTH - 0.1), CEILING * 0.5, (span.x + span.y) * 0.5))
+		for door in DOORS:
+			to.solid(Vector3(0.24, 0.6, DOOR_WIDTH), Vector3(side * (HALF_WIDTH - 0.1), 2.4, door))
+		for bench in _get_benches(with_cab):
+			to.solid(Vector3(0.5, MetroStation.BENCH_SOLID, bench.y - bench.x),
+					Vector3(side * 1.92, MetroStation.BENCH_SOLID * 0.5, (bench.x + bench.y) * 0.5))
+	for way: float in ([1.0] if with_cab else [-1.0, 1.0]):
+		to.solid(Vector3(HALF_WIDTH * 2.0, CEILING, 0.24),
+				Vector3(0.0, CEILING * 0.5, way * (HALF_LENGTH - WALL * 0.5)))
+	if not with_cab:
+		return
 	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.2, 0.05, length - 1.6), Vector3(side * 0.95, CEILING - 0.02, 0.0), WARM, 3.2)
-	to.box(Vector3(0.9, 0.09, length - 1.0), Vector3(0.0, CEILING - 0.03, 0.0), IRON)
-
-	_build_end(to, HALF_LENGTH, 1.0)
-	if with_cab:
-		_build_cab(to, color)
-	else:
-		_build_end(to, -HALF_LENGTH, -1.0)
-
-	# Poles to hold on to: one in every entrance, a pair at every bench.
-	for door in DOORS:
-		to.box(Vector3(0.05, CEILING, 0.05), Vector3(0.0, CEILING * 0.5, door), PAINT)
-
-
-static func _build_side(to: MassBuilder, side: int, color: Color, with_cab: bool) -> void:
-	var x := side * (HALF_WIDTH - WALL * 0.5)
-	for span in _get_spans(with_cab):
-		var long := span.y - span.x
-		var z := (span.x + span.y) * 0.5
-		to.box(Vector3(WALL * 0.6, 1.25, long), Vector3(side * (HALF_WIDTH - 0.036), 0.28, z), HULL)
-		to.box(Vector3(WALL * 0.4, 0.9, long), Vector3(side * (HALF_WIDTH - 0.096), 0.45, z), TEAL)
-		to.lamp(Vector3(0.05, 0.22, long), Vector3(side * (HALF_WIDTH + 0.01), 0.68, z), color, 0.5)
-		to.box(Vector3(WALL, 0.62, long), Vector3(x, 2.39, z), HULL)
-		# Lit from below by nothing but itself, or the windows are black from outside.
-		to.lamp(Vector3(0.03, 0.56, long), Vector3(side * (HALF_WIDTH - WALL - 0.01), 2.38, z), CHALK, 0.45)
-		to.pane(Vector3(0.02, 1.2, long), Vector3(x, 1.49, z))
-		var posts := maxi(roundi(long / 2.2), 1)
-		for i in posts + 1:
-			var at := lerpf(span.x + 0.07, span.y - 0.07, float(i) / posts)
-			to.box(Vector3(WALL + 0.02, 1.24, 0.14), Vector3(x, 1.49, at), HULL)
-		to.solid(Vector3(0.24, CEILING + 0.2, long), Vector3(side * (HALF_WIDTH - 0.1), CEILING * 0.5, z))
-	for door in DOORS:
-		to.box(Vector3(WALL, 0.6, DOOR_WIDTH), Vector3(x, 2.4, door), HULL)
-		to.lamp(Vector3(0.03, 0.1, DOOR_WIDTH - 0.3), Vector3(side * (HALF_WIDTH - WALL - 0.02), 2.2, door), color, 2.4)
-		to.solid(Vector3(0.24, 0.6, DOOR_WIDTH), Vector3(side * (HALF_WIDTH - 0.1), 2.4, door))
-		to.box(Vector3(0.32, 0.026, DOOR_WIDTH), Vector3(side * (HALF_WIDTH - 0.17), 0.003, door), PAINT)
-
-	for bench in _get_benches(with_cab):
-		var long := bench.y - bench.x
-		var z := (bench.x + bench.y) * 0.5
-		to.box(Vector3(0.52, 0.07, long), Vector3(side * 1.89, SEAT_HEIGHT - 0.035, z), RUST)
-		to.box(Vector3(0.07, 0.5, long), Vector3(side * 2.13, 0.74, z), RUST)
-		to.box(Vector3(0.36, 0.36, long - 0.1), Vector3(side * 1.98, 0.21, z), DARK)
-		to.solid(Vector3(0.5, MetroStation.BENCH_SOLID, long), Vector3(side * 1.92, MetroStation.BENCH_SOLID * 0.5, z))
-		for i in range(1, roundi(long / SEAT_PITCH)):
-			to.box(Vector3(0.5, 0.012, 0.025), Vector3(side * 1.89, SEAT_HEIGHT + 0.004, bench.x + i * SEAT_PITCH), DARK)
-		for end: float in [bench.x - 0.06, bench.y + 0.06]:
-			to.box(Vector3(0.05, CEILING, 0.05), Vector3(side * 1.62, CEILING * 0.5, end), PAINT)
-			to.pane(Vector3(0.5, 0.95, 0.02), Vector3(side * 1.89, 0.98, end))
-
-
-## The end of a car: a wall with a locked door in it and a window in that.
-static func _build_end(to: MassBuilder, z: float, way: float) -> void:
-	var at := z - way * WALL * 0.5
-	for side: float in [-1.0, 1.0]:
-		to.box(Vector3(1.75, CEILING, WALL), Vector3(side * 1.36, CEILING * 0.5, at), HULL)
-		to.box(Vector3(1.7, 1.5, 0.03), Vector3(side * 1.36, 0.8, at - way * 0.07), TEAL)
-	to.box(Vector3(1.0, 1.0, WALL * 0.7), Vector3(0.0, 0.5, at), IRON)
-	to.box(Vector3(1.0, 0.56, WALL * 0.7), Vector3(0.0, 2.4, at), IRON)
-	to.pane(Vector3(1.0, 1.15, 0.02), Vector3(0.0, 1.56, at))
-	to.solid(Vector3(HALF_WIDTH * 2.0, CEILING, 0.24), Vector3(0.0, CEILING * 0.5, at))
-	to.box(Vector3(1.6, 2.3, 0.62), Vector3(0.0, 1.1, z + way * 0.28), DARK)
-
-
-## A room for one, with the whole city in the windscreen.
-static func _build_cab(to: MassBuilder, color: Color) -> void:
-	for side: float in [-1.0, 1.0]:
-		to.block(Vector3(1.6, CEILING, WALL), Vector3(side * 1.4, CEILING * 0.5, CAB_WALL), TEAL)
-		# Sides of the cab, narrowing to the nose.
-		to.box(Vector3(WALL, 1.5, 3.1), Vector3(side * 2.2, 0.2, -9.0), HULL)
-		to.pane(Vector3(0.02, 1.2, 2.3), Vector3(side * 2.2, 1.5, -8.6))
-		to.box(Vector3(WALL, 1.3, 0.2), Vector3(side * 2.2, 1.5, -9.75), HULL)
+		to.solid(Vector3(1.6, CEILING, WALL), Vector3(side * 1.4, CEILING * 0.5, CAB_WALL))
 		to.solid(Vector3(0.24, CEILING, 3.3), Vector3(side * 2.2, CEILING * 0.5, -9.0))
-		to.lamp(Vector3(0.05, 0.22, 3.0), Vector3(side * 2.27, 0.68, -9.0), color, 0.5)
-	to.box(Vector3(1.2, 0.56, WALL), Vector3(0.0, 2.38, CAB_WALL), TEAL)
 	to.solid(Vector3(1.2, 0.5, WALL), Vector3(0.0, 2.41, CAB_WALL))
-	to.block(Vector3(4.4, 0.16, 2.0), Vector3(0.0, -0.08, -10.1), DARK)
-	to.box(Vector3(4.4, 0.5, 1.9), Vector3(0.0, 2.93, -10.0), HULL.darkened(0.15))
+	to.solid(Vector3(4.4, 0.16, 2.0), Vector3(0.0, -0.08, -10.1))
 	to.solid(Vector3(4.6, 0.3, 2.2), Vector3(0.0, 2.85, -10.2))
-	# The nose: a low bow and a windscreen leaning back over it.
-	to.box(Vector3(4.4, 1.5, 0.9), Vector3(0.0, 0.1, -10.75), HULL, Basis(Vector3.RIGHT, 0.12))
-	to.box(Vector3(3.6, 0.5, 0.5), Vector3(0.0, -0.45, -11.1), DARK)
-	to.lamp(Vector3(4.2, 0.16, 0.06), Vector3(0.0, 0.74, -11.16), color, 0.8)
-	var lean := Basis(Vector3.RIGHT, 0.36)
-	to.pane(Vector3(4.3, 1.95, 0.02), Vector3(0.0, 1.76, -10.72), lean)
-	for x: float in [-2.12, 2.12]:
-		to.box(Vector3(0.12, 1.98, 0.1), Vector3(x, 1.76, -10.72), HULL, lean)
+	# The windscreen, and the desk under it.
 	to.solid(Vector3(4.6, CEILING, 0.3), Vector3(0.0, CEILING * 0.5, -10.72))
-	# The desk with its lights.
-	to.block(Vector3(3.4, 0.72, 0.6), Vector3(0.0, 0.36, -10.1), IRON)
-	to.box(Vector3(3.5, 0.06, 0.85), Vector3(0.0, 0.78, -9.98), DARK, Basis(Vector3.RIGHT, 0.2))
-	for i in 7:
-		var x := (i - 3) * 0.36 - 0.1
-		to.lamp(Vector3(0.24 if i % 3 != 1 else 0.1, 0.02, 0.1), Vector3(x, 0.845, -10.08), ICE if i % 3 == 0 else PAINT, 0.7, Basis(Vector3.RIGHT, 0.2))
-		to.box(Vector3(0.2, 0.03, 0.12), Vector3(x, 0.82, -9.84), IRON, Basis(Vector3.RIGHT, 0.2))
-	to.box(Vector3(1.5, 0.3, 0.05), Vector3(0.0, 1.0, -10.2), DARK, Basis(Vector3.RIGHT, -0.2))
-	# The driver's seat.
-	to.box(Vector3(0.56, 0.1, 0.52), DRIVER_SEAT + Vector3(0.0, SEAT_HEIGHT - 0.05, 0.0), RUST)
-	to.box(Vector3(0.52, 0.75, 0.1), DRIVER_SEAT + Vector3(0.0, 0.88, 0.3), RUST)
-	to.box(Vector3(0.2, 0.4, 0.2), DRIVER_SEAT + Vector3(0.0, 0.2, 0.0), DARK)
-	for side: float in [-1.0, 1.0]:
-		var lever := DRIVER_SEAT + LEVER * Vector3(side, 1.0, 1.0) + Vector3.UP * SEAT_HEIGHT
-		to.box(Vector3(0.13, lever.y - 0.1, 0.34), Vector3(lever.x, (lever.y - 0.1) * 0.5, lever.z), IRON)
-		to.box(Vector3(0.03, 0.14, 0.03), lever + Vector3.DOWN * 0.05, DARK)
-		to.box(Vector3(0.1, 0.035, 0.035), lever, PAINT)
-
-
-## One wing of every door of a side: `way` is where it slides, -1 to the front.
-static func _build_leaves(to: MassBuilder, side: int, way: int, color: Color) -> void:
-	for door in DOORS:
-		var at := Vector3(side * (HALF_WIDTH + 0.045), 0.0, door + way * DOOR_WIDTH * 0.25)
-		var wide := DOOR_WIDTH * 0.5 - 0.015
-		to.box(Vector3(0.05, 0.92, wide), at + Vector3.UP * 0.46, HULL.lightened(0.08))
-		to.box(Vector3(0.05, 0.3, wide), at + Vector3.UP * 1.96, HULL.lightened(0.08))
-		to.lamp(Vector3(0.056, 0.22, wide), at + Vector3.UP * 0.68, color, 0.5)
-		for edge: float in [-1.0, 1.0]:
-			to.box(Vector3(0.05, 1.0, 0.1), at + Vector3(0.0, 1.4, edge * (wide * 0.5 - 0.05)), HULL.lightened(0.08))
-		to.pane(Vector3(0.02, 0.92, wide - 0.2), at + Vector3.UP * 1.4)
+	to.solid(Vector3(3.4, 0.72, 0.6), Vector3(0.0, 0.36, -10.1))
 
 
 static func _build_shutters(to: MassBuilder, side: int) -> void:
 	for door in DOORS:
 		to.solid(Vector3(0.24, DOOR_HEIGHT, DOOR_WIDTH), Vector3(side * (HALF_WIDTH - 0.1), DOOR_HEIGHT * 0.5, door))
-
-
-static func _build_lamps(to: MassBuilder, color: Color, energy: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		to.lamp(Vector3(0.95, 0.24, 0.08), Vector3(side * 1.45, 0.28, -11.19), color, energy)
