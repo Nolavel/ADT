@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Maruyama maintenance details (Codex)
+
+Add near-only worn treads, kick plates, fasteners and drain stains.
+Match a replaced louvre to the cabinet cover at 01. Preserve the existing
+collision shell and both reduced LOD counts. Doors remain scenery.
+
+*У входов появились следы износа. На щите и решётке у входа 01 виден недавний ремонт.*
+
 ## 2026-12-26 — Terrace service bays (Codex)
 
 Equip Maruyama entrances 01–04 with air returns, feeds, junction boxes and signs.
