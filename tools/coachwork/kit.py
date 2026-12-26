@@ -1,6 +1,6 @@
 """What the hovers are put together from: the paints, and shapes in model space, which is Godot X,
 height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus,
-metro.py the cars of the metro."""
+metro.py the cars of the metro, cruiser.py what the police fly."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from pathlib import Path
@@ -18,7 +18,8 @@ palette = dict(Enamel='6b8594', Carbon='111c25', Rubber='080f16', Alloy='586771'
                Lift='8ce5df', LiftFar='8ce5df',
                Rust='a44531', Teal='386064', Mark='edac45', Chalk='a89f8c', Deck='384856', Aisle='4c5d6c',
                Warm='ffe2b8', Lit='ffd9a8', Steel='8b979e', Line='e2622f', Sign='e2622f', Face='fff2d3',
-               Cove='6b6558', Dusk='182c39', Unlit='182c39')
+               Cove='6b6558', Dusk='182c39', Unlit='182c39',
+               Bone='d8cdb8', Ox='7d1a1a', Red='ff2a22', Blue='2f86ff')
 materials = {}
 for key, code in palette.items():
     m = bpy.data.materials.new(key)

@@ -3,8 +3,9 @@ shader_type spatial;
 // Blender vertex alpha says what it is made of (tools/coachwork/export.py): trim (1), steel
 // (0.98), enamel (0.94), a window of a dark cab (0.886) or with somebody behind it (0.87),
 // and lamps (<0.85), the less the brighter. Some of these have the colour of the enamel: the
-// line of light along a train (0.83) and what shines over its doors (0.815). And one is white
-// at the head of a train and red at its end (0.73).
+// line of light along a train (0.83) and what shines over its doors (0.815). One is white
+// at the head of a train and red at its end (0.73). And the police have a red one (0.40) and
+// a blue one (0.44) that somebody else turns up and down.
 
 #include "res://vfx/shaders/coach_window.gdshaderinc"
 
@@ -16,6 +17,8 @@ instance uniform bool cruise = false;
 instance uniform bool is_last = false;
 /// The room people sit in: half its width, from where to where along it, how high. None if 0.
 instance uniform vec4 room = vec4(0.0);
+/// How bright the red lamps of the police are, and the blue ones (BrpdCruiser).
+instance uniform vec2 beacons = vec2(1.0);
 /// Pixels a lamp is high at the least, 0 for as it is. The lamps in front and behind are
 /// bars, and that far up the middle, metres (HoverShapes.BARS_AT).
 uniform float least = 0.0;
@@ -26,6 +29,10 @@ const float BAR = 0.05;
 const float LINE_AT = 0.5775;
 const float LINE_WIDE = 0.025;
 const float LINE_LEAST = 1.25;
+/// The middle of the lamp on the right flank of a cruiser, the other one is on its left. One
+/// sees that many pixels of it any way one looks at it.
+uniform vec3 beacon_at = vec3(0.0);
+const float BEACON_LEAST = 1.8;
 const vec3 TAIL = vec3(1.0, 0.035, 0.018);
 varying vec3 local;
 varying flat vec3 coat;
@@ -42,13 +49,20 @@ void vertex() {
 	if (cruise) { local.y -= 1.33; }
 	// Not for the sun, which looks on without perspective.
 	bool is_line = COLOR.a > 0.825 && COLOR.a < 0.835;
-	bool is_bar = least > 0.0 && COLOR.a < 0.81 && VERTEX.y > 0.0;
-	if ((is_line || is_bar) && PROJECTION_MATRIX[3][3] < 0.5) {
+	bool is_bar = least > 0.0 && COLOR.a > 0.5 && COLOR.a < 0.795;
+	bool is_beacon = beacon_at.x > 0.0 && COLOR.a < 0.5 && abs(VERTEX.x) > beacon_at.x - 0.2;
+	if ((is_line || is_bar || is_beacon) && PROJECTION_MATRIX[3][3] < 0.5) {
 		float pixel = distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD) * 2.0
 				/ (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 		float middle = is_line ? LINE_AT : VERTEX.z < 0.0 ? bars_at.x : bars_at.y;
 		float grown = is_line ? pixel * LINE_LEAST / LINE_WIDE : pixel * least / BAR;
-		VERTEX.y = middle + (VERTEX.y - middle) * max(1.0, grown);
+		if (is_beacon) {
+			vec3 lamp = beacon_at * vec3(sign(VERTEX.x), 1.0, 1.0);
+			vec3 corner = VERTEX - lamp;
+			VERTEX = lamp + sign(corner) * max(abs(corner), vec3(0.5 * pixel * BEACON_LEAST));
+		} else {
+			VERTEX.y = middle + (VERTEX.y - middle) * max(1.0, grown);
+		}
 	}
 }
 
@@ -68,6 +82,7 @@ void fragment() {
 	ROUGHNESS = polished ? 0.35 + wash : 0.63;
 	METALLIC = polished ? 0.28 : 0.09;
 	EMISSION = COLOR.a < 0.85 ? base * (1.0 - COLOR.a) * 8.0 : vec3(0.0);
+	if (COLOR.a < 0.5) { EMISSION *= COLOR.a < 0.42 ? beacons.x : beacons.y; }
 	if (COLOR.a > 0.86 && COLOR.a < 0.89) {
 		ALBEDO = WINDOW_GLASS;
 		ROUGHNESS = 0.3;

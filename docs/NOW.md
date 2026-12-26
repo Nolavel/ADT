@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-25 by Claude (`lane-metro` on `main`)
+Last updated: 2026-12-26 by Claude (`lane-cruisers` on `main`)
 
 ## Current task
 

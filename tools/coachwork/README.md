@@ -1,8 +1,8 @@
 # Coachwork
 
 The hovers that come from Blender: the car people get into, the van and the truck of the
-lanes, the bus, and the cars of the metro. `kit.py` holds the paints and shapes all of them are
-put together from.
+lanes, the bus, the cars of the metro, and what the police fly. `kit.py` holds the paints and
+shapes all of them are put together from.
 
 ## Blackrock four-seat hover
 
@@ -98,3 +98,20 @@ in coachwork.gdshader (`LINE_AT`), the bars at its ends theirs in `MetroCar.BARS
 
 One part may wear two shaders, paint and glass. **Their `instance uniform`s share the same slots**
 unless each says which one it wants (`instance_index`): see coach_glass.gdshader.
+
+## Cruiser
+
+`cruiser.py` builds what the BRPD flies, saves Cruiser.blend and exports
+`assets/vehicles/cruiser.glb`. It **overwrites the Blender source** too; after an edit by hand run
+export.py on Cruiser.blend.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Body | 2466 | one surface, its glass is opaque |
+| Eye | 120 | the drum of the searchlight round its own middle, looks down |
+| Far | 688 | a closed outline beyond 130 m, and the shadow at any distance |
+
+The origin is the middle of the box one collides with (`BrpdCruiser.HULL`), not the floor. What the
+code knows by number: `EYE_AT`, the height of the bars of light (`BARS_AT`) and the middle of the blue
+lamp on its flank (`BEACON_AT`), round which that lamp grows with the distance. The paints Red and
+Blue are lamps the code turns up and down (`beacons`). Letters are quads (`word()`), no font.
