@@ -286,8 +286,10 @@ void fragment() {
 		// Equipment is LOD0 only. Filter the small scratches before they alias.
 		vec2 px = max(fwidth(UV), vec2(0.0001));
 		float fine = 1.0 - smoothstep(0.009, 0.052, max(px.x, px.y));
-		float dirt = wear_noise(UV * vec2(7.0, 4.0));
-		float grit = mix(0.5, wear_noise(UV * 47.0), fine);
+		// Different elevations break up repetition between stacked louvres.
+		vec2 sample_uv = UV + vec2(fract(foot * 0.381), fract(foot * 0.177)) * 6.0;
+		float dirt = wear_noise(sample_uv * vec2(7.0, 4.0));
+		float grit = mix(0.5, wear_noise(sample_uv * 47.0), fine);
 		vec2 edge = min(UV, extent - UV);
 		float exposed_edge = 1.0 - smoothstep(0.003, 0.018, min(edge.x, edge.y));
 		vec3 alloy = vec3(0.32, 0.33, 0.30);
@@ -297,10 +299,10 @@ void fragment() {
 			float polished = 1.0 - smoothstep(0.36, 1.36, track + (grit - 0.5) * 0.4);
 			float groove = 1.0 - smoothstep(0.002, 0.014, abs(fract(UV.y * 6.0) - 0.5) / 6.0);
 			float stripe = 1.0 - smoothstep(0.035, 0.043, abs(edge.x - 0.17));
-			day = mix(iron, alloy, polished * (0.21 + 0.53 * grit));
+			day = mix(iron, alloy, polished * (0.13 + 0.29 * grit));
 			day = mix(day, vec3(0.58,0.29,0.06), stripe * smoothstep(0.28,0.52,dirt + grit * 0.15));
 			day *= 1.0 - groove * fine * (0.72 - 0.47 * polished);
-			rough = 0.86 - 0.46 * polished + 0.08 * grit;
+			rough = 0.86 - 0.25 * polished + 0.08 * grit;
 		} else if (face == FACE_SUMP) {
 			float flow = wear_noise(UV * vec2(29.0, 1.4));
 			float stain = smoothstep(0.24, 0.88, flow + 0.54 * UV.y + dirt * 0.18);
@@ -308,8 +310,9 @@ void fragment() {
 			day *= 1.0 - stain * 0.62;
 			rough = 0.83 - stain * 0.42;
 		} else {
-			float scratch = wear_noise(UV * vec2(7.0, 95.0));
-			float chips = smoothstep(0.61, 0.89, grit * 0.6 + scratch * 0.4 + exposed_edge * 0.38);
+			float scratch = wear_noise(sample_uv * vec2(7.0, 95.0));
+			float chips = smoothstep(0.71, 0.96, grit * 0.6 + scratch * 0.4 + exposed_edge * 0.29);
+			chips *= face == FACE_REPAIR ? 0.13 : 0.79;
 			vec3 paint = face == FACE_REPAIR ? vec3(0.11,0.19,0.175) : vec3(0.073,0.091,0.105);
 			day = mix(paint * (0.63 + dirt * 0.55), alloy, chips * fine);
 			rough = 0.67 - chips * fine * 0.31;
