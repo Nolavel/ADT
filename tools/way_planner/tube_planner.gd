@@ -600,9 +600,11 @@ func _find_branch(start: Vector3, leaves: Vector3, goal: Vector3, comes: Vector3
 			tried[k] = from + random.randf_range(-1.0, 1.0) * WIDTH[k] * reach
 		var a := start + leaves * maxf(tried[0], 3.0)
 		var b := goal - comes * maxf(tried[1], 3.0)
-		var points := _bend(start, a, a.lerp(b, 0.33) + side * tried[2] + Vector3.UP * tried[3],
-				a.lerp(b, 0.67) + side * tried[4] + Vector3.UP * tried[5], b, goal)
-		var costs := _measure(points) + _get_bending(points)
+		var c := a.lerp(b, 0.33) + side * tried[2] + Vector3.UP * tried[3]
+		var d := a.lerp(b, 0.67) + side * tried[4] + Vector3.UP * tried[5]
+		var points := _bend(start, a, c, d, b, goal)
+		var costs := _measure(points) + _get_bending(points) + _get_bend_at_an_end(start, a, c) \
+				+ _get_bend_at_an_end(goal, b, d)
 		if costs < least and _is_free_all_along(points):
 			least = costs
 			best = points
@@ -625,6 +627,14 @@ static func _bend(a: Vector3, b: Vector3, c: Vector3, d: Vector3, e: Vector3, f:
 		points.append(a * u * u * u * u * u + b * 5.0 * u * u * u * u * t + c * 10.0 * u * u * u * t * t
 				+ d * 10.0 * u * u * t * t * t + e * 5.0 * u * t * t * t * t + f * t * t * t * t * t)
 	return points
+
+
+## How it bends where it begins, from its first three points. Whoever goes straight on there
+## is no faster than those who turn off, so it counts as if it bent like that for a while.
+static func _get_bend_at_an_end(a: Vector3, b: Vector3, c: Vector3) -> float:
+	const LASTS: float = 9.0
+	var bend := 0.8 * (b - a).cross(c - b).length() / pow(maxf(a.distance_to(b), 0.1), 3.0)
+	return bend * bend * LASTS * WIDE * WIDE
 
 
 func _is_free_all_along(points: PackedVector3Array) -> bool:
