@@ -27,6 +27,9 @@ PALETTE = {
     "tarp_tin":       ("63483b", 1.00),
     "teal_trim":      ("336364", 1.00),
     "hazard_yel":     ("cca342", 1.00),
+    "clinic_white":   ("adb4b0", 1.00),
+    "pod_olive":      ("6c7460", 1.00),
+    "pod_cream":      ("9c9888", 1.00),
     "win_dark":       ("12191f", 1.00),
     # Emissive entries (alpha < 1.0 -> doggerland_kit.gdshader emission = rgb * (1-a) * 7.5)
     "win_warm":       ("f0b468", 0.72),
@@ -35,6 +38,8 @@ PALETTE = {
     "grow_sage_dim":  ("69825a", 0.93),
     "grow_amber":     ("c28e4a", 0.89),
     "glass_frost":    ("5a6f6c", 0.94),
+    "med_cross":      ("a83d3d", 0.78),
+    "med_teal_light": ("8eb5b8", 0.78),
     "sodium":         ("ffab4a", 0.48),
     "amber_beacon":   ("ff922b", 0.40),
 }

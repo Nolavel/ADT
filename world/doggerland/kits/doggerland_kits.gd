@@ -58,6 +58,24 @@ const CATALOG: Dictionary = {
 		"wall_offset": Vector3(0.0, 7.6, 0.0),
 		"pads": [],
 	},
+	"heavy_repair_bay": {
+		"scene": preload("res://assets/buildings/doggerland/heavy_repair_bay.glb"),
+		"wall_size": Vector3(12.6, 8.4, 16.4),
+		"wall_offset": Vector3(0.0, 4.2, 0.0),
+		"pads": [],
+	},
+	"med_clinic": {
+		"scene": preload("res://assets/buildings/doggerland/med_clinic.glb"),
+		"wall_size": Vector3(10.2, 9.2, 13.8),
+		"wall_offset": Vector3(0.0, 4.6, 0.0),
+		"pads": [Vector3(0.4, 9.78, -0.8)],
+	},
+	"capsule_hotel": {
+		"scene": preload("res://assets/buildings/doggerland/capsule_hotel.glb"),
+		"wall_size": Vector3(9.2, 16.4, 13.6),
+		"wall_offset": Vector3(-0.4, 8.2, 0.0),
+		"pads": [],
+	},
 }
 
 

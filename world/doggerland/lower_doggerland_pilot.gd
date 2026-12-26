@@ -47,6 +47,7 @@ func _ready() -> void:
 	_build_five_kit_block()
 	var wing_stats: Dictionary = DoggerlandWings.build_all(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
 	var west_stats: Dictionary = DoggerlandWestShore.build(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
+	var north_stats: Dictionary = DoggerlandNorthHub.build(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
 
 	var mesh_inst := _mb.furnish(self)
 	mesh_inst.name = "PilotBlockMeshes"
@@ -54,9 +55,9 @@ func _ready() -> void:
 
 	_add_local_lights()
 	_spawn_rooftop_hover_cars()
-	print("[LowerDoggerlandPilot] Full district at %s (base_y=%.1f m, east+%d west+%d bldgs, %d props, %d pads, %d floors, %d walls)"
-			% [str(SITE_XZ), _origin_y, int(wing_stats["buildings"]), int(west_stats["buildings"]),
-			int(wing_stats["props"]) + int(west_stats["props"]),
+	print("[LowerDoggerlandPilot] Full district at %s (base_y=%.1f m, east+%d west+%d north+%d bldgs, %d props, %d pads, %d floors, %d walls)"
+			% [str(SITE_XZ), _origin_y, int(wing_stats["buildings"]), int(west_stats["buildings"]), int(north_stats["buildings"]),
+			int(wing_stats["props"]) + int(west_stats["props"]) + int(north_stats["props"]),
 			_pad_world_transforms.size(), _floor_bodies.size(), _wall_bodies.size()])
 
 

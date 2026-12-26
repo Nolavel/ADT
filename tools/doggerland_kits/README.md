@@ -28,6 +28,9 @@ done
 | `04 Utility Pump House` (`utility_pump_house.glb`) | 248 KB | 2 240 tris | 536 tris | 240 tris |
 | `05 Freight & Taxi Transfer` (`freight_taxi_transfer.glb`) | 212 KB | 1 452 tris | 644 tris | 344 tris |
 | `06 Hydroponic & Condensate Stack` (`hydroponic_stack.glb`, `build_kit06.py`) | 632 KB | 5 672 tris | 1 284 tris | 540 tris |
+| `07 Heavy Repair Block` (`heavy_repair_bay.glb`, `build_kits_07_09.py`) | 273 KB | 2 336 tris | 560 tris | 312 tris |
+| `08 Aid Post / Med Clinic` (`med_clinic.glb`, `build_kits_07_09.py`) | 278 KB | 2 012 tris | 676 tris | 544 tris |
+| `09 Capsule Hotel` (`capsule_hotel.glb`, `build_kits_07_09.py`) | 445 KB | 3 520 tris | 1 228 tris | 420 tris |
 
 ### Landscape & Utility Props (`build_props.py`, LOD0 0–55 m / LOD1 55–140 m / LOD2 140–420 m)
 

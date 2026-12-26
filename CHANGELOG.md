@@ -12,6 +12,21 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland Kits 07–09: Heavy Repair, Med Clinic & Capsule Hotel (`world-10km-strata`)
+
+Authored three new game-ready Blender LOD0/1/2 kits via `tools/doggerland_kits/build_kits_07_09.py`
+(exported under `assets/buildings/doggerland/`, single surface `doggerland_kit.tres`, zero new textures):
+`07 Heavy Repair Block` (`2336 / 560 / 312 tris`, portal gantry crane + `9 m` hangar bay),
+`08 Aid Post / Med Clinic` (`2012 / 676 / 544 tris`, pale concrete, cool-teal porte-cochère, muted crimson
+cross, Med-Evac H-pad + cryo/O2 tanks), and `09 Capsule Hotel` (`3520 / 1228 / 420 tris`, `16.4 m`
+Metabolist twin-core spine with 24 staggered pods & portholes). Composed as a wind-sheltered,
+acoustically zoned courtyard on the flat north caldera shelf (`world/doggerland/doggerland_north_hub.gd`,
+between `cty_012`/`013`/`028`/`029`): quiet `Hotel ↔ Clinic` sanctuary (`y = 111.6 m`) separated from
+north-facing `Heavy Repair Bay` (`y = 110.0 m`). Total across Lower Doggerland: **27 buildings, 9 Blender
+kits, 8 H-pads, 73 props**. Verified `0` orphans/errors, `2/2 on_floor=true`, `DRAW=314–754`.
+
+> *Собраны в Blender **Kit 07 (`HeavyRepairBay`), Kit 08 (`MedClinic`) и Kit 09 (`CapsuleHotel`)** с LOD0/1/2 и выстроены осмысленной композицией на северной полке кальдеры (`doggerland_north_hub.gd`): тихий защищённый от ветра двор «Отель ↔ Медпункт» (`y = 111.6 м`), ниже на `1.6 м` — тяжёлый док (`y = 110.0 м`), развёрнутый воротами на север в сторону от клиники.*
+
 ## 2026-12-26 - Lower Doggerland West Shore Agro-Cluster (`world-10km-strata`)
 
 Expanded `world/doggerland/doggerland_west_shore.gd` around Kit 06 `(-360, -80)` into a
