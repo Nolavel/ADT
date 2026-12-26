@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-26 by Codex (`codex/citadel` on `main`)
+Last updated: 2026-12-26 by Codex (`codex/cladding` on `main`)
 
 ## Current task
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-26 by Codex (`codex/citadel` on `main`)
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
-minutes one is hungry. Stan's by eye: taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama now carries a Glare citadel above the spiral. See `tools/tower_study`.
+minutes one is hungry. Stan's by eye: taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and exterior service bays. See `tools/tower_study`.
 
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
 free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.

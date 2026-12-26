@@ -21,6 +21,9 @@ def loft(name, base, top, w, d, face, x=0, z=0, taper=1, cut=.31, lod=2):
         assert all(abs(a) <= 88 and abs(b) <= 80 for a,_,b in verts)
     else:
         assert all(abs(a) <= 248 and abs(b) <= 192 for a,_,b in verts)
+    # Reserve the weathered finishes for Glare, in both streaming rings.
+    if base >= 2680:
+        face = {7: 12, 8: 13, 9: 14}.get(face, face)
     parts.append([name, face, lod, verts, faces])
 
 
@@ -99,6 +102,23 @@ for sign in [-1, 1]:
                 loft('Flute', y, y+45, 2, 5, 8, x+j*w*.22, side*(d-5), lod=0)
     loft('Portal jamb', 3362, 3602, 6, 99, 9, sign*36)
     loft('Inner blade', 3362, 3602, 2, 3, 8, sign*31, 94, lod=1)
+    # Maintenance access at terrace level. Keep the central flight path open.
+    for side in [-1, 1]:
+        x = sign*126
+        loft('Service vestibule', 3362, 3367, 8, 3, 14, x, side*153, lod=1)
+        loft('Sliding doors', 3362, 3365.2, 1.65, .24, 15, x, side*156, lod=1)
+        loft('Canopy', 3365.6, 3366.1, 9, 5, 13, x, side*156, lod=1)
+        for j in [-1, 1]:
+            loft('Guard rail', 3362.9, 3363.1, 6, .09, 13, x+j*9, side*165, lod=0)
+            for dx in range(-6, 7, 3):
+                loft('Stanchion', 3362, 3363, .095, .095, 14, x+j*9+dx, side*165, lod=0)
+    # Deep maintenance ledges and shadow gaps across the exposed side returns.
+    for i in range(4):
+        y = 3362 + i*60
+        for j in [1, 2, 3]:
+            outer = 217 - i*22 - j*(91-i*11)*.025
+            loft('Maintenance ledge', y+j*12, y+j*12+1.4, 3, 76-i*9,
+                 14, sign*outer, lod=1)
 loft('Lintel', 3602, 3630, 157, 106, 9)
 loft('Upper council', 3630, 3656, 132, 89, 1)
 loft('Parapet', 3656, 3665, 142, 96, 8)
