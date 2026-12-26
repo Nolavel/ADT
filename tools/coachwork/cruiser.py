@@ -50,30 +50,6 @@ def canopy(k=1.0, lift=0):
         rows.append((z,[(0,top+lift),(up*.7,top-.005+lift),(up*k,top-.05+lift),(wide*k,base),(0,base)]))
     return rows
 
-# -- Letters -------------------------------------------------------------
-
-S = 1.35
-def loop(outer, inner):
-    return [[a,b,q,p] for a,b,q,p in zip(outer,outer[1:]+outer[:1],inner[1:]+inner[:1],inner)]
-BOWL = loop([(0,3.0),(3.7,3.0),(5,4.1),(5,5.9),(3.7,7),(0,7)],
-            [(S,3.0+S*.8),(3.2,3.0+S*.8),(5-S,4.6),(5-S,5.4),(3.2,7-S*.8),(S,7-S*.8)])
-LETTERS = dict(
-    P=BOWL+[[(0,0),(S,0),(S,3.0),(0,3.0)]],
-    R=BOWL+[[(0,0),(S,0),(S,3.0),(0,3.0)],[(1.9,3.0),(3.5,3.0),(5,0),(3.4,0)]],
-    B=loop([(0,0),(3.9,0),(5,1.0),(5,2.7),(4.1,3.7),(0,3.7)],
-           [(S,S*.8),(3.4,S*.8),(5-S,1.5),(5-S,2.2),(3.3,3.7-S*.7),(S,3.7-S*.7)])
-      +loop([(0,3.7),(4.1,3.7),(4.7,4.4),(4.7,6.0),(3.7,7),(0,7)],
-            [(S,3.7+S*.4),(3.2,3.7+S*.4),(4.7-S,4.7),(4.7-S,5.5),(3.1,7-S*.8),(S,7-S*.8)]),
-    D=loop([(0,0),(3.5,0),(5,1.4),(5,5.6),(3.5,7),(0,7)],
-           [(S,S*.8),(3.0,S*.8),(5-S,1.9),(5-S,5.1),(3.0,7-S*.8),(S,7-S*.8)]))
-
-def word(text, start, along, up, size, mat, facing):
-    """From the lower left corner of its first letter; `size` is how high one is."""
-    k,o,u,v = size/7,Vector(start),Vector(along),Vector(up)
-    for i,letter in enumerate(text):
-        for quad in LETTERS[letter]:
-            plate([tuple(o+u*(x+i*6.1)*k+v*y*k) for x,y in quad],mat,facing)
-
 # -- The body ------------------------------------------------------------
 
 def engine(s):
@@ -184,7 +160,7 @@ def far():
     box((0,-.735,.30),(1.86,.12,2.9),'Carbon')
     word('BRPD',(NAME[0],-.81,NAME[1]),(0,0,-1),(1,0,0),NAME[2],'Bone',(0,-1,0))
     box((0,-.80,-1.72),(.5,.30,.5),'Alloy')
-    plate([(.2*i,-.955,-1.72+.2*k) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],'LiftFar',(0,-1,0))
+    plate([(.2*i,-.955,-1.72+.2*k) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],'BeamFar',(0,-1,0))
     box((0,.91,0),(1.8,.10,.36),'Rubber')
     for s in [-1,1]:
         stripe(s,-1.96,.20,3.93,3.05,'Bone')

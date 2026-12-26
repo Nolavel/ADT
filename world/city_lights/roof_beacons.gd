@@ -28,7 +28,8 @@ func _on_ring0_spawned(_cell_count: int) -> void:
 	for tower: Node3D in _stream_container.get_children():
 		if tower.get_meta(&"gbx_kind", "") == "silhouette":
 			var size: Vector3 = tower.get_meta(&"gbx_size")
-			roofs.append(tower.global_position + Vector3.UP * (size.y + MAST_HEIGHT))
+			var offset: Vector3 = tower.get_meta(&"beacon_offset", Vector3.ZERO)
+			roofs.append(tower.global_position + offset + Vector3.UP * (size.y + MAST_HEIGHT))
 
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 2.0

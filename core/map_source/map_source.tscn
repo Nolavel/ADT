@@ -1,5 +1,8 @@
 [gd_scene format=3 uid="uid://dnttjixnfgoka"]
 
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/meridian_silhouette.tscn" id="s_meridian"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/relay_silhouette.tscn" id="s_relay"]
+[ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/gate_silhouette.tscn" id="s_gate"]
 [ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1600_rock_x181p0_silhouette.tscn" id="s_twr_48x48_h1600_rock_x181p0"]
 [ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x166p0_silhouette.tscn" id="s_twr_48x48_h1000_rock_x166p0"]
 [ext_resource type="PackedScene" path="res://world/silhouettes/blocks/city/twr_48x48_h1000_rock_x121p8_silhouette.tscn" id="s_twr_48x48_h1000_rock_x121p8"]
@@ -1943,12 +1946,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h1100_ice
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1614.6193, 45, -3344.2175)
 script = ExtResource("5_753aq")
 id = "out_152"
-block_name = "twr_56x56_h600_ice"
+block_name = "relay"
 district = "ICE_OUTER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/relay.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/relay_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_out_152" unique_id=704524617 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_out_152" unique_id=704524617 instance=ExtResource("s_relay")]
 
 [node name="GBX_ice_153" type="Node3D" parent="BLOCKS" unique_id=1294932228]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1799.6644, 45, 107.52451)
@@ -2438,12 +2441,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1596.1383, 45, -1512.2145)
 script = ExtResource("5_753aq")
 id = "ice_197"
-block_name = "twr_56x56_h600_ice"
+block_name = "gate"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/gate.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/gate_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_197" unique_id=718640947 instance=ExtResource("s_twr_56x56_h600_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_197" unique_id=718640947 instance=ExtResource("s_gate")]
 
 [node name="GBX_cty_198" type="Node3D" parent="BLOCKS" unique_id=617929409]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 799.83032, 326.04019, -100.4436)
@@ -3307,12 +3310,12 @@ silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_48x48_h1000_roc
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1186.9052, 45, 2650.4392)
 script = ExtResource("5_753aq")
 id = "ice_276"
-block_name = "twr_56x56_h500_ice"
+block_name = "meridian"
 district = "ICE_INNER"
-scene_path = "res://world/content/blocks/city/twr_56x56_h500_ice.tscn"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h500_ice_silhouette.tscn"
+scene_path = "res://world/content/blocks/city/meridian.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/meridian_silhouette.tscn"
 
-[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_276" unique_id=1622637708 instance=ExtResource("s_twr_56x56_h500_ice")]
+[node name="SilhouettePreview" parent="BLOCKS/GBX_ice_276" unique_id=1622637708 instance=ExtResource("s_meridian")]
 
 [node name="GBX_cty_277" type="Node3D" parent="BLOCKS" unique_id=1567786842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -895.77887, 57.412743, -932.19183)

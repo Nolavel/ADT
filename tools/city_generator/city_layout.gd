@@ -514,7 +514,12 @@ func _find_summit() -> Vector2:
 
 # ── Scene Library Generation ─────────────────────────────────────────────────
 
+const HUBS := {"ice_197": "gate", "out_152": "relay", "ice_276": "meridian"}
+
+
 func _library_key(p: Dictionary) -> String:
+	if HUBS.has(p["id"]) and p["foundation"] == "ice" and p.get("portals", []).is_empty():
+		return HUBS[p["id"]]
 	var f: Vector2 = p["footprint"]
 	var foundation: String = p["foundation"]
 	var key: String = "twr_%dx%d_h%d_%s" % [int(f.x), int(f.y), int(p["height"]), foundation]
@@ -546,6 +551,12 @@ func build_library(placements: Array[Dictionary], keep_built: bool = false) -> D
 		var content_path: String = "%s/%s.tscn" % [CONTENT_DIR, key]
 		var sil_path: String = "%s/%s_silhouette.tscn" % [SILHOUETTE_DIR, key]
 		library[key] = {"content": content_path, "silhouette": sil_path}
+		if key in HUBS.values() or key == "twr_72x72_h3700_rock":
+			# The authored scenes own their mesh and collision even on a full rebuild.
+			if not FileAccess.file_exists(content_path) or not FileAccess.file_exists(sil_path):
+				push_error("Missing baked hub: " + key)
+				return {}
+			continue
 		if keep_built and FileAccess.file_exists(content_path) and FileAccess.file_exists(sil_path):
 			continue
 		var parts: Array[Dictionary] = _build_mass_parts(size, foundation, p.get("portals", []))

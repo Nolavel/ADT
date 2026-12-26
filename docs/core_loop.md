@@ -262,8 +262,8 @@ Named so they are not mistaken for oversights.
   encounter, so there is nothing to recalculate against.
 - **People find their way, and have nowhere to go.** NPCs path round
   buildings and each other, on the island and on the ice, but nobody follows a
-  street, keeps a schedule or pursues the player. Drones still steer by a
-  single forward raycast.
+  street, keeps a schedule or pursues the player. Drones find their way round
+  towers too.
 - **The stance/weapon axis is incomplete.** Stance is boolean;
   weapon-in-hand as an orthogonal modifier does not exist. A drone cannot
   tell a raised stance from a drawn weapon, which is why intent-based

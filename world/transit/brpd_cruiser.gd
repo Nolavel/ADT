@@ -15,7 +15,6 @@ class_name BrpdCruiser
 const HULL: Vector3 = Vector3(2.6, 1.6, 5.6)
 const COAT: Color = Color("2a3442")
 const MODEL: PackedScene = preload("res://assets/vehicles/cruiser.glb")
-const BEAM: Shader = preload("res://vfx/shaders/searchlight_cone.gdshader")
 ## Up to here it has its lines, farther off its outline will do, metres.
 const LINES: float = 130.0
 ## How high its bars of light are, and the middle of the blue lamp on its flank
@@ -70,16 +69,12 @@ var _lamps: Array[MeshInstance3D] = []
 var _shown: Vector2 = Vector2.ZERO
 ## The drum under its chin. What shines out of it hangs on it.
 var _eye: MeshInstance3D
-## The searchlight as one sees it in the air, from the lamp down.
-var _beam: Node3D
-var _air: MeshInstance3D
-var _haze: float = HAZE
+var _beam: SearchlightBeam
 var _spot: SpotLight3D
 var _colours: Array[SpotLight3D] = []
 
 static var _outline: ShaderMaterial = null
 static var _shade: StandardMaterial3D = null
-static var _light: ShaderMaterial = null
 
 
 func _init(on_stratum: WorldSystems.Stratum, waypoints: PackedVector3Array) -> void:
@@ -166,9 +161,8 @@ func _turn_eye(delta: float) -> void:
 	var part := 1.0 - exp(-3.0 * delta)
 	_eye.quaternion = _eye.quaternion.slerp(goal, part)
 	_beam.scale = _beam.scale.lerp(Vector3.ONE * reach / REACH, part)
-	if absf(_haze - haze) > 0.001:
-		_haze = lerpf(_haze, haze, part)
-		_air.set_instance_shader_parameter(&"intensity", _haze)
+	if absf(_beam.haze - haze) > 0.001:
+		_beam.haze = lerpf(_beam.haze, haze, part)
 
 
 func _add_model() -> void:
@@ -177,8 +171,6 @@ func _add_model() -> void:
 		## By its far side, seen from the sun, as in HoverFleet.
 		_shade = StandardMaterial3D.new()
 		_shade.cull_mode = BaseMaterial3D.CULL_FRONT
-		_light = ShaderMaterial.new()
-		_light.shader = BEAM
 	var model := MODEL.instantiate() as Node3D
 	model.name = "BodyMesh"
 	add_child(model)
@@ -204,20 +196,10 @@ func _add_model() -> void:
 
 
 func _add_lights(model: Node3D) -> void:
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.22
-	cone.bottom_radius = MOUTH
-	cone.height = REACH
-	cone.radial_segments = 14
-	cone.rings = 1
-	_air = MeshInstance3D.new()
-	_air.mesh = cone
-	_air.position.y = -REACH * 0.5
-	_air.material_override = _light
-	_air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam = Node3D.new()
+	_beam = SearchlightBeam.new(0.22, MOUTH, REACH)
+	_beam.haze = HAZE
 	_beam.position.y = -0.24
-	_beam.add_child(_air)
+	_beam.rotation.x = -PI * 0.5
 	_eye.add_child(_beam)
 	_spot = _make_light(Color(0.84, 0.92, 1.0), REACH, rad_to_deg(atan(MOUTH / REACH)))
 	_spot.position.y = -0.3

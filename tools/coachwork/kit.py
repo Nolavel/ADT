@@ -1,6 +1,6 @@
 """What the hovers are put together from: the paints, and shapes in model space, which is Godot X,
 height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus,
-metro.py the cars of the metro, cruiser.py what the police fly."""
+metro.py the cars of the metro, cruiser.py what the police fly and drone.py what flies by itself."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from pathlib import Path
@@ -15,7 +15,7 @@ def xyz(p):
 palette = dict(Enamel='6b8594', Carbon='111c25', Rubber='080f16', Alloy='586771',
                Inox='98a6aa', Saddle='723d30', Hide='482e28', Glass='182c39',
                Cool='73d3d7', Stop='ff3425', Beam='fff2d3', Copper='ffa347', Tint='122432',
-               Lift='8ce5df', LiftFar='8ce5df',
+               Lift='8ce5df', LiftFar='8ce5df', BeamFar='fff2d3',
                Rust='a44531', Teal='386064', Mark='edac45', Chalk='a89f8c', Deck='384856', Aisle='4c5d6c',
                Warm='ffe2b8', Lit='ffd9a8', Steel='8b979e', Line='e2622f', Sign='e2622f', Face='fff2d3',
                Cove='6b6558', Dusk='182c39', Unlit='182c39',
@@ -155,3 +155,27 @@ def pads(places, x, size, apart, outline, h=-.131):
                 half = d/2+(apart if outline else 0)
                 plate([(s*x+i*w/2,h,z+apart*j+k*half) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],
                       'LiftFar' if outline else 'Lift',(0,-1,0))
+
+# -- Letters -------------------------------------------------------------
+
+S = 1.35
+def loop(outer, inner):
+    return [[a,b,q,p] for a,b,q,p in zip(outer,outer[1:]+outer[:1],inner[1:]+inner[:1],inner)]
+BOWL = loop([(0,3.0),(3.7,3.0),(5,4.1),(5,5.9),(3.7,7),(0,7)],
+            [(S,3.0+S*.8),(3.2,3.0+S*.8),(5-S,4.6),(5-S,5.4),(3.2,7-S*.8),(S,7-S*.8)])
+LETTERS = dict(
+    P=BOWL+[[(0,0),(S,0),(S,3.0),(0,3.0)]],
+    R=BOWL+[[(0,0),(S,0),(S,3.0),(0,3.0)],[(1.9,3.0),(3.5,3.0),(5,0),(3.4,0)]],
+    B=loop([(0,0),(3.9,0),(5,1.0),(5,2.7),(4.1,3.7),(0,3.7)],
+           [(S,S*.8),(3.4,S*.8),(5-S,1.5),(5-S,2.2),(3.3,3.7-S*.7),(S,3.7-S*.7)])
+      +loop([(0,3.7),(4.1,3.7),(4.7,4.4),(4.7,6.0),(3.7,7),(0,7)],
+            [(S,3.7+S*.4),(3.2,3.7+S*.4),(4.7-S,4.7),(4.7-S,5.5),(3.1,7-S*.8),(S,7-S*.8)]),
+    D=loop([(0,0),(3.5,0),(5,1.4),(5,5.6),(3.5,7),(0,7)],
+           [(S,S*.8),(3.0,S*.8),(5-S,1.9),(5-S,5.1),(3.0,7-S*.8),(S,7-S*.8)]))
+
+def word(text, start, along, up, size, mat, facing):
+    """From the lower left corner of its first letter; `size` is how high one is."""
+    k,o,u,v = size/7,Vector(start),Vector(along),Vector(up)
+    for i,letter in enumerate(text):
+        for quad in LETTERS[letter]:
+            plate([tuple(o+u*(x+i*6.1)*k+v*y*k) for x,y in quad],mat,facing)

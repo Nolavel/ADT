@@ -4,12 +4,8 @@
 [ext_resource type="Script" uid="uid://bsneijs4fit0u" path="res://world/police_drone/controllers/patrol_drone_controller.gd" id="2_patrol"]
 [ext_resource type="Script" uid="uid://chvbplapmqidu" path="res://npc/npc_components/perception_component/perception_component.gd" id="3_perception"]
 [ext_resource type="Script" uid="uid://dwl3tpwar2sjn" path="res://core/components/health_component/health_component.gd" id="4_health"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bx8n8"]
-albedo_color = Color(0, 0, 0, 1)
-
-[sub_resource type="SphereMesh" id="SphereMesh_5h11f"]
-material = SubResource("StandardMaterial3D_bx8n8")
+[ext_resource type="Script" path="res://world/police_drone/drone_hull.gd" id="5_hull"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/drone.glb" id="6_model"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_5h11f"]
 
@@ -19,14 +15,41 @@ collision_mask = 7
 script = ExtResource("1_drone")
 nature = 2
 
-[node name="DroneMesh" type="MeshInstance3D" parent="." unique_id=382597592]
-mesh = SubResource("SphereMesh_5h11f")
+[node name="DroneMesh" type="Node3D" parent="." unique_id=382597592]
+script = ExtResource("5_hull")
+
+[node name="Hull" parent="DroneMesh" instance=ExtResource("6_model")]
+
+[node name="Eye" parent="DroneMesh/Hull" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -0.37)
+
+[node name="Left" parent="DroneMesh/Hull" index="2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.03, 0.02)
+
+[node name="Right" parent="DroneMesh/Hull" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.03, 0.02)
+
+[node name="Far" parent="DroneMesh/Hull" index="4"]
+visibility_range_begin = 60.0
 
 [node name="Spotlight" type="SpotLight3D" parent="DroneMesh" unique_id=918273645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -0.37)
 visible = false
 light_energy = 8.0
 spot_range = 25.0
 spot_angle = 20.0
+
+[node name="LightBarBlue" type="OmniLight3D" parent="DroneMesh" unique_id=756205304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 0.03, 0.1)
+visible = false
+light_color = Color(0.15, 0.4, 1, 1)
+light_energy = 4.0
+
+[node name="LightBarRed" type="OmniLight3D" parent="DroneMesh" unique_id=756205305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 0.03, 0.1)
+visible = false
+light_color = Color(1, 0.05, 0.05, 1)
+light_energy = 4.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1631837865]
 shape = SubResource("SphereShape3D_5h11f")
@@ -34,18 +57,6 @@ shape = SubResource("SphereShape3D_5h11f")
 [node name="HeightRayCast" type="RayCast3D" parent="." unique_id=1089913489]
 target_position = Vector3(0, -20, 0)
 collision_mask = 3
-
-[node name="LightBarBlue" type="OmniLight3D" parent="." unique_id=756205304]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.5, 0)
-visible = false
-light_color = Color(0.15, 0.4, 1, 1)
-light_energy = 4.0
-
-[node name="LightBarRed" type="OmniLight3D" parent="." unique_id=756205305]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.5, 0)
-visible = false
-light_color = Color(1, 0.05, 0.05, 1)
-light_energy = 4.0
 
 [node name="PatrolDroneController" type="Node" parent="." unique_id=704427789]
 script = ExtResource("2_patrol")
@@ -59,3 +70,5 @@ vision_angle_deg = 150.0
 script = ExtResource("4_health")
 max_health = 100.0
 enable_conditions = false
+
+[editable path="DroneMesh/Hull"]

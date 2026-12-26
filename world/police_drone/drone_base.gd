@@ -46,7 +46,8 @@
 # this body's own rotation.y never moves — there is no equivalent of
 # NPCBase's _face_move_direction here — only DroneMesh turns to face the
 # look target, damped the same way the old police_drone.gd already did
-# (Transform3D.interpolate_with). That is why get_facing_direction() below
+# (Transform3D.interpolate_with). It is a DroneHull, which adds what one sees:
+# the eye, the engines and the lamps. That is why get_facing_direction() below
 # overrides ActorBase's default instead of inheriting it: ActorBase's
 # formula reads rotation.y, which would report a constant here.
 # =============================================================================
@@ -82,10 +83,8 @@ signal destroyed()
 @export var crash_gravity: float = 20.0
 
 @export_group("Sensor")
-## Height of this drone's sensor point above its own origin. Origin already
-## sits at the drone body's centre (DroneMesh is centred on it, same as the
-## old RigidBody3D sphere), hence 0 — exported in case a future mesh puts
-## the sensor housing somewhere else. Unverified without an actual model.
+## Height of this drone's sensor point above its own origin. Origin sits at
+## the drone body's centre, hence 0. The eye one sees is 6 cm lower.
 @export var eye_height: float = 0.0
 
 ## Movement intent for this frame, written by whatever controller drives
@@ -101,6 +100,9 @@ var _move_speed_ratio: float = 0.0
 ## DroneMesh at its last orientation instead of manufacturing one.
 var _has_look_target: bool = false
 var _look_target_point: Vector3 = Vector3.ZERO
+## It looks at nothing in particular, only where it is going: PatrolDroneController
+## sets this on patrol. Its eye wanders then (DroneHull).
+var is_looking_around: bool = false
 ## What it says to somebody on the ground. What it says to the others is on BrpdRadio.
 var speaker: Speaker = null
 var _destroyed: bool = false
@@ -140,8 +142,7 @@ func can_receive_shot() -> bool:
 	return not _destroyed
 
 
-## DroneMesh and the collision sphere are centred on the actor origin. The
-## exported sensor offset remains the one adjustment for a future real model.
+## DroneMesh and the collision sphere are centred on the actor origin.
 func get_shot_target_point() -> Vector3:
 	return global_position + Vector3(0.0, get_eye_height(), 0.0)
 
@@ -181,6 +182,11 @@ func set_look_target(point: Vector3) -> void:
 
 func clear_look_target() -> void:
 	_has_look_target = false
+
+
+## Vector3.INF while there is none.
+func get_look_target() -> Vector3:
+	return _look_target_point if _has_look_target else Vector3.INF
 
 
 func get_eye_height() -> float:

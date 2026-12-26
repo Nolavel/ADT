@@ -12,6 +12,45 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Drones that get there
+
+Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,
+and two of four did not come when a witness called. `DronePilot` takes them round towers on patrol, on a call and in
+a search; the timers of an alert start when they have arrived, and afterwards they hurry home. What happens in the
+Manifold and the Glare they leave to the cruisers. Numbers in `docs/postmortems/patrol_drone_bootstrap_and_search.md`.
+> *Дроны больше не упираются в башни: облетают их, приходят на вызов все четверо и по-настоящему ищут.*
+
+## 2026-12-26 - Drones with a face
+
+The black ball is a machine of the BRPD from `tools/coachwork/drone.py`, with one big eye. On patrol it wanders, it
+stays on whoever the drone watches, and the searchlight comes out of it. Engines lean into the flight, red and blue
+lamps burn with the light bar, a drone that has been shot down lies dark on its side. Sight, health, speed and the
+ball one hits are as they were. `SearchlightBeam` is the light in the air of cruisers and drones, now without the
+pale disc at its end.
+> *Дроны сделаны заново: по глазу видно, куда смотрит, сбитый гаснет и лежит на боку.*
+
+## 2026-12-26 — Maruyama landmark (Codex)
+
+Replace both streaming shells in place. Terraced Doggerland, twin Manifold
+blades and a Glare lantern meet inside the inversion decks.
+Reserve the envelope in the planner and test clearance against the baked shell.
+
+*На вершине острова одна башня проходит через три страты с разной архитектурой.*
+
+## 2026-12-26 — Three ice landmarks (Codex)
+
+Replace out_152, ice_197 and ice_276 in place with Relay, Gate and Meridian.
+Stream shared meshes with two reduced LODs, open collision and ground navigation proxies.
+Reserve the authored envelopes in artery planning. Existing lanes and stops stay put.
+
+*Три башни на льду заменены на прежних местах. Сквозной пролёт Gate проверяется физикой.*
+
+## 2026-12-26 - Station silhouettes (Codex)
+
+An isolated Blender study in tools/tower_study compares Relay, Gate and Meridian under one light.
+The game layout, tower collision and routes stay unchanged.
+*Три эскиза станционных комплексов для сравнения силуэтов с земли и из ховера.*
+
 ## 2026-12-26 - Police one knows from below
 
 The BRPD cruisers from `tools/coachwork/cruiser.py`: dark, with bone and the red of a patrolman's coat, the name on
