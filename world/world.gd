@@ -70,7 +70,8 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
 	WaySystem,                   # ← paths, decks over the ice, docks; cuts the ground, so it stands before everyone who asks how high that is
 	LowerDoggerlandPilot,        # ← pilot 3-terrace lower Doggerland block with rooftop hover-car pads (docs/doggerland_lower_district_plan.md)
-	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
+	ShaftSystem,                 # ← the lifts between the strata, and the deck at Maruyama
+	TubeSystem,                  # ← what sucks people in and carries them along a stratum
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
 	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers
 	ArteryTraffic,               # ← two thousand hovers from tower to tower through all three strata, by timetable

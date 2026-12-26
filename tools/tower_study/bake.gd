@@ -37,7 +37,7 @@ func face(points: PackedVector3Array, finish: int, detail: int, collision: bool)
 		normals.append(n)
 		uv.append(coords[i] - rect.position)
 		extent.append(rect.size)
-		paint.append(Color8(4 if n.y < -0.9 else finish, 0, 0))
+		paint.append(Color8(4 if n.y < -0.9 and finish != 16 else finish, 0, 0))
 	for i in range(1, points.size() - 1):
 		for index: int in [0, i + 1, i]:
 			for layer in detail + 1:
@@ -55,12 +55,15 @@ func bake(key: String, parts: Array) -> void:
 	solid.clear()
 	for layer: PackedInt32Array in lod:
 		layer.clear()
+	var fixtures: Array[Vector3] = []
 	var piles: Array[AABB] = []
 	var navigation: Array[AABB] = []
 	for part: Array in parts:
 		var points := PackedVector3Array()
 		for v: Array in part[3]:
 			points.append(Vector3(v[0], v[1], v[2]))
+		if part[0] == "Diffuser":
+			fixtures.append((points[0] + points[6]) * 0.5)
 		var pile: bool = part[0] == "Ice footing"
 		if pile or int(part[2]) == 2:
 			var box := AABB(points[0],Vector3.ZERO)
@@ -74,7 +77,7 @@ func bake(key: String, parts: Array) -> void:
 			var polygon := PackedVector3Array()
 			for i: int in indices:
 				polygon.append(points[i])
-			face(polygon, int(part[1]), int(part[2]), not pile)
+			face(polygon, int(part[1]), int(part[2]), not pile and (part.size() < 6 or part[5]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -125,6 +128,19 @@ func bake(key: String, parts: Array) -> void:
 				pile.position = piles[i].get_center()
 				pile.shape = box
 		else:
+			# Streaming hides the silhouette while content is active.
+			for i in fixtures.size():
+				var lamp := SpotLight3D.new()
+				attach(root, root, lamp, "BayLight%d" % i)
+				lamp.position = fixtures[i] - Vector3.UP * 0.08
+				lamp.rotation_degrees.x = -90
+				lamp.spot_angle = 67
+				lamp.spot_range = 7
+				lamp.light_color = Color(1, 0.77, 0.49)
+				lamp.light_energy = 15
+				lamp.distance_fade_enabled = true
+				lamp.distance_fade_begin = 48
+				lamp.distance_fade_length = 32
 			parent = Node3D.new()
 			attach(root, root, parent, "Shared")
 		var front := MeshInstance3D.new()

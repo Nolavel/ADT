@@ -36,6 +36,7 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 | `StallCrowd` | a stall: the cook, who waits, who eats (`needs.md`) |
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
+| `TubeCrowd` | a stop of the tubes: who waits for a slot, who lands and walks off (`transit.md`) |
 | `Ride` | everybody in one car, bus or lift |
 | `Wayside` | whoever was driven off; gone once nobody looks |
 

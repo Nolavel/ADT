@@ -84,11 +84,11 @@ func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = Worl
 	_helix = helix
 	_summit = HoverMetroSystem.SUMMIT_XZ
 	for finger in SKY_FINGERS:
-		var tube := _on_finger(finger, TubeNetworkSystem.MANIFOLD_RING_RADIUS, -TubeNetworkSystem.SHAFT_ASIDE_M)
+		var tube := _on_finger(finger, ShaftSystem.MANIFOLD_RING_RADIUS, -ShaftSystem.SHAFT_ASIDE_M)
 		_lift_shafts.append(Vector3(tube.x, level, tube.y))
 	if level == WorldSystems.DECK_LEVEL:
-		for finger in TubeNetworkSystem.FINGER_REACH.size():
-			for dist in TubeNetworkSystem.get_finger_stops(finger):
+		for finger in ShaftSystem.FINGER_REACH.size():
+			for dist in ShaftSystem.get_finger_stops(finger):
 				var stop := _on_finger(finger, dist, 0.0)
 				_lift_shafts.append(Vector3(stop.x, level, stop.y))
 	for tower in towers:
@@ -110,8 +110,8 @@ func plan_doggerland(stations: Dictionary[MetroStation, Lift]) -> void:
 	ways["ring_deck"].title = "RING PROMENADE"
 	ways["ring_deck"].half_width = RING_HALF
 	ways["ring_deck"].lamp_step = 34.0
-	for finger in TubeNetworkSystem.FINGER_REACH.size():
-		if TubeNetworkSystem.FINGER_REACH[finger] > 0.0:
+	for finger in ShaftSystem.FINGER_REACH.size():
+		if ShaftSystem.FINGER_REACH[finger] > 0.0:
 			_plan_finger(finger)
 	_plan_ring_airways()
 	_plan_squares(stations)
@@ -147,9 +147,9 @@ func plan_glare() -> void:
 	_add_ring("glare_crown", "GLARE CROWN", CROWN_RADIUS, FINGER_HALF, 24.0)
 	for finger in SKY_FINGERS:
 		var out := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
-		var on_map := _summit + out * (TubeNetworkSystem.MANIFOLD_RING_RADIUS - TubeStation.PLATFORM_HALF - 0.14) \
-				+ out.orthogonal() * TubeNetworkSystem.SHAFT_ASIDE_M
-		_stops.append({"at": on_map + out * (TubeStation.PLATFORM_HALF + 0.14), "reach": 3.6})
+		var on_map := _summit + out * (ShaftSystem.MANIFOLD_RING_RADIUS - ShaftGate.PLATFORM_HALF - 0.14) \
+				+ out.orthogonal() * ShaftSystem.SHAFT_ASIDE_M
+		_stops.append({"at": on_map + out * (ShaftGate.PLATFORM_HALF + 0.14), "reach": 3.6})
 		_add_square("glare_head_%d" % finger, "GLARE HEAD %d" % finger, Vector3(on_map.x, level, on_map.y), Vector3(-out.x, 0.0, -out.y))
 	_link_shaft()
 	_finish("the Glare")
@@ -184,7 +184,7 @@ func _on_finger(finger: int, out: float, aside: float) -> Vector2:
 
 
 func _plan_finger(finger: int) -> void:
-	var reach: float = TubeNetworkSystem.FINGER_REACH[finger]
+	var reach: float = ShaftSystem.FINGER_REACH[finger]
 	var way := WayLine.new()
 	way.title = "%s WAY" % HoverMetroSystem.FINGER_NAMES[finger]
 	way.kind = WayLine.Kind.DECK
@@ -329,10 +329,10 @@ func _curve(line: PackedVector2Array, from: Vector2, corner: Vector2, to: Vector
 ## From the walk round Maruyama over to the stop of its shaft.
 func _link_shaft() -> void:
 	var tower := _towers[0]
-	var from := Vector2(tower.end.x + APRON - 1.0, TubeNetworkSystem.HUB_SHAFT_XZ.y)
-	var to := Vector2(TubeNetworkSystem.HUB_SHAFT_XZ.x - TubeStation.PLATFORM_HALF + 0.1, from.y)
+	var from := Vector2(tower.end.x + APRON - 1.0, ShaftSystem.HUB_SHAFT_XZ.y)
+	var to := Vector2(ShaftSystem.HUB_SHAFT_XZ.x - ShaftGate.PLATFORM_HALF + 0.1, from.y)
 	_add(DeckPlates.Kind.BRIDGE, (from + to) * 0.5, Vector2(1.0, 0.0), Vector2(BRIDGE, from.distance_to(to)))
-	_stops.append({"at": TubeNetworkSystem.HUB_SHAFT_XZ, "reach": 3.8})
+	_stops.append({"at": ShaftSystem.HUB_SHAFT_XZ, "reach": 3.8})
 
 
 # -- Under the stations ---------------------------------------------------
@@ -345,7 +345,7 @@ func _plan_squares(stations: Dictionary[MetroStation, Lift]) -> void:
 		if is_equal_approx(station.position.y, 92.0):
 			var finger := roundi((station.position - Vector3(_summit.x, 0.0, _summit.y)).signed_angle_to(Vector3.RIGHT, Vector3.UP) / TAU * 6.0)
 			finger = posmod(finger, 6)
-			var is_open_bay: bool = TubeNetworkSystem.FINGER_REACH[finger] <= 0.0
+			var is_open_bay: bool = ShaftSystem.FINGER_REACH[finger] <= 0.0
 			_add_rect(DeckPlates.Kind.SQUARE, station.transform, -4.0 if is_open_bay else -17.2, 9.4, -4.0, 28.4)
 			_add_rect(DeckPlates.Kind.SQUARE, station.transform, -9.0, 9.4, 28.0, 47.0)
 			if not is_open_bay:
@@ -360,13 +360,13 @@ func _plan_squares(stations: Dictionary[MetroStation, Lift]) -> void:
 	for i in b2.dock_at.size():
 		_add_rect(DeckPlates.Kind.DOCK, b2.place_berth(i), HoverBus.HALF_WIDTH + 0.06, HoverBus.HALF_WIDTH + 6.0, -9.5, 7.5)
 	## Where the tube stops farther out.
-	for finger in TubeNetworkSystem.FINGER_REACH.size():
-		var out := TubeNetworkSystem.STATION_FIRST_M + TubeNetworkSystem.STATION_STEP_M
-		while out <= TubeNetworkSystem.FINGER_REACH[finger] - 40.0:
+	for finger in ShaftSystem.FINGER_REACH.size():
+		var out := ShaftSystem.STATION_FIRST_M + ShaftSystem.STATION_STEP_M
+		while out <= ShaftSystem.FINGER_REACH[finger] - 40.0:
 			var middle := _on_finger(finger, out, -1.3)
 			var along := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
 			_add(DeckPlates.Kind.SQUARE, middle, along, Vector2(9.4, 9.0))
-			out += TubeNetworkSystem.STATION_STEP_M
+			out += ShaftSystem.STATION_STEP_M
 
 
 ## In the terms of a station: metres to its right and behind it.
@@ -490,7 +490,7 @@ func _is_free(from: Vector2, to: Vector2, i: int, j: int) -> bool:
 			if _helix.is_in_helix(Vector3(on_map.x, level + 1.0, on_map.y), 12.5):
 				return false
 			for finger in SKY_FINGERS:
-				if on_map.distance_to(_on_finger(finger, TubeNetworkSystem.MANIFOLD_RING_RADIUS - 6.0, -6.0)) < AT_A_STOP:
+				if on_map.distance_to(_on_finger(finger, ShaftSystem.MANIFOLD_RING_RADIUS - 6.0, -6.0)) < AT_A_STOP:
 					return false
 	for k in _towers.size():
 		if k == i or k == j:

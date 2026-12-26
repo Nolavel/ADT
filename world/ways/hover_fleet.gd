@@ -57,17 +57,30 @@ func _init(most: int) -> void:
 ## where the outline of the cabin takes over, metres away. `room` is where people sit in it,
 ## seen lit from outside.
 static func dress(part: MeshInstance3D, livery: Color, outline_from: float, room: AABB) -> void:
-	if _enamel == null:
-		_enamel = ShaderMaterial.new()
-		_enamel.shader = FINISH
-		_glass = ShaderMaterial.new()
-		_glass.shader = GLASS
+	_mix_paints()
 	part.set_surface_override_material(0, _enamel)
 	part.set_instance_shader_parameter(&"livery", livery)
 	part.set_instance_shader_parameter(&"room", Vector4(room.end.x, room.position.z, room.end.z, room.end.y))
 	if part.mesh.get_surface_count() > 1:
 		part.set_surface_override_material(1, _glass)
 		part.set_instance_shader_parameter(&"closed_from", outline_from * 0.95)
+
+
+## The same for a mesh of one's own that is drawn many times.
+static func paint(mesh: ArrayMesh) -> void:
+	_mix_paints()
+	mesh.surface_set_material(0, _enamel)
+	if mesh.get_surface_count() > 1:
+		mesh.surface_set_material(1, _glass)
+
+
+static func _mix_paints() -> void:
+	if _enamel != null:
+		return
+	_enamel = ShaderMaterial.new()
+	_enamel.shader = FINISH
+	_glass = ShaderMaterial.new()
+	_glass.shader = GLASS
 
 
 ## The enamel of an outline. Its lamps, bars at those two heights, never get narrower than

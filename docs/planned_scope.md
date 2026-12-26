@@ -28,12 +28,8 @@ delete the intent — it is recorded below.
 
 ### Transport
 
-| Was | Intent | Prerequisite |
-|---|---|---|
-| `core/controllers/transport/base/tube_transit_base.gd` | Pneumatic tube transit; observer camera only | `TUBE_TRANSIT` mode has a destination worth travelling to |
-
-Lifts, the metro, a bus, vans and trucks exist since 2026-12-25
-(`docs/architecture/transit.md`); the rows about their stubs are gone.
+Tubes, lifts, the metro, a bus, vans and trucks exist (`docs/architecture/transit.md`);
+the rows about their stubs are gone.
 
 Duplicate empty stubs of `input_hover_controller.gd` and
 `ai_hover_controller.gd` also existed at

@@ -40,8 +40,8 @@ extends Camera3D
 
 # === Компоненты по PlayerState.Mode ===
 var _on_foot: OnFootCameraComponent
-var _tube_transit: TubeTransitCameraComponent
 var _seated: SeatedCameraComponent
+var _flying: FlightCameraComponent
 var _active_component: Node
 
 var _shake: CameraShakeComponent
@@ -84,9 +84,10 @@ func _ready() -> void:
 	_seated.on_foot = _on_foot
 	add_child(_seated)
 
-	_tube_transit = TubeTransitCameraComponent.new()
-	_tube_transit.camera = self
-	add_child(_tube_transit)
+	_flying = FlightCameraComponent.new()
+	_flying.camera = self
+	_flying.on_foot = _on_foot
+	add_child(_flying)
 
 	_shake = CameraShakeComponent.new()
 	add_child(_shake)
@@ -132,7 +133,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_follow_sitting()
 	_carriage = Carriage.carrying(target) \
-			if _active_component == _on_foot or _active_component == _seated else null
+			if _active_component in [_on_foot, _seated, _flying] else null
+	_on_foot.room = _carriage
 	if _carriage != null:
 		_on_foot.ride_along(_carriage)
 		state_start_transform = _carriage.carry(state_start_transform)
@@ -152,9 +154,18 @@ func _physics_process(delta: float) -> void:
 func _follow_sitting() -> void:
 	if PlayerState.mode != PlayerState.Mode.ON_FOOT:
 		return
-	var wanted: Node = _seated if Sitting.of(target).is_sitting() else _on_foot
+	var wanted := _get_wanted_on_foot()
 	if _active_component != wanted:
 		_switch_active_component(PlayerState.mode)
+
+
+## On foot is also on a seat and in a tube.
+func _get_wanted_on_foot() -> Node:
+	if target == null:
+		return _on_foot
+	if TubeFlight.flying(target) != null:
+		return _flying
+	return _seated if Sitting.of(target).is_sitting() else _on_foot
 
 
 ## A train covers a metre in a tick and is drawn in between. The camera on board
@@ -189,11 +200,9 @@ func _switch_active_component(mode) -> void:
 
 	match mode:
 		PlayerState.Mode.ON_FOOT:
-			_active_component = _seated if target != null and Sitting.of(target).is_sitting() else _on_foot
+			_active_component = _get_wanted_on_foot()
 		PlayerState.Mode.HOVER:
 			_active_component = _seated
-		PlayerState.Mode.TUBE_TRANSIT:
-			_active_component = _tube_transit
 		_:
 			_active_component = null
 
@@ -312,7 +321,6 @@ func set_target_reference(p: Node3D) -> void:
 	if _on_foot:
 		_on_foot.target = p
 		_on_foot.setup()
-	if _tube_transit:
-		_tube_transit.target = p
 	_seated.target = p
+	_flying.target = p
 	print("✅ SystemCamera: target назначен")

@@ -16,6 +16,8 @@ const GOOD: Color = Color("7fe08a")
 const BAD: Color = Color("ff5a3c")
 ## Seconds an answer stays up.
 const SHOWN_FOR: float = 2.8
+## The letters of a sign are drawn at that size and made as big as they should be.
+const LETTER_PIXELS: int = 72
 
 var price: int = 0
 ## What the sign says while nobody is being read.
@@ -104,7 +106,7 @@ static func get_light(color: Color) -> StandardMaterial3D:
 static func make_sign(text: String, pixel: float, seen_from: float) -> Label3D:
 	var writing := Label3D.new()
 	writing.text = text
-	writing.font_size = 72
+	writing.font_size = LETTER_PIXELS
 	writing.outline_size = 0
 	writing.pixel_size = pixel
 	writing.double_sided = false

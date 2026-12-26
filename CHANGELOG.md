@@ -31,6 +31,46 @@ and staggered `5.0 × 7.0 m` rooftop hover-car parking pads linked to the street
 
 > *Добавлены план и 3 концепт-арта/схемы террасной застройки нижнего Доггерлэнда с паркингом ховеров на крышах и обоснованием размеров под движок.*
 
+## 2026-12-26 - Tubes that suck people in
+
+Stand under a bell, the eye takes 6, the air takes you: head first through glass from Maruyama past the start and under
+the rim to Axis Gate and Tange, 2.4 km. A and D choose at a fork, F is out at the next stop, Space in time lands you on
+your feet. Others fly both ways, queue under the bells and walk off (`TubeCrowd`). `TubePlanner` finds the way,
+`check_ways_cli.gd` keeps it clear. Cabins, now rooms of glass one walks into, stay in the four shafts between the strata
+(`ShaftSystem`); `TUBE_TRANSIT` and its camera are gone. Contract: `docs/architecture/transit.md`.
+> *Первая настоящая труба: засасывает, несёт головой вперёд и выплёвывает на палубу. Кабины остались лифтами.*
+
+## 2026-12-26 — Maruyama maintenance details (Codex)
+
+Add near-only worn treads, kick plates, fasteners and drain stains.
+Match a replaced louvre to the cabinet cover at 01. Preserve the existing
+collision shell and both reduced LOD counts. Doors remain scenery.
+
+*У входов появились следы износа. На щите и решётке у входа 01 виден недавний ремонт.*
+
+## 2026-12-26 — Terrace service bays (Codex)
+
+Equip Maruyama entrances 01–04 with air returns, feeds, junction boxes and signs.
+Bake small fixtures into the nearest LOD only. Fade four downward lights by 80 m.
+Keep the shared collision resource and both reduced index buffers intact.
+
+*У четырёх служебных входов появились номера, вентиляция, кабели и свет под козырьками.*
+
+## 2026-12-26 — Citadel cladding (Codex)
+
+Bake four facade codes into Maruyama's Glare mesh. Filter panel joints and
+runoff by pixel footprint. Add terrace service bays, rails and side ledges
+to the existing surface. The far index buffer keeps the same triangle count.
+
+*На цитадели появились медная облицовка с патиной, швы, потёки и служебные входы.*
+
+## 2026-12-26 — Glare citadel (Codex)
+
+Replace Maruyama's needle with a cantilevered council complex and open court.
+Reserve stepped clearance above the spiral. Test the portal and solid wings.
+
+*Над Маруямой вместо шпиля теперь цитадель со сквозным двором.*
+
 ## 2026-12-26 - Drones that get there
 
 Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,
