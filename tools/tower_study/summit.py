@@ -56,10 +56,13 @@ for i,y in enumerate([926, 1230, 1650, 1986, 2216]):
     loft('Roof', y+46, y+53, 40, 27, 7, z=(-1)**i*6, cut=.53, lod=1)
 
 # Glare. Load paths widen after the spiral, then clear the neighbouring roofs.
-loft('Upper lock', 2262, 2680, 34, 30, 9, taper=1.15)
+# Preserve the narrow neck through the pedestrian plates at world Y 2699.
+loft('Upper lock', 2262, 2410, 35, 30, 7, taper=.72)
+loft('Neck', 2410, 2520, 24, 22, 10, taper=.95)
 for sign in [-1, 1]:
     for side in [-1, 1]:
-        loft('Stay', 2260, 2680, 7, 6, 7, sign*26, side*23, 1.28)
+        loft('Fin', 2360, 2520, 8, 8, 7, sign*19, side*15, .84)
+loft('Shoulder', 2520, 2680, 28, 25, 9, taper=1.4, cut=.42)
 loft('Flared base', 2680, 2940, 39, 34, 7, taper=2)
 loft('Archives', 2940, 3100, 76, 66, 1)
 for y in range(2950, 3100, 32):
