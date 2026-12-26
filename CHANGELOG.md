@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-03 (Codex)
+
+Build a separate editable clay shell with a recessed rear shoulder, wheel wells,
+lamp pockets and a lower inlet. Render five views and a reflection test offline.
+
+*У купе новая базовая форма. Игровой ховер и предыдущая версия сохранены.*
+
 ## 2026-12-26 — pipilazio ordinata (Codex)
 
 Reshape the coupe fenders and tail, inset the lift pods and replace the badges.

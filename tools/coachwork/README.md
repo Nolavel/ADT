@@ -181,6 +181,21 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
+## pipilazio ordinata PO-03 clay
+
+Run from the repository root with Blender 4.3.2. Use a fresh output folder.
+
+```sh
+OUT="$PWD/../PO03" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+```
+
+Edit the positive X half in PO03.blend (nose +Y, metres). Disable the opening
+modifiers to inspect the uninterrupted shell. The hidden cutters live under
+Editable openings. Render names for VIEWS are Three Front Rear Top Profile
+and Zebra. Zebra overrides the material in memory after the file is saved.
+This is a solid volume for proportions. No trim, interior, running gear or export.
+The previous study remains reproducible below.
+
 ## pipilazio ordinata hover coupe study
 
 Reconstruct the four supplied H. David Willke 356 revival views with four
