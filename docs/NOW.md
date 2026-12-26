@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-26 by Claude (`lane-cruisers` on `main`)
+Last updated: 2026-12-26 by Claude (`lane-drones` on `main`)
 
 ## Current task
 

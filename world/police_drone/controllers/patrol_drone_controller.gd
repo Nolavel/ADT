@@ -205,8 +205,8 @@ const SPEAKS_AGAIN_TICKS: int = 900
 ## Relative to this controller node, same convention as spotlight_path
 ## above. Defaults match the LightBarBlue/LightBarRed nodes PoliceDrone.tscn
 ## adds — StatusLight's replacement, see the file header.
-@export var light_bar_blue_path: NodePath = ^"../LightBarBlue"
-@export var light_bar_red_path: NodePath = ^"../LightBarRed"
+@export var light_bar_blue_path: NodePath = ^"../DroneMesh/LightBarBlue"
+@export var light_bar_red_path: NodePath = ^"../DroneMesh/LightBarRed"
 @export var light_bar_energy: float = 4.0
 @export var light_bar_range: float = 5.0
 ## Full blink cycle, seconds — blue for the first half, red for the second.
@@ -381,6 +381,7 @@ func _ready() -> void:
 	if not _drone:
 		return
 	_drone.destroyed.connect(_on_drone_destroyed)
+	_drone.is_looking_around = true
 	for child in _drone.get_children():
 		if child is PerceptionComponent:
 			_perception = child
@@ -747,6 +748,7 @@ func _enter_state(new_state: State) -> void:
 	if new_state != _state:
 		_speak_of_it(new_state)
 	_state = new_state
+	_drone.is_looking_around = new_state == State.PATROL
 	if new_state == State.PATROL:
 		_pick_new_patrol_point()
 	elif new_state == State.ALERT:

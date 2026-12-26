@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Drones with a face
+
+The black ball is a machine of the BRPD from `tools/coachwork/drone.py`, with one big eye. On patrol it wanders, it
+stays on whoever the drone watches, and the searchlight comes out of it. Engines lean into the flight, red and blue
+lamps burn with the light bar, a drone that has been shot down lies dark on its side. Sight, health, speed and the
+ball one hits are as they were. `SearchlightBeam` is the light in the air of cruisers and drones, now without the
+pale disc at its end.
+> *Дроны сделаны заново: по глазу видно, куда смотрит, сбитый гаснет и лежит на боку.*
+
 ## 2026-12-26 - Police one knows from below
 
 The BRPD cruisers from `tools/coachwork/cruiser.py`: dark, with bone and the red of a patrolman's coat, the name on
