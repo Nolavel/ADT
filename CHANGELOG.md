@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Station silhouettes (Codex)
+
+An isolated Blender study in tools/tower_study compares Relay, Gate and Meridian under one light.
+The game layout, tower collision and routes stay unchanged.
+*Три эскиза станционных комплексов для сравнения силуэтов с земли и из ховера.*
+
 ## 2026-12-26 - Police one knows from below
 
 The BRPD cruisers from `tools/coachwork/cruiser.py`: dark, with bone and the red of a patrolman's coat, the name on
