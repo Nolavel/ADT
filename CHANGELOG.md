@@ -19,6 +19,23 @@ Reserve stepped clearance above the spiral. Test the portal and solid wings.
 
 *Над Маруямой вместо шпиля теперь цитадель со сквозным двором.*
 
+## 2026-12-26 - Drones that get there
+
+Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,
+and two of four did not come when a witness called. `DronePilot` takes them round towers on patrol, on a call and in
+a search; the timers of an alert start when they have arrived, and afterwards they hurry home. What happens in the
+Manifold and the Glare they leave to the cruisers. Numbers in `docs/postmortems/patrol_drone_bootstrap_and_search.md`.
+> *Дроны больше не упираются в башни: облетают их, приходят на вызов все четверо и по-настоящему ищут.*
+
+## 2026-12-26 - Drones with a face
+
+The black ball is a machine of the BRPD from `tools/coachwork/drone.py`, with one big eye. On patrol it wanders, it
+stays on whoever the drone watches, and the searchlight comes out of it. Engines lean into the flight, red and blue
+lamps burn with the light bar, a drone that has been shot down lies dark on its side. Sight, health, speed and the
+ball one hits are as they were. `SearchlightBeam` is the light in the air of cruisers and drones, now without the
+pale disc at its end.
+> *Дроны сделаны заново: по глазу видно, куда смотрит, сбитый гаснет и лежит на боку.*
+
 ## 2026-12-26 — Maruyama landmark (Codex)
 
 Replace both streaming shells in place. Terraced Doggerland, twin Manifold

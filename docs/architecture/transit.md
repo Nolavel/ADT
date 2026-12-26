@@ -105,6 +105,7 @@ between its trains and its lift or stairs.
 - **On a round** the red and blue lamps burn low and the searchlight strays ahead. **On a call** they
   flash, the searchlight finds the place and stays on it, and all of them light what is below, by
   night in colour. A cruiser stops up to 18 m aside, so the light is aimed, not hung straight down.
+  What one sees of it in the air is a `SearchlightBeam` (`vfx/searchlight_beam/`), as on the drones.
 - It lights the PLACE of the call and never follows anybody: BRPD knows where, not who
   (`docs/blackrock_authorities.md`).
 - People see it from below. The letters are on its belly, red on its left and blue on its right under
