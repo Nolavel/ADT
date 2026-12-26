@@ -34,7 +34,6 @@ var _plates: DeckPlates
 var _floors: Dictionary[Vector2i, PackedInt32Array] = {}
 var _rails: Dictionary[Vector2i, PackedInt32Array] = {}
 var _doors: Dictionary[Vector2i, PackedInt32Array] = {}
-var _wells := TubeNetworkSystem.get_wells()
 
 
 func _init(plates: DeckPlates) -> void:
@@ -85,11 +84,9 @@ func _build_floors(parent: Node3D, cell: Vector2i, material: Material) -> void:
 	var uvs := PackedVector2Array()
 	var zones := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for piece in _cut_wells(_floors[cell]):
-		var place := _plates.places[piece[0]]
-		var area: Rect2 = piece[1]
-		var middle := Vector3(area.get_center().x, 0.0, area.get_center().y)
-		var half := Vector3(area.size.x * 0.5, THICKNESS, area.size.y * 0.5)
+	for i in _floors[cell]:
+		var place := _plates.places[i]
+		var half := Vector3(_plates.sizes[i].x * 0.5, THICKNESS, _plates.sizes[i].y * 0.5)
 		for face in 6:
 			var corner := points.size()
 			for turn: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -101,7 +98,6 @@ func _build_floors(parent: Node3D, cell: Vector2i, material: Material) -> void:
 					3: at = Vector3(-turn.x * half.x, -half.y * (0.5 - turn.y * 0.5), -half.z)
 					4: at = Vector3(half.x, -half.y * (0.5 - turn.y * 0.5), -turn.x * half.z)
 					5: at = Vector3(-half.x, -half.y * (0.5 - turn.y * 0.5), turn.x * half.z)
-				at += middle
 				points.append(place * at)
 				uvs.append(Vector2(at.x, at.z) if face < 2 else Vector2(at.y, at.x + at.z))
 				zones.append(Vector2(0.0 if face == 0 else 1.0, 0.0))
@@ -125,42 +121,6 @@ func _build_floors(parent: Node3D, cell: Vector2i, material: Material) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 	_add_body(instance, CollisionLayers.FLOOR, mesh.create_trimesh_shape())
-
-
-## Every plate and what of it there is, in its own frame: round a well of the tubes four
-## pieces of it are left.
-func _cut_wells(plates: PackedInt32Array) -> Array[Array]:
-	var pieces: Array[Array] = []
-	for i in plates:
-		var whole := Rect2(-_plates.sizes[i] * 0.5, _plates.sizes[i])
-		var left: Array[Rect2] = [whole]
-		for well in _wells:
-			var at := _plates.places[i].affine_inverse() * well
-			var hole := Rect2(Vector2(at.x, at.z), Vector2.ZERO).grow(TubeStation.WELL).intersection(whole)
-			if absf(at.y) > 1.0 or not hole.has_area():
-				continue
-			var kept: Array[Rect2] = []
-			for piece in left:
-				kept.append_array(_take_out(piece, hole))
-			left = kept
-		for piece in left:
-			pieces.append([i, piece])
-	return pieces
-
-
-static func _take_out(area: Rect2, hole: Rect2) -> Array[Rect2]:
-	hole = hole.intersection(area)
-	if not hole.has_area():
-		return [area]
-	var pieces: Array[Rect2] = []
-	for piece: Rect2 in [
-			Rect2(area.position, Vector2(hole.position.x - area.position.x, area.size.y)),
-			Rect2(hole.end.x, area.position.y, area.end.x - hole.end.x, area.size.y),
-			Rect2(hole.position.x, area.position.y, hole.size.x, hole.position.y - area.position.y),
-			Rect2(hole.position.x, hole.end.y, hole.size.x, area.end.y - hole.end.y)]:
-		if piece.size.x > 0.01 and piece.size.y > 0.01:
-			pieces.append(piece)
-	return pieces
 
 
 func _add_body(parent: Node3D, layer: int, shape: Shape3D) -> void:
@@ -253,8 +213,7 @@ func _build_piles(parent: Node3D) -> void:
 	body.collision_layer = CollisionLayers.WALL
 	body.collision_mask = 0
 	for i in _plates.piles.size():
-		var top := TubeNetworkSystem.step_aside(_plates.piles[i], pile.bottom_radius)
-		var place := Transform3D(Basis.IDENTITY, top + Vector3.DOWN * shape.height * 0.5)
+		var place := Transform3D(Basis.IDENTITY, _plates.piles[i] + Vector3.DOWN * shape.height * 0.5)
 		places.append(place)
 		var owner_id := body.create_shape_owner(body)
 		body.shape_owner_set_transform(owner_id, place)

@@ -8,14 +8,14 @@ Last updated: 2026-12-26 by Claude (`tubes` on `main`)
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
-minutes one is hungry. Stan's by eye: taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
+minutes one is hungry. Stan's by eye: the first tube (the other lines wait for his word), taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
 free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
-three Manifold transfers. Into a pod on foot, F at its desk, Shift+F back or down.
+three Manifold transfers. The first tube: stand under the gold bell behind CALDERA 01.
 Press ] for diagnostics and daytime streaming colours.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and

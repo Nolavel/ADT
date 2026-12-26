@@ -134,9 +134,19 @@ else.
 
 ### Tubes
 
-Walk into the pod that comes. **Hold** `interact` (F) at its desk to go. At a stop in the
-middle of a line hold `sprint` (Shift) with it to go back; from either end it goes inwards,
-and the ring goes one way. Press F on the way to get out at the next stop.
+Stand still under a bell: no key. Then, in the glass:
+
+| Action | Key | Description | RU |
+|---|---|---|---|
+| `move_left` / `move_right` | `A` / `D` | Lean: that way at the fork ahead | Наклониться: туда и понесёт на развилке |
+| `interact` | `F` | Out at the next stop; again: stay in | Выйти на следующей; ещё раз: остаться |
+| `jump` | `Space` | In the last moment before the mouth, or in the air: land on one's feet | Перед самым вылетом: приземлиться на ноги |
+| `toggle_view` | `V` | From behind in the glass, or from outside | Вид из трубы или снаружи |
+
+### Lifts between the strata
+
+Walk into the cabin that comes. **Hold** `interact` (F) at its desk to go up. In the Manifold hold
+`sprint` (Shift) with it to go down. Press F on the way to get out at the next stratum.
 
 ## 4. ON_FOOT — movement and combat
 
@@ -188,7 +198,7 @@ exclusive, so the bindings do not conflict at runtime.
 ## 5a. ON_FOOT — on a seat
 
 Sitting down is `interact` at any free seat (`SeatComponent`). Walking into a metro car,
-a bus, a lift or a tube needs no key.
+a bus or a lift needs no key, nor does a bell of the tubes.
 
 | Action | Key | Description | RU |
 |---|---|---|---|

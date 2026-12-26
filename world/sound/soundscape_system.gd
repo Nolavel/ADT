@@ -31,12 +31,14 @@ const WALLS: Dictionary[StringName, Vector2] = {
 	&"inside_bus": Vector2(12.0, 750.0),
 	&"inside_car": Vector2(9.0, 1200.0),
 	&"inside_tube": Vector2(30.0, 220.0),
+	&"inside_glass": Vector2(13.0, 800.0),
 }
 const DOORS_OPEN: Vector2 = Vector2(2.0, 9000.0)
 const MENU: Vector2 = Vector2(12.0, 420.0)
 ## As fast as it goes, metres a second.
 const TOP_SPEED: Dictionary[StringName, float] = {
 	&"inside_metro": 32.0, &"inside_bus": 16.0, &"inside_car": 60.0, &"inside_tube": 160.0,
+	&"inside_glass": 56.0,
 }
 
 var _player: CharacterBody3D
@@ -226,8 +228,10 @@ func _find_cabin(delta: float) -> void:
 		id = &"inside_metro"
 	elif cabin is HoverBus:
 		id = &"inside_bus"
-	elif cabin is TubePod:
+	elif cabin is ShaftCabin:
 		id = &"inside_tube"
+	elif cabin is TubeFlight:
+		id = &"inside_glass"
 	else:
 		var sitting := Sitting.of(_player)
 		if sitting != null and sitting.is_sitting():

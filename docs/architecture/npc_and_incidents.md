@@ -70,7 +70,7 @@ to go. No controller walks straight at a point by itself.
   stratum the anchor is in. What they walk round is every
   box in group `wall`, box by box: under a tower on pilings the way is open.
   **New ground to walk on (a ramp, a bridge) has to be one of these and has to
-  stand there before Ring 0**, or NPCs do not know it exists. Tube stations are in
+  stand there before Ring 0**, or NPCs do not know it exists. The gates of the shafts are in
   group `wall`: nobody can climb the edge of a platform, so NPCs walk round it.
 - **It keeps 1 m from walls, so a door narrower than about 2.5 m is closed to
   NPCs.** `LodgingRoom`'s is 2 m: a Patrolman called there waits outside.

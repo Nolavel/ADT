@@ -10,9 +10,9 @@ Status: **Approved (2026-12-24)** — Phases 1-5 done on branch `world-10km-stra
 4. **320 skyscrapers with ice pilings** (Stan, 2026-12-24: 100 more, uneven, and laid out the way architects do it). Every tower has a reason to stand where it does; the numbers live in `tools/city_generator/city_layout.gd`.
    - **Landmark (1):** Maruyama summit, `3700 m` to the tip of the spire, peak `3920 m`. The line of sight from the spawn point to it is kept clear.
    - **Core (44):** rings 170–560 m on the island, `1400–3200 m`, rock plinth, `district = "A1"`, each tower off its slot by up to 16 m.
-   - **Fingers:** the city grows along five of the six spokes, which are also the tube and metro lines, to unequal lengths; the sixth side is left as an open bay. After [Copenhagen's Finger Plan, 1947](https://observatorio2030.com/sites/default/files/2019-11/BP_98_1947_DK_26_The%20Finger%20Plan.pdf): growth along rail, open land between.
+   - **Fingers:** the city grows along five of the six spokes, which are also the metro lines, to unequal lengths; the sixth side is left as an open bay. After [Copenhagen's Finger Plan, 1947](https://observatorio2030.com/sites/default/files/2019-11/BP_98_1947_DK_26_The%20Finger%20Plan.pdf): growth along rail, open land between.
    - **The Axis (north-east):** one finger carries the city 4.4 km out to sea, with quarters branching off at right angles and a second skyline at its end. After [Kenzo Tange's Plan for Tokyo, 1960](https://archeyes.com/plan-tokyo-1960-kenzo-tange/): a linear spine across the bay instead of rings round a centre, housing at right angles to it.
-   - **Stations:** a quarter every ~560 m along a finger, tallest beside the stop and stepping down with distance ([tall buildings and transit in Hong Kong](https://www.mdpi.com/2075-5309/12/2/197)). **These are the places for Phase 4 tube stations and Phase 5 metro stops**; `_make_quarters()` holds them.
+   - **Stations:** a quarter every ~560 m along a finger, tallest beside the stop and stepping down with distance ([tall buildings and transit in Hong Kong](https://www.mdpi.com/2075-5309/12/2/197)). **These are the places for the shafts of Phase 4 and the metro stops of Phase 5**; `_make_quarters()` holds them.
    - **Walled quarter (16):** a 4×4 block with 9 m lanes and one flat 600 m roofline off the south shore, `district = "ICE_WALLED"`. After [Kowloon Walled City](https://en.wikipedia.org/wiki/Kowloon_Walled_City), capped at 14 storeys by the airport's flight path. Everywhere else streets are at least 25 m, the usual minimum between tall buildings.
    - Dry ground gets a rock plinth (`A2`), the frozen sea ice pilings with an open 34 m undercroft (`ICE_INNER`, beyond 3400 m `ICE_OUTER`).
    - **Test-cluster exclusion zone:** `X ∈ [90, 260], Z ∈ [-165, -40]` (plus half-footprint and 15 m safety margin) stays clear of tower footprints so the hand-placed crowd and `spawn_point` are never buried.
@@ -22,7 +22,7 @@ Status: **Approved (2026-12-24)** — Phases 1-5 done on branch `world-10km-stra
    - `Glare`: `Y = 2500 – 4000 m` (upper spires & landmark crown; dense infrastructure/air patrols).
    - `STRATUM_HYSTERESIS = 45.0` around boundaries; `STRATUM_FOG_BAND_HALF_HEIGHT = 150.0`.
 6. **Inter-stratum fog (approved hybrid):** Shader-driven double cloud/inversion decks at `Y ≈ 1000 m` and `Y ≈ 2500 m` plus altitude-blended `EnvironmentLightingSettings` profiles (`doggerland`, `manifold`, `glare`) and local `env.fog_density` bump inside each band. Forward+ `FogVolume` stays optional pending FPS measurement on target integrated graphics (~55 FPS).
-7. **Futurama-style pneumatic tubes (upcoming Phase 4):** `Path3D` spline network (4 vertical shafts piercing both fog decks, Manifold ring at `Y ≈ 1500 m`, 6 ice radial branches at `Y ≈ 65–100 m`), `TubeStation` triggers on `CollisionLayers.TRANSPORT_TRIGGERS`, `TubeTransitSystem` in `WORLD_SYSTEM_SCRIPTS` driving `PlayerState.Mode.TUBE_TRANSIT`, upgraded `TubeTransitCameraComponent`, ambient capsules, and future `IrisAccess` seam at inter-stratum stations.
+7. **Futurama-style pneumatic tubes:** they suck a person in and carry them along a stratum, head first, from house to house. Four vertical shafts with lifts pierce both fog decks. Contract: `docs/architecture/transit.md`.
 8. **Public transit & stratified BRPD patrols (upcoming Phase 5):** Two closed `HoverMetro` rings (ice ring `Y ≈ 85 m`, Manifold ring `Y ≈ 1650 m`), `AIHoverController` feeding `HoverBase.set_move_intent()` for `HoverBus` shuttles and BRPD patrol hovers, `MultiMesh` distant air traffic, and altitude-graded patrol density preserving the minute-1 Doggerland rule.
 
 ## Coordination Boundary with Claude Code
@@ -44,12 +44,12 @@ hangs below the clouds keeps to them; every other circle or straight line throug
 city goes through towers. `core/world/ground/ground_height.gd` gives the height of the
 ground before physics can answer, and `lay_over()` lifts a line over the hills.
 
-- **Tubes** climb the caldera rim. A station stands on the ground under its line, or on the deck
-  over it, and is joined to it by a leg of its own; in the sky it is a platform with a parapet. The Maruyama
-  hub stands beside the landmark, the finger shafts beside their first station.
+- **Tubes** wind along a stratum from house to house. The first one goes from the deck at the foot
+  of Maruyama past the start under the rim to Axis Gate and Tange. **Lifts** go up beside Maruyama
+  and beside the first station of three fingers; in the sky a gate is a platform with a parapet.
 - **The metro** takes the boulevard (M1, `Y 92`) and the Axis avenue (M2, `Y 121`). M2 starts
   in the Caldera 100 m from the spawn and passes under the rim in a tunnel. Out on the ice it
-  lies 7.5 m to the right of the avenue's middle: the tube has that. No track: hoops at intervals.
+  lies 7.5 m to the right of the avenue's middle. No track: hoops at intervals.
 - **The sea is empty.** People walk on decks (`docs/architecture/transit.md`): at `Y 82.5` beside
   M1, along every finger, round the towers and over the bridges between them; at `Y 1547.5` in the
   Manifold, where bus B3 flies at `Y 1571`; at `Y 2697.5` in the Glare. The shafts end there.
@@ -171,5 +171,5 @@ The pipeline is nowhere near its budget, and content shares its silhouette mesh,
 - [x] **Phase 1 — Scale & strata math** — `WorldSystems` (`10000×10000×4000`, `SEA_LEVEL`, `Stratum` enum + hysteresis + `stratum_changed` + fog-band helper), `HoverBase.set_border_vertical_bias()`, `WorldBorderGuardSystem` (XZ margin `350 m` + Y ceiling push), `WorldBorderDebugSystem` (strata rings at `1000 m` & `2500 m`), `CameraFollow.far = 11000.0`.
 - [x] **Phase 2 — Frozen sea & 320 skyscrapers** — `frozen_sea.gdshader`, `FrozenSea` scene/script wired into `world.tscn`, coastal frost tint in `aogashima_terrain.gdshader`, `CityLayout` 320-tower generator with rock plinths & open-undercroft ice pilings, baked scene library and `data/world_data.tres`.
 - [x] **Phase 3 — Inter-stratum fog & lighting** — 3 `EnvironmentLightingSettings` profiles (`data/environment/lighting_{doggerland,manifold,glare}.tres`) tuned to 10 km fog density (`0.00018–0.0009` base, peak `0.0038/0.0028` inside bands), altitude-blended `EnvironmentLightingSystem`, and paired painterly shader decks (`StrataFogDecks` at `Y=1000/1035` & `Y=2500/2535`).
-- [x] **Phase 4 — Pneumatic tube network** — `TubeRouteData`, `TubeStation` (`CollisionLayers.TRANSPORT_TRIGGERS`, hold-to-board, `requires_iris_check` seam), `TubeNetworkSystem` (spawn feeder, 5 active finger lines matching city stations, 4 vertical express shafts, Manifold ring, merged `ArrayMesh` + clamp `MultiMesh` + 48 ambient capsules, `TUBE_TRANSIT` ride flow), and upgraded `TubeTransitCameraComponent` (`InputSystems.get_look_delta()`). Rebuilt on 2026-12-26 as pods one walks into: `docs/architecture/transit.md`.
+- [x] **Phase 4 — Tubes and shafts** — first built as cabins on every line, which made lifts of them. Since 2026-12-26 cabins go up and down in the four shafts alone, and the first tube carries people: Maruyama, CALDERA, Axis Gate, Tange. The other fingers, the Manifold and the Glare have none yet. `docs/architecture/transit.md`.
 - [x] **Phase 5 — Public transit & BRPD patrols** — `AIHoverController` driving `HoverBase.set_move_intent()`, `HoverMetroSystem` (3 lines, rebuilt on 2026-12-25 so that one can ride them: `docs/architecture/transit.md`), and `CityTrafficAndPatrolSystem` (13 stratified BRPD cruisers dispatching on `IncidentRegistry`; its sky lanes became `ArteryTraffic`).

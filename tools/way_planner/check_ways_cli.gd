@@ -18,6 +18,7 @@ func _check() -> void:
 	for _tick in 60:
 		await physics_frame
 	var checker: RefCounted = load("res://tools/way_planner/way_checker.gd").new(current_scene)
+	checker.fill_tubes()
 	var found: Dictionary = checker.look()
 	for what: String in found:
 		print("[WayChecker] at %s: %s" % [(found[what] as Vector3).snappedf(0.1), what])

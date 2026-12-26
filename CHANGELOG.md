@@ -12,14 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-26 - Tubes one gets into
+## 2026-12-26 - Tubes that suck people in
 
-A stop is a gate now: a drum of glass a pod comes into when one walks up. One walks in, holds F at the desk and rides
-standing with the city outside, F again is out at the next stop. The cabin stays upright, the cage round it turns with
-the tube. Fifty others ride in a row and make room for the player's pod. It is a `Carriage`, so `TUBE_TRANSIT` and its
-camera are gone. The ring no longer runs through its own bridges nor the finger lines through piles, stops on a slope
-have steps. Model: `tools/coachwork/tube.py`, contract: `docs/architecture/transit.md`.
-> *Трубы сделаны заново: капсула приезжает за тобой, заходишь в неё сам и едешь стоя, а вокруг город.*
+Stand under a bell, the eye takes 6, the air takes you: head first through glass from Maruyama past the start and under
+the rim to Axis Gate and Tange, 2.4 km. A and D choose at a fork, F is out at the next stop, Space in time lands you on
+your feet. Others fly both ways, queue under the bells and walk off (`TubeCrowd`). `TubePlanner` finds the way,
+`check_ways_cli.gd` keeps it clear. Cabins, now rooms of glass one walks into, stay in the four shafts between the strata
+(`ShaftSystem`); `TUBE_TRANSIT` and its camera are gone. Contract: `docs/architecture/transit.md`.
+> *Первая настоящая труба: засасывает, несёт головой вперёд и выплёвывает на палубу. Кабины остались лифтами.*
 
 ## 2026-12-26 — Maruyama maintenance details (Codex)
 

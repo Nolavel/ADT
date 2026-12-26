@@ -381,11 +381,11 @@ func _shut_shafts(map: PackedByteArray, rows: int, columns: int, is_along_x: boo
 
 
 func _get_shafts() -> Array[Vector2]:
-	var shafts: Array[Vector2] = [TubeNetworkSystem.HUB_SHAFT_XZ]
-	for finger in TubeNetworkSystem.TRANSFER_FINGERS:
+	var shafts: Array[Vector2] = [ShaftSystem.HUB_SHAFT_XZ]
+	for finger in ShaftSystem.TRANSFER_FINGERS:
 		var along := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
-		shafts.append(_summit + along * TubeNetworkSystem.MANIFOLD_RING_RADIUS
-				+ along.orthogonal() * TubeNetworkSystem.SHAFT_ASIDE_M)
+		shafts.append(_summit + along * ShaftSystem.MANIFOLD_RING_RADIUS
+				+ along.orthogonal() * ShaftSystem.SHAFT_ASIDE_M)
 	return shafts
 
 
@@ -429,9 +429,9 @@ func _plan_rings_and_radials() -> void:
 				var on_map := _summit + Vector2.from_angle(TAU * i / count) * HoverMetroSystem.BOULEVARD_RADIUS
 				ring.append(Vector3(on_map.x, heights[deck] + (WorldSystems.SEA_LEVEL if stratum == Stratum.DOGGERLAND else 0.0), on_map.y))
 			_add_line("%s %s" % [name, deck.to_upper()], stratum, ring, true)
-		for finger in TubeNetworkSystem.FINGER_REACH.size():
-			var reach: float = TubeNetworkSystem.FINGER_REACH[finger]
-			if reach <= 0.0 or stratum == Stratum.GLARE and not finger in TubeNetworkSystem.TRANSFER_FINGERS:
+		for finger in ShaftSystem.FINGER_REACH.size():
+			var reach: float = ShaftSystem.FINGER_REACH[finger]
+			if reach <= 0.0 or stratum == Stratum.GLARE and not finger in ShaftSystem.TRANSFER_FINGERS:
 				continue
 			if stratum == Stratum.GLARE:
 				reach = HoverMetroSystem.BOULEVARD_RADIUS + 90.0
@@ -526,7 +526,7 @@ func _collect_boxes() -> void:
 			for piece: Dictionary in _layout._cut_openings(part):
 				_add_box(AABB((tower["position"] as Vector3) + piece["pos"] - piece["size"] * 0.5, piece["size"]), t)
 	for shaft in _get_shafts():
-		_add_box(AABB(Vector3(shaft.x - 4.0, 0.0, shaft.y - 4.0), Vector3(8.0, TubeNetworkSystem.GLARE_SHAFT_TOP_Y + 8.0, 8.0)), -1)
+		_add_box(AABB(Vector3(shaft.x - 4.0, 0.0, shaft.y - 4.0), Vector3(8.0, ShaftSystem.GLARE_SHAFT_TOP_Y + 8.0, 8.0)), -1)
 
 
 func _keep_off(deck: DeckPlanner) -> void:
@@ -573,7 +573,7 @@ func _is_free(point: Vector3, room: float, but_tower: int = -2) -> bool:
 	if point.y > 1000.0:
 		## The metro above the clouds and the ring of the tube under it.
 		if absf(from_summit - HoverMetroSystem.BOULEVARD_RADIUS) < 15.0 and absf(point.y - 1578.0) < 12.0 \
-				or absf(from_summit - TubeNetworkSystem.MANIFOLD_RING_RADIUS) < 8.0 and absf(point.y - 1550.0) < 8.0:
+				or absf(from_summit - ShaftSystem.MANIFOLD_RING_RADIUS) < 8.0 and absf(point.y - 1550.0) < 8.0:
 			return false
 	elif point.y < 140.0 or point.y < _ground.at(Vector2(point.x, point.z)) + 28.0:
 		return false

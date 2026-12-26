@@ -62,7 +62,11 @@ so `COMBAT` with empty hands still shows the ring.
 (`transit.md`, Driving).
 
 - The metro, tubes, lifts, seats and what it takes to walk about in something that moves:
-  `transit.md`. A passenger stays in ON_FOOT, standing, seated or driving a train.
+  `transit.md`. A passenger stays in ON_FOOT, standing, seated, driving a train or flying in a tube.
+- **In a tube** the camera is `FlightCameraComponent`: it is where the player was a moment ago, so it
+  goes round every bend inside the glass and out of the mouth behind them. V puts it outside. What
+  the body does there is said by `PlayerAnimationComponent.carry_as()`, and `TubeFlight` lays the
+  rig down with the tube; the `CharacterBody3D` stays upright.
 
 
 - **Character physical size** is per-character data (`player/player.gd`'s `body_height` export; `npc/npc_base.gd`'s own) with shared eye/shoulder/chest ratios in `core/characters/body_metrics.gd` (`BodyMetrics`), not duplicated per character. The `Player` `CharacterBody3D` origin sits at the feet. Any value that depends on the character's height (camera framing, raycast origins, attachment points) must go through the `get_eye_height()`/`get_shoulder_height()`/`get_chest_height()` getters — never hardcode a height or assume where origin sits.

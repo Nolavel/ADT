@@ -1,25 +1,25 @@
 # =============================================================================
-# tube_station.gd — TubeStation: where one gets into a tube.
+# shaft_gate.gd — ShaftGate: where one gets into a lift between the strata.
 #
-# A platform with a gate on it: a drum of glass a pod comes into (TubeService), with a door
-# of its own and a board that says where the line goes. The tube goes up from the crown of
-# the drum, or down through the floor where the line runs under the deck.
+# A platform with a gate on it: a drum of glass a cabin comes into (ShaftService), with a
+# door of its own and a board that says where it goes. The shaft goes up from the crown of
+# the drum and on below through a well in the floor.
 #
-# The gate comes from Blender (tools/coachwork/tube.py) and follows the numbers here. The
+# The gate comes from Blender (tools/coachwork/shaft.py) and follows the numbers here. The
 # origin is the middle of the platform's top, the way in is at +Z.
 # =============================================================================
-class_name TubeStation
+class_name ShaftGate
 extends Node3D
 
 ## Half of the platform's side, metres. The planners of the decks ask as well.
 const PLATFORM_HALF: float = 2.8
 const SLAB: float = 0.35
 const PARAPET: Vector3 = Vector3(PLATFORM_HALF * 2.0, 1.1, 0.2)
-## The pod's floor stands that far over the platform: the hole in it has a lid.
+## The floor of a cabin stands that far over the platform: the hole in it has a lid.
 const FLOOR_AT: float = 0.015
-## The tube begins that high over the platform, on the crown.
+## The glass begins that high over the platform, on the crown.
 const CROWN: float = 3.45
-## Where it goes on below, there is a well through the platform and the deck: half of the
+## Where it goes on below, there is a well through the platform: half of the
 ## square hole in them, how deep it is, and how far the four slides go that close it.
 const WELL: float = 2.03
 const WELL_DEPTH: float = 1.5
@@ -35,38 +35,29 @@ const SIGN_RANGE: float = 250.0
 const SIGN_WIDTH: float = 3.3
 ## Of the outline and of what is painted, metres.
 const LINES: float = 120.0
-const STEP_RISE: float = 0.17
-const STEP_RUN: float = 0.3
 const LETTERS: Color = Color("f5f0e0")
 const DARK: Color = Color("202d35")
 const STEEL: Color = Color("384856")
 
-var route_id: String = ""
-var station_index: int = 0
-## Where it is, what the sign calls it, which key takes one where. `board` is that for the pod.
+## Which shaft, and which gate of it from below.
+var shaft: int = 0
+var level: int = 0
+## Where it is, what the sign calls it, which key takes one where. `board` is that for the cabin.
 var place: String = ""
 var station_name: String = ""
 var destination_hint: String = ""
 var board: String = ""
 var price: int = 0
 var accent_color: Color = Color("e5a842")
-## Along the line, metres: where it passes the stop, and where the leg meets it.
-var curve_offset: float = 0.0
-var join_at: float = 0.0
-## From the middle of a pod that stands here to the line.
-var leg: TubePath = null
-## How far the platform reaches down: the slab, and on a slope the ground
-## falling away under it.
-var foundation_depth: float = SLAB
-## Down from its front to the ground.
-var steps: int = 0
+## A platform alone: the other end of a bridge.
+var is_bare: bool = false
 ## Elevated platforms only open towards a connected bridge, along local +Z.
 var has_parapet: bool = false
 var bridge_width: float = 0.0
-## No tube goes up from it: the line is below, or ends here. And does one go down?
+## The shaft ends here. And does it go on below?
 var has_cap: bool = false
 var has_well: bool = false
-## Of a pod that stands here.
+## Of a cabin that stands here.
 var dock: Transform3D
 
 var _leaves: Array[MeshInstance3D] = []
@@ -79,44 +70,46 @@ static var _far_finish: ShaderMaterial = null
 func _ready() -> void:
 	dock = global_transform * Transform3D(Basis.IDENTITY, Vector3.UP * FLOOR_AT)
 	_build_platform()
+	if is_bare:
+		return
 	_build_gate()
 	_build_walls()
 	_add_sign()
 	set_doors(0.0)
 
 
-## 0 shut, 1 open. While the doors are shut the floor is open for a pod.
+## 0 shut, 1 open. While the doors are shut the floor is open for a cabin.
 func set_doors(open: float) -> void:
 	var part := smoothstep(0.0, 1.0, open)
 	_leaves[0].rotation.y = -deg_to_rad(part * LEAF_TURNS)
 	_leaves[1].rotation.y = deg_to_rad(part * LEAF_TURNS)
 	for slide in _slides:
 		slide.position = slide.basis.z * (1.0 - part) * SLIDE_GOES
-	_shutter.disabled = open > TubePod.PASSABLE
+	_shutter.disabled = open > ShaftCabin.PASSABLE
 
 
 func _build_platform() -> void:
 	var to := MassBuilder.new()
 	var side := PLATFORM_HALF * 2.0
-	var middle := Vector3.DOWN * foundation_depth * 0.5
-	to.solid(Vector3(side, foundation_depth, side), middle)
+	var middle := Vector3.DOWN * SLAB * 0.5
+	to.solid(Vector3(side, SLAB, side), middle)
 	if not has_well:
-		to.box(Vector3(side, foundation_depth, side), middle, STEEL)
+		to.box(Vector3(side, SLAB, side), middle, STEEL)
 	for quarter in 4:
 		var turn := Basis(Vector3.UP, TAU * quarter / 4.0)
 		if has_well:
 			## Round the hole, each from corner to corner of the next, and one over each corner.
 			var wide := PLATFORM_HALF - WELL
-			to.box(Vector3(side - wide, foundation_depth, wide),
+			to.box(Vector3(side - wide, SLAB, wide),
 					middle + turn * Vector3(-wide * 0.5, 0.0, PLATFORM_HALF - wide * 0.5), STEEL, turn)
 			var across := turn * Basis(Vector3.UP, TAU / 8.0)
 			var gap := WELL * sqrt(2.0) - CORNER
-			to.box(Vector3(gap * 2.0, foundation_depth, gap),
+			to.box(Vector3(gap * 2.0, SLAB, gap),
 					middle + across * Vector3(0.0, 0.0, CORNER + gap * 0.5), STEEL, across)
 		to.lamp(Vector3(side - 0.3, 0.05, 0.04), turn * Vector3(0.0, -0.13, PLATFORM_HALF), accent_color, 2.4, turn)
 		if has_parapet:
 			_build_parapet(to, turn, quarter == 0)
-	if has_parapet:
+	if has_parapet and not is_bare:
 		## Nobody squeezes in between the drum and the rail.
 		for x: float in [-1.0, 1.0]:
 			var wing := PLATFORM_HALF - PARAPET.z - 1.06
@@ -129,24 +122,8 @@ func _build_platform() -> void:
 	## NPCs walk round it (WorldNavigationSystem): its edge is a step that none
 	## of them can climb.
 	body.add_to_group(&"wall")
-	_build_steps(to)
 	to.furnish(self, body)
 	add_child(body)
-
-
-## A slope to walk on, steps to see.
-func _build_steps(to: MassBuilder) -> void:
-	if steps == 0:
-		return
-	var wide := bridge_width if bridge_width > 0.0 else 3.4
-	for i in steps:
-		var edge := Vector3(0.0, -STEP_RISE * (i + 1), PLATFORM_HALF + STEP_RUN * (i + 1))
-		to.box(Vector3(wide, 0.6, STEP_RUN + 0.02), edge + Vector3(0.0, -0.3, -STEP_RUN * 0.5), STEEL)
-		to.lamp(Vector3(wide - 0.2, 0.02, 0.03), edge + Vector3(0.0, 0.005, -0.03), accent_color, 1.2)
-	var slope := Basis(Vector3.RIGHT, atan2(STEP_RISE, STEP_RUN))
-	var long := Vector2(STEP_RISE, STEP_RUN).length() * steps
-	var middle := Vector3(0.0, -STEP_RISE * steps * 0.5, PLATFORM_HALF + STEP_RUN * steps * 0.5)
-	to.solid(Vector3(wide, 0.3, long + 0.3), middle + slope * Vector3(0.0, -0.15, 0.0), slope)
 
 
 func _build_parapet(to: MassBuilder, turn: Basis, is_front: bool) -> void:
@@ -160,7 +137,7 @@ func _build_parapet(to: MassBuilder, turn: Basis, is_front: bool) -> void:
 
 
 func _build_gate() -> void:
-	var model := TubePod.MODEL.instantiate()
+	var model := ShaftCabin.MODEL.instantiate()
 	_add_part(model, "Gate")
 	_leaves = [_add_part(model, "GateLeft"), _add_part(model, "GateRight")]
 	if has_cap:
@@ -185,7 +162,7 @@ func _build_gate() -> void:
 	model.free()
 
 	var lamp := OmniLight3D.new()
-	lamp.light_color = TubePod.WARM
+	lamp.light_color = ShaftCabin.WARM
 	lamp.light_energy = 1.1
 	lamp.omni_range = 5.0
 	lamp.light_specular = 0.15
@@ -201,7 +178,7 @@ func _add_part(model: Node, title: String) -> MeshInstance3D:
 	part.mesh = (model.get_node(title) as MeshInstance3D).mesh
 	HoverFleet.dress(part, accent_color, LINES, AABB())
 	part.visibility_range_end = LINES
-	part.layers = TubePod.OWN_LAMPS
+	part.layers = ShaftCabin.OWN_LAMPS
 	add_child(part)
 	return part
 

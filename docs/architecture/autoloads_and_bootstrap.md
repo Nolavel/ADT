@@ -26,7 +26,7 @@ State and cross-scene concerns live in a small set of autoloads, each with one c
 ### Scene bootstrap (`world/world.gd`)
 
 `World._init_world()` is the composition root and is intentionally organized as three fixed, non-growing loops rather than one flexible abstraction, because each category has a different construction method and parent node:
-1. **`WORLD_SYSTEM_SCRIPTS`** — plain `Node` classes (`GameClockSystem`, `EnvironmentLightingSystem`, `TPSMovementSystem`, `MenuSystem`, `WorldBorderDebugSystem`, `WorldBorderGuardSystem`, `IncidentRegistry`, `ActorMemoryRegistry`, `LodgingSystem`, `WorldNavigationSystem`, `PlayerPersistenceSystem`, `SaveSystem`, `ComicEffectSystem`, `ShotEffectSystem`, `WaySystem`, `TubeNetworkSystem`, `HoverMetroSystem`, `AirTraffic`, `ArteryTraffic`, `CrowdSystem`, `CityTrafficAndPatrolSystem`, `RoofBeacons`) instantiated with `.new()`, parented to `World` itself.
+1. **`WORLD_SYSTEM_SCRIPTS`** — plain `Node` classes (`GameClockSystem`, `EnvironmentLightingSystem`, `TPSMovementSystem`, `MenuSystem`, `WorldBorderDebugSystem`, `WorldBorderGuardSystem`, `IncidentRegistry`, `ActorMemoryRegistry`, `LodgingSystem`, `WorldNavigationSystem`, `PlayerPersistenceSystem`, `SaveSystem`, `ComicEffectSystem`, `ShotEffectSystem`, `WaySystem`, `ShaftSystem`, `TubeSystem`, `HoverMetroSystem`, `AirTraffic`, `ArteryTraffic`, `CrowdSystem`, `CityTrafficAndPatrolSystem`, `RoofBeacons`) instantiated with `.new()`, parented to `World` itself.
 2. **`WORLD_3D_ENTITY_SCENES`** — standalone 3D `.tscn` scenes instantiated and parented to `stream_container` (`HUDComponent`'s interaction decal, `HoldPrompt`, and `StrataFogDecks`).
 3. **`WORLD_UI_SCENES`** — screen-space `Control` UI scenes, parented to a dedicated `CanvasLayer`.
 

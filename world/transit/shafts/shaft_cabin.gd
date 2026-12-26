@@ -1,21 +1,21 @@
 # =============================================================================
-# tube_pod.gd — TubePod: the room one goes through the tubes in.
+# shaft_cabin.gd — ShaftCabin: the room one goes up and down in between the strata.
 #
-# A Carriage like a lift: one walks in, stands, looks round and walks out. Always upright,
-# whichever way the tube goes. What turns with the tube is the cage round it. The model
-# comes from Blender (tools/coachwork/tube.py) and follows the numbers here.
+# A Carriage like the lifts of the metro, only round and all of glass: one walks in, stands,
+# looks round and walks out. The model comes from Blender (tools/coachwork/shaft.py) and
+# follows the numbers here.
 #
-# TubeService sends it. Here is what it is: walls, doors, the desk that reads eyes, the
+# ShaftService sends it. Here is what it is: walls, doors, the desk that reads eyes, the
 # board over it, a lamp. The way in is at +Z.
 # =============================================================================
 extends Carriage
-class_name TubePod
+class_name ShaftCabin
 
-const MODEL: PackedScene = preload("res://assets/vehicles/tube.glb")
+const MODEL: PackedScene = preload("res://assets/vehicles/shaft.glb")
 ## Inside, metres.
 const RADIUS: float = 1.34
 const CEILING: float = 2.07
-## The middle of the tube runs that far over the floor.
+## The middle of its cage is that far over the floor.
 const MIDDLE: float = 1.07
 ## Half of the way in, degrees round the pod, and how far a leaf goes round to open.
 const WAY_IN: float = 30.0
@@ -36,7 +36,6 @@ var reader := IrisAccess.new()
 ## At the desk: F to go.
 var spot := HoldSpot.new()
 
-var _cage: MeshInstance3D
 var _leaves: Array[MeshInstance3D] = []
 var _shutters: Array[CollisionShape3D] = []
 var _parts: Array[MeshInstance3D] = []
@@ -45,7 +44,7 @@ var _lamp: OmniLight3D
 
 
 func _init() -> void:
-	name = "TubePod"
+	name = "ShaftCabin"
 	room = AABB(Vector3(-1.3, 0.0, -1.3), Vector3(2.6, CEILING, 2.6))
 	keeps_camera = true
 	set_meta(Underfoot.META, Underfoot.METAL)
@@ -63,8 +62,7 @@ func _ready() -> void:
 		_parts.append(part)
 	model.free()
 	_leaves = [_parts[1], _parts[2]]
-	_cage = _parts[3]
-	_cage.position.y = MIDDLE
+	_parts[3].position.y = MIDDLE
 	_add_walls()
 	_add_desk()
 	set_livery(Color.WHITE)
@@ -76,7 +74,7 @@ func set_livery(color: Color) -> void:
 		HoverFleet.dress(part, color, 160.0, AABB())
 
 
-## 0 shut, 1 open. Nobody slips out any more once the pod is told to go.
+## 0 shut, 1 open. Nobody slips out any more once the cabin is told to go.
 func set_doors(open: float, is_going: bool = false) -> void:
 	var turn := deg_to_rad(smoothstep(0.0, 1.0, open) * LEAF_TURNS)
 	_leaves[0].rotation.y = -turn
@@ -86,16 +84,10 @@ func set_doors(open: float, is_going: bool = false) -> void:
 		shutter.disabled = is_open
 
 
-## The way the tube goes here, and a level line across it that the yokes of the cage are on.
-func turn_cage(along: Vector3, across: Vector3, part: float) -> void:
-	var goal := Basis(across, along, across.cross(along)).orthonormalized()
-	_cage.global_basis = _cage.global_basis.orthonormalized().slerp(goal, part)
-
-
 func write(text: String) -> void:
 	if _board.text != text:
 		_board.text = text
-		_board.pixel_size = TubeStation.get_letter_size(text, BOARD, 0.0014)
+		_board.pixel_size = ShaftGate.get_letter_size(text, BOARD, 0.0014)
 
 
 ## In here and not in the door.
