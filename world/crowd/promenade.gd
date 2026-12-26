@@ -209,7 +209,7 @@ func _place(citizen: Citizen) -> Vector3:
 		if absf(_get_between(citizen.along, block["along"])) < ROUND_IT:
 			aside = minf(aside * float(block["side"]), block["room"]) * float(block["side"])
 	var at := way.place(citizen.along, aside).origin
-	return crowd.put_on_ground(at) if way.kind == WayLine.Kind.PATH else at
+	return crowd.put_on_floor(at) if way.kind == WayLine.Kind.PATH else at
 
 
 func _is_next(citizen: Citizen, along: float, step: float) -> bool:

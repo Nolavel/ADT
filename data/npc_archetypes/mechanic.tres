@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="NPCArchetypeData" format=3]
+
+[ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://core/people/person_dye.gd" id="3_dye"]
+[ext_resource type="Resource" path="res://data/people/manners/mechanic.tres" id="4_manner"]
+[ext_resource type="Resource" path="res://data/people/man_overalls.tres" id="man_overalls"]
+[ext_resource type="Resource" path="res://data/people/man_worker.tres" id="man_worker"]
+[ext_resource type="Resource" path="res://data/people/man_worker_2.tres" id="man_worker_2"]
+[ext_resource type="Resource" path="res://data/people/woman_boots.tres" id="woman_boots"]
+
+[sub_resource type="Resource" id="dye_1"]
+script = ExtResource("3_dye")
+upper = Color(0.2196, 0.4157, 0.4275, 1)
+lower = Color(0.1843, 0.2902, 0.3098, 1)
+accent = Color(0.8745, 0.6078, 0.1961, 1)
+
+[sub_resource type="Resource" id="dye_2"]
+script = ExtResource("3_dye")
+upper = Color(0.2784, 0.4627, 0.4549, 1)
+lower = Color(0.2118, 0.251, 0.2745, 1)
+accent = Color(0.7765, 0.4196, 0.1882, 1)
+
+[sub_resource type="Resource" id="dye_3"]
+script = ExtResource("3_dye")
+upper = Color(0.1922, 0.3529, 0.3804, 1)
+lower = Color(0.2431, 0.2392, 0.2275, 1)
+accent = Color(0.8392, 0.6784, 0.3412, 1)
+
+[resource]
+script = ExtResource("1_archdata")
+archetype_name = "Mechanic"
+worth_taking = true
+pocket = Vector2i(2, 5)
+pays_by_eye = false
+alert = false
+postures = Array[int]([3, 2])
+vision_range = 9.0
+vision_angle_deg = 60.0
+flee_probability = 0.35
+responds_by_approaching = false
+is_witness_caller = false
+looks = Array[ExtResource("2_look")]([ExtResource("man_overalls"), ExtResource("man_worker"), ExtResource("man_worker_2"), ExtResource("woman_boots")])
+dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3")])
+manner = ExtResource("4_manner")

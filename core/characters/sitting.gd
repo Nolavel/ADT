@@ -130,7 +130,7 @@ func _physics_process(delta: float) -> void:
 	_body.global_rotation = Vector3(
 			0.0, lerp_angle(_from_yaw + seats.global_rotation.y, _get_seat_yaw(), part), 0.0)
 	if seats.leans:
-		_body.global_basis = _body.global_basis.slerp(
+		_body.global_basis = _body.global_basis.orthonormalized().slerp(
 				seat.basis.orthonormalized() * Basis(Vector3.UP, PI), part)
 	if _pose != null:
 		_pose.influence = part

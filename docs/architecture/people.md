@@ -11,7 +11,7 @@ built from: `docs/CREDITS.md`.
 | `PersonFrame` (`assets/people/man.res`, `woman.res`) | how long the bones are, the skin all meshes share, the movements | 2 |
 | `PersonLook` (`data/people/`) | a mesh in its clothes, its picture, which part of that is cloth, two coarser meshes for the crowd | 24 |
 | `PersonDye` (inside an archetype) | three colours: upper garment, lower one, accent | as many as one likes |
-| `PersonManner` (`data/people/manners/`) | for every `Posture` a list of movements | 6 |
+| `PersonManner` (`data/people/manners/`) | for every `Posture` a list of movements | 7 |
 | `CrowdMoves` (`assets/people/*_crowd.res`) | the movements the manners name, as textures, for people without bones | 2 |
 
 - **There are two skeletons and no third.** Whoever is a man hangs on one, whoever is a woman on

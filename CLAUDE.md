@@ -223,6 +223,9 @@ one is how this file drifted four times.
   landing. Surface fractures and drifts use world coordinates. They do not open holes.
   FrozenSea reads terrain crossings, Ring 0 piling shapes and deck pile positions
   at streaming initialization. The small pressure fragments are visual only.
+- **A quarter on a slope is a plan** (`QuarterPlan`): change its table in `tools/way_planner/`, never the
+  data, and run `plan_ways_cli.gd -- quarters`. Floors, doors and counters put up any other way are
+  unknown to the ground, the navmesh and the crowd. → `docs/architecture/transit.md`
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
   belong up there. On the ice itself stand pilings.

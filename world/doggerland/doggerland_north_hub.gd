@@ -2,168 +2,81 @@
 # doggerland_north_hub.gd — DoggerlandNorthHub
 #
 # Architectural courtyard ensemble uniting Kits 07, 08, and 09 on the flat
-# north caldera shelf (X=-18..+52, Z=-336..-290), clear of cty_012, cty_013,
-# cty_028, and cty_029:
+# north caldera shelf just SOUTH of CALDERA PATH (Z=-320..-317), clear of
+# cty_012, cty_013, cty_028, and cty_029:
 #
-#   Quiet Civic & Sleep Sanctuary (y = 111.6 m):
-#     - Kit 09 Capsule Hotel  (-8, -322, +X) — tallest 16.4 m / 19.2 m anchor
+#   Quiet Civic & Sleep Sanctuary (y = 112.6 m):
+#     - Kit 09 Capsule Hotel  (-13, -296, +X) — tallest 16.4 m / 19.2 m anchor
 #       blocking north wind; staggered Metabolist pods face into the court.
-#     - Kit 08 Med Clinic     (+19, -322, -X) — pale concrete + crimson cross +
-#       sheltered porte-cochere facing Capsule Hotel across 17.3 m sanctuary court.
+#     - Kit 08 Med Clinic     (+12, -296, -X) — pale concrete + crimson cross +
+#       sheltered porte-cochere facing Capsule Hotel across 15.3 m sanctuary court.
 #       Rooftop Med-Evac 5x7 m H-pad kept open & clear overhead.
 #
-#   Acoustic-Separated Heavy Works Apron (y = 110.0 m, stepped -1.6 m lower):
-#     - Kit 07 Heavy Repair   (+44, -310, yaw=+90 facing -Z NORTH) — giant bay
-#       and yellow portal gantry turn AWAY from the quiet clinic courtyard!
+#   Acoustic-Separated Heavy Works Apron (y = 110.8 m, stepped -1.8 m lower):
+#     - Kit 07 Heavy Repair   (+38, -293, yaw=+90 facing -Z NORTH) — giant bay
+#       and yellow portal gantry open onto their own apron beside CALDERA PATH,
+#       turned away from the quiet clinic courtyard and cty_013!
 #
-# Zero wheeled roads/kerbs; shared Blender GLB kits & LOD0/1/2 props only.
+# Uses DoggerlandKits.put_up() + MultiMesh DoggerlandKits.lay_out() to match
+# LowerDoggerland's architecture cleanly (zero wheeled roads/kerbs).
 # =============================================================================
 class_name DoggerlandNorthHub
 extends RefCounted
 
-const P := preload("res://world/doggerland/kits/doggerland_kit_parts.gd")
-const CARE_Y: float = 111.6
-const WORKS_Y: float = 110.0
+const CARE_Y: float = 112.6
+const WORKS_Y: float = 110.8
 const PLINTH_DEPTH: float = 18.0
+const CONCRETE_DARK: Color = Color("3b4247")
+const CONCRETE_WORN: Color = Color("4f565b")
+const RUST_DARK: Color = Color("522d20")
 
 
-static func build(host: Node3D, mb: MassBuilder, wall_out: Array[StaticBody3D],
-		floor_out: Array[StaticBody3D], pad_worlds_out: Array[Transform3D]) -> Dictionary:
-	var inv := host.global_transform.affine_inverse()
-	var stats := {"buildings": 0, "props": 0, "pads": 0}
-
-	var to_local := func(wx: float, wy: float, wz: float, yaw_deg: float = 0.0) -> Transform3D:
-		return inv * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), Vector3(wx, wy, wz))
-
-	var add_building := func(kit_id: String, node_name: String, wx: float, wy: float, wz: float,
-			yaw_deg: float, plinth_w: float, plinth_d: float) -> void:
-		var kit_xf: Transform3D = to_local.call(wx, wy, wz, yaw_deg)
-		var info: Dictionary = DoggerlandKits.spawn_kit(host, kit_id, kit_xf, node_name)
-		var body := StaticBody3D.new()
-		body.name = node_name + "_Col"
-		body.collision_layer = CollisionLayers.WALL
-		body.collision_mask = 0
-		body.add_to_group(&"wall")
-		body.transform = kit_xf * Transform3D(Basis.IDENTITY, info["wall_offset"])
-		var col := CollisionShape3D.new()
-		var bx := BoxShape3D.new()
-		bx.size = info["wall_size"]
-		col.shape = bx
-		body.add_child(col)
-		host.add_child(body)
-		wall_out.append(body)
-
-		var prev := mb.frame
-		mb.frame = kit_xf
-		mb.box(Vector3(plinth_w, PLINTH_DEPTH, plinth_d), Vector3(0.0, -PLINTH_DEPTH * 0.5, 0.0), P.CONCRETE_DARK)
-		mb.frame = prev
-
-		for local_pad: Transform3D in info["pads"]:
-			pad_worlds_out.append(host.global_transform * local_pad)
-			stats["pads"] += 1
-		stats["buildings"] += 1
-
-	var add_deck := func(node_name: String, wx: float, wy: float, wz: float,
-			sx: float, sy: float, sz: float) -> void:
-		var xf: Transform3D = to_local.call(wx, wy - sy * 0.5, wz, 0.0)
-		var prev := mb.frame
-		mb.frame = xf
-		mb.box(Vector3(sx, sy, sz), Vector3.ZERO, P.CONCRETE_WORN)
-		mb.box(Vector3(sx - 0.2, 10.0, sz - 0.2), Vector3(0.0, -5.0 - sy * 0.5, 0.0), P.CONCRETE_DARK)
-		mb.frame = prev
-		var body := StaticBody3D.new()
-		body.name = node_name
-		body.collision_layer = CollisionLayers.FLOOR
-		body.collision_mask = 0
-		body.add_to_group(&"floor")
-		body.transform = xf
-		var col := CollisionShape3D.new()
-		var bx := BoxShape3D.new()
-		bx.size = Vector3(sx, sy, sz)
-		col.shape = bx
-		body.add_child(col)
-		host.add_child(body)
-		floor_out.append(body)
-
-	var add_ramp := func(node_name: String, a_w: Vector3, b_w: Vector3, width: float) -> void:
-		var a: Vector3 = inv * a_w
-		var b: Vector3 = inv * b_w
-		var delta := b - a
-		var run := delta.length()
-		var thick := 0.44
-		var mid := (a + b) * 0.5
-		var dir := delta.normalized()
-		var right := dir.cross(Vector3.UP).normalized()
-		var up := right.cross(dir).normalized()
-		var basis := Basis(right, up, -dir)
-		var box_pos := mid - up * (thick * 0.5)
-		var prev := mb.frame
-		mb.frame = Transform3D(basis, box_pos)
-		mb.box(Vector3(width, thick, run), Vector3.ZERO, P.CONCRETE_WORN)
-		for sgn: float in [-1.0, 1.0]:
-			var rx: float = sgn * (width * 0.5 - 0.06)
-			P.baluster_rail(mb, Vector3(rx, thick * 0.5, -run * 0.48), Vector3(rx, thick * 0.5, run * 0.48), 0.94, 1.8, P.RUST_DARK)
-		mb.frame = prev
-		var body := StaticBody3D.new()
-		body.name = node_name
-		body.collision_layer = CollisionLayers.FLOOR
-		body.collision_mask = 0
-		body.add_to_group(&"floor")
-		body.transform = Transform3D(basis, box_pos)
-		var col := CollisionShape3D.new()
-		var bx := BoxShape3D.new()
-		bx.size = Vector3(width, thick, run)
-		col.shape = bx
-		body.add_child(col)
-		host.add_child(body)
-		floor_out.append(body)
-
-	var add_prop := func(prop_id: String, node_name: String, wx: float, wy: float, wz: float,
-			yaw_deg: float) -> void:
-		DoggerlandKits.spawn_prop(host, prop_id, to_local.call(wx, wy, wz, yaw_deg), node_name)
-		stats["props"] += 1
+static func build(host: Node3D) -> void:
+	var mb := MassBuilder.new()
+	var props: Dictionary[StringName, Array] = {}
 
 	# ── 1. Buildings (height hierarchy: 16.4 m Hotel -> 9.2 m Clinic -> 8.4 m Works) ─
-	add_building.call("capsule_hotel", "N_CapsuleHotel", -8.0, CARE_Y, -322.0, 0.0, 10.2, 14.4)
-	add_building.call("med_clinic", "N_MedClinic", 19.0, CARE_Y, -322.0, 180.0, 11.2, 14.6)
-	# Turned +90 deg so the giant bay & portal crane open NORTH (-Z), away from the quiet clinic!
-	add_building.call("heavy_repair_bay", "N_HeavyRepairBay", 44.0, WORKS_Y, -310.0, 90.0, 13.6, 17.2)
+	_add_building(host, mb, &"capsule_hotel", "N_CapsuleHotel", -13.0, CARE_Y, -296.0, 0.0, 10.2, 14.4)
+	_add_building(host, mb, &"med_clinic", "N_MedClinic", 12.0, CARE_Y, -296.0, 180.0, 11.2, 14.6)
+	# Turned +90 deg so the giant bay & portal crane open NORTH (-Z) onto their apron beside CALDERA PATH.
+	_add_building(host, mb, &"heavy_repair_bay", "N_HeavyRepairBay", 38.0, WORKS_Y, -293.0, 90.0, 13.6, 17.2)
 
-	# ── 2. Stepped Pedestrian Decks & Acoustic Buffer Ramp ───────────────────
-	add_deck.call("N_Care_Court", 5.5, CARE_Y, -321.5, 19.0, 0.55, 22.0)
-	add_deck.call("N_Works_Apron", 43.0, WORKS_Y, -323.5, 22.0, 0.55, 15.0)
-	# Runs clear behind the Clinic north wall (-328.9) down east to the Works Apron!
-	add_ramp.call("N_Care_to_Works_Ramp", Vector3(15.0, CARE_Y, -331.2), Vector3(32.5, WORKS_Y, -327.0), 3.6)
+	# ── 2. Stepped Pedestrian Decks & Gentle 9 deg Bypass Ramp ───────────────
+	_add_deck(host, mb, "N_Care_Court", -0.5, CARE_Y, -298.0, 17.4, 0.55, 24.0)
+	_add_deck(host, mb, "N_Care_East_Walk", 12.5, CARE_Y, -306.0, 10.0, 0.55, 4.6)
+	_add_deck(host, mb, "N_Works_Apron", 38.0, WORKS_Y, -303.5, 20.0, 0.55, 10.0)
+	# Runs clear behind Clinic north wall (-302.9) down east to the Works Apron (9.0 deg slope).
+	_add_ramp(host, mb, "N_Care_to_Works_Ramp", Vector3(17.2, CARE_Y, -306.0), Vector3(28.5, WORKS_Y, -306.0), 3.4)
 
-	# ── 3. Blender LOD0/1/2 Street Props (no wheeled kerbs!) ─────────────────
-	# Central civic sanctuary drainage sluice running downhill toward north slope
+	var meshes := mb.furnish(host)
+	meshes.name = "NorthHubDecks"
+	meshes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# ── 3. MultiMesh Blender LOD Props (1 draw call per kind!) ───────────────
 	for i in 5:
-		add_prop.call("drain_channel", "N_Care_Drain_%d" % i, 5.2, CARE_Y, -314.0 - float(i) * 4.0, 0.0)
-	# Flanking calm seating benches facing each other across the open drainage sluice
-	add_prop.call("plaza_bench", "N_Care_Bench_W", 0.6, CARE_Y, -320.0, 90.0)
-	add_prop.call("plaza_bench", "N_Care_Bench_E", 9.6, CARE_Y, -320.0, 90.0)
-	# Soft sodium bollards defining pedestrian sanctuary
+		_push_prop(props, &"drain_channel", -0.6, CARE_Y, -290.0 - float(i) * 4.0, 0.0)
+	_push_prop(props, &"plaza_bench", -4.8, CARE_Y, -295.0, 90.0)
+	_push_prop(props, &"plaza_bench", 3.6, CARE_Y, -295.0, 90.0)
 	for bxz: Vector2 in [
-		Vector2(-1.6, -312.5), Vector2(11.6, -312.5),
-		Vector2(0.8, -329.5), Vector2(9.2, -329.5),
+		Vector2(-7.0, -288.5), Vector2(5.4, -288.5),
+		Vector2(-4.8, -307.5), Vector2(4.0, -307.5),
+		Vector2(29.8, -299.8), Vector2(46.2, -299.8),
 	]:
-		add_prop.call("lantern_bollard", "N_Care_Bollard_%d_%d" % [int(bxz.x + 20.0), int(-bxz.y)],
-				bxz.x, CARE_Y, bxz.y, 0.0)
-
-	# Industrial apron drain sluice + perimeter bollards in front of Heavy Repair Bay
+		var by: float = WORKS_Y if bxz.x > 25.0 else CARE_Y
+		_push_prop(props, &"lantern_bollard", bxz.x, by, bxz.y, 0.0)
 	for i in 4:
-		add_prop.call("drain_channel", "N_Works_Drain_%d" % i, 37.5 + float(i) * 4.0, WORKS_Y, -323.0, 90.0)
-	add_prop.call("lantern_bollard", "N_Works_Bollard_1", 34.5, WORKS_Y, -319.0, 0.0)
-	add_prop.call("lantern_bollard", "N_Works_Bollard_2", 52.0, WORKS_Y, -319.0, 0.0)
+		_push_prop(props, &"drain_channel", 32.0 + float(i) * 4.0, WORKS_Y, -303.8, 90.0)
+	for kind: StringName in props:
+		DoggerlandKits.lay_out(kind, props[kind], host)
 
 	# ── 4. Capped Shadowless Lighting (warm Hotel vs cool-teal Clinic vs amber Works) ─
 	for lspec: Array in [
-		[Vector3(-1.5, CARE_Y + 3.2, -321.5), "ffaa4e", 3.4, 13.5],   # Capsule Hotel lobby
-		[Vector3(10.8, CARE_Y + 3.4, -322.0), "94bcc0", 3.2, 13.5],   # Med Clinic cool-teal triage canopy
-		[Vector3(44.0, WORKS_Y + 5.6, -320.5), "ffb45e", 4.0, 15.0],  # Heavy Repair Bay work light
+		[Vector3(-6.5, CARE_Y + 3.2, -295.5), "ffaa4e", 3.4, 13.5],   # Capsule Hotel lobby
+		[Vector3(4.2, CARE_Y + 3.4, -296.0), "94bcc0", 3.2, 13.5],    # Med Clinic cool-teal triage canopy
+		[Vector3(38.0, WORKS_Y + 5.6, -302.5), "ffb45e", 4.0, 15.0],  # Heavy Repair Bay work light
 	]:
 		var omni := OmniLight3D.new()
-		omni.transform = to_local.call(lspec[0].x, lspec[0].y, lspec[0].z, 0.0)
+		omni.position = lspec[0]
 		omni.light_color = Color(lspec[1])
 		omni.light_energy = lspec[2]
 		omni.omni_range = lspec[3]
@@ -171,4 +84,89 @@ static func build(host: Node3D, mb: MassBuilder, wall_out: Array[StaticBody3D],
 		omni.shadow_enabled = false
 		host.add_child(omni)
 
-	return stats
+	print("[LowerDoggerland] North Caldera Hub: 3 buildings (Kits 07-09), 3 decks, %d props" % [
+		props[&"drain_channel"].size() + props[&"plaza_bench"].size() + props[&"lantern_bollard"].size()])
+
+
+static func _push_prop(props: Dictionary[StringName, Array], kind: StringName,
+		wx: float, wy: float, wz: float, yaw_deg: float) -> void:
+	if not props.has(kind):
+		props[kind] = [] as Array[Transform3D]
+	props[kind].append(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), Vector3(wx, wy, wz)))
+
+
+static func _add_building(host: Node3D, mb: MassBuilder, kit_id: StringName, node_name: String,
+		wx: float, wy: float, wz: float, yaw_deg: float, plinth_w: float, plinth_d: float) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), Vector3(wx, wy, wz))
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.add_to_group(&"wall")
+	body.transform = xf
+	host.add_child(body)
+	DoggerlandKits.put_up(kit_id, body, body)
+
+	mb.frame = xf
+	mb.box(Vector3(plinth_w, PLINTH_DEPTH, plinth_d), Vector3(0.0, -PLINTH_DEPTH * 0.5, 0.0), CONCRETE_DARK)
+	mb.frame = Transform3D.IDENTITY
+
+
+static func _add_deck(host: Node3D, mb: MassBuilder, node_name: String,
+		wx: float, wy: float, wz: float, sx: float, sy: float, sz: float) -> void:
+	var xf := Transform3D(Basis.IDENTITY, Vector3(wx, wy - sy * 0.5, wz))
+	mb.frame = xf
+	mb.box(Vector3(sx, sy, sz), Vector3.ZERO, CONCRETE_WORN)
+	mb.box(Vector3(sx - 0.2, 10.0, sz - 0.2), Vector3(0.0, -5.0 - sy * 0.5, 0.0), CONCRETE_DARK)
+	mb.frame = Transform3D.IDENTITY
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.FLOOR
+	body.collision_mask = 0
+	body.add_to_group(&"floor")
+	body.transform = xf
+	host.add_child(body)
+	DoggerlandKits.add_box(body, Transform3D.IDENTITY, Vector3(sx, sy, sz))
+
+
+static func _add_ramp(host: Node3D, mb: MassBuilder, node_name: String,
+		a: Vector3, b: Vector3, width: float) -> void:
+	var delta := b - a
+	var run := delta.length()
+	var thick := 0.44
+	var mid := (a + b) * 0.5
+	var dir := delta.normalized()
+	var right := dir.cross(Vector3.UP).normalized()
+	var up := right.cross(dir).normalized()
+	var basis := Basis(right, up, -dir)
+	var box_pos := mid - up * (thick * 0.5)
+	mb.frame = Transform3D(basis, box_pos)
+	mb.box(Vector3(width, thick, run), Vector3.ZERO, CONCRETE_WORN)
+	for sgn: float in [-1.0, 1.0]:
+		var rx: float = sgn * (width * 0.5 - 0.06)
+		_baluster_rail(mb, Vector3(rx, thick * 0.5, -run * 0.48), Vector3(rx, thick * 0.5, run * 0.48), 0.94, 1.8)
+	mb.frame = Transform3D.IDENTITY
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.FLOOR
+	body.collision_mask = 0
+	body.add_to_group(&"floor")
+	body.transform = Transform3D(basis, box_pos)
+	host.add_child(body)
+	DoggerlandKits.add_box(body, Transform3D.IDENTITY, Vector3(width, thick, run))
+
+
+static func _baluster_rail(mb: MassBuilder, from_p: Vector3, to_p: Vector3,
+		height: float = 0.94, post_step: float = 1.8) -> void:
+	var delta := to_p - from_p
+	var length := delta.length()
+	if length < 0.25:
+		return
+	var basis := Basis.looking_at(delta.normalized(), Vector3.UP)
+	var mid := (from_p + to_p) * 0.5
+	mb.box(Vector3(0.075, 0.075, length), mid + Vector3.UP * height, RUST_DARK, basis)
+	mb.box(Vector3(0.055, 0.05, length), mid + Vector3.UP * (height * 0.52), RUST_DARK, basis)
+	var posts: int = maxi(2, int(ceil(length / post_step)) + 1)
+	for i in posts:
+		var p: Vector3 = from_p.lerp(to_p, float(i) / float(posts - 1))
+		mb.box(Vector3(0.075, height, 0.075), p + Vector3.UP * (height * 0.5), RUST_DARK)

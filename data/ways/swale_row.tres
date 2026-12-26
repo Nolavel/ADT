@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_1u2xa"]
+
+[resource]
+script = ExtResource("1_1u2xa")
+title = "SWALE ROW"
+points = PackedVector3Array(346, 113.6, -213.9, 354, 113.6, -214, 359, 113.6, -214, 364, 113.6, -214.3, 365.6, 113.6, -217.4, 365.4, 113.6, -222.8, 367.4, 113.6, -226, 379, 108, -226, 386, 108, -227.4, 391.3, 108, -231.5, 391.5, 112.4, -240.5, 394.4, 112.4, -247)
+half_width = 1.2
+lamp_step = inf

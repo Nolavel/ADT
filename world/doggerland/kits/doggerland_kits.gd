@@ -1,147 +1,212 @@
 # =============================================================================
-# doggerland_kits.gd — DoggerlandKits
+# doggerland_kits.gd — DoggerlandKits: the houses of Lower Doggerland and what stands
+# about between them, as made in Blender (tools/doggerland_kits/).
 #
-# Runtime catalog and LOD configurator for the FIVE Blender-authored Lower
-# Doggerland architectural kits (tools/doggerland_kits/ -> assets/buildings/doggerland/*.glb).
+# What each of them has, in its own terms: the origin on the floor under the middle of it,
+# the street before +X. QuarterPlanner reads from here where a door is, a counter, a roof
+# one can get up to; LowerDoggerland puts up the model and what is solid of it.
 #
-# Each GLB carries three single-surface meshes (LOD0, LOD1, LOD2) with UVMap and
-# linear vertex Paint (COLOR_0), shaded by res://assets/tres/doggerland_kit.tres:
-#   - LOD0:   0 -   90 m (hero details, bevels, I-beam brackets, baluster rails)
-#   - LOD1:  90 -  240 m (primary silhouettes, recessed bays, cisterns, towers)
-#   - LOD2: 240 - 1200 m (clean low-tri skyline mass)
-#
-# Authoring convention: local origin at base Y=0, active street facade faces +X.
+# A model holds the same thing three times (LOD0, LOD1, LOD2), and one is seen at a time.
 # =============================================================================
 class_name DoggerlandKits
 extends RefCounted
 
-const KIT_MAT: Material = preload("res://assets/tres/doggerland_kit.tres")
+const FINISH: Material = preload("res://assets/tres/doggerland_kit.tres")
 
-const LOD0_END: float = 90.0
-const LOD1_END: float = 240.0
-const LOD2_END: float = 1200.0
-
-const CATALOG: Dictionary = {
-	"tenement_hive": {
-		"scene": preload("res://assets/buildings/doggerland/tenement_hive.glb"),
-		"wall_size": Vector3(8.8, 9.6, 12.6),
-		"wall_offset": Vector3(0.0, 4.8, 0.0),
-		"pads": [],
-	},
-	"market_arcade": {
-		"scene": preload("res://assets/buildings/doggerland/market_arcade.glb"),
-		"wall_size": Vector3(8.3, 6.4, 13.0),
-		"wall_offset": Vector3(-0.25, 3.2, 0.0),
-		"pads": [],
-	},
-	"hover_repair_dock": {
-		"scene": preload("res://assets/buildings/doggerland/hover_repair_dock.glb"),
-		"wall_size": Vector3(9.6, 5.8, 13.0),
-		"wall_offset": Vector3(0.0, 2.9, 0.0),
-		"pads": [Vector3(0.4, 6.38, 1.2)],
-	},
-	"utility_pump_house": {
-		"scene": preload("res://assets/buildings/doggerland/utility_pump_house.glb"),
-		"wall_size": Vector3(9.2, 6.2, 12.6),
-		"wall_offset": Vector3(0.0, 3.1, 0.0),
-		"pads": [],
-	},
-	"freight_taxi_transfer": {
-		"scene": preload("res://assets/buildings/doggerland/freight_taxi_transfer.glb"),
-		"wall_size": Vector3(9.4, 5.6, 9.6),
-		"wall_offset": Vector3(0.0, 2.8, 1.5),
-		"pads": [Vector3(-0.2, 6.18, 1.6)],
-	},
-	"hydroponic_stack": {
-		"scene": preload("res://assets/buildings/doggerland/hydroponic_stack.glb"),
-		"wall_size": Vector3(9.6, 15.2, 13.8),
-		"wall_offset": Vector3(0.0, 7.6, 0.0),
-		"pads": [],
-	},
-	"heavy_repair_bay": {
-		"scene": preload("res://assets/buildings/doggerland/heavy_repair_bay.glb"),
-		"wall_size": Vector3(12.6, 8.4, 16.4),
-		"wall_offset": Vector3(0.0, 4.2, 0.0),
-		"pads": [],
-	},
-	"med_clinic": {
-		"scene": preload("res://assets/buildings/doggerland/med_clinic.glb"),
-		"wall_size": Vector3(10.2, 9.2, 13.8),
-		"wall_offset": Vector3(0.0, 4.6, 0.0),
-		"pads": [Vector3(0.4, 9.78, -0.8)],
-	},
-	"capsule_hotel": {
-		"scene": preload("res://assets/buildings/doggerland/capsule_hotel.glb"),
-		"wall_size": Vector3(9.2, 16.4, 13.6),
-		"wall_offset": Vector3(-0.4, 8.2, 0.0),
-		"pads": [],
-	},
-}
+## Seen up to here, metres, nearest first.
+const HOUSE_RANGES: Array[float] = [90.0, 240.0, 1200.0]
+## Small things, from the middle of all of them.
+const PROP_RANGE: float = 260.0
+## The slab under a roof one can stand on. The walls end below it.
+const ROOF_SLAB: float = 0.5
 
 
-const PROP_CATALOG: Dictionary = {
-	"drain_channel": preload("res://assets/buildings/doggerland/drain_channel.glb"),
-	"lantern_bollard": preload("res://assets/buildings/doggerland/lantern_bollard.glb"),
-	"plaza_bench": preload("res://assets/buildings/doggerland/plaza_bench.glb"),
-	"pipe_bridge": preload("res://assets/buildings/doggerland/pipe_bridge.glb"),
-}
+## What a house is.
+class Kit:
+	var model: PackedScene
+	## Boxes one bumps into: middle and size.
+	var walls: Array[AABB] = []
+	## Middles of the doorsteps. Empty when nobody comes out of it.
+	var doors := PackedVector3Array()
+	## A roof one gets up to, seen from above (x and z), and how high. No area for none.
+	var roof := Rect2()
+	var roof_height: float = 0.0
+	## Middle of the landing pad on it.
+	var pad := Vector3.INF
+	## Middle of the floor under a counter that looks at the street.
+	var counter := Vector3.INF
+	## Middle of the floor of a lift to the roof, its doors to the street, and the landing
+	## before the upper one.
+	var hoist := Vector3.INF
+	var landing := Rect2()
+	## A floor inside, open to the street.
+	var bay := Rect2()
+	## A hover stands there, its nose to the street.
+	var hover := Vector3.INF
+	## Where somebody works, looking along +Z.
+	var jobs: Array[Transform3D] = []
+	## Lamps, and what they light lies under them.
+	var lamps := PackedVector3Array()
+	## Middle of a sign over the street, and how high its letters are.
+	var sign_at := Vector3.INF
+	var sign_size: float = 0.42
+
+	func _init(of_model: PackedScene, of_walls: Array[AABB]) -> void:
+		model = of_model
+		walls = of_walls
 
 
-## Instantiate a Blender kit GLB under `parent` at `local_xf`, wire LOD visibility
-## ranges + painterly material, and return collision/pad metadata.
-static func spawn_kit(parent: Node3D, kit_id: String, local_xf: Transform3D,
-		node_name: String = "") -> Dictionary:
-	var spec: Dictionary = CATALOG[kit_id]
-	var scene: PackedScene = spec["scene"]
-	var inst := scene.instantiate() as Node3D
-	inst.name = node_name if not node_name.is_empty() else kit_id.capitalize()
-	inst.transform = local_xf
-	_configure_lods(inst, LOD0_END, LOD1_END, LOD2_END)
-	parent.add_child(inst)
-
-	var pads: Array[Transform3D] = []
-	for p: Vector3 in spec["pads"]:
-		pads.append(local_xf * Transform3D(Basis.IDENTITY, p))
-	return {
-		"node": inst,
-		"wall_size": spec["wall_size"],
-		"wall_offset": spec["wall_offset"],
-		"pads": pads,
-	}
+static var _kits: Dictionary[StringName, Kit] = {}
 
 
-## Instantiate a Blender landscape/utility prop GLB under `parent` with tighter prop LODs.
-static func spawn_prop(parent: Node3D, prop_id: String, local_xf: Transform3D,
-		node_name: String = "") -> Node3D:
-	var scene: PackedScene = PROP_CATALOG[prop_id]
-	var inst := scene.instantiate() as Node3D
-	inst.name = node_name if not node_name.is_empty() else prop_id.capitalize()
-	inst.transform = local_xf
-	_configure_lods(inst, 55.0, 140.0, 420.0)
-	parent.add_child(inst)
-	return inst
+static func get_kit(kind: StringName) -> Kit:
+	if _kits.is_empty():
+		_fill()
+	return _kits[kind]
 
 
-static func _configure_lods(root: Node, l0_end: float, l1_end: float, l2_end: float) -> void:
-	for child in root.get_children():
-		if child is MeshInstance3D:
-			var mi := child as MeshInstance3D
-			mi.material_override = KIT_MAT
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			match mi.name:
-				"LOD0":
-					mi.visibility_range_begin = 0.0
-					mi.visibility_range_end = l0_end
-					mi.visibility_range_end_margin = 6.0
-				"LOD1":
-					mi.visibility_range_begin = l0_end
-					mi.visibility_range_begin_margin = 6.0
-					mi.visibility_range_end = l1_end
-					mi.visibility_range_end_margin = 12.0
-				"LOD2":
-					mi.visibility_range_begin = l1_end
-					mi.visibility_range_begin_margin = 12.0
-					mi.visibility_range_end = l2_end
-					mi.visibility_range_end_margin = 24.0
-		_configure_lods(child, l0_end, l1_end, l2_end)
+## Puts up the model of a house. What is solid of it goes into `body`.
+static func put_up(kind: StringName, parent: Node3D, body: CollisionObject3D) -> void:
+	var kit := get_kit(kind)
+	_show(kit.model, parent, HOUSE_RANGES)
+	for wall in kit.walls:
+		add_box(body, Transform3D(Basis.IDENTITY, wall.position + wall.size * 0.5), wall.size)
+
+
+## The same small thing in many places, for one draw call.
+static func lay_out(kind: StringName, places: Array[Transform3D], parent: Node3D) -> void:
+	var model := (load("res://assets/buildings/doggerland/%s.glb" % kind) as PackedScene).instantiate()
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = (model.get_node(^"LOD0") as MeshInstance3D).mesh
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	model.free()
+	var instance := MultiMeshInstance3D.new()
+	instance.name = String(kind).to_pascal_case() + "s"
+	instance.multimesh = many
+	instance.material_override = FINISH
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.visibility_range_end = PROP_RANGE
+	parent.add_child(instance)
+
+
+static func add_box(body: CollisionObject3D, at: Transform3D, size: Vector3) -> void:
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collider.shape = box
+	collider.transform = at
+	body.add_child(collider)
+
+
+static func _show(model: PackedScene, parent: Node3D, ranges: Array[float]) -> void:
+	var node := model.instantiate()
+	parent.add_child(node)
+	for i in 3:
+		var mesh := node.get_node("LOD%d" % i) as MeshInstance3D
+		mesh.material_override = FINISH
+		mesh.visibility_range_begin = ranges[i - 1] if i > 0 else 0.0
+		mesh.visibility_range_end = ranges[i]
+		if i > 0:
+			mesh.visibility_range_begin_margin = 5.0
+			## What is small on it throws no shadow anybody would miss.
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 \
+					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.visibility_range_end_margin = 5.0
+
+
+static func _fill() -> void:
+	var tenement := _add(&"tenement_hive", [_box(-4.4, 4.4, 0.0, 9.6, -6.3, 6.3)])
+	tenement.doors.append(Vector3(4.4, 0.0, -3.78))
+	tenement.lamps.append(Vector3(5.2, 2.7, -3.78))
+
+	var walls: Array[AABB] = [
+		_box(-4.4, 2.4, 0.0, 3.2, -6.5, 6.5), _box(-4.4, 4.4, 3.2, 6.4, -6.5, 6.5),
+	]
+	for i in 4:
+		var z := -5.72 + i * 3.81
+		walls.append(_box(3.92, 4.4, 0.0, 3.2, z - 0.24, z + 0.24))
+	var arcade := _add(&"market_arcade", walls)
+	arcade.counter = Vector3(3.28, 0.0, 0.0)
+	arcade.bay = Rect2(2.4, -6.5, 2.2, 13.0)
+	arcade.lamps = PackedVector3Array([Vector3(3.7, 2.95, -3.77), Vector3(3.7, 2.95, 3.77)])
+	arcade.sign_at = Vector3(4.44, 3.68, 0.0)
+
+	var dock := _add(&"hover_repair_dock", [
+		_box(-4.8, 4.8, 0.0, 5.3, -6.5, -3.0), _box(-4.8, 4.8, 0.0, 5.3, 2.2, 6.5),
+		_box(-4.8, -2.4, 0.0, 5.3, -3.0, 2.2), _box(-2.4, 4.8, 4.0, 5.3, -3.0, 2.2),
+	])
+	dock.doors.append(Vector3(4.8, 0.0, 4.8))
+	dock.roof = Rect2(-4.8, -6.5, 9.6, 13.0)
+	dock.roof_height = 5.8
+	dock.pad = Vector3(0.4, 5.92, 1.2)
+	dock.bay = Rect2(-2.4, -3.0, 7.2, 5.2)
+	dock.hover = Vector3(1.6, 0.0, -0.4)
+	dock.jobs = [_look(Vector3(-1.25, 0.0, 0.2), -90.0), _look(Vector3(3.3, 0.0, -2.45), 0.0)]
+	dock.lamps = PackedVector3Array([Vector3(1.0, 3.85, -0.4), Vector3(5.9, 4.3, -0.4), Vector3(5.6, 2.7, 4.8)])
+	dock.sign_at = Vector3(4.83, 5.12, -0.4)
+	dock.sign_size = 0.5
+
+	var pumps: Array[AABB] = [
+		_box(-4.6, 4.6, 0.0, 6.2, -6.3, 6.3), _box(4.6, 5.5, 0.0, 1.56, 1.47, 2.93), _box(4.6, 5.2, 0.0, 6.2, -1.85, -0.5),
+	]
+	for i in 3:
+		pumps.append(_box(4.6, 5.6, 0.0, 4.4, (i - 1) * 4.284 - 0.45, (i - 1) * 4.284 + 0.45))
+	var works := _add(&"utility_pump_house", pumps)
+	works.doors.append(Vector3(4.6, 0.0, -2.95))
+	works.jobs = [_look(Vector3(5.95, 0.0, -1.6), -90.0)]
+	works.lamps = PackedVector3Array([Vector3(5.6, 2.6, -2.95)])
+	works.sign_at = Vector3(4.63, 4.7, -3.0)
+	works.sign_size = 0.25
+
+	var transfer := _add(&"freight_taxi_transfer", [
+		_box(-4.7, 4.7, 0.0, 5.1, -3.3, 6.3), _box(4.7, 6.68, 0.0, 0.72, -0.62, 4.62),
+	])
+	transfer.roof = Rect2(-4.7, -3.3, 9.4, 9.6)
+	transfer.roof_height = 5.6
+	transfer.pad = Vector3(-0.2, 5.72, 1.6)
+	transfer.hoist = Vector3(0.8, 0.0, -4.9)
+	transfer.landing = Rect2(2.4, -6.4, 2.3, 3.1)
+	transfer.jobs = [_look(Vector3(7.15, 0.0, 3.5), -90.0)]
+	transfer.lamps = PackedVector3Array([Vector3(6.2, 3.3, 2.0), Vector3(-0.2, 10.0, 1.6)])
+	transfer.sign_at = Vector3(4.73, 5.2, 1.5)
+	transfer.sign_size = 0.36
+
+	var stack := _add(&"hydroponic_stack", [
+		_box(-4.8, 4.8, 0.0, 15.2, -6.9, 6.9), _box(-5.2, 5.2, 0.0, 3.4, -7.2, 7.2), _box(1.3, 2.7, 0.0, 15.0, 6.9, 8.3),
+	])
+	stack.doors.append(Vector3(5.5, 0.0, -2.1))
+	stack.jobs = [_look(Vector3(6.45, 0.0, -5.0), -90.0)]
+	stack.lamps = PackedVector3Array([Vector3(6.5, 3.1, -2.1), Vector3(6.5, 2.4, 3.05)])
+	stack.sign_at = Vector3(5.06, 3.32, -2.1)
+	stack.sign_size = 0.34
+
+	var heavy := _add(&"heavy_repair_bay", [_box(-6.3, 6.3, 0.0, 8.4, -8.2, 8.2)])
+	heavy.doors.append(Vector3(6.3, 0.0, -6.5))
+	heavy.lamps = PackedVector3Array([Vector3(7.1, 6.0, 0.0), Vector3(7.0, 2.8, -6.5)])
+
+	var clinic := _add(&"med_clinic", [_box(-5.1, 5.1, 0.0, 9.2, -6.9, 6.9)])
+	clinic.doors.append(Vector3(5.1, 0.0, 0.0))
+	clinic.roof = Rect2(-5.1, -6.9, 10.2, 13.8)
+	clinic.roof_height = 9.2
+	clinic.pad = Vector3(0.4, 9.32, -0.8)
+	clinic.lamps = PackedVector3Array([Vector3(6.8, 3.6, 0.0)])
+
+	var hotel := _add(&"capsule_hotel", [_box(-5.0, 4.2, 0.0, 16.4, -6.8, 6.8)])
+	hotel.doors.append(Vector3(3.8, 0.0, -2.8))
+	hotel.lamps = PackedVector3Array([Vector3(5.2, 3.1, 0.0)])
+
+
+static func _add(kind: StringName, walls: Array[AABB]) -> Kit:
+	_kits[kind] = Kit.new(load("res://assets/buildings/doggerland/%s.glb" % kind), walls)
+	return _kits[kind]
+
+
+static func _look(from: Vector3, yaw: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), from)
+
+
+static func _box(from_x: float, to_x: float, from_y: float, to_y: float, from_z: float, to_z: float) -> AABB:
+	return AABB(Vector3(from_x, from_y, from_z), Vector3(to_x - from_x, to_y - from_y, to_z - from_z))

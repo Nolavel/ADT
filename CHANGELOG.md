@@ -19,13 +19,25 @@ Authored three new game-ready Blender LOD0/1/2 kits via `tools/doggerland_kits/b
 `07 Heavy Repair Block` (`2336 / 560 / 312 tris`, portal gantry crane + `9 m` hangar bay),
 `08 Aid Post / Med Clinic` (`2012 / 676 / 544 tris`, pale concrete, cool-teal porte-cochère, muted crimson
 cross, Med-Evac H-pad + cryo/O2 tanks), and `09 Capsule Hotel` (`3520 / 1228 / 420 tris`, `16.4 m`
-Metabolist twin-core spine with 24 staggered pods & portholes). Composed as a wind-sheltered,
-acoustically zoned courtyard on the flat north caldera shelf (`world/doggerland/doggerland_north_hub.gd`,
-between `cty_012`/`013`/`028`/`029`): quiet `Hotel ↔ Clinic` sanctuary (`y = 111.6 m`) separated from
-north-facing `Heavy Repair Bay` (`y = 110.0 m`). Total across Lower Doggerland: **27 buildings, 9 Blender
-kits, 8 H-pads, 73 props**. Verified `0` orphans/errors, `2/2 on_floor=true`, `DRAW=314–754`.
+Metabolist twin-core spine with 24 staggered pods & portholes). Merged onto `LowerDoggerland`
+(`DoggerlandKits.put_up()` + `MultiMesh` props via `DoggerlandKits.lay_out()`) and composed as a
+wind-sheltered, acoustically zoned courtyard on the flat north caldera shelf just south of
+`CALDERA PATH` (`world/doggerland/doggerland_north_hub.gd`, between `cty_012`/`013`/`028`/`029`):
+quiet `Hotel ↔ Clinic` sanctuary (`y = 112.6 m`) separated by a `9.0°` bypass ramp from the
+north-facing `Heavy Repair Bay` (`y = 110.8 m`). Total across Lower Doggerland: **27 buildings, 9
+Blender kits, 8 H-pads**. Verified `0` orphans/import errors, `3/3 on_floor=true`, `DRAW=312–694`.
 
-> *Собраны в Blender **Kit 07 (`HeavyRepairBay`), Kit 08 (`MedClinic`) и Kit 09 (`CapsuleHotel`)** с LOD0/1/2 и выстроены осмысленной композицией на северной полке кальдеры (`doggerland_north_hub.gd`): тихий защищённый от ветра двор «Отель ↔ Медпункт» (`y = 111.6 м`), ниже на `1.6 м` — тяжёлый док (`y = 110.0 м`), развёрнутый воротами на север в сторону от клиники.*
+> *Собраны в Blender **Kit 07 (`HeavyRepairBay`), Kit 08 (`MedClinic`) и Kit 09 (`CapsuleHotel`)** с LOD0/1/2, перенесены на архитектуру `LowerDoggerland` (`DoggerlandKits` + `MultiMesh`) и выстроены осмысленной композицией на северной полке кальдеры южнее `CALDERA PATH` (`doggerland_north_hub.gd`): тихий защищённый от ветра двор «Отель ↔ Медпункт» (`y = 112.6 м`), ниже на `1.8 м` через пологий пандус `9.0°` — тяжёлый док (`y = 110.8 м`), развёрнутый воротами на север в сторону от клиники.*
+
+## 2026-12-26 - Lower Doggerland is lived in
+
+The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`): ground, navmesh, crowd,
+stalls and traffic take their part from it. No more grass over the decks, and a way to every yard and roof, checked in CI.
+`YardCrowd` (mechanics, benches), workshops with a hover one can fly out of, counters under the arcades, lamps by day, signs,
+washing, steam; the kits got their other three walls. The cluster round Kit 06 is a second plan, `west_shore_table.gd`: it stood
+across the path round Maruyama, now that is its street, with an arch towards the bus stop West Foot. Replaces
+`LowerDoggerlandPilot`, `DoggerlandWings` and `DoggerlandWestShore`.
+> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём. На западном берегу тропа стала улицей: теплица, рынок, такси.*
 
 ## 2026-12-26 - Lower Doggerland West Shore Agro-Cluster (`world-10km-strata`)
 

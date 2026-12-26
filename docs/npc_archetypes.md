@@ -38,9 +38,10 @@ space rather than offer a choice within it:
 
 - **Patrolman** — presence alone suppresses action.
 - **Cook** — a good pocket that never moves and is never alone.
+- **Mechanic** — hands busy, eyes on the work; one of the few with tools in reach.
 - **Witness** — indistinguishable from whichever archetype it wears; see §2.
 
-Seven total. Deliberately small: the whole vocabulary has to be learnable in
+Eight total. Deliberately small: the whole vocabulary has to be learnable in
 the first ten minutes.
 
 ---
@@ -74,6 +75,10 @@ rather than one and is a moving no-go zone even before it sees anything.
 place, always with people round them, and the till is in their pocket. More to take than
 from anybody who walks, and never alone. The bottom does not report the bottom: they do
 not call it in.
+
+**Mechanic.** In the yards of Lower Doggerland (`YardCrowd`), at a bench beside a hover somebody
+has brought in, at a valve, at crates. Absorbed while they work and there from morning to evening.
+They pay in tokens and do not call anything in either.
 
 **Nature is orthogonal to all of the above.** Human, synthetic or robot is a
 separate axis from the role, because it changes what an actor can PERCEIVE
@@ -139,6 +144,7 @@ data in `data/npc_archetypes/`; who of a role is which goes by their number and 
 | Commuter | work jackets and hard hats, coats, cardigans | briskly | Grey |
 | Vagrant | a woollen hat, overalls, a vest, high boots | shuffles, limps, sways; squats | Brown |
 | Cook | whites and a cap | hardly ever | Off-white |
+| Mechanic | overalls, work jackets, high boots | evenly, to work and home | Petrol |
 
 Colours are a few sets a role (`PersonDye`), the hue of the role in all of them. The colours began
 as a legend for the greybox and are kept because they read from afar; **they may not be the only

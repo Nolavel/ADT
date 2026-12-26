@@ -1,6 +1,10 @@
 # Lower Doggerland — Five Functional Terraced Kits Plan
 
-Status: **Full 19-building district + 4 Blender LOD prop kits integrated (`world-10km-strata`) — see [doggerland_expansion_study.md](doggerland_expansion_study.md)**
+Status: **built and lived in.** 19 houses, 6 pads one gets up to, 11 counters, 3 workshops with a hover
+in each, about 200 people by day and 30 at night. On the west shore, by the bus stop West Foot, 5 more round the
+greenhouse: 3 counters, a pad, about 90 people. The layouts are `tools/way_planner/lower_doggerland_table.gd` and
+`west_shore_table.gd`: **a new house is a line in one of them**, and the rest of the city follows from that. The contracts are
+in `docs/architecture/transit.md` and `crowd.md`; why it lies as it does: [doggerland_expansion_study.md](doggerland_expansion_study.md).
 
 ## Concept & Blueprint References
 
@@ -29,10 +33,10 @@ its function**:
 | **03** | **Hover Repair Dock** | Wide double-height garage bay with rolled-up ribbed steel door and sawtooth skylight roof | Open workshop bay, fuel drums, hazard bumper strip, exhaust vents | **Primary `5 × 7 m` hover pad:** bolted rooftop gantry crane overhanging the apron, baluster guardrails, amber beacons |
 | **04** | **Utility Pump House** | Windowless massive poured-concrete bunker with sloped buttresses | Flanged vertical manifold pipes with collars and valve wheel descending into rock, transformer cabinet, floor drain grate | **Twin cylindrical rusted cisterns** on braced steel legs, louvered exhaust stacks, service catwalk; **no pad** |
 | **05** | **Freight & Taxi Transfer** | Tall external steel-truss cargo lift tower attached to a 2-storey dispatch kiosk | Covered loading ledge, stacked crates, recessed dispatch booth window | **Rooftop `5 × 7 m` taxi pad** with pulsing amber mast beacon and direct shaft access |
-| **06** | **Hydroponic & Condensate Stack** *(west agro-cluster, `(-360, -80)`)* | Taller 4–5 storey (`15.2 m` / `19.5 m` stack) vertical-ribbed food & condensate tower anchoring a 5-building west-shore cluster (`04`, `02`, `05`, `01` 2-storey) between `cty_010`/`cty_024`/`cty_025` | Battered concrete thermal plinth, proud armored airlock door, ration pickup window with tin awning, flanged brine pipes + grate | Sawtooth skylights, twin horizontal nutrient tanks, louvered penthouse, exhaust stack + beacon; **no pad** |
-| **07** | **Heavy Repair Block** *(north hub, `(+44, -310)`, stepped `-1.6 m`)* | Broad muscular `12.6 × 16.4 × 8.4 m` hover-truck hangar bay turned north away from the quiet clinic | External yellow portal gantry crane + hoist, ribbed `9 m` shutter, bumper bollards, oil drums, exhaust louvers | Sawtooth skylights + twin heavy exhaust stacks; **no pad** |
-| **08** | **Aid Post / Med Clinic** *(north hub, `(+19, -322)`)* | Clean pale weathered concrete civic block (`10.2 × 13.8 × 9.2 m`) with teal band and muted crimson cross lightboxes | Cantilevered porte-cochère canopy with cool-teal light, sliding triage glass entrance, waiting benches | **Rooftop `5 × 7 m` Med-Evac H-pad** with crimson cross overlay + twin cryo/O2 tanks |
-| **09** | **Capsule Hotel** *(north hub, `(-8, -322)`)* | Tallest Metabolist twin-core concrete spine (`9.2 × 13.6 × 16.4 m` / `19.2 m` mast) shielding north wind | Recessed warm lobby reception, awning, vertical glowing sign totem | 24 staggered cream/olive/rust sleeping pods with recessed portholes, cistern, stair bulkhead; **no pad** |
+| **06** | **Hydroponic & Condensate Stack** *(west shore, beside the path round Maruyama)* | Taller 4–5 storey (`15.2 m` / `19.5 m` stack) vertical-ribbed food & condensate tower anchoring a 5-building west-shore cluster on both sides of the path (`04` fed by two pipe bridges, `02`, `05`, `01`) between `cty_010`/`cty_024`/`cty_025` | Battered concrete thermal plinth, proud armored airlock door, ration pickup window with tin awning, flanged brine pipes + grate | Sawtooth skylights, twin horizontal nutrient tanks, louvered penthouse, exhaust stack + beacon; **no pad** |
+| **07** | **Heavy Repair Block** *(north hub, `(+38, -293)`, stepped `-1.8 m`)* | Broad muscular `12.6 × 16.4 × 8.4 m` hover-truck hangar bay turned north onto its apron beside `CALDERA PATH`, away from the quiet clinic | External yellow portal gantry crane + hoist, ribbed `9 m` shutter, bumper bollards, oil drums, exhaust louvers | Sawtooth skylights + twin heavy exhaust stacks; **no pad** |
+| **08** | **Aid Post / Med Clinic** *(north hub, `(+12, -296)`)* | Clean pale weathered concrete civic block (`10.2 × 13.8 × 9.2 m`) with teal band and muted crimson cross lightboxes | Cantilevered porte-cochère canopy with cool-teal light, sliding triage glass entrance, waiting benches | **Rooftop `5 × 7 m` Med-Evac H-pad** with crimson cross overlay + twin cryo/O2 tanks |
+| **09** | **Capsule Hotel** *(north hub, `(-13, -296)`)* | Tallest Metabolist twin-core concrete spine (`9.2 × 13.6 × 16.4 m` / `19.2 m` mast) shielding north wind | Recessed warm lobby reception, awning, vertical glowing sign totem | 24 staggered cream/olive/rust sleeping pods with recessed portholes, cistern, stair bulkhead; **no pad** |
 
 ![Kit 06 architectural blueprint sheet](concepts/doggerland_lower/kit06_hydroponic_scheme.jpg)
 ![Kit 06 opposite-shore 3/4 view](concepts/doggerland_lower/kit06_opposite_shore_view.jpg)
@@ -52,10 +56,8 @@ Large readable industrial planes first (no micro-noise, no generic purple/cyan n
 - **Scarce rooftop pads:** `5.0 × 7.0 m` landing zones belong primarily to `03` and `05` (with staggered vertical descent funnels and zero cables overhead).
 - **Navigation & physics:** `WorldNavigationSystem` keeps **`1.0 m`** wall clearance (`docs/architecture/npc_and_incidents.md`), so alleys stay **`>= 2.8–3.2 m` clear** on `CollisionLayers.FLOOR`; ramps stay `<= 24°` (`20.8°` in pilot); high overhangs/catwalks stay outside group `wall`; all colliders stand before Ring 0 bake.
 
-## Blender Game-Ready & LOD Roadmap
+## Models
 
-The GDScript `MassBuilder` kits (`world/doggerland/kits/`) lock proportions, silhouettes, clearance,
-and gameplay navigation directly in Forward+ right now. Once the 5 silhouettes are signed off in
-play, they migrate to a Blender authoring pipeline (mirroring `tools/coachwork/` and
-`tools/tower_study/`) with clean UV atlases, painted roughness/wear masks, and **LOD0 / LOD1 / LOD2**
-export meshes.
+`tools/doggerland_kits/`: nine functional houses (Kits 01–09) and four small things, `LOD0 / LOD1 / LOD2` each. What moves or
+serves somebody is not in them: the counter (`Stall`), the lift to the roof (`Lift`) and the hovers are the
+game's own. What a kit offers the quarter, its doors, roof, pad, bay and lamps, is in `DoggerlandKits`.

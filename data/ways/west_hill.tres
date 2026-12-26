@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_bygq4"]
+
+[resource]
+script = ExtResource("1_bygq4")
+title = "HILL STEPS"
+points = PackedVector3Array(-352.6004, 111, -79.19155, -350.8591, 111, -75.28157, -350.99872, 111, -70.3805, -351.74033, 112.6, -67.26762, -354.65005, 112.6, -62.820885, -358.05075, 112.6, -58.90231, -361.15448, 112.6, -58.819332, -364.0728, 111.9, -59.514576, -366.60202, 111.1, -60.11712)
+half_width = 1.2
+lamp_step = inf

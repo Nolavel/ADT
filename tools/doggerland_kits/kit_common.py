@@ -9,6 +9,7 @@ Authoring convention:
   (+Y up) lands identically in Godot without extra rotations.
 """
 import math
+from contextlib import contextmanager
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
@@ -100,6 +101,19 @@ class KitBuilder:
         self.mat_idx = {k: i for i, k in enumerate(self.mat_list)}
         self.col = bpy.data.collections.new(col_name)
         bpy.context.scene.collection.children.link(self.col)
+        self._turned = (1.0, 0.0)
+
+    @contextmanager
+    def facing(self, side: str):
+        """Every helper builds onto a wall that looks along +X. Inside of this it is another
+        wall of the house: "+z", "-z" or "-x". What was along Z runs along that wall."""
+        self._turned = {"+z": (0.0, -1.0), "-z": (0.0, 1.0), "-x": (-1.0, 0.0)}[side]
+        yield
+        self._turned = (1.0, 0.0)
+
+    def _put(self, x: float, y: float, z: float) -> Vector:
+        cos, sin = self._turned
+        return to_b(x * cos + z * sin, y, -x * sin + z * cos)
 
     def _tag_faces(self, faces, mat_name: str):
         idx = self.mat_idx[mat_name]
@@ -125,7 +139,7 @@ class KitBuilder:
         verts = res["verts"]
         for v in verts:
             gv = (m_rot @ v.co) + Vector((cx, cy, cz))
-            v.co = to_b(gv.x, gv.y, gv.z)
+            v.co = self._put(gv.x, gv.y, gv.z)
         vert_set = set(verts)
         edges = [e for e in self.bm.edges if e.verts[0] in vert_set and e.verts[1] in vert_set]
         faces = [f for f in self.bm.faces if all(v in vert_set for v in f.verts)]
@@ -165,7 +179,7 @@ class KitBuilder:
         verts = res["verts"]
         for v in verts:
             gv = (rot_g @ v.co) + mid
-            v.co = to_b(gv.x, gv.y, gv.z)
+            v.co = self._put(gv.x, gv.y, gv.z)
         vert_set = set(verts)
         faces = [f for f in self.bm.faces if all(v in vert_set for v in f.verts)]
         self._tag_faces(faces, mat_name)
@@ -184,7 +198,7 @@ class KitBuilder:
             radius1=radius,
             radius2=radius_top,
             depth=height,
-            matrix=Matrix.Translation(to_b(bx, by + height * 0.5, bz)),
+            matrix=Matrix.Translation(self._put(bx, by + height * 0.5, bz)),
         )
         vert_set = set(res["verts"])
         faces = [f for f in self.bm.faces if all(v in vert_set for v in f.verts)]
@@ -195,8 +209,8 @@ class KitBuilder:
 
     def prism_xy(self, pts_xy, z0: float, z1: float, mat_name: str, bevel: float = 0.0):
         """Extrude a 2D polygon in Godot (X, Y) across Godot Z in [z0, z1] (e.g. sloped buttresses)."""
-        front_verts = [self.bm.verts.new(to_b(px, py, z0)) for (px, py) in pts_xy]
-        back_verts = [self.bm.verts.new(to_b(px, py, z1)) for (px, py) in pts_xy]
+        front_verts = [self.bm.verts.new(self._put(px, py, z0)) for (px, py) in pts_xy]
+        back_verts = [self.bm.verts.new(self._put(px, py, z1)) for (px, py) in pts_xy]
         n = len(pts_xy)
         faces = []
         faces.append(self.bm.faces.new(front_verts))
@@ -215,16 +229,24 @@ class KitBuilder:
     # ── Reusable architectural details ────────────────────────────────────────
 
     def parapet_ring(self, y: float, w: float, d: float, h: float = 0.48, t: float = 0.28,
-                     mat: str = "concrete_dark", detail: int = 0):
+                     mat: str = "concrete_dark", detail: int = 0, gaps=()):
+        """`gaps`: (side along Z, from x, to x), left open where one steps onto the roof."""
         hx, hz = w * 0.5, d * 0.5
         for sx in (-1.0, 1.0):
             self.box((t, h, d), (sx * (hx - t * 0.5), y + h * 0.5, 0.0), mat)
             if detail == 0:
                 self.box((t + 0.09, 0.10, d + 0.09), (sx * (hx - t * 0.5), y + h + 0.05, 0.0), "steel_light", bevel=0.02)
         for sz in (-1.0, 1.0):
-            self.box((w, h, t), (0.0, y + h * 0.5, sz * (hz - t * 0.5)), mat)
-            if detail == 0:
-                self.box((w + 0.09, 0.10, t + 0.09), (0.0, y + h + 0.05, sz * (hz - t * 0.5)), "steel_light", bevel=0.02)
+            spans = [(-hx, hx)]
+            for side, x0, x1 in gaps:
+                if side == sz:
+                    spans = [(-hx, x0), (x1, hx)]
+            for x0, x1 in spans:
+                if x1 - x0 < 0.05:
+                    continue
+                self.box((x1 - x0, h, t), ((x0 + x1) * 0.5, y + h * 0.5, sz * (hz - t * 0.5)), mat)
+                if detail == 0:
+                    self.box((x1 - x0 + 0.09, 0.10, t + 0.09), ((x0 + x1) * 0.5, y + h + 0.05, sz * (hz - t * 0.5)), "steel_light", bevel=0.02)
 
     def slab_band(self, y: float, w: float, d: float, h: float = 0.20, mat: str = "concrete_dark"):
         self.box((w + 0.16, h, d + 0.16), (0.0, y, 0.0), mat, bevel=0.02)
@@ -266,6 +288,55 @@ class KitBuilder:
         if awning:
             self.box((0.86, 0.06, w + 0.44), (px + 0.42, py + h * 0.5 - 0.02, pz), "tarp_tin",
                      bevel=0.01, rot_euler_godot=(0.0, 0.0, -0.34))
+
+    # ── The walls nobody designed: what one sees of a house from the next yard ──
+
+    def plain_window(self, pos, w: float, h: float, lit: bool, detail: int = 0):
+        """A hole in the wall with a sill: a quarter of the faces of recessed_window."""
+        px, py, pz = pos
+        self.box((0.06, h, w), (px + 0.01, py, pz), ("win_warm" if detail == 0 else "win_warm_dim") if lit else "win_dark")
+        if detail == 0:
+            self.box((0.2, 0.12, w + 0.22), (px + 0.08, py + h * 0.5 + 0.05, pz), "concrete_dark")
+            self.box((0.24, 0.1, w + 0.18), (px + 0.1, py - h * 0.5 - 0.05, pz), "steel_light")
+            self.box((0.09, h, 0.06), (px + 0.03, py, pz), "steel")
+
+    def windows(self, x: float, spots, w: float, h: float, detail: int = 0):
+        """`spots`: (height, along, lit)."""
+        if detail <= 1:
+            for y, z, lit in spots:
+                self.plain_window((x, y, z), w, h, lit, detail)
+
+    def downpipe(self, x: float, z: float, h: float, detail: int = 0):
+        if detail == 0:
+            self.cylinder_y((x + 0.12, 0.05, z), 0.1, h, "steel", segments=6)
+            for y in (0.9, h * 0.5, h - 0.7):
+                self.box((0.26, 0.1, 0.28), (x + 0.1, y, z), "rust_dark")
+
+    def pipe_run(self, x: float, y: float, z0: float, z1: float, size: float = 0.24, detail: int = 0):
+        """Pipes along a wall, on brackets."""
+        if detail >= 2:
+            return
+        self.box((size, size, z1 - z0), (x + size * 0.5 + 0.12, y, (z0 + z1) * 0.5), "rust")
+        if detail == 0:
+            self.box((size * 0.6, size * 0.6, z1 - z0 - 0.5), (x + size * 0.5 + 0.1, y + size * 1.3, (z0 + z1) * 0.5 - 0.2), "rust_dark")
+            for k in range(max(2, int((z1 - z0) / 2.2))):
+                z = z0 + 0.4 + k * (z1 - z0 - 0.8) / max(1, max(2, int((z1 - z0) / 2.2)) - 1)
+                self.box((size + 0.3, 0.07, 0.12), (x + size * 0.5 + 0.08, y - size * 0.62, z), "steel")
+                self.box((size + 0.1, size + 0.1, 0.1), (x + size * 0.5 + 0.12, y, z + 0.5), "steel")
+
+    def louvre(self, x: float, y: float, z: float, w: float = 1.3, h: float = 0.9, detail: int = 0):
+        if detail >= 2:
+            return
+        self.box((0.12, h, w), (x + 0.04, y, z), "win_dark")
+        if detail == 0:
+            for k in range(4):
+                self.box((0.14, 0.09, w + 0.04), (x + 0.07, y - h * 0.38 + k * h * 0.25, z), "steel_light", rot_euler_godot=(0.0, 0.0, -0.5))
+            self.box((0.18, 0.09, w + 0.2), (x + 0.07, y + h * 0.5 + 0.03, z), "steel")
+
+    def wall_lamp(self, x: float, y: float, z: float, detail: int = 0):
+        if detail == 0:
+            self.box((0.3, 0.07, 0.34), (x + 0.15, y + 0.1, z), "steel")
+            self.box((0.16, 0.12, 0.22), (x + 0.16, y, z), "sodium")
 
     def recessed_door(self, base_pos, w: float = 1.28, h: float = 2.28, door_mat: str = "teal_trim", detail: int = 0):
         px, py, pz = base_pos

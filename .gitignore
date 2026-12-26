@@ -43,3 +43,6 @@ Thumbs.db
 # and a project font that failed to load outright. Godot's own recommended
 # .gitignore commits .import and ignores .godot/, which is what this file
 # does now.
+
+# What Blender keeps of the save before
+*.blend1

@@ -60,7 +60,12 @@ bpy.ops.object.select_all(action="DESELECT")
 for ob in export_objs:
     ob.select_set(True)
 
+# From Blender 4.2 on the exporter leaves vertex paint out unless a material uses it.
+options = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
+paint = {"export_vertex_color": "ACTIVE"} if "export_vertex_color" in options else {}
+
 bpy.ops.export_scene.gltf(
+    **paint,
     filepath=str(OUT_GLB),
     use_selection=True,
     export_format="GLB",

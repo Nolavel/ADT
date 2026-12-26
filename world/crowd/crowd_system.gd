@@ -33,6 +33,8 @@ const VENUE_TICKS: int = 15
 ## and a way that ends no farther than that from another leads on to it, metres.
 const BESIDE_THE_LIFT: float = 18.0
 const BETWEEN_WAYS: float = 40.0
+## Two places no farther up or down from each other than this are on one floor.
+const LEVEL_WITH: float = 0.5
 ## On bare ground a picture asks how high it is every so many metres.
 const STEP_ON_GROUND: float = 4.0
 const MANNERS_TICKS: int = 4
@@ -135,6 +137,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_open_ways(context.get_system(WaySystem) as WaySystem)
 	_open_metro()
 	_open_tubes(context.get_system(TubeSystem) as TubeSystem)
+	_open_yards(context.get_system(LowerDoggerland) as LowerDoggerland)
 	inspection = Inspection.new(self)
 	_venues.append(inspection)
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
@@ -197,9 +200,18 @@ func _join(from: Promenade, to: Promenade, at: Vector3) -> void:
 	from.add_branch(at, 0.35, func(citizen: Citizen) -> bool:
 			if not to.is_open():
 				return false
-			var there := to.way.get_point(to.way.find(at))
-			citizen.go(there)
-			to.take_over(citizen)
+			var along := to.way.find(at)
+			var there := to.way.get_point(along)
+			var points := find_way(at, there, BETWEEN_WAYS * 3.0)
+			if not points.is_empty():
+				send_along(citizen, points)
+			elif absf(there.y - at.y) < LEVEL_WITH:
+				citizen.go(there)
+			else:
+				return false
+			to.welcome(citizen)
+			citizen.along = along
+			citizen.then(func(who: Citizen) -> void: to.take_over(who))
 			return true)
 
 
@@ -235,6 +247,11 @@ func _open_tubes(tubes: TubeSystem) -> void:
 	for stop in tubes.bells.size():
 		_venues.append(TubeCrowd.new(self, tubes, stop))
 	tubes.fliers.serve(self)
+
+
+func _open_yards(lower: LowerDoggerland) -> void:
+	for i in WayMap.quarters.size():
+		_venues.append(YardCrowd.new(self, WayMap.quarters[i], lower.benches[i]))
 
 
 ## Everything one can ride in near the player has people in it.
@@ -282,9 +299,13 @@ func put_on_ground(at: Vector3) -> Vector3:
 	return Vector3(at.x, _ground.at(Vector2(at.x, at.z)), at.z)
 
 
-## On the deck if it lies near one, or else on the ground.
+## On the deck if it lies near one, on the floor of a quarter if one is there, or else on
+## the ground.
 func put_on_floor(at: Vector3) -> Vector3:
-	return at if WorldSystems.find_deck_level(at.y) >= 0 else put_on_ground(at)
+	if WorldSystems.find_deck_level(at.y) >= 0:
+		return at
+	var height := WayMap.get_floor(at)
+	return put_on_ground(at) if is_nan(height) else Vector3(at.x, height, at.z)
 
 
 ## On foot from one place to another, round whatever stands between, or nothing when
@@ -317,7 +338,7 @@ func send_along(citizen: Citizen, points: PackedVector3Array) -> void:
 		else:
 			var steps := maxi(ceili(before.distance_to(to) / STEP_ON_GROUND), 1)
 			for k in steps:
-				citizen.go(put_on_ground(before.lerp(to, float(k + 1) / steps)))
+				citizen.go(put_on_floor(before.lerp(to, float(k + 1) / steps)))
 		before = to
 
 
@@ -415,6 +436,10 @@ func get_bodies_out() -> Array[NPCBase]:
 
 func get_now() -> float:
 	return _now
+
+
+func get_hour() -> float:
+	return _clock.get_hour_of_day()
 
 
 ## 0 to 1 of what fits, now. `curve` is one of CityRhythm.
