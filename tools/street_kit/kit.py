@@ -369,6 +369,11 @@ class Kit:
         p.box(x - w / 2, -.02, z, x + w / 2, .05, z + 2.1, m or s.pipe[2], at); p.box(x - w / 2 - .12, -.02, z, x - w / 2, .10, z + 2.2, s.stone, at); p.box(x + w / 2, -.02, z, x + w / 2 + .12, .10, z + 2.2, s.stone, at); p.box(x - w / 2 - .2, -.02, z + 2.2, x + w / 2 + .2, .28, z + 2.28, s.tin[3], at)
         p.box(x - .18, .02, z + 1.45, x + .18, .06, z + 1.85, s.lit if lit else s.glass, at); p.box(x + w / 2 + .22, .0, z + 1.75, x + w / 2 + .34, .12, z + 1.98, s.lamp, at)
 
+    def bulb(s, p, x, z, at, cold=False, watts=60):
+        """In a cage on a short arm, out from a wall at y = 0: where nobody has paid for more light than that."""
+        p.tube([(x, 0, z + .2), (x, .3, z + .2), (x, .3, z + .06)], .022, s.iron, at, 6); p.tube([(x, .3, z + .08), (x, .3, z + .02)], .12, s.dark, at, 9)
+        p.tube([(x, .3, z + .02), (x, .3, z - .13)], .055, s.tube if cold else s.lamp, at, 9); s.lamp_at('door', at @ Matrix.Translation((x, .42, z - .18)), watts, (.62, .90, 1.0) if cold else (1, .68, .36), .12)
+
     # -- openings: real depth, never a picture on a wall
     def window(s, p, x, z, w, h, at, lit, r, kind=0):
         """Its frame stands proud, the glass lies .26 m behind the wall (at y = 0; the street is towards +y)."""
@@ -550,6 +555,16 @@ class Kit:
                 if c < .42: s.window(p, a, z + .9, .9, 1.0, at @ place(0, .28), r.random() < lit, r, r.choice((0, 1, 1)))
                 elif c < .62: s.cooler(p, a, z + .5, at)
             z += high
+        # down in the lane: hatches with somebody behind them, shutters, meters, fans, and two bulbs to a house
+        for i in range(int(W / 2.7)):
+            a = .3 + i * 2.7 + r.uniform(0, .4); c = r.random()
+            if abs(a + .8 - x) < 1.75: continue
+            if c < .36: s.window(p, a, 1.2, 1.35, 1.0, at @ place(0, .28), r.random() < .75, r, 2)
+            elif c < .56: p.box(a, -.02, .02, a + 1.7, .05, 2.3, r.choice(s.tin), at); p.box(a - .08, -.02, 2.3, a + 1.78, .16, 2.56, s.iron, at); [p.box(e, -.02, .02, e + .1, .09, 2.3, s.iron, at) for e in (a - .08, a + 1.68)]
+            elif c < .82:
+                for j in range(3): q = a + j * .52; h = .5 + .25 * (j % 2); p.box(q, .0, 1.0, q + .44, .17, 1.0 + h, r.choice((s.dark, s.pipe[2], s.iron, s.pipe[0])), at); p.tube([(q + .22, .1, 1.0 + h), (q + .22, .1, 3.2)], .03, s.dark, at, 6)
+            else: s.cooler(p, a, .6, at); p.tube([(a + .2, .12, 1.3), (a + .2, .12, 3.2)], .06, r.choice(s.pipe), at, 7)
+        for i, e in enumerate((.27, .76)): a = W * e; s.bulb(p, a if abs(a - x) > .6 else x + .9, 2.75, at, cold=(i + int(W)) % 3 == 0)
         for k in range(4): x = r.uniform(.3, W - .3); p.tube([(x, .12, .1), (x, .12, r.uniform(3, z1))], r.choice((.05, .08, .13)), r.choice(s.pipe), at, 7)
         p.tube([(-.1, .34, ground - .7), (W + .1, .34, ground - .7)], .2, r.choice(s.pipe), at, 9, 2.2, s.iron)
 
@@ -563,7 +578,8 @@ class Kit:
 
     def lampost(s, p, x, y, at, h=5.4, arm=1.4):
         p.tube([(x, y, 0), (x, y, h), (x, y + arm, h + .25)], .07, s.iron, at, 8); s.wall_at(x - .12, y - .12, 0, x + .12, y + .12, h, at); p.box(x - .16, y + arm - .5, h + .12, x + .16, y + arm + .2, h + .24, s.dark, at); p.box(x - .11, y + arm - .45, h + .09, x + .11, y + arm + .15, h + .125, s.lamp, at)
-        s.lamp_at('street', at @ Matrix.Translation((x, y + arm - .15, h + .05)), s.street_power, (1.0, .66, .32), .2)
+        # It looks a little inwards: the street is what it is there for, not the slope behind it.
+        s.lamp_at('street', at @ Matrix.Translation((x, y + arm - .15, h + .05)) @ Matrix.Rotation(math.radians(13), 4, 'X'), s.street_power, (1.0, .66, .32), .2)
 
     def clutter(s, p, x, y, at, r, n=6, spread=1.3, deep=.4):
         for i in range(n):
@@ -596,6 +612,7 @@ class Kit:
                 s.door(p, x + wide * r.choice((.26, .74)), z + .1, q, r.choice(s.pipe), .82, r.random() < .5); s.window(p, x + wide * .5 - .02 if r.random() < .5 else x + .3, z + 1.05, .85, .8, q @ place(0, .28), r.random() < .5, r, r.choice((0, 1)))
                 if r.random() < .5: s.cooler(p, x + r.uniform(.3, wide - 1.2), z + high - .75, q)
             if f: s.wall_at(0, deep, z - .1, W, deep + walk, z, at); p.box(0, deep, z - .07, W, deep + walk, z, s.iron, at); p.rail([(0, deep + walk - .05, z), (W, deep + walk - .05, z)], s.rust, at, every=1.5); [p.bar((i * wide + .05, deep + walk - .06, 0), (i * wide + .05, deep + walk - .06, z), .09, s.rust, at) for i in range(cells + 1)] if f == floors - 1 else None
+            for i in range(3): s.bulb(p, (i + .3 + .4 * (f % 2)) * W / 3, z + high - .45, at @ place(0, deep + .12), cold=(i + f) % 4 == 2, watts=46)
             x = r.uniform(.2, .8) * W
             if f < floors - 1: [p.bar((x + e, deep + walk - .35, z), (x + e, deep + walk - .1, z + high + .9), .05, s.iron, at) for e in (-.22, .22)]; [p.bar((x - .22, deep + walk - .35 + .25 * i / 11, z + .28 * i), (x + .22, deep + walk - .35 + .25 * i / 11, z + .28 * i), .035, s.iron, at) for i in range(1, 12)]
         p.prism([(-.1, floors * high), (deep + .5, floors * high - .18), (deep + .5, floors * high - .10), (-.1, floors * high + .16)], -.2, W + .2, s.tin[0], at); s.wall_at(0, 0, 0, W, deep + .1, floors * high, at)

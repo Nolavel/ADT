@@ -79,6 +79,10 @@ def build(k):
     kit.GROUP = 'south_2'; q = M2 @ place(.6, -F + OUT_, 0, 0) @ place(0, -10, 0, PI / 2); k.word('BOOTS', q @ place(4.6, .012, 6.4), 1.7, k.faded, wide=6.0, deep=.004); k.word('RESOLED WHILE YOU WAIT', q @ place(4.6, .012, 5.6), .5, k.faded, wide=6.0, deep=.004)
     for name, x, z, h, text, m, o, w in (('north_0', 2.4, 5.7, 5.2, 'BEDS', k.sign_red, 1.75, .95), ('south_2', 7.6, 5.9, 4.4, 'EEL', k.sign_teal, 1.0, .9), ('north_2', 9.0, 6.6, 6.6, 'BATHS', k.sign_red, 1.85, 1.05)): kit.GROUP = name; b = Part(name); k.sign(b, x, z, h, HOUSES[name][0], text, m, o, w, (.15, .85) if text != 'BATHS' else (.02, .85)); b.done()
 
+    # and small ones at their backs, for whoever takes the lane
+    for name, x, text, m in (('north_0', 9.4, 'ROOMS', k.sign_teal), ('north_1', 3.2, 'TEETH', k.sign_red), ('north_2', 6.0, 'MEDIC', k.sign_teal), ('north_4', 4.4, 'STEAM', k.sign_red), ('north_5', 7.0, 'KEYS', k.sign_teal)):
+        at, bays, wide, floors, deep, *_ = HOUSES[name]; kit.GROUP = name; b = Part(name); k.sign(b, x, 3.0, 2.3, at @ place(bays * wide, -deep, 0, PI), text, m, .22, .46); b.done()
+
     # a house over the street closes the view
     kit.GROUP = 'over'; b = Part('over'); b.box(20.5, -F - .3, 7.6, 26.5, F + .3, 16.4, k.wall[2], M3)
     for f in range(3):

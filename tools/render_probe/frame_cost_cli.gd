@@ -81,6 +81,13 @@ func _look_from(title: String) -> void:
 		var without := await _measure()
 		(system as Node3D).visible = true
 		costs.append([all.y - without.y, system.name])
+	## Only in the streets (EnvironmentLightingSystem).
+	var environment := root.find_world_3d().environment
+	if environment != null and environment.ssr_enabled:
+		environment.ssr_enabled = false
+		var dull := await _measure()
+		environment.ssr_enabled = true
+		costs.append([all.y - dull.y, "the reflections of wet stone"])
 	costs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for cost in costs.slice(0, WORST):
 		print("[FrameCost]   %6.2f ms  %s" % cost)

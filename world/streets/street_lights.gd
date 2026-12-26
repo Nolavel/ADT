@@ -14,7 +14,7 @@ const GLOWS: int = 10
 const EVERY_TICKS: int = 8
 const POST_REACH: float = 62.0
 const GLOW_REACH: float = 34.0
-const POST_ENERGY: float = 40.0
+const POST_ENERGY: float = 36.0
 const GLOW_ENERGY: float = 3.2
 const BEAM_ENERGY: float = 1.5
 const BEAM_RANGE: float = 150.0
@@ -39,7 +39,7 @@ func _ready() -> void:
 	for i in POSTS:
 		var light := SpotLight3D.new()
 		light.spot_range = 15.0
-		light.spot_angle = 62.0
+		light.spot_angle = 54.0
 		light.spot_attenuation = 2.0
 		light.spot_angle_attenuation = 0.8
 		light.light_color = POST_COLOR
