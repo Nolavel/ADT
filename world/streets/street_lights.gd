@@ -4,6 +4,7 @@
 # A few lights, lent to the places nearest to the eye, as LampLights does. Those on posts light
 # the ground as well and throw the shadows of whoever walks under them, and of nobody else: the
 # houses are not asked. Under canopies and before shops it is only a glow on whoever is there.
+# Whoever walks through the beam of a floodlight turns cold in it.
 # =============================================================================
 extends Node3D
 class_name StreetLights
@@ -15,8 +16,11 @@ const POST_REACH: float = 62.0
 const GLOW_REACH: float = 34.0
 const POST_ENERGY: float = 40.0
 const GLOW_ENERGY: float = 3.2
+const BEAM_ENERGY: float = 1.5
+const BEAM_RANGE: float = 150.0
 const POST_COLOR: Color = Color(1.0, 0.66, 0.32)
 const GLOW_COLOR: Color = Color(1.0, 0.64, 0.34)
+const BEAM_COLOR: Color = Color(0.71, 0.92, 0.96)
 ## Whoever moves, and everything else that is not part of a street.
 const PEOPLE: int = 0xFFFFF & ~(StreetView.HOUSES | StreetView.GROUND)
 
@@ -24,6 +28,7 @@ var _posts: Array[Transform3D] = []
 var _glows: Array[Transform3D] = []
 var _post_lights: Array[Light3D] = []
 var _glow_lights: Array[Light3D] = []
+var _beams: Array[SpotLight3D] = []
 var _post_at: PackedInt32Array = PackedInt32Array()
 var _glow_at: PackedInt32Array = PackedInt32Array()
 var _brightness: float = 1.0
@@ -59,11 +64,17 @@ func add(view: StreetView) -> void:
 		_posts.append(view.global_transform * lamp)
 	for glow in view.piece.glows:
 		_glows.append(view.global_transform.translated_local(glow))
+	for i in view.piece.shafts.size():
+		_add_beam(view.global_transform * view.piece.shafts[i], view.piece.shaft_sizes[i])
 
 
 ## How much of the city is awake (EnvironmentLightingSystem). Between the houses they burn all day.
 func set_brightness(city_lights: float) -> void:
-	_brightness = lerpf(0.7, 1.0, smoothstep(0.0, LampLights.DUSK, city_lights))
+	var dusk := smoothstep(0.0, LampLights.DUSK, city_lights)
+	_brightness = lerpf(0.7, 1.0, dusk)
+	for beam in _beams:
+		beam.light_energy = BEAM_ENERGY * dusk
+		beam.visible = dusk > 0.0
 
 
 func _physics_process(_delta: float) -> void:
@@ -82,6 +93,24 @@ func _add(light: Light3D, to: Array[Light3D], at: PackedInt32Array) -> void:
 	add_child(light)
 	to.append(light)
 	at.append(-1)
+
+
+## As bright at its foot as at the lamp: the bake has it that way too. -Z along it, (how long, how wide at the lamp, at its foot).
+func _add_beam(place: Transform3D, size: Vector3) -> void:
+	var beam := SpotLight3D.new()
+	beam.spot_range = size.x * 1.3
+	beam.spot_angle = rad_to_deg(atan(size.z / size.x))
+	beam.spot_attenuation = 0.0
+	beam.light_color = BEAM_COLOR
+	beam.light_cull_mask = PEOPLE
+	beam.light_specular = 0.6
+	beam.distance_fade_enabled = true
+	beam.distance_fade_begin = BEAM_RANGE
+	beam.distance_fade_length = 20.0
+	beam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(beam)
+	beam.global_transform = place
+	_beams.append(beam)
 
 
 ## Each to one of the nearest places; it grows dim towards the end of its reach, and changes places in the dark.
