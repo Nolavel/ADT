@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Revival hover coupe (Codex)
+
+Add a Blender generator for a separate exterior study with four canted lift
+ducts. Preserve the editable shell before merging the static GLB. No runtime swap.
+
+*Купе с наклонными подъёмными модулями собрано отдельно от игрового такси.*
+
 ## 2026-12-26 - Lower Doggerland is lived in
 
 The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`): ground, navmesh, crowd,
