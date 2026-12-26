@@ -32,6 +32,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT + "people")
+	## The editor need not look at any of it.
+	FileAccess.open(OUT + ".gdignore", FileAccess.WRITE)
 	root.add_child((load("res://world/aogashima/aogashima_island.tscn") as PackedScene).instantiate())
 	await process_frame
 	_dump_island()

@@ -15,14 +15,18 @@ const PLACES: Array[Vector3] = [
 	Vector3(-2.35, 0.0, 0.1), Vector3(2.4, 0.0, 0.0), Vector3(-3.0, 0.0, 0.55), Vector3(3.05, 0.0, 0.5),
 	Vector3(-2.4, 0.0, 1.05), Vector3(2.45, 0.0, 1.0), Vector3(-3.7, 0.0, 0.0), Vector3(3.8, 0.0, -0.1),
 ]
-## Under an arcade, before a counter in a wall.
+## Under an arcade, along the wall the counter is in: others have to get past, between them and the columns.
 const PLACES_IN_AN_ARCADE: Array[Vector3] = [
-	Vector3(-2.2, 0.0, 1.25), Vector3(2.25, 0.0, 1.2), Vector3(-2.95, 0.0, 1.4), Vector3(3.0, 0.0, 1.35),
-	Vector3(-1.5, 0.0, 1.6), Vector3(1.75, 0.0, 1.62), Vector3(-3.7, 0.0, 1.2), Vector3(3.75, 0.0, 1.25),
+	Vector3(-2.4, 0.0, 0.8), Vector3(2.45, 0.0, 0.78), Vector3(-3.15, 0.0, 0.84), Vector3(3.2, 0.0, 0.8),
+	Vector3(-3.95, 0.0, 0.78), Vector3(4.0, 0.0, 0.84), Vector3(-1.7, 0.0, 1.05), Vector3(1.8, 0.0, 1.05),
 ]
 const OUT_IN_FRONT: float = 2.3
 const COOKING: Vector2 = Vector2(4.0, 9.0)
 const EATING: Vector2 = Vector2(18.0, 50.0)
+## That part of the places is taken at the busiest hour, under an arcade, and where nothing to eat is sold.
+const FULL: float = 0.8
+const FULL_IN_AN_ARCADE: float = 0.55
+const FULL_WITHOUT_FOOD: float = 0.3
 ## One in so many who come past is hungry, while there is room.
 const IS_HUNGRY: float = 0.3
 const SQUATS: float = 0.4
@@ -99,7 +103,8 @@ func _get_guests() -> int:
 
 
 func _get_wanted() -> int:
-	return roundi((PLACES.size() + TURNS.size()) * 0.8 * crowd.get_share(crowd.RHYTHM.meals))
+	var full := FULL if not stall.is_in_a_wall() else FULL_IN_AN_ARCADE if stall.feeds() else FULL_WITHOUT_FOOD
+	return roundi((PLACES.size() + TURNS.size()) * full * crowd.get_share(crowd.RHYTHM.meals))
 
 
 ## Somebody who came past smells it.
