@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/tres/tower_facade_content.tres" id="1_bywrx"]
+[ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/relay.res" id="2_vji1q"]
+
+[node name="Relay" type="Node3D" unique_id=593736487]
+metadata/beacon_offset = Vector3(-23.52, 0, -5.88)
+metadata/gbx_size = Vector3(153.72, 600, 94.08)
+metadata/gbx_kind = "content"
+metadata/gbx_foundation = "ice"
+
+[node name="Shared" type="Node3D" parent="." unique_id=974571154]
+
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=516948342]
+material_override = ExtResource("1_bywrx")
+mesh = ExtResource("2_vji1q")

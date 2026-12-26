@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Three ice landmarks (Codex)
+
+Replace out_152, ice_197 and ice_276 in place with Relay, Gate and Meridian.
+Stream shared meshes with two reduced LODs, open collision and ground navigation proxies.
+Reserve the authored envelopes in artery planning. Existing lanes and stops stay put.
+
+*Три башни на льду заменены на прежних местах. Сквозной пролёт Gate проверяется физикой.*
+
 ## 2026-12-26 - Station silhouettes (Codex)
 
 An isolated Blender study in tools/tower_study compares Relay, Gate and Meridian under one light.

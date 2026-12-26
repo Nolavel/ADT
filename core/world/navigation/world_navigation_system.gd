@@ -232,19 +232,27 @@ func _collect_obstacles() -> void:
 			var collider := child as CollisionShape3D
 			if collider == null:
 				continue
+			if collider.has_meta(&"navigation_boxes"):
+				for bounds: AABB in collider.get_meta(&"navigation_boxes"):
+					_project_box(collider.global_transform.translated_local(bounds.get_center()), bounds.size)
+				continue
 			var box := collider.shape as BoxShape3D
 			if box == null:
 				push_warning("[WorldNavigationSystem] %s: only box walls are avoided" % body.get_path())
 				continue
-			var half := box.size.max(Vector3(THINNEST_WALL, 0.0, THINNEST_WALL)) * 0.5
-			var outline := PackedVector3Array([
-				Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z),
-				Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z),
-			])
-			var elevation := collider.global_position.y - half.y - MIN_PASSAGE
-			_obstacles.add_projected_obstruction(
-				collider.global_transform * outline, elevation, box.size.y + MIN_PASSAGE, false
-			)
+			_project_box(collider.global_transform, box.size)
+
+
+func _project_box(at: Transform3D, size: Vector3) -> void:
+	var half := size.max(Vector3(THINNEST_WALL, 0.0, THINNEST_WALL)) * 0.5
+	var outline := PackedVector3Array([
+		Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z),
+		Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z),
+	])
+	var elevation := at.origin.y - half.y - MIN_PASSAGE
+	_obstacles.add_projected_obstruction(
+		at * outline, elevation, size.y + MIN_PASSAGE, false
+	)
 
 
 ## The triangles of the ground under an area, in the terrain collider's own

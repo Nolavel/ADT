@@ -1386,8 +1386,8 @@ id = "out_152"
 position = Vector3(1614.6193, 45, -3344.2175)
 height = 620.0
 district = "ICE_OUTER"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
-content_scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/relay_silhouette.tscn"
+content_scene_path = "res://world/content/blocks/city/relay.tscn"
 
 [sub_resource type="Resource" id="Resource_5oqtw"]
 script = ExtResource("1_a7pgw")
@@ -1791,8 +1791,8 @@ id = "ice_197"
 position = Vector3(1596.1383, 45, -1512.2145)
 height = 620.0
 district = "ICE_INNER"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h600_ice_silhouette.tscn"
-content_scene_path = "res://world/content/blocks/city/twr_56x56_h600_ice.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/gate_silhouette.tscn"
+content_scene_path = "res://world/content/blocks/city/gate.tscn"
 
 [sub_resource type="Resource" id="Resource_1jf23"]
 script = ExtResource("1_a7pgw")
@@ -2502,8 +2502,8 @@ id = "ice_276"
 position = Vector3(-1186.9052, 45, 2650.4392)
 height = 520.0
 district = "ICE_INNER"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h500_ice_silhouette.tscn"
-content_scene_path = "res://world/content/blocks/city/twr_56x56_h500_ice.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/meridian_silhouette.tscn"
+content_scene_path = "res://world/content/blocks/city/meridian.tscn"
 
 [sub_resource type="Resource" id="Resource_kmj6b"]
 script = ExtResource("1_a7pgw")
