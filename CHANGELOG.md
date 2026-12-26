@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Glare citadel (Codex)
+
+Replace Maruyama's needle with a cantilevered council complex and open court.
+Reserve stepped clearance above the spiral. Test the portal and solid wings.
+
+*Над Маруямой вместо шпиля теперь цитадель со сквозным двором.*
+
 ## 2026-12-26 - Drones that get there
 
 Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,

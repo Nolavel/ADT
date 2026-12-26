@@ -40,11 +40,19 @@ func check() -> void:
 		var safe := root.world_3d.direct_space_state.cast_motion(query)[0]
 		print(point, " safe fraction ", safe)
 		assert((safe == 1.0) == (point.y == 295 and point.x == 0))
-	# Manifold slot, adjacent ward, exchange hall, furnace and lantern.
+	# Manifold slot, adjacent ward, exchange hall, furnace and upper bearing.
 	for point in [Vector3(200,1100,75), Vector3(223,1100,75), Vector3(200,1240,75),
 			Vector3(200,300,75), Vector3(200,2790,75)]:
 		query.transform = Transform3D(Basis.IDENTITY, point)
 		var clear := root.world_3d.direct_space_state.cast_motion(query)[0] == 1.0
 		assert(clear == (point == Vector3(200,1100,75)))
+	# Sweep through the entire crown. The portal stays open between the
+	# jambs, while the two side wings, lintel and projecting cornice are solid.
+	query.motion = Vector3(0, 0, -460)
+	for point in [Vector3(200, 3490, 230), Vector3(240, 3490, 230),
+			Vector3(160, 3490, 230), Vector3(200, 3614, 230), Vector3(420, 3356, 230)]:
+		query.transform = Transform3D(Basis.IDENTITY, point)
+		var clear := root.world_3d.direct_space_state.cast_motion(query)[0] == 1.0
+		assert(clear == (point == Vector3(200, 3490, 230)))
 	print("Hub checks passed")
 	quit()
