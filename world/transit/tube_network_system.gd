@@ -1,36 +1,27 @@
 # =============================================================================
 # tube_network_system.gd — TubeNetworkSystem
 #
-# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for Blackrock's
-# Futurama-style pneumatic tube network across the 10 x 10 x 4 km world.
+# Scene-scoped (WORLD_SYSTEM_SCRIPTS): the pneumatic tubes of Blackrock across the
+# 10 x 10 x 4 km world. Where the lines go, where they stop, and what is built of it.
+# Who rides: TubeService sends a pod to the player, TubeTraffic keeps the others going.
 #
-# Alignment with Claude Code's transit-finger city layout (city_layout.gd):
+# Alignment with the transit fingers of the city (city_layout.gd):
 #   - SUMMIT = (-2.426, 37.574)
 #   - SPOKE_COUNT = 6, FINGER_REACH = [2700, 2000, 3400, 0, 2300, 4450]
 #   - Finger 3 is the open bay (no tube); Finger 5 is the NE Axis to sea.
-#   - Stations sit at 1650 / 2210 / 2770 / 3330 / 3890 / 4380 m along fingers.
-#
-# Draw-call budget (~55 FPS on iGPU):
-#   - All translucent polymer tube shells merged into ONE ArrayMesh (1 call).
-#   - Heavy industrial iron collar clamps every 28 m in ONE MultiMesh (1 call).
-#   - 48 ambient passenger capsules gliding smoothly in ONE MultiMesh (1 call).
-#   - Zero per-tube or per-capsule OmniLight3D nodes.
-#
-# Player ride flow reuses HoverEntryTrigger's exact pattern:
-#   - PlayerState.set_mode(PlayerState.Mode.TUBE_TRANSIT)
-#   - Hide and disable player processing during travel, move player position
-#     along Curve3D so StreamingSystems, WorldBorderGuardSystem, and
-#     TubeTransitCameraComponent automatically track the ride.
-#   - Pressing F during travel schedules exit at the next station; non-loop
-#     routes exit cleanly at the terminus.
+#   - Stations sit at 1650 / 2210 / 2770 / 3330 / 3890 m along fingers.
 #
 # Where everything stands:
 #   - Lines keep to the avenues and are laid over the ground (GroundHeight), so
 #     they climb the caldera rim instead of running through it.
-#   - A station stands on the ground under its line, or on the deck over it,
-#     joined to it by a riser. In the sky it is a platform with a parapet.
-#   - The Maruyama hub stands beside the landmark, whose walls are 36 m from
-#     the summit.
+#   - A station stands on the ground under its line, or on the deck over it, and a LEG
+#     joins the two: up from the crown of the gate, or down through its floor. In the
+#     sky it is a platform with a parapet.
+#   - A shaft goes through its stations. Its tube is left out where the gate stands.
+#   - The ring passes over the bridges where people change, not through them.
+#   - The Maruyama hub stands beside the landmark, whose walls are 44 m from the summit.
+#
+# Everything that is drawn many times is one mesh or lies in cells (Copies).
 # =============================================================================
 class_name TubeNetworkSystem
 extends Node3D
@@ -53,6 +44,10 @@ const SHAFT_AHEAD_M: float = 14.0
 const SHAFT_ASIDE_M: float = 12.0
 ## Least height of a line's axis over the ground.
 const TUBE_CLEARANCE: float = 10.0
+## On the shore the decks begin, and there it goes under them, this much over the ground at
+## the least.
+const SHORE_M: float = 1390.0
+const SHORE_CLEARANCE: float = 4.5
 ## Height of a tube's axis over a platform it stops at directly.
 const TUBE_OVER_PLATFORM: float = 2.5
 const FINGER_TUBE_Y: float = 78.0
@@ -69,29 +64,32 @@ const PYLON_STATION_GAP: float = 12.0
 ## A stop no farther than this from the edge of a way belongs to it.
 const BESIDE_A_WAY: float = 20.0
 
-const TUBE_SIDES: int = 10
+const TUBE_SIDES: int = 12
 const TUBE_SAMPLE_STEP: float = GroundHeight.LINE_STEP
 const CLAMP_SPACING: float = 28.0
-const AMBIENT_CAPSULE_COUNT: int = 48
+## A leg from a gate to its line is a tube as wide as those along the fingers.
+const LEG_RADIUS: float = 2.0
+## Where people change, the ring climbs over their heads and goes round the shaft beside
+## it: so high over the platform its axis is, so far out, and over so many metres either way.
+const RING_OVER: float = 8.5
+const RING_ASIDE: float = 7.5
+const RING_FLAT: float = 20.0
+const RING_CLIMBS: float = 95.0
+## Straight up out of the crown first, then over to the ring.
+const RING_LEG_BENDS: float = 3.8
+## A line that ends over a stop bends down to it that far from its corner, metres.
+const ELBOW: float = 8.0
+## Where the axis express of the metro stops as well.
+const AXIS_STOPS: Array[String] = ["AXIS GATE", "TANGE", "BRANCH ROW", "MIDWAY", "OUTER ICE"]
 
-var _routes: Dictionary = {}          # id -> Dictionary {data, curve, length, stations}
+## Every stop of every line.
+var stops: Array[TubeStation] = []
+
+## By id: { data, path, stations }.
+var _routes: Dictionary[String, Dictionary] = {}
 var _route_ids: Array[String] = []
 var _ground: GroundHeight = null
-var _risers: Array[Curve3D] = []
-var _ambient_state: Array[Dictionary] = []
-var _ambient_multimesh: MultiMesh = null
-
-var _player: CharacterBody3D = null
-var _player_pod: MeshInstance3D = null
-var _ride_active: bool = false
-var _sounding: Array[TubeStation] = []
-var _ride_route_id: String = ""
-var _ride_offset: float = 0.0
-var _ride_direction: float = 1.0
-var _ride_speed: float = 95.0
-var _ride_origin_station: TubeStation = null
-var _exit_at_next_station: bool = false
-var _ride_elapsed: float = 0.0
+var _service: TubeService
 
 
 func _ready() -> void:
@@ -103,39 +101,154 @@ func _ready() -> void:
 	_build_manifold_bridges()
 	_build_tube_shell_mesh()
 	_build_collar_clamps()
-	_build_manifold_bridges()
 	_build_support_pylons()
-	_build_ambient_capsules()
-	_build_player_pod()
-	print("[TubeNetworkSystem] Ready: %d routes, %d ambient capsules"
-			% [_route_ids.size(), AMBIENT_CAPSULE_COUNT])
+	_service = TubeService.new(self)
+	add_child(_service)
+	add_child(TubeTraffic.new(self, _service))
+	print("[TubeNetworkSystem] Ready: %d routes, %d stations" % [_route_ids.size(), stops.size()])
 
 
 func on_world_ready(context: WorldContext) -> void:
-	_player = context.player as CharacterBody3D
-	_sounding.assign(find_children("Station_*", "TubeStation", true, false))
+	_service.serve(context.player as CharacterBody3D)
 	add_to_group(Heard.GROUP)
 
 
 ## The air that stands in a shaft.
 func tell(heard: Heard) -> void:
-	for station in _sounding:
-		heard.hum(station.get_instance_id(), &"station", station.global_position + Vector3.UP * 2.0)
+	for stop in stops:
+		heard.hum(stop.get_instance_id(), &"station", stop.global_position + Vector3.UP * 2.0)
 
 
-func _process(delta: float) -> void:
-	_update_ambient_capsules(delta)
-	if _ride_active:
-		_update_player_ride(delta)
+# ── Finding one's way (TubeService, TubeTraffic) ──────────────────────────────
+
+func get_route_ids() -> Array[String]:
+	return _route_ids
 
 
-## Routed interact claim while riding: press F to disembark at the next station.
-func on_interact_claimed() -> void:
-	if not _ride_active:
-		return
-	if not _exit_at_next_station:
-		_exit_at_next_station = true
-		print("[TubeNetworkSystem] Exit queued at next station")
+func get_line(route_id: String) -> TubePath:
+	return _routes[route_id]["path"]
+
+
+func get_data(route_id: String) -> TubeRouteData:
+	return _routes[route_id]["data"]
+
+
+func get_speed(stop: TubeStation) -> float:
+	return get_data(stop.route_id).speed
+
+
+## Which way along the line one goes from a stop: 1 or -1. From either end inwards.
+func get_way(stop: TubeStation, is_back: bool) -> float:
+	if get_data(stop.route_id).is_loop:
+		return 1.0
+	var is_last: bool = stop.station_index == _routes[stop.route_id]["stations"].size() - 1
+	return -1.0 if is_last or is_back and stop.station_index > 0 else 1.0
+
+
+## Where the line ends that way. Round a ring one comes back to where one was.
+func get_terminus(stop: TubeStation, is_back: bool) -> TubeStation:
+	if get_data(stop.route_id).is_loop:
+		return stop
+	return _routes[stop.route_id]["stations"][-1 if get_way(stop, is_back) > 0.0 else 0]
+
+
+## The first stop of the same line at least that far on.
+func get_next_stop(from: TubeStation, at: float, way: float, least: float) -> TubeStation:
+	var best: TubeStation = null
+	var nearest := INF
+	for stop: TubeStation in _routes[from.route_id]["stations"]:
+		var away := _get_way_to(from.route_id, at, stop.join_at, way)
+		if away < least and get_data(from.route_id).is_loop:
+			away += get_line(from.route_id).length
+		if away >= least and away < nearest:
+			nearest = away
+			best = stop
+	return best
+
+
+## The middle of a pod all the way from gate to gate.
+func find_ride(from: TubeStation, to: TubeStation, way: float) -> PackedVector3Array:
+	var points := from.leg.points.duplicate()
+	points.append_array(find_way_on(from, from.join_at, to, way))
+	return points
+
+
+## The rest of it from somewhere on the line.
+func find_way_on(from: TubeStation, at: float, to: TubeStation, way: float) -> PackedVector3Array:
+	var away := _get_way_to(from.route_id, at, to.join_at, way)
+	if away < 0.5 and get_data(from.route_id).is_loop:
+		away += get_line(from.route_id).length
+	var points := _get_line_points(from.route_id, at, away, way)
+	var into := to.leg.points.duplicate()
+	into.reverse()
+	points.append_array(into)
+	return points
+
+
+## Which way along the line an empty pod comes: from where there is more of it.
+func get_way_in(to: TubeStation) -> float:
+	return 1.0 if get_data(to.route_id).is_loop or to.join_at > get_line(to.route_id).length * 0.5 else -1.0
+
+
+## Is there that much more line behind the stop?
+func goes_on(stop: TubeStation, afar: float) -> bool:
+	var on := stop.join_at + get_way_in(stop) * afar
+	return get_data(stop.route_id).is_loop or on > 0.0 and on < get_line(stop.route_id).length
+
+
+## Into a gate from there on the line.
+func find_way_in(to: TubeStation, from: float, way: float) -> PackedVector3Array:
+	var points := PackedVector3Array([get_line(to.route_id).get_point(from)])
+	points.append_array(find_way_on(to, from, to, way))
+	return points
+
+
+## Out of a gate and that far on.
+func find_way_out(from: TubeStation, way: float, afar: float) -> PackedVector3Array:
+	var points := from.leg.points.duplicate()
+	points.append_array(_get_line_points(from.route_id, from.join_at, afar, way))
+	points.append(get_line(from.route_id).get_point(keep_on_line(from, from.join_at + way * afar)))
+	return points
+
+
+func keep_on_line(stop: TubeStation, at: float) -> float:
+	var length := get_line(stop.route_id).length
+	return fposmod(at, length) if get_data(stop.route_id).is_loop else clampf(at, 0.0, length)
+
+
+## What the board says on the way.
+func describe(goal: TubeStation, next: TubeStation, is_getting_out: bool, height: float) -> String:
+	var first := "TO " + goal.place
+	if is_shaft(goal.route_id):
+		first = "%d M   TO %s" % [roundi(height), goal.place]
+	elif get_data(goal.route_id).is_loop and not is_getting_out:
+		first = "ONCE ROUND THE RING"
+	if is_getting_out:
+		return first + "\nSTOPS THERE"
+	if next == null or next == goal:
+		return first + "\nNEXT STOP"
+	return first + "\nF   OUT AT " + next.place
+
+
+## Metres on that way, below 0 for what lies behind. On a ring nothing does.
+func _get_way_to(route_id: String, from: float, to: float, way: float) -> float:
+	var away := (to - from) * way
+	return fposmod(away, get_line(route_id).length) if get_data(route_id).is_loop else away
+
+
+## Its bends from there on, so many metres, without either end.
+func _get_line_points(route_id: String, from: float, away: float, way: float) -> PackedVector3Array:
+	var line := get_line(route_id)
+	var to := from + way * away
+	var points := PackedVector3Array()
+	if get_data(route_id).is_loop and to > line.length:
+		points = line.get_points(from, line.length + 1.0)
+		points.append_array(line.get_points(0.0, to - line.length))
+		return points
+	points = line.get_points(minf(from, to), maxf(from, to))
+	if way < 0.0:
+		points.reverse()
+	return points
 
 
 # ── Route Definitions ─────────────────────────────────────────────────────────
@@ -199,21 +312,31 @@ func _define_routes() -> void:
 		_register_route(_make_route(sd["id"], sd["name"], 135.0, 2.2, false,
 				pts, PackedInt32Array([0, 1, 2]), Color(0.95, 0.44, 0.24, 1.0), false))
 
-	# 4. Closed Manifold Sky Ring (Y = 1550 m, r = 1664 m aligned to finger shafts).
+	# 4. Closed Manifold Sky Ring (r = 1664 m aligned to finger shafts).
 	var ring_pts := PackedVector3Array()
-	var ring_segments: int = 24
-	for i: int in ring_segments:
-		var a: float = TAU * float(i) / float(ring_segments)
-		ring_pts.append(Vector3(
-			SUMMIT_XZ.x + cos(a) * MANIFOLD_RING_RADIUS,
-			MANIFOLD_RING_Y,
-			SUMMIT_XZ.y + sin(a) * MANIFOLD_RING_RADIUS,
-		))
 	var ring_stations := PackedInt32Array()
-	for finger: int in TRANSFER_FINGERS:
-		ring_stations.append(roundi(float(finger * ring_segments) / SPOKE_COUNT))
+	const CORNERS: int = 24
+	for i in CORNERS:
+		var corner := _get_ring_corner(i, CORNERS)
+		if i % (CORNERS / SPOKE_COUNT) != 0 or not i / (CORNERS / SPOKE_COUNT) in TRANSFER_FINGERS:
+			ring_pts.append(corner)
+			continue
+		var out := (corner - _on_map(SUMMIT_XZ, corner.y)).normalized()
+		var before := corner.direction_to(_get_ring_corner(i - 1, CORNERS))
+		var after := corner.direction_to(_get_ring_corner(i + 1, CORNERS))
+		for step in range(-7, 8):
+			var far := absf(step) / 7.0 * RING_CLIMBS
+			var over := 1.0 - smoothstep(RING_FLAT, RING_CLIMBS, far)
+			if step == 0:
+				ring_stations.append(ring_pts.size())
+			ring_pts.append(corner + (before if step < 0 else after) * far
+					+ (out * RING_ASIDE + Vector3.UP * (RING_OVER - TUBE_OVER_PLATFORM)) * over)
 	_register_route(_make_route("manifold_ring", "Manifold Sky Ring", 115.0, 2.2, true,
 			ring_pts, ring_stations, Color(0.88, 0.72, 0.34, 1.0), false))
+
+
+func _get_ring_corner(i: int, of: int) -> Vector3:
+	return _on_map(SUMMIT_XZ + Vector2.from_angle(TAU * i / of) * MANIFOLD_RING_RADIUS, MANIFOLD_RING_Y)
 
 
 ## Of the stops along a finger over the ice, metres from Maruyama. The planner of the
@@ -225,6 +348,34 @@ static func get_finger_stops(finger: int) -> PackedFloat32Array:
 		stops.append(dist)
 		dist += STATION_STEP_M
 	return stops
+
+
+## The stops on the decks over the ice: there is a hole in the deck under each, half of its
+## side TubeStation.WELL.
+static func get_wells() -> PackedVector3Array:
+	var wells := PackedVector3Array()
+	for finger in FINGER_REACH.size():
+		for away in get_finger_stops(finger):
+			var at := SUMMIT_XZ + Vector2.from_angle(TAU * finger / SPOKE_COUNT) * away
+			wells.append(Vector3(at.x, WorldSystems.DECK_LEVEL, at.y))
+	return wells
+
+
+## Where something may stand that reaches from the decks down to the ice: beside the tube
+## of a finger, which runs under them. `half` is half as wide as it is.
+static func step_aside(place: Vector3, half: float) -> Vector3:
+	var out := Vector2(place.x, place.z) - SUMMIT_XZ
+	for finger in FINGER_REACH.size():
+		var stops := get_finger_stops(finger)
+		var along := Vector2.from_angle(TAU * finger / SPOKE_COUNT)
+		if stops.is_empty() or out.dot(along) < STATION_FIRST_M * 0.5 or out.dot(along) > stops[-1] + LEG_RADIUS:
+			continue
+		var room := LEG_RADIUS + half + 0.2
+		var aside := out.dot(along.orthogonal())
+		if absf(aside) < room:
+			var by := along.orthogonal() * (room * (1.0 if aside >= 0.0 else -1.0) - aside)
+			return place + Vector3(by.x, 0.0, by.y)
+	return place
 
 
 func _on_map(xz: Vector2, height: float) -> Vector3:
@@ -243,6 +394,10 @@ func _make_route(id: String, display_name: String, speed: float, radius: float,
 	if follows_ground:
 		var kept := PackedInt32Array()
 		points = _ground.lay_over(points, TUBE_CLEARANCE, kept)
+		for i in points.size():
+			var on_map := Vector2(points[i].x, points[i].z)
+			if on_map.distance_to(SUMMIT_XZ) > SHORE_M:
+				points[i].y = maxf(FINGER_TUBE_Y, _ground.at(on_map) + SHORE_CLEARANCE)
 		for i: int in station_indices.size():
 			station_indices[i] = kept[station_indices[i]]
 	var data := TubeRouteData.new()
@@ -258,196 +413,327 @@ func _make_route(id: String, display_name: String, speed: float, radius: float,
 
 
 func _register_route(data: TubeRouteData) -> void:
-	var curve := Curve3D.new()
-	for p: Vector3 in data.points:
-		curve.add_point(p)
-	if data.is_loop and data.points.size() > 2:
-		curve.add_point(data.points[0])
-
-	var length: float = maxf(curve.get_baked_length(), 1.0)
-	_routes[data.id] = {
-		"data": data,
-		"curve": curve,
-		"length": length,
-		"stations": [],
-	}
+	var points := data.points
+	if data.is_loop:
+		points.append(points[0])
+	_routes[data.id] = {"data": data, "path": TubePath.new(points), "stations": []}
 	_route_ids.append(data.id)
 
 
-# ── Batched Geometry Builders (3 draw calls total) ───────────────────────────
+static func is_shaft(route_id: String) -> bool:
+	return route_id.begins_with("shaft_")
+
+
+# ── What is built ─────────────────────────────────────────────────────────────
 
 func _build_tube_shell_mesh() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	for r_id: String in _route_ids:
-		var entry: Dictionary = _routes[r_id]
-		_append_tube(st, entry["curve"], entry["length"], entry["data"].tube_radius)
-	for riser: Curve3D in _risers:
-		_append_tube(st, riser, riser.get_baked_length(), 1.8)
-
+	for r_id in _route_ids:
+		var data := get_data(r_id)
+		for piece in _get_open_pieces(r_id):
+			_append_tube(st, get_line(r_id), piece.x, piece.y, data.tube_radius, data.is_loop)
+	for stop in stops:
+		var leg := _get_leg_tube(stop)
+		if leg != null:
+			_append_tube(st, leg, 0.0, leg.length, LEG_RADIUS)
 	st.generate_normals()
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.name = "TubeShells"
 	mesh_inst.mesh = st.commit()
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	var shader := load(TUBE_SHADER_PATH) as Shader
-	if shader != null:
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mesh_inst.material_override = mat
+	var mat := ShaderMaterial.new()
+	mat.shader = load(TUBE_SHADER_PATH) as Shader
+	mesh_inst.material_override = mat
 	add_child(mesh_inst)
 
 
-func _append_tube(st: SurfaceTool, curve: Curve3D, length: float, radius: float) -> void:
-	var steps: int = maxi(2, int(ceil(length / TUBE_SAMPLE_STEP)))
+## A shaft is not there where its gates stand, and an elbow is part of the leg.
+func _get_open_pieces(route_id: String) -> Array[Vector2]:
+	var line := get_line(route_id)
+	var along: Array = _routes[route_id]["stations"]
+	if get_data(route_id).is_loop:
+		return [Vector2(0.0, line.length)]
+	if not is_shaft(route_id):
+		return [Vector2(along[0].join_at, along[-1].join_at)]
+	var pieces: Array[Vector2] = []
+	var from := 0.0
+	var foot := line.points[0].y
+	for stop: TubeStation in along:
+		var floor_at := stop.position.y - foot
+		if stop.has_well:
+			pieces.append(Vector2(from, floor_at - TubeStation.WELL_DEPTH))
+		from = floor_at + TubeStation.CROWN
+	if line.length > from + 0.1:
+		pieces.append(Vector2(from, line.length))
+	return pieces
+
+
+## From the crown up, or from under the well down.
+func _get_leg_tube(stop: TubeStation) -> TubePath:
+	if is_shaft(stop.route_id):
+		return null
+	var points := stop.leg.points.duplicate()
+	points[0] = stop.position + Vector3.UP * (-TubeStation.WELL_DEPTH if stop.has_well else TubeStation.CROWN)
+	return TubePath.new(points)
+
+
+func _append_tube(st: SurfaceTool, line: TubePath, from: float, to: float, radius: float,
+		is_loop: bool = false) -> void:
+	var places := PackedFloat32Array([from])
+	for mark in line.marks:
+		if mark > from + 0.05 and mark < to - 0.05:
+			places.append(mark)
+	places.append(to)
+	var all := PackedFloat32Array()
+	for i in places.size() - 1:
+		var steps := maxi(ceili((places[i + 1] - places[i]) / TUBE_SAMPLE_STEP), 1)
+		for step in steps:
+			all.append(lerpf(places[i], places[i + 1], float(step) / steps))
+	all.append(to)
 
 	var rings: Array[PackedVector3Array] = []
-	var dists: Array[float] = []
-	for i: int in steps + 1:
-		var d: float = length * (float(i) / float(steps))
-		var pos: Vector3 = curve.sample_baked(d)
-		var tangent: Vector3 = _sample_tangent(curve, d, length)
-		var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
-		var side: Vector3 = tangent.cross(ref_up).normalized()
-		var up_vec: Vector3 = side.cross(tangent).normalized()
-
+	for at in all:
+		var frame := _get_frame(line, at, is_loop)
 		var ring := PackedVector3Array()
-		ring.resize(TUBE_SIDES)
-		for s: int in TUBE_SIDES:
-			var a: float = TAU * float(s) / float(TUBE_SIDES)
-			ring[s] = pos + (side * cos(a) + up_vec * sin(a)) * radius
+		for s in TUBE_SIDES:
+			var a := TAU * (s + 0.5) / TUBE_SIDES
+			ring.append(frame * (Vector3(cos(a), 0.0, sin(a)) * radius))
 		rings.append(ring)
-		dists.append(d)
+	for i in rings.size() - 1:
+		for s in TUBE_SIDES:
+			var next := (s + 1) % TUBE_SIDES
+			var left := float(s) / TUBE_SIDES
+			var right := float(s + 1) / TUBE_SIDES
+			for corner: Array in [
+					[rings[i][s], left, all[i]], [rings[i + 1][s], left, all[i + 1]], [rings[i + 1][next], right, all[i + 1]],
+					[rings[i][s], left, all[i]], [rings[i + 1][next], right, all[i + 1]], [rings[i][next], right, all[i]]]:
+				st.set_uv(Vector2(corner[1], corner[2]))
+				st.add_vertex(corner[0])
 
-	for i: int in steps:
-		var r0: PackedVector3Array = rings[i]
-		var r1: PackedVector3Array = rings[i + 1]
-		var v0: float = dists[i]
-		var v1: float = dists[i + 1]
-		for s: int in TUBE_SIDES:
-			var s_next: int = (s + 1) % TUBE_SIDES
-			var u0: float = float(s) / float(TUBE_SIDES)
-			var u1: float = float(s + 1) / float(TUBE_SIDES)
-			var p00: Vector3 = r0[s]
-			var p01: Vector3 = r0[s_next]
-			var p10: Vector3 = r1[s]
-			var p11: Vector3 = r1[s_next]
 
-			st.set_uv(Vector2(u0, v0))
-			st.add_vertex(p00)
-			st.set_uv(Vector2(u0, v1))
-			st.add_vertex(p10)
-			st.set_uv(Vector2(u1, v1))
-			st.add_vertex(p11)
+## A place on a line, Y along it.
+func _get_frame(line: TubePath, at: float, is_loop: bool = false) -> Transform3D:
+	var before := line.get_direction(maxf(at - 0.05, 0.0))
+	var after := line.get_direction(minf(at + 0.05, line.length))
+	if is_loop and (at < 0.05 or at > line.length - 0.05):
+		before = line.get_direction(line.length)
+		after = line.get_direction(0.0)
+	var along := (before + after).normalized()
+	var side := _get_side(line, along)
+	return Transform3D(Basis(side, along, side.cross(along)), line.get_point(at))
 
-			st.set_uv(Vector2(u0, v0))
-			st.add_vertex(p00)
-			st.set_uv(Vector2(u1, v1))
-			st.add_vertex(p11)
-			st.set_uv(Vector2(u1, v0))
-			st.add_vertex(p01)
+
+## Level, and for what goes straight up first the same all the way: it bends in one plane,
+## and the glass would be twisted where the side changes.
+func _get_side(line: TubePath, along: Vector3) -> Vector3:
+	if absf(line.get_direction(0.0).y) < 0.98:
+		return along.cross(Vector3.UP).normalized()
+	var out := line.points[-1] - line.points[0]
+	out.y = 0.0
+	return Vector3.RIGHT if out.length() < 0.1 else Vector3.UP.cross(out).normalized()
 
 
 func _build_collar_clamps() -> void:
-	var transforms: Array[Transform3D] = []
-	for r_id: String in _route_ids:
-		var entry: Dictionary = _routes[r_id]
-		var data: TubeRouteData = entry["data"]
-		var curve: Curve3D = entry["curve"]
-		var length: float = entry["length"]
-		var count: int = int(floor(length / CLAMP_SPACING))
-		for i: int in count:
-			var d: float = float(i) * CLAMP_SPACING
-			var pos: Vector3 = curve.sample_baked(d)
-			var tangent: Vector3 = _sample_tangent(curve, d, length)
-			var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
-			var side: Vector3 = tangent.cross(ref_up).normalized()
-			var up_vec: Vector3 = side.cross(tangent).normalized()
-			var basis := Basis(side, tangent, up_vec)
-			var scale_r: float = data.tube_radius * 0.5
-			basis = basis.scaled_local(Vector3(scale_r, 1.0, scale_r))
-			transforms.append(Transform3D(basis, pos))
+	var places: Array[Transform3D] = []
+	for r_id in _route_ids:
+		var width := get_data(r_id).tube_radius / LEG_RADIUS
+		for piece in _get_open_pieces(r_id):
+			_add_collars(places, get_line(r_id), piece, width)
+	for stop in stops:
+		var leg := _get_leg_tube(stop)
+		if leg != null:
+			_add_collars(places, leg, Vector2(0.0, leg.length), 1.0)
+	var model := TubePod.MODEL.instantiate()
+	var mesh := Copies.make_mesh((model.get_node(^"Collar") as MeshInstance3D).mesh.surface_get_arrays(0))
+	model.free()
+	var finish := ShaderMaterial.new()
+	finish.shader = HoverFleet.FINISH
+	Copies.add(self, "TubeCollars", mesh, places, finish)
 
-	if transforms.is_empty():
-		return
 
-	var torus := TorusMesh.new()
-	torus.inner_radius = 1.98
-	torus.outer_radius = 2.42
-	torus.rings = 10
-	torus.ring_segments = 12
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.18, 0.20, 0.22, 1.0)
-	mat.metallic = 0.55
-	mat.roughness = 0.58
-
-	Copies.add(self, "TubeCollars", Copies.make_mesh(torus.get_mesh_arrays()), transforms, mat)
+func _add_collars(places: Array[Transform3D], line: TubePath, piece: Vector2, width: float) -> void:
+	var count := floori((piece.y - piece.x) / CLAMP_SPACING)
+	for i in range(1, count):
+		var frame := _get_frame(line, piece.x + CLAMP_SPACING * i)
+		places.append(frame * Transform3D(Basis.from_scale(Vector3(width, 1.0, width)), Vector3.ZERO))
 
 
 func _build_stations() -> void:
-	for r_id: String in _route_ids:
-		var entry: Dictionary = _routes[r_id]
-		var data: TubeRouteData = entry["data"]
-		var curve: Curve3D = entry["curve"]
-		var stations_list: Array = entry["stations"]
-
-		for s_i: int in data.station_indices.size():
-			var pt_idx: int = data.station_indices[s_i]
-			if pt_idx < 0 or pt_idx >= data.points.size():
-				continue
-			var pt: Vector3 = data.points[pt_idx]
-			var offset: float = curve.get_closest_offset(pt)
+	for r_id in _route_ids:
+		var data := get_data(r_id)
+		var line := get_line(r_id)
+		for s_i in data.station_indices.size():
+			var pt_idx := data.station_indices[s_i]
+			var pt := data.points[pt_idx]
 			var station := TubeStation.new()
 			station.name = "Station_%s_%d" % [data.id, s_i]
 			station.route_id = data.id
 			station.station_index = s_i
-			station.station_name = "%s #%d" % [data.display_name, s_i + 1]
-			if data.id == "manifold_ring":
-				station.station_name = "Sky Ring   /   F%d" % TRANSFER_FINGERS[s_i]
-			station.destination_hint = _station_hint_for(data.id, s_i, pt.y)
-			station.curve_offset = offset
-			station.price = IrisRecords.FARES.shaft if data.id.begins_with("shaft_") or data.id == "manifold_ring" \
+			station.curve_offset = line.marks[pt_idx]
+			station.price = IrisRecords.FARES.shaft if is_shaft(data.id) or data.is_loop \
 					else IrisRecords.FARES.tube
 			station.accent_color = data.accent_color
-
-			var ground: Vector2 = _get_floor(Vector2(pt.x, pt.z))
+			var ground := _get_floor(Vector2(pt.x, pt.z))
 			station.position = Vector3(pt.x, ground.y, pt.z)
 			station.foundation_depth += ground.y - ground.x
 			if pt.y >= WorldSystems.STRATUM_DOGGERLAND_TOP:
-				station.position.y = pt.y - TUBE_OVER_PLATFORM
-				station.foundation_depth = TubeStation.SLAB
-				station.has_parapet = true
-				if is_equal_approx(pt.y, MANIFOLD_RING_Y):
-					_face_transfer(station, Vector2(pt.x, pt.z))
-				if data.id.begins_with("shaft_") and station.bridge_width == 0.0:
-					## To the deck beside it: round Maruyama, or in from the end of a finger.
-					station.rotation.y = atan2(SUMMIT_XZ.x - pt.x, 0.0 if data.id == "shaft_maruyama" else SUMMIT_XZ.y - pt.z)
-					station.bridge_width = BRIDGE_WIDTH
-			elif absf(pt.y - ground.y) > TUBE_OVER_PLATFORM + 1.0:
-				var riser := Curve3D.new()
-				riser.add_point(station.position)
-				riser.add_point(pt)
-				_risers.append(riser)
-			if data.id == "spawn_feeder" and s_i == 0:
-				## The street comes up from the spawn point (world/doggerland/): the
-				## sign and the way out look down it.
-				var street: Vector3 = WorldSystems.spawn_point - station.position
-				station.rotation.y = atan2(street.x, street.z)
-			elif data.id.begins_with("shaft_finger") or data.id.begins_with("shaft_axis"):
-				if station.position.y < WorldSystems.STRATUM_DOGGERLAND_TOP:
-					## Across the finger, to where everybody comes past.
-					var out := (Vector2(pt.x, pt.z) - SUMMIT_XZ).angle()
-					var across := -Vector2.from_angle(snappedf(out, TAU / SPOKE_COUNT)).orthogonal()
-					station.rotation.y = atan2(across.x, across.y)
+				_hang_in_the_sky(station, pt)
 			else:
-				_face_way(station)
-			station.exit_position = station.transform * TubeStation.EXIT_OFFSET
-			station.boarding_requested.connect(_on_boarding_requested)
+				_turn_station(station, pt)
+				_lead_to_the_ground(station)
+			_join(station, pt)
+			_name_station(station)
 			add_child(station)
-			stations_list.append(station)
+			stops.append(station)
+			_routes[r_id]["stations"].append(station)
+
+
+func _hang_in_the_sky(station: TubeStation, pt: Vector3) -> void:
+	station.foundation_depth = TubeStation.SLAB
+	station.has_parapet = true
+	if is_shaft(station.route_id):
+		station.position.y = pt.y - TUBE_OVER_PLATFORM
+	else:
+		## The ring passes to one side, over the platform.
+		var finger := TRANSFER_FINGERS[station.station_index]
+		var stands := SUMMIT_XZ + Vector2.from_angle(TAU * finger / SPOKE_COUNT) * MANIFOLD_RING_RADIUS
+		station.position = _on_map(stands, WorldSystems.MANIFOLD_LEVEL)
+	if is_equal_approx(station.position.y, WorldSystems.MANIFOLD_LEVEL):
+		_face_transfer(station, Vector2(station.position.x, station.position.z))
+	if is_shaft(station.route_id) and station.bridge_width == 0.0:
+		## To the deck beside it: round Maruyama, or in from the end of a finger.
+		station.rotation.y = atan2(SUMMIT_XZ.x - pt.x, 0.0 if station.route_id == "shaft_maruyama" else SUMMIT_XZ.y - pt.z)
+		station.bridge_width = BRIDGE_WIDTH
+
+
+func _turn_station(station: TubeStation, pt: Vector3) -> void:
+	if station.route_id == "spawn_feeder" and station.station_index == 0:
+		## The street comes up from the spawn point (world/doggerland/): the
+		## sign and the way out look down it.
+		var street := WorldSystems.spawn_point - station.position
+		station.rotation.y = atan2(street.x, street.z)
+	elif station.route_id.begins_with("shaft_finger") or station.route_id.begins_with("shaft_axis"):
+		if station.position.y < WorldSystems.STRATUM_DOGGERLAND_TOP:
+			## Across the finger, to where everybody comes past.
+			var out := (Vector2(pt.x, pt.z) - SUMMIT_XZ).angle()
+			var across := -Vector2.from_angle(snappedf(out, TAU / SPOKE_COUNT)).orthogonal()
+			station.rotation.y = atan2(across.x, across.y)
+	else:
+		_face_way(station)
+
+
+## On a slope it opens to where the ground comes up to it, and steps do the rest.
+func _lead_to_the_ground(station: TubeStation) -> void:
+	const EASY: float = 0.45
+	const TURNS: int = 8
+	if station.position.y <= WorldSystems.DECK_LEVEL + 1.0:
+		return
+	var least := _get_drop(station, station.rotation.y, 0.6)
+	var best := station.rotation.y
+	if least > EASY:
+		for i in range(1, TURNS):
+			var yaw := station.rotation.y + TAU * i / TURNS
+			var drop := _get_drop(station, yaw, 0.6)
+			if drop < least - 0.1:
+				least = drop
+				best = yaw
+	station.rotation.y = best
+	while _get_drop(station, best, TubeStation.STEP_RUN * station.steps) > TubeStation.STEP_RISE * station.steps + 0.1:
+		station.steps += 1
+
+
+## How far down the ground is that far before a platform that looks that way, metres.
+func _get_drop(station: TubeStation, yaw: float, before: float) -> float:
+	var at := station.position + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, TubeStation.PLATFORM_HALF + before)
+	return maxf(station.position.y - _ground.at(Vector2(at.x, at.z)), 0.0)
+
+
+## Its leg: from the middle of a pod that stands in the gate to the line.
+func _join(station: TubeStation, pt: Vector3) -> void:
+	var line := get_line(station.route_id)
+	var from := station.position + Vector3.UP * (TubeStation.FLOOR_AT + TubePod.MIDDLE)
+	var points := PackedVector3Array([from])
+	if is_shaft(station.route_id):
+		station.join_at = maxf(from.y - line.points[0].y, 0.0)
+		points.append(line.get_point(station.join_at))
+		station.has_cap = station.station_index == _routes[station.route_id]["data"].station_indices.size() - 1
+		station.has_well = station.station_index > 0
+	else:
+		station.join_at = station.curve_offset
+		station.has_cap = pt.y < station.position.y
+		station.has_well = station.has_cap
+		var is_at_end := station.join_at < 1.0 or station.join_at > line.length - 1.0
+		if get_data(station.route_id).is_loop:
+			var over := _on_map(Vector2(from.x, from.z), pt.y)
+			points.append_array(_bend(station.position + Vector3.UP * RING_LEG_BENDS, over, pt))
+		elif is_at_end and not station.has_cap:
+			station.join_at = clampf(station.join_at, ELBOW, line.length - ELBOW)
+			points.append_array(_bend(pt + Vector3.DOWN * ELBOW, pt, line.get_point(station.join_at)))
+		else:
+			points.append(pt)
+	station.leg = TubePath.new(points)
+
+
+## Round a corner.
+func _bend(from: Vector3, corner: Vector3, to: Vector3) -> PackedVector3Array:
+	const STEPS: int = 8
+	var points := PackedVector3Array()
+	for i in STEPS + 1:
+		var part := float(i) / STEPS
+		points.append(from.lerp(corner, part).lerp(corner.lerp(to, part), part))
+	return points
+
+
+func _name_station(station: TubeStation) -> void:
+	var id := station.route_id
+	var at := station.station_index
+	var last := get_data(id).station_indices.size() - 1
+	if is_shaft(id):
+		station.place = ["GROUND", "MANIFOLD", "GLARE"][at]
+		station.station_name = "%s SHAFT   %s" % [_get_shaft_name(id), station.place]
+		station.board = ["F   UP TO THE GLARE", "F   UP TO THE GLARE\nSHIFT + F   DOWN", "F   DOWN TO THE GROUND"][at]
+		station.destination_hint = [
+			"F  ↑ MANIFOLD, GLARE", "F  ↑ GLARE     SHIFT+F  ↓ GROUND", "F  ↓ MANIFOLD, GROUND"][at]
+		return
+	if get_data(id).is_loop:
+		station.place = HoverMetroSystem.FINGER_NAMES[TRANSFER_FINGERS[at]]
+		station.station_name = "SKY RING   " + station.place
+		var others := PackedStringArray()
+		for on in range(1, TRANSFER_FINGERS.size()):
+			others.append(HoverMetroSystem.FINGER_NAMES[TRANSFER_FINGERS[(at + on) % TRANSFER_FINGERS.size()]])
+		station.destination_hint = "F  → " + ", ".join(others)
+		station.board = "F   ROUND THE RING\nBY " + ", ".join(others)
+		return
+	station.place = _get_place_name(id, at)
+	station.station_name = station.place
+	var on := _get_place_name(id, last)
+	var back := _get_place_name(id, 0)
+	if at == 0 or at == last:
+		station.destination_hint = "F  → " + (on if at == 0 else back)
+		station.board = "F   TO " + (on if at == 0 else back)
+	else:
+		station.destination_hint = "F  → %s     SHIFT+F  ← %s" % [on, back]
+		station.board = "F   TO %s\nSHIFT + F   TO %s" % [on, back]
+
+
+func _get_shaft_name(route_id: String) -> String:
+	if route_id == "shaft_maruyama":
+		return "MARUYAMA"
+	return "AXIS" if route_id == "shaft_axis_5" else HoverMetroSystem.FINGER_NAMES[int(route_id.right(1))]
+
+
+func _get_place_name(route_id: String, at: int) -> String:
+	if route_id == "spawn_feeder":
+		return ["CALDERA", "MARUYAMA"][at]
+	var finger := int(route_id.right(1))
+	var is_axis := finger == 5
+	var side := "AXIS" if is_axis else HoverMetroSystem.FINGER_NAMES[finger]
+	if at == 0:
+		return side + " RIM"
+	if is_axis:
+		return AXIS_STOPS[at - 1]
+	return side if at == 1 else "%s %d" % [side, at]
 
 
 ## Lowest and highest floor under a platform: the ground, or the deck over the ice.
@@ -485,23 +771,6 @@ func _face_transfer(station: TubeStation, point: Vector2) -> void:
 		station.rotation.y = atan2(heading.x, heading.y)
 		station.bridge_width = BRIDGE_WIDTH
 		return
-
-
-func _station_hint_for(route_id: String, station_idx: int, y_pos: float) -> String:
-	if route_id == "spawn_feeder":
-		return "→ Maruyama Hub" if station_idx == 0 else "↔ Shaft Transfer / Caldera"
-	if route_id.begins_with("shaft_"):
-		if y_pos < 500.0:
-			return "↑ Manifold 1550m / Glare 2700m"
-		if y_pos < 2200.0:
-			return "F ↑ Glare   Shift+F ↓ Surface"
-		return "↓ Manifold 1550m / Surface"
-	if route_id == "manifold_ring":
-		var next := TRANSFER_FINGERS[(station_idx + 1) % TRANSFER_FINGERS.size()]
-		return "Next stop   →   F%d" % next
-	if route_id == "finger_5":
-		return "↔ Axis Express · Tange Spine"
-	return "↔ Radial Ice Transit · %dm" % int(round(y_pos))
 
 
 func _build_manifold_bridges() -> void:
@@ -581,20 +850,19 @@ func _add_bridge_rail(body: StaticBody3D, rails: SurfaceTool, x: float, from_to:
 
 func _build_support_pylons() -> void:
 	var transforms: Array[Transform3D] = []
-	for r_id: String in _route_ids:
-		if r_id.begins_with("shaft_") or r_id == "manifold_ring":
+	for r_id in _route_ids:
+		if is_shaft(r_id) or get_data(r_id).is_loop:
 			continue
-		var entry: Dictionary = _routes[r_id]
-		var curve: Curve3D = entry["curve"]
-		var length: float = entry["length"]
+		var line := get_line(r_id)
+		var length := line.length
 		var count: int = maxi(1, int(floor(length / PYLON_SPACING)))
 		for i: int in count + 1:
 			var d: float = minf(float(i) * PYLON_SPACING, length)
-			var is_at_station: bool = entry["stations"].any(func(station: TubeStation) -> bool:
+			var is_at_station: bool = _routes[r_id]["stations"].any(func(station: TubeStation) -> bool:
 				return absf(station.curve_offset - d) < PYLON_STATION_GAP)
 			if is_at_station:
 				continue
-			var pos: Vector3 = curve.sample_baked(d)
+			var pos: Vector3 = line.get_point(d)
 			if pos.y > 420.0:
 				continue
 			var ground_y: float = _ground.under(Vector2(pos.x, pos.z), 1.0).x
@@ -621,244 +889,3 @@ func _build_support_pylons() -> void:
 	mat.roughness = 0.68
 
 	Copies.add(self, "TubeSupportPylons", pylon_mesh, transforms, mat)
-
-
-func _build_ambient_capsules() -> void:
-	var pod_mesh := CapsuleMesh.new()
-	pod_mesh.radius = 1.25
-	pod_mesh.height = 4.6
-	pod_mesh.radial_segments = 8
-	pod_mesh.rings = 2
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.68, 0.24, 1.0)
-	mat.emission_enabled = true
-	mat.emission = Color(0.92, 0.68, 0.24, 1.0)
-	mat.emission_energy_multiplier = 0.85
-	mat.roughness = 0.35
-
-	_ambient_multimesh = MultiMesh.new()
-	_ambient_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_ambient_multimesh.mesh = pod_mesh
-	_ambient_multimesh.instance_count = AMBIENT_CAPSULE_COUNT
-
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "AmbientTubeCapsules"
-	mmi.multimesh = _ambient_multimesh
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(mmi)
-
-	_ambient_state.clear()
-	for i: int in AMBIENT_CAPSULE_COUNT:
-		var r_id: String = _route_ids[i % _route_ids.size()]
-		var entry: Dictionary = _routes[r_id]
-		var length: float = entry["length"]
-		var data: TubeRouteData = entry["data"]
-		var start_offset: float = fmod(float(i) * 197.0, length)
-		var dir: float = 1.0 if (i % 2 == 0) else -1.0
-		_ambient_state.append({
-			"route_id": r_id,
-			"offset": start_offset,
-			"dir": dir,
-			"speed": data.speed * (0.85 + float(i % 4) * 0.1),
-		})
-
-
-func _build_player_pod() -> void:
-	_player_pod = MeshInstance3D.new()
-	_player_pod.name = "PlayerTransitPod"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 1.35
-	mesh.height = 4.8
-	mesh.radial_segments = 10
-	mesh.rings = 3
-	_player_pod.mesh = mesh
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.24, 0.82, 0.90, 1.0)
-	mat.emission_enabled = true
-	mat.emission = Color(0.24, 0.82, 0.90, 1.0)
-	mat.emission_energy_multiplier = 1.2
-	mat.roughness = 0.25
-	_player_pod.material_override = mat
-	_player_pod.visible = false
-	_player_pod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_player_pod)
-
-
-# ── Runtime Updates ───────────────────────────────────────────────────────────
-
-func _update_ambient_capsules(delta: float) -> void:
-	if _ambient_multimesh == null:
-		return
-	for i: int in _ambient_state.size():
-		var st: Dictionary = _ambient_state[i]
-		var entry: Dictionary = _routes[st["route_id"]]
-		var data: TubeRouteData = entry["data"]
-		var curve: Curve3D = entry["curve"]
-		var length: float = entry["length"]
-
-		var offset: float = float(st["offset"]) + float(st["dir"]) * float(st["speed"]) * delta
-		if data.is_loop:
-			offset = fposmod(offset, length)
-		else:
-			if offset >= length:
-				offset = length
-				st["dir"] = -1.0
-			elif offset <= 0.0:
-				offset = 0.0
-				st["dir"] = 1.0
-		st["offset"] = offset
-
-		var pos: Vector3 = curve.sample_baked(offset)
-		var tangent: Vector3 = _sample_tangent(curve, offset, length) * float(st["dir"])
-		var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
-		var side: Vector3 = tangent.cross(ref_up).normalized()
-		var up_vec: Vector3 = side.cross(tangent).normalized()
-		_ambient_multimesh.set_instance_transform(i, Transform3D(Basis(side, tangent, up_vec), pos))
-
-
-func _on_boarding_requested(station: TubeStation, rider: CharacterBody3D) -> void:
-	if _ride_active or PlayerState.mode != PlayerState.Mode.ON_FOOT:
-		return
-	if not _routes.has(station.route_id):
-		return
-
-	var entry: Dictionary = _routes[station.route_id]
-	var data: TubeRouteData = entry["data"]
-
-	_player = rider
-	_ride_active = true
-	_ride_route_id = station.route_id
-	_ride_offset = station.curve_offset
-	_ride_speed = data.speed
-	_ride_origin_station = station
-	_exit_at_next_station = false
-	_ride_elapsed = 0.0
-	var terminal := station.station_index == data.station_indices.size() - 1
-	var reverse := station.station_index > 0 and InputSystems.is_sprint_held()
-	_ride_direction = -1.0 if not data.is_loop and (terminal or reverse) else 1.0
-
-	rider.visible = false
-	rider.process_mode = Node.PROCESS_MODE_DISABLED
-	_player_pod.visible = true
-	PlayerState.set_mode(PlayerState.Mode.TUBE_TRANSIT)
-	InputSystems.claim_interact(self)
-	SoundSystems.play(&"tube_go")
-	print("[TubeNetworkSystem] Boarded '%s' (route: %s, dir: %.0f)"
-			% [station.station_name, data.id, _ride_direction])
-
-
-func _update_player_ride(delta: float) -> void:
-	if not is_instance_valid(_player) or not _routes.has(_ride_route_id):
-		_finish_ride(null)
-		return
-
-	var entry: Dictionary = _routes[_ride_route_id]
-	var data: TubeRouteData = entry["data"]
-	var curve: Curve3D = entry["curve"]
-	var length: float = entry["length"]
-	var stations_list: Array = entry["stations"]
-
-	_ride_elapsed += delta
-	var prev_offset: float = _ride_offset
-	_ride_offset += _ride_direction * _ride_speed * delta
-
-	var arrived_station: TubeStation = null
-	if data.is_loop:
-		_ride_offset = fposmod(_ride_offset, length)
-		if _exit_at_next_station and _ride_elapsed > 0.6:
-			arrived_station = _find_crossed_station(stations_list, prev_offset, _ride_offset, true)
-	else:
-		if _ride_offset >= length:
-			_ride_offset = length
-			arrived_station = _find_nearest_station(stations_list, length)
-		elif _ride_offset <= 0.0:
-			_ride_offset = 0.0
-			arrived_station = _find_nearest_station(stations_list, 0.0)
-		elif _exit_at_next_station and _ride_elapsed > 0.6:
-			arrived_station = _find_crossed_station(stations_list, prev_offset, _ride_offset, false)
-
-	var pos: Vector3 = curve.sample_baked(_ride_offset)
-	var tangent: Vector3 = _sample_tangent(curve, _ride_offset, length) * _ride_direction
-	var ref_up: Vector3 = Vector3.RIGHT if absf(tangent.dot(Vector3.UP)) > 0.92 else Vector3.UP
-	var side: Vector3 = tangent.cross(ref_up).normalized()
-	var up_vec: Vector3 = side.cross(tangent).normalized()
-
-	_player.global_position = pos
-	_player_pod.global_transform = Transform3D(Basis(side, tangent, up_vec), pos)
-
-	if arrived_station != null:
-		_finish_ride(arrived_station)
-
-
-func _finish_ride(dest_station: TubeStation) -> void:
-	_ride_active = false
-	SoundSystems.play(&"tube_stop")
-	_player_pod.visible = false
-	InputSystems.release_interact(self)
-
-	if is_instance_valid(_player):
-		var exit_pos: Vector3 = _player.global_position
-		if dest_station != null:
-			exit_pos = dest_station.exit_position
-		elif _ride_origin_station != null:
-			exit_pos = _ride_origin_station.exit_position
-		if _player.has_method("teleport_to"):
-			_player.call("teleport_to", exit_pos)
-		else:
-			_player.global_position = exit_pos
-		_player.process_mode = Node.PROCESS_MODE_INHERIT
-		_player.visible = true
-
-	_ride_origin_station = null
-	if PlayerState.mode == PlayerState.Mode.TUBE_TRANSIT:
-		PlayerState.set_mode(PlayerState.Mode.ON_FOOT)
-	if dest_station != null:
-		print("[TubeNetworkSystem] Arrived at '%s'" % dest_station.station_name)
-
-
-func _find_crossed_station(stations_list: Array, prev_off: float,
-		curr_off: float, is_loop: bool) -> TubeStation:
-	for s_obj: Variant in stations_list:
-		var st := s_obj as TubeStation
-		if st == null or st == _ride_origin_station:
-			continue
-		var off: float = st.curve_offset
-		if not is_loop:
-			var lo: float = minf(prev_off, curr_off)
-			var hi: float = maxf(prev_off, curr_off)
-			if off >= lo and off <= hi:
-				return st
-		else:
-			var crossed := prev_off < off and off <= curr_off
-			if curr_off < prev_off:
-				crossed = off > prev_off or off <= curr_off
-			if crossed:
-				return st
-	return null
-
-
-func _find_nearest_station(stations_list: Array, target_off: float) -> TubeStation:
-	var best: TubeStation = null
-	var best_dist: float = INF
-	for s_obj: Variant in stations_list:
-		var st := s_obj as TubeStation
-		if st == null:
-			continue
-		var d: float = absf(st.curve_offset - target_off)
-		if d < best_dist:
-			best_dist = d
-			best = st
-	return best
-
-
-func _sample_tangent(curve: Curve3D, offset: float, length: float) -> Vector3:
-	var a: float = clampf(offset - 2.0, 0.0, length)
-	var b: float = clampf(offset + 2.0, 0.0, length)
-	var dir: Vector3 = curve.sample_baked(b) - curve.sample_baked(a)
-	if dir.length_squared() < 0.0001:
-		return Vector3.FORWARD
-	return dir.normalized()

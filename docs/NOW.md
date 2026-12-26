@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-26 by Codex (`codex/citadel` on `main`)
+Last updated: 2026-12-26 by Claude (`tubes` on `main`)
 
 ## Current task
 
@@ -15,7 +15,7 @@ free, taken by Stan. His by eye: the colours of each role, how it feels, the fra
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
 across the pump, the night desk, Commuter3 passing under the gallery and the
-three Manifold transfers. Hold F to board, Shift+F to descend at a middle stop.
+three Manifold transfers. Into a pod on foot, F at its desk, Shift+F back or down.
 Press ] for diagnostics and daytime streaming colours.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and

@@ -26,7 +26,7 @@ the contracts it describes.
 
 ### Camera (`camera/`)
 
-`camera_follow.gd` is the host; per-mode behaviour lives in `camera_component/`: `on_foot_camera_component`, `seated_camera_component` (any seat, at the wheel included), `tube_transit_camera_component`, plus `camera_shake_component` layered additively on top of whichever is active. `PlayerState.mode` picks the component; the host never writes the transform itself outside the MENU pause animation.
+`camera_follow.gd` is the host; per-mode behaviour lives in `camera_component/`: `on_foot_camera_component`, `seated_camera_component` (any seat, at the wheel included), plus `camera_shake_component` layered additively on top of whichever is active. `PlayerState.mode` picks the component; the host never writes the transform itself outside the MENU pause animation.
 
 At the authored Caldera spawn, `face_street()` sets the initial heading and
 pitch once. It never steers during play, on dismount or after a menu closes.
@@ -61,10 +61,7 @@ so `COMBAT` with empty hands still shows the ring.
 `set_move_intent(move, vertical)`, and the base of `HoverCar`, which one drives oneself
 (`transit.md`, Driving).
 
-- Tubes use `TubeStation` and `TubeNetworkSystem` for boarding and the ride.
-  See `input_map.md` for direction selection. A transfer stays in ON_FOOT
-  between platforms.
-- The metro, lifts, seats and what it takes to walk about in something that moves:
+- The metro, tubes, lifts, seats and what it takes to walk about in something that moves:
   `transit.md`. A passenger stays in ON_FOOT, standing, seated or driving a train.
 
 

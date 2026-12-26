@@ -1,8 +1,8 @@
 # Coachwork
 
 The hovers that come from Blender: the car people get into, the van and the truck of the
-lanes, the bus, the cars of the metro, and what the police fly. `kit.py` holds the paints and
-shapes all of them are put together from.
+lanes, the bus, the cars of the metro, the pods of the tubes, and what the police fly. `kit.py`
+holds the paints and shapes all of them are put together from.
 
 ## Blackrock four-seat hover
 
@@ -133,3 +133,27 @@ The origin is the middle of the ball one hits, half a metre round
 as `EYE` and `HINGE` here). The hull sticks out of that ball by the engines and the brow.
 `DroneHull` turns the eye and the engines. `power` in coachwork.gdshader is for lamps that go out:
 the lens while nothing shines out of it, and all of them once it is shot down.
+
+## Tube
+
+`tube.py` builds a pod and the gate it comes into, saves Tube.blend and exports
+`assets/vehicles/tube.glb`. It **overwrites the Blender source** too; after an edit by hand run
+export.py on Tube.blend.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Pod | 2016 | glass all round, a glass eye in the floor, the desk and the board |
+| PodLeft, PodRight | 68 each | leaves, round the axis of the pod |
+| Cage | 1344 | two rings and their yokes, turns with the tube |
+| Gate | 1608 | the drum, the portal, the machine behind it |
+| GateLeft, GateRight | 68 each | leaves, round the axis of the gate |
+| Floor | 118 | under a gate the tube comes into from above |
+| Well, Slide | 784, 128 | where it goes on below: a sleeve, and four times what closes it round a pod |
+| Cap | 500 | on a gate no tube goes up from |
+| Collar | 240 | round a tube, its corners over those of the glass |
+| PodFar, CageFar, GateFar | 180, 264, 252 | closed outlines, from 90 m and 120 m |
+
+The origin of a pod is the middle of its floor, of a gate the middle of the platform, of the cage
+and the collar the middle of the tube, which goes along Y. The way in is at +Z. What a body or a
+collider has to find in its place is in `world/transit/tube_pod.gd` and `tube_station.gd`: the same
+numbers as here.

@@ -226,15 +226,14 @@ func _find_cabin(delta: float) -> void:
 		id = &"inside_metro"
 	elif cabin is HoverBus:
 		id = &"inside_bus"
+	elif cabin is TubePod:
+		id = &"inside_tube"
 	else:
 		var sitting := Sitting.of(_player)
 		if sitting != null and sitting.is_sitting():
 			cabin = sitting.seats.get_parent() as HoverCar
 			if cabin != null:
 				id = &"inside_car"
-	if PlayerState.mode == PlayerState.Mode.TUBE_TRANSIT:
-		cabin = _player
-		id = &"inside_tube"
 	var at := cabin.global_position if cabin != null else Vector3.ZERO
 	if cabin != SoundSystems.cabin:
 		_cabin_at = at

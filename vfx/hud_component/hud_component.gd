@@ -118,7 +118,7 @@ func hide_candidate() -> void:
 		candidate_indicator.hide_indicator()
 
 
-## Interacting is an on-foot thing; in a hover or a transit tube the controls
+## Interacting is an on-foot thing; in a hover the controls
 ## are different and the decal would be describing something the player
 ## cannot do. view_mode is deliberately NOT consulted any more — both view
 ## modes are the same third-person camera, so there is nothing left to gate.

@@ -6,8 +6,8 @@
 in the same commit as any action added, removed or rebound in
 Project Settings → Input Map.
 
-Mode is owned by `PlayerState.mode` (`ON_FOOT`, `HOVER`, `TUBE_TRANSIT`,
-`MENU`) and `PlayerState.view_mode` (`TPS`, `TPS_WIDE` — both third person,
+Mode is owned by `PlayerState.mode` (`ON_FOOT`, `HOVER`, `MENU`)
+and `PlayerState.view_mode` (`TPS`, `TPS_WIDE` — both third person,
 differing only in framing).
 `TOPDOWN` was removed from the project — do not reintroduce it.
 
@@ -132,11 +132,11 @@ else.
 
 ---
 
-### Tube stations
+### Tubes
 
-Hold `interact` (F) to board. At an intermediate non-loop stop hold `sprint`
-(Shift) while confirming to go back. The two endpoints always depart inward.
-Press F during a ride to get off at the next stop. Ring service is one-way.
+Walk into the pod that comes. **Hold** `interact` (F) at its desk to go. At a stop in the
+middle of a line hold `sprint` (Shift) with it to go back; from either end it goes inwards,
+and the ring goes one way. Press F on the way to get out at the next stop.
 
 ## 4. ON_FOOT — movement and combat
 
@@ -188,7 +188,7 @@ exclusive, so the bindings do not conflict at runtime.
 ## 5a. ON_FOOT — on a seat
 
 Sitting down is `interact` at any free seat (`SeatComponent`). Walking into a metro car,
-a bus or a lift needs no key.
+a bus, a lift or a tube needs no key.
 
 | Action | Key | Description | RU |
 |---|---|---|---|
@@ -198,20 +198,14 @@ a bus or a lift needs no key.
 | `move_left` / `move_right` | `A` / `D` | At the wheel of a bus: steer | Руль автобуса |
 | `jump` | `Space` | At the controls, standing: doors (a train only at a platform) | Двери |
 
-## 6. TUBE_TRANSIT
-
-Camera freelook only. No dedicated actions. Low priority.
-
----
-
-## 7. MENU
+## 6. MENU
 
 `pause` only. All other input is suppressed while `get_tree().paused` is
 true.
 
 ---
 
-## 8. Reserved — defined but unread
+## 7. Reserved — defined but unread
 
 Present in `project.godot`, consumed by no script. Kept to avoid churning
 the input map; removed at the next review if still unread.

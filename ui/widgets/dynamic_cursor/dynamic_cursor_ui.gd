@@ -643,7 +643,7 @@ func _on_3d_button_clicked(button_name: String) -> void:
 
 
 ## Кастомный курсор (нарисованный вручную) актуален только в ON_FOOT.
-## В остальных режимах (MENU, VEHICLE_HOVER, TUBE_TRANSIT) прячем его —
+## В остальных режимах (MENU, HOVER) прячем его —
 ## иначе в меню он рисуется поверх настоящего.
 ##
 ## IT NO LONGER TOUCHES Input.mouse_mode, AND THAT WAS A REAL BUG rather than

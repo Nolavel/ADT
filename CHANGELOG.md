@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Tubes one gets into
+
+A stop is a gate now: a drum of glass a pod comes into when one walks up. One walks in, holds F at the desk and rides
+standing with the city outside, F again is out at the next stop. The cabin stays upright, the cage round it turns with
+the tube. Fifty others ride in a row and make room for the player's pod. It is a `Carriage`, so `TUBE_TRANSIT` and its
+camera are gone. The ring no longer runs through its own bridges nor the finger lines through piles, stops on a slope
+have steps. Model: `tools/coachwork/tube.py`, contract: `docs/architecture/transit.md`.
+> *Трубы сделаны заново: капсула приезжает за тобой, заходишь в неё сам и едешь стоя, а вокруг город.*
+
 ## 2026-12-26 — Glare citadel (Codex)
 
 Replace Maruyama's needle with a cantilevered council complex and open court.

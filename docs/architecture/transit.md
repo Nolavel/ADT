@@ -1,14 +1,13 @@
 # Riding, sitting, driving
 
-What carries people, how they sit in it and fly it: the metro, the decks and docks, the bus, cars.
-There are no wheels in this world and no roads (`CLAUDE.md`, Hard constraints).
-The plan and what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`,
-Transport.
+What carries people, how they sit in it and fly it: the metro, the tubes, the decks and docks, the
+bus, cars. There are no wheels in this world and no roads (`CLAUDE.md`, Hard constraints).
+The plan and what comes next: `docs/living_city_plan.md`.
 
 ## A room that moves: `Carriage` (`core/transport/carriage.gd`)
 
-A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a `room`
-(an `AABB` from the middle of the floor, -Z ahead).
+A metro car, a lift, a bus and a pod of the tubes are a `StaticBody3D` with walls, a floor and a
+`room` (an `AABB` from the middle of the floor, -Z ahead).
 
 - **Whoever moves it calls `move_to()` once every physics tick**, at
   `process_physics_priority = Carriage.BEFORE_PASSENGERS`, also while it stands still.
@@ -23,7 +22,8 @@ A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a `ro
 - **The camera**: `camera_follow.gd` carries the state of the active component with
   `carry()` / `get_turn()` and draws it with `to_drawn()`, because the renderer shows the
   carriage between its last two ticks. Anything else that is placed every frame over
-  something moving reads `get_global_transform_interpolated()`, like `HoldPrompt`.
+  something moving reads `get_global_transform_interpolated()`, like `HoldPrompt`. A room smaller
+  than its arm keeps the camera in, the door open or not (`keeps_camera`).
 
 Measured on the live world: at 46 m/s the player standing still strays 0.3 mm in the car, the
 camera 2 mm against the walls at any frame rate.
@@ -96,6 +96,36 @@ middle stop, across the bridge, lift.
 
 **Every platform one enters from outside has a line of gates** (`FareGates`, `docs/architecture/money.md`)
 between its trains and its lift or stairs.
+
+## The tubes (`world/transit/tube_network_system.gd`)
+
+| Class | Is |
+|---|---|
+| `TubeNetworkSystem` | Where the lines go and stop, and what is built of it. Whoever looks for a way through asks it |
+| `TubePath` | A way in straight pieces, metres along it: a line is one, and so is a ride from gate to gate |
+| `TubeStation` | A platform with a gate on it, a drum of glass with doors. Its `leg` is the tube from there to the line |
+| `TubePod` | A `Carriage`, round and always upright. What turns with the tube is the cage round it |
+| `TubeService` | Sends the one pod there is for the player |
+| `TubeTraffic` | The pods other people ride in, some fifty |
+
+- **A pod comes to whoever walks up to a gate**, down from the line or up from under the deck. One
+  walks in and holds F at the desk: the eye is read, the doors shut, it goes to the end of the line,
+  with Shift the other way, on the ring once round. F on the way: out at the next stop. The player
+  stays in `ON_FOOT` and may walk about in it.
+- It speeds up and brakes the harder the faster it is (`PULL`, `GROWS`) and takes a corner at 14 m/s.
+  From stop to stop along a finger 6 s, up a shaft 10 s, a third of the ring 27 s.
+- **The others go in a row** one way along a line, each keeps its distance to the next, and the
+  player's pod is one of them: behind it they brake, ahead of it they hurry. At the end they begin
+  again, never within 250 m of the player. 0.1 ms a frame.
+- **Where a tube goes on below a gate there is a well** through the platform and the deck, with four
+  slides that close it round a pod while the doors are open. The planners know nothing of it:
+  `DeckBuilder` cuts the plates by `get_wells()`, and `step_aside()` keeps its piles out of a tube
+  that runs under the decks.
+- On a slope a station opens to where the ground comes up to it, and steps lead down
+  (`_lead_to_the_ground()`). The ring climbs over the platforms where people change.
+- The lamp that hangs over the player does not light the render layer `TubePod.OWN_LAMPS`: under a
+  ceiling of two metres it burned a hole into it and stood in every pane.
+- The model from Blender follows the numbers here (`tools/coachwork/tube.py`).
 
 ## What the police fly (`world/transit/brpd_cruiser.gd`, `city_traffic_and_patrol_system.gd`)
 

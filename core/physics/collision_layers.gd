@@ -30,7 +30,6 @@ const WALL: int = 1 << 2
 const PHYSICS_OBJECTS: int = 1 << 3
 const DRONES: int = 1 << 8
 const INTERACTABLES: int = 1 << 9
-const TRANSPORT_TRIGGERS: int = 1 << 10
 const GUI_3D: int = 1 << 19
 
 ## What stops a body on foot: other people, the ground, buildings. This is the
