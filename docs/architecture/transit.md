@@ -119,7 +119,7 @@ between its trains and its lift or stairs.
   close it round a cabin while the doors are open.
 - The lamp that hangs over the player does not light the render layer `ShaftCabin.OWN_LAMPS`: under
   a ceiling of two metres it burned a hole into it and stood in every pane. The glass of the tubes
-  is on it too.
+  is on it too. Nor does it light the houses and the ground of a street (`StreetView`): their light is baked.
 - The model from Blender follows the numbers here (`tools/coachwork/shaft.py`).
 
 ## The tubes (`world/transit/tubes/`)
