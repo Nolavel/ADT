@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland terraced district concept & plan
+
+Added `docs/doggerland_lower_district_plan.md` and three concept/blueprint sheets in
+`docs/concepts/doggerland_lower/` (protected with `.gdignore`): stepped 2–4 storey parasitic
+low-rise infill on the volcanic slope, `2.8–3.5 m` navmesh-safe alleys with low overhangs,
+and staggered `5.0 × 7.0 m` rooftop hover-car parking pads linked to the street.
+
+> *Добавлены план и 3 концепт-арта/схемы террасной застройки нижнего Доггерлэнда с паркингом ховеров на крышах и обоснованием размеров под движок.*
+
 ## 2026-12-26 - Drones that get there
 
 Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,
