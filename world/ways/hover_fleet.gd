@@ -71,12 +71,13 @@ static func dress(part: MeshInstance3D, livery: Color, outline_from: float, room
 
 
 ## The enamel of an outline. Its lamps, bars at those two heights, never get narrower than
-## those from afar are when these take over.
-static func make_outline_finish(bars_at: Vector2) -> ShaderMaterial:
+## those from afar are when these take over. `beacon_at` is where the police have a blue one.
+static func make_outline_finish(bars_at: Vector2, beacon_at := Vector3.ZERO) -> ShaderMaterial:
 	var finish := ShaderMaterial.new()
 	finish.shader = FINISH
 	finish.set_shader_parameter("least", LEAST_LAMP)
 	finish.set_shader_parameter("bars_at", bars_at)
+	finish.set_shader_parameter("beacon_at", beacon_at)
 	return finish
 
 

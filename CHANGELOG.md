@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Police one knows from below
+
+The BRPD cruisers from `tools/coachwork/cruiser.py`: dark, with bone and the red of a patrolman's coat, the name on
+doors and belly, red and blue where people below see them. On a call the lamps flash, the searchlight finds the
+place, which it used to miss by 14 m, and both light the deck. `BrpdCruiser` takes this over from
+`CityTrafficAndPatrolSystem`; routes, calls, siren and size are as they were.
+> *Крейсеры полиции сделаны заново. Снизу видно буквы и огни, на вызове луч освещает само место.*
+
 ## 2026-12-25 - The metro in the new lines
 
 Trains of all three lines from `tools/coachwork/metro.py`: steel, with the nose, the band and the doors in the
