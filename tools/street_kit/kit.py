@@ -20,6 +20,29 @@ GROUP = 'street'
 HELD = []
 # Where its lamps are: the group, which kind, and the frame of each (it shines down its -Z).
 LAMPS = []
+# What the game has to know besides the picture. Boxes one bumps into: the frame of the middle, and the size. Floors: which
+# kind, the frame of the middle, the size. Flights, and bridges that climb: which kind, foot, head, how wide. Railings: from, to.
+# Spots, y the way one looks or comes out: counter, seat, door, haunt, and what it is called. Steam: where from, how wide, how high, how warm.
+WALLS, FLOORS, FLIGHTS, RAILS, SPOTS, STEAMS = [], [], [], [], [], []
+# Wide lamps high up: the frame (it shines down its -z), how wide, how bright. Wet stone mirrors them.
+PANELS = []
+# What hums: which sound, where, how high.
+HUMS = []
+
+
+def forget():
+    """Before the street is made once more."""
+    for l in (HELD, LAMPS, WALLS, FLOORS, FLIGHTS, RAILS, SPOTS, STEAMS, PANELS, HUMS): l.clear()
+
+
+_land = []
+
+
+def ground(x, z):
+    """How high the island is at a point of the map of the game (dump.gd has asked it)."""
+    if not _land: f = open(BUILD + 'heights.f32', 'rb').read(); _land.append(struct.unpack('<%df' % (len(f) // 4), f))
+    gx, gz = (x + 1750) / 5, (z + 1750) / 5; ix, iz = int(gx), int(gz); fx, fz = gx - ix, gz - iz; h = lambda i, j: _land[0][j * 701 + i]
+    return (h(ix, iz) * (1 - fx) + h(ix + 1, iz) * fx) * (1 - fz) + (h(ix, iz + 1) * (1 - fx) + h(ix + 1, iz + 1) * fx) * fz
 # Of every material what the shader of the game asks (vfx/shaders/street_kit.gdshader), in the order they were made.
 KINDS = ('plaster', 'tin', 'paint', 'slabs', 'glass', 'pane', 'lantern', 'glow', 'water', 'rock')
 PAINTS = {}
@@ -316,6 +339,35 @@ class Kit:
     def flood(s, kind, at, look, energy, colour, size, spot=60, blend=.5):
         """Cold light from high up: the floodlights of the tower, and what the sky leaves of itself between two walls."""
         if DRAWS: light(kind, at, look, energy, colour, size, spot, blend)['cold'] = True
+        if kind == 'AREA': PANELS.append((Matrix.Translation(at) @ (Vector(look) - Vector(at)).to_track_quat('-Z', 'Y').to_matrix().to_4x4(), size, [c * energy / (math.pi * size * size) for c in colour]))
+
+    # -- what is solid
+    def wall_at(s, x0, y0, z0, x1, y1, z1, at): WALLS.append((GROUP, at @ Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))))
+
+    def floor_at(s, kind, x0, y0, x1, y1, z, at): FLOORS.append((kind, at @ Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, z)), (abs(x1 - x0), abs(y1 - y0))))
+
+    def spot(s, what, x, y, z, yaw, at, name=''): SPOTS.append((what, at @ place(x, y, z, yaw), name))
+
+    def hum_at(s, what, x, y, z, pitch, at): HUMS.append((what, at @ Vector((x, y, z)), pitch))
+
+    def steam_at(s, x, y, z, wide, high, warm, at): STEAMS.append((at @ Vector((x, y, z)), wide, high, warm))
+
+    def fence(s, p, pts, m, at=None, high=1.05, every=1.5):
+        """A railing that also holds one back."""
+        p.rail(pts, m, at, high, every); q = [Vector(v) if at is None else at @ Vector(v) for v in pts]; RAILS.extend(zip(q, q[1:]))
+
+    def steps(s, p, foot, head, wide, m, nose=None, solid=True, riser=.18, kind='steps'):
+        """A flight from foot to head, its middle on that line. solid: masonry down to the foot, or treads between two cheeks."""
+        a, b = Vector(foot), Vector(head); run = math.hypot(b.x - a.x, b.y - a.y); rise = b.z - a.z; n = max(1, round(rise / riser)); at = Matrix.Translation(a) @ Matrix.Rotation(math.atan2(b.y - a.y, b.x - a.x), 4, 'Z'); t, h, w = run / n, rise / n, wide / 2
+        for i in range(n):
+            z = (i + 1) * h; p.box(i * t, -w, -.3 if solid else z - .05, (i + 1) * t + (0 if solid else .02), w, z, m, at); p.box(i * t - .02, -w, z - .05, i * t + .04, w, z + .012, nose or m, at)
+        if not solid: [p.prism([(0, -.25), (run, rise - .25), (run, rise + .05), (0, .05)], e * w - .04, e * w + .04, s.rust, at @ Matrix.Rotation(0, 4, 'Z'), axis='y') for e in (-1, 1)]
+        FLIGHTS.append((kind, a, b, wide)); return at
+
+    def door(s, p, x, z, at, m=None, w=1.0, lit=True):
+        """A door in a wall at y = 0, with a sill and a lamp over it."""
+        p.box(x - w / 2, -.02, z, x + w / 2, .05, z + 2.1, m or s.pipe[2], at); p.box(x - w / 2 - .12, -.02, z, x - w / 2, .10, z + 2.2, s.stone, at); p.box(x + w / 2, -.02, z, x + w / 2 + .12, .10, z + 2.2, s.stone, at); p.box(x - w / 2 - .2, -.02, z + 2.2, x + w / 2 + .2, .28, z + 2.28, s.tin[3], at)
+        p.box(x - .18, .02, z + 1.45, x + .18, .06, z + 1.85, s.lit if lit else s.glass, at); p.box(x + w / 2 + .22, .0, z + 1.75, x + w / 2 + .34, .12, z + 1.98, s.lamp, at)
 
     # -- openings: real depth, never a picture on a wall
     def window(s, p, x, z, w, h, at, lit, r, kind=0):
@@ -355,20 +407,24 @@ class Kit:
         if lit: p.add([at @ Vector(v) for v in ((x + .1, .01, z + .1), (x + w - .1, .01, z + .1), (x + w - .1, .01, z + h - .1), (x + .1, .01, z + h - .1))], [(0, 1, 2, 3)], s.lit)
         for i in range(r.randint(0, 3)): c = x + .2 + i * .42; p.box(c, d + .02, z + h * .3, c + .34, d + .05, z + h * .85, r.choice(s.cloth), at)
 
-    def pod(s, p, x, z, w, h, d, at, lit, r):
+    def pod(s, p, x, z, w, h, d, at, lit, r, legs=True):
         """A room of tin hung on the front of a house, on two slanting legs."""
         t = r.choice(s.tin); p.box(x, 0, z, x + w, d, z + h, t, at); p.box(x - .08, -.02, z - .16, x + w + .08, d + .06, z, s.rust, at); p.prism([(0, z + h), (d + .22, z + h - .10), (d + .22, z + h - .02), (0, z + h + .22)], x - .12, x + w + .12, r.choice(s.tin), at)
-        for e in (x + .14, x + w - .14): p.bar((e, 0, z - 1.25), (e, d - .1, z - .14), .13, s.rust, at)
+        for e in (x + .14, x + w - .14) if legs else (): p.bar((e, 0, z - 1.25), (e, d - .1, z - .14), .13, s.rust, at)
         q = at @ place(0, d + .30, 0); ww = min(1.15, w * .5); wx = x + r.uniform(.25, w - ww - .25); s.window(p, wx, z + .85, ww, 1.0, q, lit, r, r.choice((0, 1, 2)))
 
-    def front(s, p, bays, wide, floors, z0, high, at, r, m, lively=.55, lit=.4, pods=.22, cages=.3):
+    def front(s, p, bays, wide, floors, z0, high, at, r, m, lively=.55, lit=.4, pods=.22, cages=.3, walk=None, land=None):
         """The upper floors: every opening has got something of its own over the years."""
         W = bays * wide
         for f in range(floors):
             z = z0 + f * high; holes = []
             for b in range(bays):
                 x = b * wide; q = r.random(); on = r.random() < lit
-                if q < pods and f < floors and wide > 2.6: holes.append((x + .5, z + .7, wide - 1.0, 1.55)); s.pod(p, x + .28, z + r.uniform(.1, .35), wide - .56, high - r.uniform(.45, .7), r.choice((1.0, 1.35, 1.6)), at, on, r)
+                if walk is not None and z - .1 < walk < z + high - .1 and (land is None or b in land):
+                    # Somebody walks past there, or a bridge lands: doors and flat windows, nothing that sticks out.
+                    if b % 2 and land is None: holes.append((x + .55, walk + .9, 1.3, 1.0)); s.window(p, x + .55, walk + .9, 1.3, 1.0, at, on, r, 1)
+                    else: s.door(p, x + wide * .5, walk, at, r.choice((s.pipe[2], s.pipe[1], s.wood)), lit=on)
+                elif q < pods and f < floors and wide > 2.6: holes.append((x + .5, z + .7, wide - 1.0, 1.55)); s.pod(p, x + .28, z + r.uniform(.1, .35), wide - .56, high - r.uniform(.45, .7), r.choice((1.0, 1.35, 1.6)), at, on, r, walk is None or not z - high - .1 < walk < z - .1)
                 elif q < pods + cages: w = wide - .9; holes.append((x + .45, z + .35, w, 2.0)); s.cage(p, x + .3, z + .16, wide - .6, 2.15, at, on, r)
                 else:
                     w = r.choice((1.2, 1.5, 1.9)) if wide > 3 else 1.15; h = r.choice((1.35, 1.6)); xx = x + (wide - w) * r.uniform(.3, .7); holes.append((xx, z + .8, w, h)); s.window(p, xx, z + .8, w, h, at, on, r, r.choice((0, 0, 1, 2)))
@@ -381,6 +437,7 @@ class Kit:
         prof = [(-.1, z), (deep - .55, z), (deep, z + .28), (deep + .10, z + .72), (deep - .06, z + 1.12), (deep - .35, z + 1.30), (-.1, z + 1.30)]; p.prism(prof, a, b, s.canopy, at); big = [(y * 1.0 + (.05 if y > 0 else 0), zz + (.05 if zz > z + .5 else -.05)) for y, zz in prof]; k = max(1, round((b - a) / 1.45))
         for i in range(k + 1): x = a + (b - a) * i / k; p.prism(big, x - .055, x + .055, s.iron, at)
         p.prism([(-.1, z + 1.30), (deep - .3, z + 1.30), (deep - .2, z + 1.42), (-.1, z + 1.62)], a - .1, b + .1, s.heavy, at)
+        for i in range(max(1, round((b - a) / 4))): LAMPS.append((GROUP, 'canopy', at @ Matrix.Translation((a + (i + .5) * (b - a) / max(1, round((b - a) / 4)), 1.3, z - .3))))
         if name: s.word(name, at @ place((a + b) / 2, deep + .125, z + .52, 0), .62, s.dark, tilt=0.0, wide=(b - a) * .86)
 
     def word(s, text, at, size, m, tilt=0.0, wide=None, deep=.03, vertical=False):
@@ -400,13 +457,15 @@ class Kit:
         h = z1 - z0; drum(r * 1.32, r * 1.32, z0, z0 + .32); drum(r * 1.32, r, z0 + .32, z0 + .62); drum(r, r * .94, z0 + .62, z1 - .85); drum(r * .94, r * 1.42, z1 - .85, z1 - .42); drum(r * 1.42, r * 1.42, z1 - .42, z1)
         for a in (.38, .5): drum(r * 1.13, r * 1.13, z0 + h * a, z0 + h * a + .13)
 
-    def shop(s, p, x, w, z, h, at, r, kind, name=None):
+    def shop(s, p, x, w, z, h, at, r, kind, name=None, gap=0.0):
         """The ground floor behind the arcade. kind: counter, shut, door."""
+        if kind == 'counter': s.spot('counter', x + w / 2, -.24, z, 0, at, '%s|%.2f' % (name, gap))
+        elif kind == 'door': s.spot('door', x + w / 2, .05, z, 0, at)
         if kind == 'counter':
             back = -1.9; p.add([at @ Vector(v) for v in ((x + .1, back, z), (x + w - .1, back, z), (x + w - .1, back, z + h), (x + .1, back, z + h))], [(0, 1, 2, 3)], s.shopwall); p.box(x + .1, back, z + h - .02, x + w - .1, 0, z + h + .1, s.pale, at); p.box(x, back, z, x + .1, 0, z + h, s.wall[3], at); p.box(x + w - .1, back, z, x + w, 0, z + h, s.wall[3], at)
             for i in range(3): p.box(x + .3, back + .02, z + 1.15 + i * .5, x + w - .3, back + .32, z + 1.19 + i * .5, s.wood, at); [p.box(x + .4 + j * .3, back + .06, z + 1.19 + i * .5, x + .4 + j * .3 + r.uniform(.1, .22), back + .24, z + 1.19 + i * .5 + r.uniform(.12, .36), r.choice([s.red, s.pale, s.pipe[2], s.wood, s.dark, s.yellow]), at) for j in range(int((w - .8) / .3))]
-            p.box(x + .15, -.28, z, x + w - .15, .22, z + .98, r.choice([s.wood, s.tin[1], s.tin[0]]), at); p.box(x + .05, -.36, z + .98, x + w - .05, .42, z + 1.05, s.wood, at)
-            for j in range(int(w / .55)): c = x + .4 + j * .55; q = r.random(); p.tube([(c, -.05, z + 1.05), (c, -.05, z + 1.05 + r.uniform(.12, .34))], r.uniform(.05, .13), r.choice([s.pale, s.red, s.dark, s.rust]), at, 8)
+            p.box(x + .15, -.16, z, x + w - .15, .22, z + .98, r.choice([s.wood, s.tin[1], s.tin[0]]), at); p.box(x + .05, -.22, z + .98, x + w - .05, .42, z + 1.05, s.wood, at)
+            for j in range(int(w / .55)): c = x + .4 + j * .55; q = r.random(); p.tube([(c, .02, z + 1.05), (c, .02, z + 1.05 + r.uniform(.12, .34))], r.uniform(.05, .13), r.choice([s.pale, s.red, s.dark, s.rust]), at, 8)
             p.box(x + .2, -.2, z + h - .5, x + w - .2, -.14, z + h - .02, r.choice([s.cloth[1], s.cloth[2]]), at); [p.box(x + .2 + i * (w - .4) / 5 + .02, -.19, z + h - 1.0, x + .2 + (i + 1) * (w - .4) / 5 - .02, -.15, z + h - .5, s.cloth[1], at) for i in range(5)]
             s.lamp_at('shop', at @ Matrix.Translation((x + w / 2, -.7, z + h - .12)) @ Matrix.Rotation(math.radians(-24), 4, 'X'), 150, (1.0, .66, .34), (w * .7, .8))
         elif kind == 'hatch':
@@ -431,58 +490,115 @@ class Kit:
         while x < W - 2.2:
             w = r.uniform(2.3, 3.4); d = r.uniform(2.3, 3.2)
             for k in range(r.choice((1, 1, 2, 3)) if cells else 0):
-                e = r.uniform(-.4, .4); y0 = -.5 - d + (r.uniform(0, .7) if k else 0); zz = z + .22 + k * 2.45; p.box(x + e, y0, zz, x + e + w, y0 + d, zz + 2.35, r.choice(s.tin), at); p.prism([(y0 - .15, zz + 2.35), (y0 + d + .25, zz + 2.30), (y0 + d + .25, zz + 2.38), (y0 - .15, zz + 2.55)], x + e - .15, x + e + w + .15, r.choice(s.tin), at); s.window(p, x + e + .5, zz + .8, 1.1, .95, at @ place(0, y0 + d + .28), r.random() < .5, r, r.choice((0, 1)))
+                e = r.uniform(-.4, .4); y0 = -.5 - d + (r.uniform(0, .7) if k else 0); zz = z + .22 + k * 2.45; p.box(x + e, y0, zz, x + e + w, y0 + d, zz + 2.35, r.choice(s.tin), at); s.wall_at(x + e, y0, zz, x + e + w, y0 + d, zz + 2.4, at); p.prism([(y0 - .15, zz + 2.35), (y0 + d + .25, zz + 2.30), (y0 + d + .25, zz + 2.38), (y0 - .15, zz + 2.55)], x + e - .15, x + e + w + .15, r.choice(s.tin), at); s.window(p, x + e + .5, zz + .8, 1.1, .95, at @ place(0, y0 + d + .28), r.random() < .5, r, r.choice((0, 1)))
             x += w + r.uniform(.1, 1.4)
         for k in range(3): x = r.uniform(.5, W - .5); y = -r.uniform(1, D - .6); h = r.uniform(3, 7); p.tube([(x, y, z), (x, y, z + h)], .03, s.iron, at, 5); [p.bar((x - .4 + .1 * i, y, z + h - .3 - i * .22), (x + .4 - .1 * i, y, z + h - .3 - i * .22), .02, s.iron, at) for i in range(3)]
         x = r.uniform(1, W - 1); y = -r.uniform(1.6, D - 1.2); p.tube([(x, y, z + 1.4), (x, y, z + 3.4)], .85, r.choice((s.pipe[1], s.pipe[0])), at, 14, .9, s.iron); [p.bar((x + a, y + b, z), (x + a, y + b, z + 1.4), .1, s.rust, at) for a in (-.6, .6) for b in (-.6, .6)]
 
-    def house(s, at, bays, wide, floors, deep, seed, arcade=3.0, ground=4.1, high=2.9, shops=(), canopy=None, lit=.42, cells=2, pods=.22, cages=.3, step_=0.34, name='house', big=True, sides=True):
+    def house(s, at, bays, wide, floors, deep, seed, arcade=3.0, ground=4.1, high=2.9, shops=(), canopy=None, lit=.42, cells=2, pods=.22, cages=.3, name='house', big=True, sides=(0, 0), walk=None, land=None, back=False):
         """at: the left foot of the upper front, y towards the street. The arcade goes back under it."""
-        r = random.Random(seed); p = Part(name); m = s.wall[r.randrange(4)]; W = bays * wide; z1 = ground + floors * high; g = step_
+        r = random.Random(seed); p = Part(name); m = s.wall[r.randrange(4)]; W = bays * wide; z1 = ground + floors * high
+        s.wall_at(0, -deep, -.3, W, -arcade, ground, at); s.wall_at(0, -deep, ground + .35, W, .1, z1 + .9, at); s.floor_at('arcade', 0, -arcade, W, .55, .12, at)
         # the arcade: a floor, a ceiling, columns, and rooms at its back
         p.box(0, -deep, -.3, W, .55, .12, s.floor, at); p.box(0, -deep, ground - .35, W, -.3, ground, s.heavy, at); p.box(0, -deep, .12, W, -arcade - 2.0, ground - .35, m, at)
-        k = max(2, round(W / 5.8)); [s.column(p, W * (i + .5) / k, -.62, .12, ground - .35, at) for i in range(k)]; p.box(-.05, -1.25, ground - .75, W + .05, .02, ground - .35, s.heavy, at)
+        k = max(2, round(W / 5.8)); w = W / max(1, len(shops) or 1); doors_ = [(i + .5) * w for i, (kind, nm) in enumerate(shops) if kind == 'door']; feet = []
+        for i in range(k):
+            x = W * (i + .5) / k
+            for c in doors_: x = c + (1.45 if x >= c and c + 1.45 < W - .7 else -1.45) if abs(x - c) < 1.4 else x
+            feet.append(x); s.column(p, x, -.62, .12, ground - .35, at); s.wall_at(x - .68, -1.30, 0, x + .68, .06, ground - .75, at); p.box(-.05, -1.25, ground - .75, W + .05, .02, ground - .35, s.heavy, at)
         q = at @ place(0, -arcade); w = W / max(1, len(shops) or 1)
-        for i, (kind, nm) in enumerate(shops): s.shop(p, i * w, w, .12, 3.0, q, r, kind, nm)
+        def gap(c):
+            near = min(feet, key=lambda x: abs(x - c)); d = c - near; return 0.0 if abs(d) > 1.25 else (1.35 if d >= 0 else -1.35) - d
+        for i, (kind, nm) in enumerate(shops): s.shop(p, i * w, w, .12, 3.0, q, r, kind, nm, gap((i + .5) * w))
         p.box(0, -arcade - .3, 3.12, W, -arcade - .02, ground - .3, m, at); [p.box(i * w - .16, -arcade - 2.0, .12, i * w + .16, -arcade + .16, ground - .35, s.stone, at) for i in range(len(shops) + 1)]
         for i in range(int(W / 3.4)): x = 1.7 + i * 3.4; p.box(x - .5, -arcade * .55 - .06, ground - .42, x + .5, -arcade * .55 + .06, ground - .35, s.tube if (i + seed) % 3 == 0 else s.lamp, at)
         # the old house over it
-        p.box(0, -deep, ground, W, -.3, z1, m, at); s.front(p, bays, wide, floors, ground, high, at, r, m, lit=lit, pods=pods, cages=cages)
+        p.box(0, -deep, ground, W, -.3, z1, m, at); s.front(p, bays, wide, floors, ground, high, at, r, m, lit=lit, pods=pods, cages=cages, walk=walk, land=land)
         if canopy: s.canopy_run(p, .15, W - .15, at, ground - .32, name=canopy, r=r)
-        if sides:
-            for e in (0, 1):
+        # its ends: from which floor on there is something on them, or None
+        for e in (0, 1):
+            if sides[e] is not None:
                 q = at @ (place(0, -deep, 0, math.pi / 2) if e == 0 else place(W, 0, 0, -math.pi / 2)); n = max(2, int(deep / 3.0)); w_ = deep / n
-                for f in range(floors):
+                for f in range(sides[e], floors):
                     for i in range(n):
                         c = r.random(); zz = ground + f * high
                         if c < .42: s.window(p, i * w_ + w_ * .3, zz + .85, 1.1, 1.3, q @ place(0, .29), r.random() < lit, r, r.choice((0, 1, 2)))
                         elif c < .60: s.cooler(p, i * w_ + .8, zz + .7, q)
                         elif c < .72: s.cage(p, i * w_ + .4, zz + .2, w_ - .8, 2.0, q, r.random() < lit, r)
-                s.guts(p, deep, ground - 2.5, z1, q, r, False)
+                if sides[e] < floors: s.guts(p, deep, ground - 2.5 if sides[e] == 0 else ground + sides[e] * high, z1, q, r, False)
                 p.box(0, -.02, ground - .16, deep, .10, ground + .12, s.stone, q)
-        s.guts(p, W, ground + 1.0, z1, at, r, big); s.roof(p, W, deep, z1, at, r, cells); return p.done(.0)
+        s.guts(p, W, ground + 1.0 if walk is None or land else walk + 2.9, z1, at, r, big and walk is None)
+        if back: s.behind(p, W, z1, high, ground, at @ place(W, -deep, 0, math.pi), random.Random(seed + 500), lit)
+        s.roof(p, W, deep, z1, at, r, cells); return p.done(.0)
 
-    def sign(s, p, x, z, h, at, text, m, out_=1.2, w=.75):
+    def behind(s, p, W, z1, high, ground, at, r, lit):
+        """The back of a house, seen from a lane: a door, small windows, what hums and drips."""
+        x = r.uniform(1.2, W - 1.2); s.door(p, x, .02, at, s.pipe[1], .9, True); s.spot('door', x, .05, .02, 0, at); z = ground
+        while z < z1 - 1:
+            for i in range(int(W / 2.6)):
+                c = r.random(); a = i * 2.6 + r.uniform(.4, .9)
+                if c < .42: s.window(p, a, z + .9, .9, 1.0, at @ place(0, .28), r.random() < lit, r, r.choice((0, 1, 1)))
+                elif c < .62: s.cooler(p, a, z + .5, at)
+            z += high
+        for k in range(4): x = r.uniform(.3, W - .3); p.tube([(x, .12, .1), (x, .12, r.uniform(3, z1))], r.choice((.05, .08, .13)), r.choice(s.pipe), at, 7)
+        p.tube([(-.1, .34, ground - .7), (W + .1, .34, ground - .7)], .2, r.choice(s.pipe), at, 9, 2.2, s.iron)
+
+    def sign(s, p, x, z, h, at, text, m, out_=1.2, w=.75, arms=(.15, .85)):
         """One big upright sign on two arms, the size of two floors."""
         p.box(x - .16, .35 + out_ - w / 2, z, x + .16, .35 + out_ + w / 2, z + h, s.dark, at); [p.box(x + e * .17 - .012, .35 + out_ - w / 2 + .05, z + .05, x + e * .17 + .012, .35 + out_ + w / 2 - .05, z + h - .05, m, at) for e in (-1, 1)]
-        for zz in (z + h * .15, z + h * .85): p.bar((x, 0, zz), (x, .35 + out_ - w / 2, zz), .09, s.iron, at); p.wire((x, 0, zz + 1.2), (x, .35 + out_, zz), s.dark, 0, .015, at)
+        for zz, stay in ((z + h * arms[0], -.9), (z + h * arms[1], 1.2)): p.bar((x, 0, zz), (x, .35 + out_ - w / 2, zz), .09, s.iron, at); p.wire((x, 0, zz + stay), (x, .35 + out_, zz), s.dark, 0, .015, at)
         n = len(text); size = min(w * .95, h / n * .98)
         for e in (-1, 1):
             for i, c in enumerate(text): s.word(c, at @ Matrix.Translation((x + e * .185, .35 + out_, z + h - (i + .86) * h / n)) @ Matrix.Rotation(-e * math.pi / 2, 4, 'Z'), size, s.dark)
 
     def lampost(s, p, x, y, at, h=5.4, arm=1.4):
-        p.tube([(x, y, 0), (x, y, h), (x, y + arm, h + .25)], .07, s.iron, at, 8); p.box(x - .16, y + arm - .5, h + .12, x + .16, y + arm + .2, h + .24, s.dark, at); p.box(x - .11, y + arm - .45, h + .09, x + .11, y + arm + .15, h + .125, s.lamp, at)
+        p.tube([(x, y, 0), (x, y, h), (x, y + arm, h + .25)], .07, s.iron, at, 8); s.wall_at(x - .12, y - .12, 0, x + .12, y + .12, h, at); p.box(x - .16, y + arm - .5, h + .12, x + .16, y + arm + .2, h + .24, s.dark, at); p.box(x - .11, y + arm - .45, h + .09, x + .11, y + arm + .15, h + .125, s.lamp, at)
         s.lamp_at('street', at @ Matrix.Translation((x, y + arm - .15, h + .05)), s.street_power, (1.0, .66, .32), .2)
 
-    def clutter(s, p, x, y, at, r, n=6, spread=1.3):
+    def clutter(s, p, x, y, at, r, n=6, spread=1.3, deep=.4):
         for i in range(n):
-            a, b = x + r.uniform(-spread, spread), y + r.uniform(-.4, .4); k = r.random(); q = at @ place(a, b, 0, r.uniform(-.4, .4))
-            if k < .45: z = 0; [p.box(-.24, -.17, j * .3, .24, .17, j * .3 + .27, r.choice([s.yellow, s.pipe[2], s.red, s.wood, s.pipe[0]]), q) for j in range(r.randint(1, 4))]
-            elif k < .7: p.tube([(0, 0, 0), (0, 0, .86)], .29, r.choice(s.pipe), q, 12, .28, s.iron)
-            elif k < .85: p.box(-.35, -.25, 0, .35, .25, .5, s.wood, q); p.box(-.38, -.28, .5, .38, .28, .54, s.pale, q)
+            a, b = x + r.uniform(-spread, spread), y + r.uniform(-deep, deep); k = r.random(); q = at @ place(a, b, 0, r.uniform(-.4, .4))
+            if k < .45: c = r.randint(1, 4); [p.box(-.24, -.17, j * .3, .24, .17, j * .3 + .27, r.choice([s.yellow, s.pipe[2], s.red, s.wood, s.pipe[0]]), q) for j in range(c)]; c > 1 and s.wall_at(-.24, -.17, 0, .24, .17, c * .3, q)
+            elif k < .7: p.tube([(0, 0, 0), (0, 0, .86)], .29, r.choice(s.pipe), q, 12, .28, s.iron); s.wall_at(-.29, -.29, 0, .29, .29, .86, q)
+            elif k < .85: s.wall_at(-.38, -.28, 0, .38, .28, .54, q); p.box(-.35, -.25, 0, .35, .25, .5, s.wood, q); p.box(-.38, -.28, .5, .38, .28, .54, s.pale, q)
             else: p.tube([(0, 0, 0), (0, 0, .95)], .13, r.choice([s.red, s.pale, s.pipe[2]]), q, 10); p.tube([(0, 0, .95), (0, 0, 1.08)], .05, s.iron, q, 8)
 
     def stool(s, p, x, y, at, z=0.0): p.tube([(x, y, z), (x, y, z + .58)], .035, s.iron, at, 6); p.tube([(x, y, z + .56), (x, y, z + .64)], .17, s.red, at, 10); p.tube([(x, y, z), (x, y, z + .03)], .16, s.iron, at, 10)
+
+    def catwalk(s, p, x0, x1, at, z=5.85, deep=1.5, every=2.6, gaps=()):
+        """A steel walk along a front (y = 0, the street towards +y), on brackets, a railing at its outer edge but for the gaps."""
+        p.box(x0, .02, z - .07, x1, deep, z, s.iron, at); p.box(x0, deep - .06, z - .22, x1, deep, z + .02, s.rust, at); p.box(x0, .02, z - .2, x1, .1, z - .07, s.rust, at); n = max(1, round((x1 - x0) / every))
+        for i in range(n + 1): x = x0 + .1 + (x1 - x0 - .2) * i / n; p.box(x - .04, .05, z - .19, x + .04, deep, z - .07, s.rust, at)
+        for i in range(int((x1 - x0) / .62)): p.box(x0 + i * .62, .1, z, x0 + i * .62 + .05, deep - .06, z + .012, s.rust, at)
+        a = x0
+        for g0, g1 in list(gaps) + [(x1, x1)]:
+            if g0 - a > .2: s.fence(p, [(a, deep - .04, z), (g0, deep - .04, z)], s.rust, at, every=1.3)
+            a = g1
+        s.floor_at('steel', x0, 0, x1, deep, z, at)
+
+    def hive(s, p, at, cells, floors, seed, wide=2.9, high=2.5, deep=3.0, walk=1.0):
+        """Rooms of tin stacked against a wall (its foot at y = 0, the open side towards +y), a walk before every floor and ladders between."""
+        r = random.Random(seed); W = cells * wide
+        for f in range(floors):
+            z = f * high; n = cells - (r.randint(0, 2) if f == floors - 1 else 0); a = r.randint(0, cells - n)
+            for c in range(a, a + n):
+                x = c * wide; e = r.uniform(-.12, .12); p.box(x + .05, 0, z + .06, x + wide - .05, deep + e, z + high - .06, r.choice(s.tin), at); p.box(x, 0, z - .02, x + wide, deep + e + .05, z + .08, s.rust, at); q = at @ place(0, deep + e)
+                s.door(p, x + wide * r.choice((.26, .74)), z + .1, q, r.choice(s.pipe), .82, r.random() < .5); s.window(p, x + wide * .5 - .02 if r.random() < .5 else x + .3, z + 1.05, .85, .8, q @ place(0, .28), r.random() < .5, r, r.choice((0, 1)))
+                if r.random() < .5: s.cooler(p, x + r.uniform(.3, wide - 1.2), z + high - .75, q)
+            if f: s.wall_at(0, deep, z - .1, W, deep + walk, z, at); p.box(0, deep, z - .07, W, deep + walk, z, s.iron, at); p.rail([(0, deep + walk - .05, z), (W, deep + walk - .05, z)], s.rust, at, every=1.5); [p.bar((i * wide + .05, deep + walk - .06, 0), (i * wide + .05, deep + walk - .06, z), .09, s.rust, at) for i in range(cells + 1)] if f == floors - 1 else None
+            x = r.uniform(.2, .8) * W
+            if f < floors - 1: [p.bar((x + e, deep + walk - .35, z), (x + e, deep + walk - .1, z + high + .9), .05, s.iron, at) for e in (-.22, .22)]; [p.bar((x - .22, deep + walk - .35 + .25 * i / 11, z + .28 * i), (x + .22, deep + walk - .35 + .25 * i / 11, z + .28 * i), .035, s.iron, at) for i in range(1, 12)]
+        p.prism([(-.1, floors * high), (deep + .5, floors * high - .18), (deep + .5, floors * high - .10), (-.1, floors * high + .16)], -.2, W + .2, s.tin[0], at); s.wall_at(0, 0, 0, W, deep + .1, floors * high, at)
+
+    def retain(s, p, a, b, top, thick=.55, foot=0.0, low=1.05, every=2.8, drips=True):
+        """A wall that holds up a slope, from a to b, its face on that line and the slope to the left of it. top(x, y): how high the slope is there."""
+        a, b = Vector((*a, 0)), Vector((*b, 0)); L = (b - a).length; at = Matrix.Translation(a) @ Matrix.Rotation(math.atan2(b.y - a.y, b.x - a.x), 4, 'Z'); n = max(1, round(L / every)); r = random.Random(int(a.x * 7 + b.x * 13))
+        for i in range(n):
+            x0, x1 = L * i / n, L * (i + 1) / n; q = at @ Vector(((x0 + x1) / 2, thick + .7, 0)); h = max(low, top(q.x, q.y) + .35); h = round(h / .4) * .4
+            p.box(x0, 0, foot - .3, x1, thick, h, s.stone, at); p.box(x0, -.06, h - .06, x1, thick + .1, h + .1, s.wall[1], at); p.box(x0 - .22, -.08, foot - .3, x0 + .22, .02, h - .25, s.heavy, at); s.wall_at(x0, 0, foot - .3, x1, thick, h + .1, at)
+            if drips and h > 1.6:
+                for j in range(2): x = x0 + (x1 - x0) * (.32 + .4 * j); z = r.uniform(.5, min(1.5, h - .6)); p.tube([(x, -.08, foot + z), (x, .05, foot + z + .02)], .05, s.rust, at, 7); p.box(x - .07, -.012, foot, x + .07, -.002, foot + z - .04, s.fall, at) if r.random() < .5 else None
+        return at
 
     def gutter(s, p, x0, x1, y, at, wide=.55, z=0.0, every=.12):
         """An open drain with a grate over it: kerbs, water, bars one can hear underfoot."""

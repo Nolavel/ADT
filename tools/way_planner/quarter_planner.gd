@@ -33,6 +33,8 @@ var _others: Array[WayLine] = []
 ## Flights that end on the ground: { head, ahead, width }. How long they are one knows only
 ## when the ground has been cut to everything else.
 var _descents: Array[Dictionary] = []
+## Edges where something of another quarter begins: the point and how far round it.
+var _left_open: Array[Vector4] = []
 
 
 func _init(tree: SceneTree, title: String, others: Array[WayLine]) -> void:
@@ -53,6 +55,12 @@ func add_flight(foot: Vector3, head: Vector3, width: float, kind: DeckPlates.Kin
 	_add_flight(frame * foot, frame * head, width, kind)
 
 
+## No railing that near to a point: there a flight or a bridge of somebody else comes up.
+func leave_open(at: Vector3, reach: float) -> void:
+	var place := frame * at
+	_left_open.append(Vector4(place.x, place.y, place.z, reach))
+
+
 ## Down from there to wherever the ground is.
 func add_flight_down(head: Vector3, towards: Vector3, width: float) -> void:
 	_descents.append({"head": frame * head, "ahead": (frame.basis * towards).normalized(), "width": width})
@@ -65,6 +73,39 @@ func add_house(kit: StringName, at: Vector3, yaw: float = 0.0, sunk: float = 0.0
 	plan.houses.append(place)
 	plan.kits.append(kit)
 	_open(DoggerlandKits.get_kit(kit), place, sunk > 0.0)
+
+
+## A stretch of street made in Blender, the frame of it at that point: its floors, walls and
+## railings, and where people sell, sit, stand and come out.
+func add_piece(title: String, at: Vector3) -> void:
+	var piece := StreetPiece.load_piece(title)
+	var place := frame * Transform3D(Basis.IDENTITY, at)
+	plan.pieces.append(title)
+	plan.piece_places.append(place)
+	for i in piece.floors.size():
+		plan.dressed.append(plan.places.size())
+		_add_plate(piece.floor_kinds[i], place * piece.floors[i], piece.floor_sizes[i])
+	for i in piece.flight_widths.size():
+		plan.dressed.append(plan.places.size())
+		_add_flight(place * piece.flights[i * 2], place * piece.flights[i * 2 + 1], piece.flight_widths[i], DeckPlates.Kind.STEPS)
+	for i in piece.walls.size():
+		plan.walls.append(place * piece.walls[i])
+		plan.wall_sizes.append(piece.wall_sizes[i])
+	plan.guards.append_array(place * piece.rails)
+	for outline in piece.openings:
+		var there := PackedVector2Array()
+		for point in outline:
+			var on_map := place * Vector3(point.x, 0.0, point.y)
+			there.append(Vector2(on_map.x, on_map.z))
+		plan.openings.append(there)
+	for i in piece.counters.size():
+		plan.counters.append(plan.stalls.size())
+		plan.trades.append(piece.trades[i])
+		plan.ways_in.append(piece.ways_in[i])
+		plan.stalls.append(place * piece.counters[i])
+	for list: Array in [[plan.doors, piece.doors], [plan.haunts, piece.haunts], [plan.posts, piece.posts], [plan.stools, piece.stools]]:
+		for spot: Transform3D in list[1]:
+			list[0].append(place * spot)
 
 
 func add_stall(at: Vector3, yaw: float) -> void:
@@ -113,7 +154,7 @@ func add_line(from: Vector3, to: Vector3, has_washing: bool) -> void:
 	plan.washing.append(1 if has_washing else 0)
 
 
-## A way people take through the quarter.
+## A way people take through the quarter. A point as high as NAN lies on the ground, wherever that is.
 func add_way(name: String, title: String, points: PackedVector3Array, half_width: float) -> void:
 	var way := WayLine.new()
 	way.title = title
@@ -137,11 +178,41 @@ func finish() -> void:
 			if foot.y <= _ground.at(Vector2(foot.x, foot.z)):
 				break
 		_add_flight(foot, descent["head"], descent["width"], DeckPlates.Kind.STEPS)
+	for name in ways:
+		for i in ways[name].points.size():
+			if is_nan(ways[name].points[i].y):
+				ways[name].points[i].y = _ground.at(Vector2(ways[name].points[i].x, ways[name].points[i].z))
 	for plate in plan.places.size():
 		if plan.kinds[plate] != DeckPlates.Kind.PAD:
+			var before := plan.rails.size()
 			_rail_in(plate)
+			if plan.dressed.has(plate):
+				_ask_the_guards(before)
 	print("[QuarterPlanner] %s: %d plates, %d houses, %d doors, %d stalls, %d m of railing" % [
 		plan.title, plan.places.size(), plan.houses.size(), plan.doors.size(), plan.stalls.size(), roundi(_get_rails())])
+
+
+## A stretch of street brings its own railings: says where one is missing.
+func _ask_the_guards(from: int) -> void:
+	const NEAR: float = 0.75
+	for i in range(from, plan.rails.size(), 2):
+		var open := 0.0
+		var where := Vector3.ZERO
+		for k in 11:
+			var at := plan.rails[i].lerp(plan.rails[i + 1], k / 10.0)
+			var nearest := INF
+			for g in range(0, plan.guards.size(), 2):
+				nearest = minf(nearest, at.distance_to(Geometry3D.get_closest_point_to_segment(at, plan.guards[g], plan.guards[g + 1])))
+			if nearest > NEAR and not _is_beside_a_wall(at):
+				open += plan.rails[i].distance_to(plan.rails[i + 1]) / 11.0
+				where = at
+		if open > LEAST_RAIL:
+			print("[QuarterPlanner] %s: %.1f m without a railing near %v" % [plan.title, open, where])
+	plan.rails.resize(from)
+
+
+func _is_beside_a_wall(at: Vector3) -> bool:
+	return [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK].any(func(aside: Vector3) -> bool: return _is_built_on(at + aside * 0.3))
 
 
 func _place(at: Vector3, yaw: float) -> Transform3D:
@@ -233,6 +304,9 @@ func _is_a_drop(plate: int, edge: Vector3, out: Vector3) -> bool:
 	var point := edge + out * BEYOND
 	if _is_built_on(point):
 		return false
+	for open in _left_open:
+		if Vector3(open.x, open.y, open.z).distance_to(edge) < open.w:
+			return false
 	var above := false
 	for other in plan.get_near(point):
 		if other == plate or plan.kinds[other] == DeckPlates.Kind.PAD:
@@ -258,6 +332,11 @@ func _is_built_on(point: Vector3) -> bool:
 		for wall in DoggerlandKits.get_kit(plan.kits[i]).walls:
 			if wall.has_point(inside):
 				return true
+	for i in plan.walls.size():
+		var inside := (plan.walls[i].affine_inverse() * (point + Vector3.UP * KNEE)).abs()
+		var half := plan.wall_sizes[i] * 0.5
+		if inside.x < half.x and inside.y < half.y and inside.z < half.z:
+			return true
 	for i in plan.hoists.size():
 		var inside := plan.hoists[i].affine_inverse() * point
 		if absf(inside.x) < Lift.HALF + 0.35 and absf(inside.z) < Lift.HALF + 0.35 and inside.y > -1.0 and inside.y < plan.rises[i] + 2.0:

@@ -27,7 +27,7 @@ func _init(tree: SceneTree) -> void:
 		_to_grid = Transform3D.IDENTITY
 	else:
 		var shape := terrain.shape as HeightMapShape3D
-		_heights = shape.map_data
+		_heights = GroundOpenings.get_heights(shape)
 		_size = Vector2i(shape.map_width, shape.map_depth)
 		_to_grid = terrain.global_transform.affine_inverse()
 	_sea = (_to_grid * Vector3(0.0, WorldSystems.SEA_LEVEL, 0.0)).y

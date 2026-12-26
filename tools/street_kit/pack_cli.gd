@@ -1,14 +1,16 @@
 # =============================================================================
 # pack_cli.gd — from what tools/street_kit/bake.py left in build/ to what the game loads.
 #
-#   godot --headless --path . --script res://tools/street_kit/pack_cli.gd -- bimini_line
+#   godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line
 #
 # One StreetPiece: of every group three meshes, nearest first, and the paints all of them share.
 # =============================================================================
 extends SceneTree
 
 const BUILD: String = "res://tools/street_kit/build/%s/"
-const TO: String = "res://assets/streets/%s.res"
+const KINDS: Dictionary[String, DeckPlates.Kind] = {
+	"stone": DeckPlates.Kind.SQUARE, "arcade": DeckPlates.Kind.SQUARE, "steel": DeckPlates.Kind.BRIDGE,
+}
 
 
 func _initialize() -> void:
@@ -20,6 +22,9 @@ func _initialize() -> void:
 func _pack(title: String) -> void:
 	var from := BUILD % title
 	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + "piece.json"))
+	## bake.py -- about=1 takes less than a minute, where only a wall or a lamp has moved.
+	if FileAccess.get_modified_time(from + "about.json") > FileAccess.get_modified_time(from + "piece.json"):
+		about.merge(JSON.parse_string(FileAccess.get_file_as_string(from + "about.json")), true)
 	var piece := StreetPiece.new()
 	for paint: Dictionary in about.paints:
 		var colour: Array = paint.colour
@@ -34,10 +39,85 @@ func _pack(title: String) -> void:
 			var mesh := _read(from + "%s_%d.bin" % [group, detail])
 			triangles[detail] += mesh.surface_get_array_index_len(0) / 3
 			piece.meshes.append(mesh)
-	DirAccess.make_dir_recursive_absolute("res://assets/streets")
-	var error := ResourceSaver.save(piece, TO % title, ResourceSaver.FLAG_COMPRESS)
-	print("[pack] %s: %d groups, triangles %s, %s, %d KB" % [title, piece.groups.size(), triangles, error_string(error),
-			FileAccess.open(TO % title, FileAccess.READ).get_length() / 1024])
+	for group: String in about.lit:
+		piece.lit.append(piece.groups.find(group))
+	_take_down(piece, about)
+	var to := StreetPiece.FILES % title
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	var error := ResourceSaver.save(piece, to, ResourceSaver.FLAG_COMPRESS)
+	print("[pack] %s: %d groups, triangles %s, %d walls, %d floors, %d counters, %d doors, %s, %d KB" % [
+		title, piece.groups.size(), triangles, piece.walls.size(), piece.floors.size(), piece.counters.size(), piece.doors.size(),
+		error_string(error), FileAccess.open(to, FileAccess.READ).get_length() / 1024])
+
+
+## All there is to it besides the picture.
+func _take_down(piece: StreetPiece, about: Dictionary) -> void:
+	for wall: Array in about.walls:
+		piece.walls.append(_place(wall))
+		piece.wall_sizes.append(Vector3(wall[12], wall[13], wall[14]))
+	for entry: Array in about.floors:
+		piece.floor_kinds.append(KINDS[entry[0]])
+		piece.floors.append(_place(entry[1]))
+		piece.floor_sizes.append(Vector2(entry[2][0], entry[2][1]))
+	for entry: Array in about.flights:
+		var ends: Array[Vector3] = [_point(entry[1]), _point(entry[2])]
+		ends.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y < b.y)
+		piece.flights.append_array(ends)
+		piece.flight_widths.append(entry[3])
+	for rail: Array in about.rails:
+		piece.rails.append_array([_point(rail), _point(rail.slice(3))])
+	for outline: Array in about.open:
+		var points := PackedVector2Array()
+		for point: Array in outline:
+			points.append(Vector2(point[0], point[1]))
+		piece.openings.append(points)
+	for entry: Array in about.spots:
+		var place := _place(entry[1])
+		match entry[0]:
+			"counter":
+				piece.counters.append(place)
+				piece.trades.append(entry[2].get_slice("|", 0))
+				## Its frame looks the other way than the kit's.
+				piece.ways_in.append(-float(entry[2].get_slice("|", 1)))
+			"door": piece.doors.append(place)
+			"haunt": piece.haunts.append(place)
+			"post": piece.posts.append(place)
+			## A seat looks down its -Z.
+			"seat": piece.stools.append(place * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
+	for entry: Array in about.lamps:
+		var place := _place(entry[1])
+		if entry[0] == "street":
+			piece.lamps.append(place)
+		else:
+			piece.glows.append(place.origin)
+	for name: String in ["shafts", "mirrors", "airs"]:
+		var places: Array[Transform3D] = piece.get(name)
+		var sizes: PackedVector3Array = piece.get(name.trim_suffix("s") + "_sizes")
+		for entry: Array in about[name]:
+			places.append(_place(entry))
+			sizes.append(Vector3(entry[12], entry[13], entry[14]))
+		piece.set(name.trim_suffix("s") + "_sizes", sizes)
+	for entry: Array in about.mirrors:
+		piece.mirror_eyes.append(_point(entry.slice(15)))
+	for panel: Array in about.panels:
+		piece.panels.append(_place(panel))
+		piece.panel_widths.append(panel[12])
+		piece.panel_lights.append(Vector3(panel[13], panel[14], panel[15]))
+	for hum: Array in about.hums:
+		piece.hums.append(hum[0])
+		piece.hum_places.append(_point(hum.slice(1)))
+		piece.hum_pitches.append(hum[4])
+	for steam: Array in about.steams:
+		piece.steams.append(_point(steam))
+		piece.steam_sizes.append(Vector3(steam[3], steam[4], steam[5]))
+
+
+func _place(numbers: Array) -> Transform3D:
+	return Transform3D(Basis(_point(numbers), _point(numbers.slice(3)), _point(numbers.slice(6))), _point(numbers.slice(9)))
+
+
+func _point(numbers: Array) -> Vector3:
+	return Vector3(numbers[0], numbers[1], numbers[2])
 
 
 func _read(path: String) -> ArrayMesh:

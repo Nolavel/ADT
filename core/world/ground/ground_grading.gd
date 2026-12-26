@@ -1,6 +1,7 @@
 # =============================================================================
 # ground_grading.gd — GroundGrading: cuts the terrain to the ways laid on it and to the
-# floors of the quarters (QuarterPlan), and shows the very ground that people stand on.
+# floors of the quarters (QuarterPlan), opens it where a street stands in it (GroundOpenings),
+# and shows the very ground that people stand on.
 #
 # The collider is a grid of heights, the picture was a second one read from an
 # 8-bit image: on average 0.7 m lower and up to 4 m off, so everybody stood in the
@@ -25,8 +26,13 @@ const PICTURE_UNDER: float = 0.03
 
 static func lay(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPlan]) -> void:
 	var terrain := cut(tree, ways, quarters)
-	if terrain != null:
-		_show(terrain, terrain.shape as HeightMapShape3D, (terrain.shape as HeightMapShape3D).map_data)
+	if terrain == null:
+		return
+	var openings: Array[PackedVector2Array] = []
+	for quarter in quarters:
+		openings.append_array(quarter.openings)
+	GroundOpenings.punch(terrain, openings)
+	_show(terrain, terrain.shape as HeightMapShape3D)
 
 
 ## Without showing it: planners ask as well.
@@ -36,7 +42,7 @@ static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 		push_error("[GroundGrading] no HeightMapShape3D in group 'floor'")
 		return null
 	var shape := terrain.shape as HeightMapShape3D
-	var heights := shape.map_data
+	var heights := GroundOpenings.get_heights(shape)
 	var on_land := ways.filter(func(way: WayLine) -> bool: return way.kind == WayLine.Kind.WALK)
 	for way: WayLine in on_land:
 		_cut(heights, shape, terrain.global_transform, way, true)
@@ -45,9 +51,11 @@ static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 		_cut(heights, shape, terrain.global_transform, way, false)
 	for quarter in quarters:
 		for plate in quarter.places.size():
-			if quarter.kinds[plate] != DeckPlates.Kind.PAD and quarter.kinds[plate] != DeckPlates.Kind.ROOF:
+			if quarter.kinds[plate] != DeckPlates.Kind.PAD and quarter.kinds[plate] != DeckPlates.Kind.ROOF \
+					and not quarter.dressed.has(plate):
 				_cut_under(heights, shape, terrain.global_transform, quarter, plate)
 	shape.map_data = heights
+	shape.set_meta(GroundOpenings.WHOLE, heights)
 	return terrain
 
 
@@ -105,7 +113,7 @@ static func _cut(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Trans
 
 
 ## In the place of the flat plane of the scene, which is what the editor shows.
-static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, heights: PackedFloat32Array) -> void:
+static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D) -> void:
 	var preview := terrain.get_parent().get_parent().get_node_or_null(^"TerrainVisual") as MeshInstance3D
 	var material := preview.material_override as ShaderMaterial if preview != null else null
 	if material == null:
@@ -114,6 +122,7 @@ static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, heights: P
 	preview.mesh = null
 	material.set_shader_parameter("heightmap", null)
 	material.set_shader_parameter("has_heights", true)
-	var picture := GroundPicture.new(heights, shape.map_width, terrain.global_transform, material)
+	var picture := GroundPicture.new(GroundOpenings.get_heights(shape), shape.map_data, shape.map_width, terrain.global_transform, material)
 	preview.add_child(picture)
 	picture.global_position.y = terrain.global_position.y - PICTURE_UNDER
+	picture.add_beside(GroundOpenings.get_faces(shape), material, PICTURE_UNDER)

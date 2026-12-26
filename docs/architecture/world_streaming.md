@@ -48,7 +48,8 @@ it must not be drawn whole.
   in all of them**: they are the first thing such a version drops and the last one sees at night.
 - **The ground is `GroundPicture`**: the grid of the collider in pieces of 64 cells, coarser from afar,
   none of it under the ice. `TerrainVisual` in the scene is what the editor shows; `GroundGrading`
-  empties it. Its material is the one that counts (`tunnel_*`).
+  empties it. Its material is the one that counts (`tunnel_*`). Where a street stands in the slope it is open, and so are the
+  collider and the navmesh (`GroundOpenings`, `transit.md`).
 - **Hovers** far off are one light mesh for all kinds (`HoverShapes.get_far_mesh`), whose lamps grow
   with the distance; near the player they are drawn in full. **People** farther than 90 m have a third
   of the triangles (`Figures.FAR`).

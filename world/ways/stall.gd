@@ -33,10 +33,18 @@ const WOOD: Color = Color("7a5236")
 const CHALK: Color = Color("c7baa1")
 const WARM: Color = Color("ffd9a0")
 
+## Of the trades those one can eat.
+const FOOD: Array[String] = ["BROTH", "SOUP", "HOT BUNS", "TEA", "FISH", "NOODLES"]
+
 ## Somebody is behind the counter and looks.
 var is_minded: bool = false
 ## Which of the dishes and awnings.
 var kind: int = 0
+## What is sold there. Empty for a stall that stands by itself: then it is one of DISHES. A counter
+## in the wall of a house has been drawn with the house, and nobody can stand beside it.
+var trade: String = ""
+## How far to the side people come in to it, between the columns before it.
+var way_in: float = 0.0
 
 var _steam := Steam.new(Vector2(1.5, 1.5))
 var _reader := IrisAccess.new()
@@ -44,27 +52,21 @@ var _reader := IrisAccess.new()
 var _bowl: IrisAccess = null
 var _spots: Array[HoldSpot] = []
 
+## By awning, and the FITTINGS alone for a counter in a wall.
+const FITTINGS: int = -1
 static var _built: Dictionary[int, MassBuilder] = {}
 
 
 func _ready() -> void:
-	var look := kind % AWNINGS.size()
-	if not _built.has(look):
-		_built[look] = MassBuilder.new()
-		_build(_built[look], AWNINGS[look])
-	var body := StaticBody3D.new()
-	body.name = "Body"
-	body.collision_layer = CollisionLayers.WALL
-	body.collision_mask = 0
-	body.add_to_group(&"wall")
-	add_child(body)
-	_built[look].furnish(self, body).visibility_range_end = DETAIL_RANGE
-
-	var title := IrisAccess.make_sign(DISHES[kind % DISHES.size()], 0.0040, 120.0)
-	title.position = Vector3(0.0, 2.24, 1.53)
-	title.modulate = WARM
-	add_child(title)
-
+	if trade.is_empty():
+		_put_up()
+	elif not feeds():
+		return
+	else:
+		if not _built.has(FITTINGS):
+			_built[FITTINGS] = MassBuilder.new()
+			_build_fittings(_built[FITTINGS])
+		_built[FITTINGS].furnish(self).visibility_range_end = DETAIL_RANGE
 	_steam.position = Vector3(-0.12, COUNTER + 0.24, FRONT - 0.26)
 	add_child(_steam)
 	_reader.price = _get_price()
@@ -86,8 +88,39 @@ func _ready() -> void:
 				return _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.TOKEN) > 0), _on_bowl)
 
 
+## Whether one can eat there.
+func feeds() -> bool:
+	return trade.is_empty() or FOOD.has(trade)
+
+
+## Whether it is part of a house.
+func is_in_a_wall() -> bool:
+	return not trade.is_empty()
+
+
+func _put_up() -> void:
+	var look := kind % AWNINGS.size()
+	if not _built.has(look):
+		_built[look] = MassBuilder.new()
+		_build(_built[look], AWNINGS[look])
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.add_to_group(&"wall")
+	add_child(body)
+	_built[look].furnish(self, body).visibility_range_end = DETAIL_RANGE
+
+	var title := IrisAccess.make_sign(DISHES[kind % DISHES.size()], 0.0040, 120.0)
+	title.position = Vector3(0.0, 2.24, 1.53)
+	title.modulate = WARM
+	add_child(title)
+
+
 ## Asked now and then by whoever keeps the stalls.
 func look_for(eye: Vector3) -> void:
+	if not feeds():
+		return
 	_steam.visible = is_minded
 	var is_awake := global_position.distance_squared_to(eye) < AWAKE * AWAKE
 	for spot in _spots:
@@ -169,11 +202,7 @@ static func _build(to: MassBuilder, awning: Color) -> void:
 		to.lamp(Vector3(0.22, 0.03, 0.22), Vector3(x, COUNTER + 0.03, FRONT - 0.26), Color("ff8a3c"), 4.0)
 	for i in 4:
 		to.box(Vector3(0.16, 0.05, 0.16), Vector3(0.66, COUNTER + 0.035 + i * 0.055, FRONT - 0.24), CHALK)
-	## What reads eyes, and what takes tokens.
-	to.box(Vector3(0.3, 0.2, 0.05), Vector3(-1.05, 0.82, FRONT - 0.015), DARK)
-	to.box(Vector3(0.09, 0.3, 0.09), Vector3(-1.3, COUNTER + 0.14, FRONT - 0.12), STEEL)
-	to.lamp(Vector3(0.06, 0.06, 0.02), Vector3(-1.3, COUNTER + 0.24, FRONT - 0.066), IrisAccess.EYE, 4.0)
-	to.box(Vector3(0.22, 0.06, 0.22), Vector3(1.2, COUNTER + 0.04, FRONT - 0.18), IrisAccess.BRASS.darkened(0.3))
+	_build_fittings(to)
 	## The roof on two posts.
 	for side: float in [-1.0, 1.0]:
 		to.block(Vector3(0.09, 2.3, 0.09), Vector3(side * (half + 0.02), 1.15, FRONT - 0.1), STEEL)
@@ -184,3 +213,11 @@ static func _build(to: MassBuilder, awning: Color) -> void:
 	for x: float in [-0.75, 0.75]:
 		to.lamp(Vector3(0.16, 0.2, 0.16), Vector3(x, 2.05, 0.95), WARM, 5.0)
 		to.box(Vector3(0.02, 0.24, 0.02), Vector3(x, 2.26, 0.95), DARK)
+
+
+## What reads eyes, and what takes tokens.
+static func _build_fittings(to: MassBuilder) -> void:
+	to.box(Vector3(0.3, 0.2, 0.05), Vector3(-1.05, 0.82, FRONT - 0.015), DARK)
+	to.box(Vector3(0.09, 0.3, 0.09), Vector3(-1.3, COUNTER + 0.14, FRONT - 0.12), STEEL)
+	to.lamp(Vector3(0.06, 0.06, 0.02), Vector3(-1.3, COUNTER + 0.24, FRONT - 0.066), IrisAccess.EYE, 4.0)
+	to.box(Vector3(0.22, 0.06, 0.22), Vector3(1.2, COUNTER + 0.04, FRONT - 0.18), IrisAccess.BRASS.darkened(0.3))

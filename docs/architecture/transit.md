@@ -240,12 +240,27 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   bridge goes through the helix: its strands are turned so that north and south of Maruyama stay
   open (`ArteryPlanner.HELIX_AT`), and no ramp of an artery comes near a deck. **Run it again after the city has been generated anew or a station has moved**:
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
-- **`QuarterPlanner` writes a quarter from a table** (`lower_doggerland_table.gd`, `west_shore_table.gd`): where floors lie
+- **`QuarterPlanner` writes a quarter from a table** (`lower_doggerland_table.gd`, `west_shore_table.gd`, `bimini_line_table.gd`): where floors lie
   and how high, which flights join them, where houses stand and which way they look. What follows from
   that it works out: a flight that ends in the air goes on down to the ground, a kit
   (`DoggerlandKits`) brings its door, roof, pad, counter and lift, a railing stands along every edge
   one could fall from and nowhere else. **After a change of the table or of a kit**:
   `plan_ways_cli.gd -- quarters`, a second, then `check_ways_cli.gd`.
+- **Streets: a stretch of one is drawn once**, in Blender (`tools/street_kit/`), and everything else follows from the drawing.
+  `StreetPiece` (`assets/streets/*.res`) holds its meshes and what is solid of it: floors, flights, walls, railings, and where
+  somebody sells, sits, stands or comes out. A table names it (`QuarterPlanner.add_piece()`), and from then on it is a quarter like
+  any other. Plates it draws itself are `dressed`: `QuarterBuilder` makes them solid and draws nothing. The planner says where a
+  railing is missing in the drawing. **Never put a wall, a floor or a counter of a street anywhere else than into the drawing.**
+- **Where a street stands in a slope the ground is open** (`QuarterPlan.openings`, `GroundOpenings`): a grid of 6.8 m cannot be cut to
+  a lane two metres wide. The terrain loses whole corners there, and what of it lies beside the hole is put back as triangles, for
+  the collider, the picture and the navmesh. `GroundHeight` still answers as if it were whole: under a street ask `WayMap.get_floor()`.
+- **`IslandStreets` puts up what one sees of them** (`StreetView`), one draw call a group and level of detail. **Their light is baked**
+  into the corners of the meshes, warm, cold and sky apart, and `street_kit.gdshader` mixes them by the hour. So they have render
+  layers of their own (`StreetView.HOUSES`, `GROUND`), and `StreetLights` lends lights for whoever walks there: those on posts light
+  the ground as well and throw the shadows of people, and of nothing else. The bake leaves the light of the posts out of the ground.
+- **Their air** (`StreetAir`) is thick between the houses: near things clear, the next corner still there, the one after it gone.
+  `EnvironmentLightingSystem` asks where the camera is, and within also switches on the reflections of wet stone (SSR) and a grading
+  of its own at night (`street.cube`).
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
   lane, way down to a dock, track of the metro and tube with boxes and looks at every triangle drawn
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a

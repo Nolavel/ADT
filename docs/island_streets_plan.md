@@ -1,8 +1,11 @@
 # The streets of the island
 
-Status: **a scheme, not built** (2026-12-26). Stan stopped the first attempt on this branch: it looked cheap, it led to the houses on
-the ice, and it had been built before anybody had looked at references. This is the scheme that comes first. Building starts on his yes.
-What already stands on `walking-arteries` is work in progress, see *What stays*.
+Status: **approved by Stan on 2026-12-26, the first piece stands** (`bimini_line`, see *The first piece*). The rest of the
+network is a scheme. An earlier attempt on the branch `walking-arteries` was stopped: it looked cheap, it led to the houses on the
+ice, and it had been built before anybody had looked at references.
+
+Names by Stan: **Panama Circle** is the ring round Maruyama, the **Bimini Line** one of the main streets of the city, **Darwin's Gate**
+the eastern tunnel.
 
 What he asked for: walking arteries that join or go through a tunnel into the caldera; tightness right up to the towers;
 the relief, not the houses on the ice; ditches; many references, Blade Runner 1982 among them, then a scheme.
@@ -25,10 +28,11 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 
 | Street | Length | Where |
 |---|---|---|
-| Ring | 2.3 km | round Maruyama, 103–130 m. The path is there |
+| Panama Circle | 2.3 km | the ring round Maruyama, 103–130 m. The path is there |
+| Bimini Line | 0.2 km | from the ring to Darwin's Gate, 110–118 m. Its first 130 m stand |
 | Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m |
 | Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most |
-| Tunnels | 3 | east, The Long Light, 650 m, built; west 530 m, north 630 m |
+| Tunnels | 3 | east, Darwin's Gate, 650 m, built once on `walking-arteries`; west 530 m, north 630 m |
 | Pass | 2.7 km | over the lowest saddle, 240 m, up to 20 %, 14 m clear of every tower |
 | Stairs | 152 | down the fall line, every 80–130 m |
 
@@ -46,7 +50,8 @@ The lines are data: `tools/street_kit/island_streets.json`.
 ![Shelf and gallery in section](concepts/island_streets/scheme_3_shelf_gallery.jpg)
 
 - **Slot**, 33 m from the wall of the market to the tower: lane 1.8, house 8.5, arcade 3, street 9.7, arcade 3, house 7. Columns every
-  5.5–7 m. A second walk at 5.8 m, a bridge every 25–35 m, a drain one can go down into.
+  5.5–7 m. A second walk over the canopies, on the level of the second floors (7 m), a bridge every 15–25 m. A drain one can go
+  down into is still missing.
 - **Water** has its own way everywhere: roof, downpipe, holes in the wall, gutter 0.9 m, culvert under the street, stepped channel.
 - **Nobody sees further than 60 m** along the middle of a street: two bends, and houses that step out by 2.6 m.
 
@@ -66,18 +71,23 @@ which is 22 % of the land.
 2. **Guts**: pipes of 0.7, 0.35 and 0.15 m, coolers, wires. They stand 0.6–1.2 m off the wall.
 3. **Life**: cages, tin rooms on brackets, a lit canopy, one big sign to 12–15 m of front, cells on the roof, crates.
 
-About 25 parts. The box of a house is a mesh of its own; what repeats (cage, tin room, cooler, window, column, grate) is laid out as
-`MultiMesh`, so a street costs draw calls by kinds of parts and not by houses. A house of the sketch is 18,700 triangles, a kit of today
-3,000 to 5,700. Twelve of them, the whole first piece, are 220,000, about as much as 28 people near the player; they still get
-coarser meshes for further away.
+About 25 parts. The scheme wanted them laid out as `MultiMesh`. They are not: a house is one mesh with its light in it, made of
+those parts in Blender (`tools/street_kit/README.md`). That costs one draw call instead of twenty-five, and no light the frame could
+pay for looks like the baked one. In the game a house has about 25,000 triangles up to 35 m, 5,000 up to 105 m and 2,000 beyond.
 
 ## The first piece
 
 ![Plan](concepts/island_streets/scheme_6_first_piece.jpg)
 
-The Narrows from the ring to the first steps: x 322–408, z −193 to −160, street at y 110. Three straights, shifted by 9 m between the
-first and the last, so that the middle of the street is seen for 58 m at most. The kitchen in the dead machine, the steps to the
-market, the house that steps out, the arcade nailed to the tower, the house over the street.
+From Panama Circle over a causeway of 29 m through a gate to a small square, and from there 90 m of slot: x 279–412, z −193 to −160,
+street at y 110. Three straights, shifted by 9 m between the first and the last. The kitchen in the dead machine, the steps to the
+market, the house that steps out, the arcade nailed to the tower, the house over the street. Behind the northern row a lane, a wall
+that holds up the slope of the market, and rooms of tin stacked against it. Over the canopies the second walk, up from the square and
+from the yard at the market steps, with two bridges. In the east a hoarding: there it will go on to Darwin's Gate. Beside it steps
+lead down to the hollow and on to the swale of Lower Doggerland, so that nobody has to turn round.
+
+Drawing: `tools/street_kit/bimini_line.py`. Where it lies: `tools/way_planner/bimini_line_table.gd`. What the game makes of it:
+`docs/architecture/transit.md`, *Streets*.
 
 ## The order, and when a piece is done
 
@@ -94,14 +104,15 @@ Parts, first piece, comparison with Stan, rock and 240 m of the shelf (sketch B)
 - a bot walks the street, the lane, the second walk and the stairs;
 - the frame costs no more than the heaviest place of the game does now (`render_probe`).
 
-**Where it may fall short.** The sketches are drawn by Cycles. The game has glow, fog and AgX, but neither screen-space reflections nor
-ambient occlusion (`environment_lighting_system.gd`), and wet stone and dark corners are half of these pictures. They have to be
-switched on where the streets are, and what that costs only Stan's graphics card can say.
+**What the sketches had and the game has not.** They are drawn by Cycles. The light of everything that stands still the game has from
+Cycles as well, baked into the corners of the meshes, dark corners included. Reflections on wet stone are the engine's (SSR), switched
+on in the streets alone (`StreetAir`); what that costs only Stan's graphics card can say:
+`frame_cost_cli.gd -- bimini`.
 
 ## What stays, what is made anew, what is not touched
 
-- **Stays**: `StreetBed`, `GroundOpenings`, `StreetBuilder` (how a street sits in the ground), The Long Light, the planner and
-  `check_ways_cli.gd`, stalls, people, sound, prices.
+- **Stays**: `GroundOpenings` (how a street sits in the ground), the tunnel, the planner and `check_ways_cli.gd`, stalls, people, sound,
+  prices. `StreetBed` and `StreetBuilder` wait on `walking-arteries` for the streets that need them.
 - **Made anew**: the houses of the Narrows, the paving with its pale line, the smooth green slope.
 - **Dropped**: the way from the tunnel down to the ice (`cold_stairs_table.gd`).
 - **Not touched**: the ice, the decks, the houses on the ice, the north hub (Kits 07–09). A street only comes up to it.

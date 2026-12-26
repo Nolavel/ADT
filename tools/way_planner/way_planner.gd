@@ -104,7 +104,7 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 ## The quarters on the slopes, after everything they have to keep clear of.
 func plan_quarters(tree: SceneTree) -> void:
 	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
-	for table: GDScript in [LowerDoggerlandTable, WestShoreTable]:
+	for table: GDScript in [LowerDoggerlandTable, WestShoreTable, BiminiLineTable]:
 		var quarter := QuarterPlanner.new(tree, table.TITLE, walk)
 		table.fill(quarter)
 		quarter.finish()
@@ -285,7 +285,7 @@ func _plan_ring() -> WayLine:
 		heights.append(_ground.at(point))
 
 	var way := WayLine.new()
-	way.title = "CALDERA PATH"
+	way.title = "PANAMA CIRCLE"
 	way.kind = WayLine.Kind.PATH
 	way.half_width = 3.0
 	way.is_ring = true

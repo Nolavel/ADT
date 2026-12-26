@@ -226,6 +226,10 @@ one is how this file drifted four times.
 - **A quarter on a slope is a plan** (`QuarterPlan`): change its table in `tools/way_planner/`, never the
   data, and run `plan_ways_cli.gd -- quarters`. Floors, doors and counters put up any other way are
   unknown to the ground, the navmesh and the crowd. → `docs/architecture/transit.md`
+- **A street is drawn once, in Blender** (`tools/street_kit/`): houses, the light on them, floors, walls,
+  railings, counters. Nothing of it is put up by hand in the game. Its light is baked: never light
+  `StreetView.HOUSES`. Names by Stan: Panama Circle is the ring round Maruyama, the Bimini Line one
+  of the main streets, Darwin's Gate the tunnel. → `docs/architecture/transit.md`, Streets
 - **The frozen sea is empty.** Over it people live on decks and ways between the towers, at
   the towers' feet, 34 m above the ice. Stops, docks, landing pads and the lifts of the metro
   belong up there. On the ice itself stand pilings.

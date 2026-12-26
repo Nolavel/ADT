@@ -15,6 +15,11 @@ const PLACES: Array[Vector3] = [
 	Vector3(-2.35, 0.0, 0.1), Vector3(2.4, 0.0, 0.0), Vector3(-3.0, 0.0, 0.55), Vector3(3.05, 0.0, 0.5),
 	Vector3(-2.4, 0.0, 1.05), Vector3(2.45, 0.0, 1.0), Vector3(-3.7, 0.0, 0.0), Vector3(3.8, 0.0, -0.1),
 ]
+## Under an arcade, before a counter in a wall.
+const PLACES_IN_AN_ARCADE: Array[Vector3] = [
+	Vector3(-2.2, 0.0, 1.25), Vector3(2.25, 0.0, 1.2), Vector3(-2.95, 0.0, 1.4), Vector3(3.0, 0.0, 1.35),
+	Vector3(-1.5, 0.0, 1.6), Vector3(1.75, 0.0, 1.62), Vector3(-3.7, 0.0, 1.2), Vector3(3.75, 0.0, 1.25),
+]
 const OUT_IN_FRONT: float = 2.3
 const COOKING: Vector2 = Vector2(4.0, 9.0)
 const EATING: Vector2 = Vector2(18.0, 50.0)
@@ -37,7 +42,7 @@ func _init(of_crowd: CrowdSystem, at: Stall, promenade: Promenade) -> void:
 	super._init(of_crowd)
 	stall = at
 	_promenade = promenade
-	_promenade.add_branch(_at(Vector3(0.0, 0.0, OUT_IN_FRONT)), IS_HUNGRY, _come)
+	_promenade.add_branch(_at(Vector3(stall.way_in, 0.0, OUT_IN_FRONT)), IS_HUNGRY, _come)
 	_promenade.go_round(_at(Vector3(0.0, 0.0, 1.5)))
 
 
@@ -102,7 +107,7 @@ func _come(citizen: Citizen) -> bool:
 		return false
 	welcome(citizen)
 	_turns[turn] = citizen
-	citizen.go(_at(Vector3(TURNS[turn].x, 0.0, OUT_IN_FRONT))).go(_at(TURNS[turn]))
+	citizen.go(_at(Vector3(TURNS[turn].x + stall.way_in, 0.0, OUT_IN_FRONT))).go(_at(TURNS[turn]))
 	citizen.wait(crowd.random.randf_range(COOKING.x, COOKING.y), PersonManner.Posture.STAND, _get_yaw() + PI)
 	citizen.then(func(who: Citizen) -> void:
 		_turns.erase(turn)
@@ -116,14 +121,16 @@ func _give_place(citizen: Citizen, at_once: bool) -> bool:
 	if place < 0:
 		return false
 	_places[place] = citizen
-	var at := _at(PLACES[place])
+	var where := PLACES_IN_AN_ARCADE[place] if stall.is_in_a_wall() else PLACES[place]
+	var at := _at(where)
 	if at_once:
 		citizen.place_at(at, 0.0, crowd.get_now())
 	else:
-		citizen.go(_at(Vector3(PLACES[place].x * 0.7, 0.0, 1.7))).go(at)
+		citizen.go(_at(Vector3(where.x * 0.7, 0.0, 1.7))).go(at)
 	citizen.then(_eat)
-	var posture: PersonManner.Posture = PersonManner.Posture.SQUAT if crowd.random.randf() < SQUATS \
-			else POSTURES[crowd.random.randi() % POSTURES.size()]
+	var posture: PersonManner.Posture = PersonManner.Posture.STAND
+	if stall.feeds():
+		posture = PersonManner.Posture.SQUAT if crowd.random.randf() < SQUATS else POSTURES[crowd.random.randi() % POSTURES.size()]
 	citizen.wait(crowd.random.randf_range(EATING.x, EATING.y) * (crowd.random.randf() if at_once else 1.0),
 			posture, _get_yaw() + crowd.random.randf_range(-0.7, 0.7))
 	citizen.then(func(_who: Citizen) -> void: _places.erase(place))
@@ -149,6 +156,9 @@ func _leave(citizen: Citizen) -> void:
 			if taken[i] == citizen:
 				taken.erase(i)
 	var here := stall.global_transform.affine_inverse() * citizen.get_position(crowd.get_now())
+	if stall.is_in_a_wall():
+		citizen.go(_at(Vector3(stall.way_in, 0.0, 1.5)))
+		here.x = stall.way_in
 	citizen.go(_at(Vector3(here.x, 0.0, OUT_IN_FRONT)))
 	citizen.then(func(who: Citizen) -> void: _promenade.take_over(who))
 

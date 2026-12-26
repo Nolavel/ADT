@@ -1,20 +1,42 @@
-# Sketches of streets (Blender)
+# The streets of the island (Blender)
 
-The three pictures and the house sheet of `docs/island_streets_plan.md`. **Not part of the game**: they show what a street is to look
-like before it is built, in its real measures, on the real heights, with the real towers and people of the game.
+A street is drawn once, in Blender 4.3, and the game takes all of it from there: what one sees, the light on it, and what one
+stands on and bumps into. The scheme they follow is `docs/island_streets_plan.md`, how the game puts them up is in
+`docs/architecture/transit.md` (*Streets*).
+
+## A street for the game
 
 ```sh
-godot --headless --path . -s tools/street_kit/dump.gd     # heights, towers, people -> build/
-blender -b -P tools/street_kit/slot.py -- cam=a w=1920 h=1080 s=80 paint=6           # A, at the foot of the tower
-blender -b -P tools/street_kit/slot.py -- cam=d near=26 w=1920 h=1080 s=80 paint=6   # C, against its wall
-blender -b -P tools/street_kit/shelf.py -- cam=a w=1920 h=1080 s=80 paint=6          # B, the outer slope
-blender -b -P tools/street_kit/house.py -- s=40 q=1.35                                # three layers, five kinds
+godot --headless --path . -s tools/street_kit/dump.gd                       # heights, towers, people -> build/, once
+blender -b -P tools/street_kit/bake.py -- piece=bimini_line samples=56      # three levels of detail, light in every corner
+godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line # -> assets/streets/bimini_line.res
+godot --headless --script res://tools/way_planner/plan_ways_cli.gd -- quarters
+godot --headless --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
 ```
 
-Blender 4.3, Cycles on the processor: `w=960 h=540 s=16` takes half a minute, the full size eight. `paint` is the painterly pass.
+`samples=56` takes about 20 minutes on four cores. While something is being moved about: `samples=0` lights everything alike and
+takes a minute and a half, enough for the checker; `about=1` writes nothing but walls, floors, lamps and people, half a minute.
 
-- `kit.py`: the parts (`Kit`: window, cage, pod, cooler, canopy, column, shop, guts, roof, sign, gutter), materials, people, camera.
-- `slot.py`: the first piece. X is 0 at x 322 of the game, Y is `-175.5 - z`, so the plan and the sketch can be laid over each other.
-- `shelf.py`: 330 m of the shelf from (1111, -298) northwards, cut into the hill as `StreetBed` does it.
+- `kit.py`: the parts (`Kit`: house, shop, door, window, cage, pod, canopy, column, sign, steps, catwalk, wall that holds up a slope,
+  hive, gutter), their materials, people. A part also says what is solid of it (`wall_at`, `floor_at`, `steps`, `fence`) and where
+  somebody sells, sits, stands or comes out (`spot`).
+- `bimini_line.py`: the first piece. `build()` is what the game gets, `stage()` what the picture only borrows from it: the tower,
+  passers-by. X is 0 at x 322 of the game, Y is `-175.5 - z`.
+- `bake.py`: every face is cut into cells of 0.45 to 0.85 m, and Cycles says how much light falls on each corner: the warm light of
+  the street, the cold light of the floodlights, and how much of the sky. A face no light gets to is one nobody sees, and is left out.
+- `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
+
+**What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 35 m on, thinner than 0.26 m not from 105 m on
+(`THIN`): nobody says so by hand, every primitive knows how thick it is.
+
+## Pictures of what is not built yet
+
+```sh
+blender -b -P tools/street_kit/bimini_line.py -- cam=a w=1920 h=1080 s=80    # a, d: the approved sketches A and C
+blender -b -P tools/street_kit/sketch_shelf.py -- cam=a w=1920 h=1080 s=80 paint=6
+blender -b -P tools/street_kit/sketch_house.py -- s=40 q=1.35
+```
+
+- `sketch_shelf.py`: 330 m of the shelf from (1111, -298) northwards. `sketch_house.py`: the house sheet of the plan.
 - `island_streets.json`: the lines of the whole network, for the planner when it gets that far.
-- `dump.gd`: run it first; `build/` is not kept in the repository.
+- `build/` is not kept in the repository.

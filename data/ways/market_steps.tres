@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_mssv7"]
+
+[resource]
+script = ExtResource("1_mssv7")
+title = "MARKET STEPS"
+points = PackedVector3Array(352.2, 110, -178.1, 351.8, 110, -183.5, 351.4, 110, -188.5, 351.3, 110, -192.9, 351.3, 113.6, -200.1, 350.8, 113.6, -205.5, 347.6, 113.6, -212.5)
+half_width = 0.8
+lamp_step = inf

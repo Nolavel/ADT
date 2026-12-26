@@ -53,7 +53,7 @@ func _init(world: Node3D) -> void:
 func look() -> Dictionary[String, Vector3]:
 	var found: Dictionary[String, Vector3] = {}
 	for node in _world.find_children("*", "GeometryInstance3D", true, false):
-		if not _is_at_home(node):
+		if not _is_at_home(node) and not node.is_in_group(StreetView.STAND_IN):
 			_look_at(node as GeometryInstance3D, found)
 	_ask_physics(found)
 	_look_at_berths(found)
@@ -62,6 +62,7 @@ func look() -> Dictionary[String, Vector3]:
 		_look_at_decks(level, found)
 	for quarter in WayMap.quarters:
 		_look_at_quarter(quarter, found)
+		_look_at_walls(quarter, found)
 	return found
 
 
@@ -143,6 +144,11 @@ func _fill_quarter(quarter: QuarterPlan) -> void:
 func _fill_stalls() -> void:
 	for quarter in WayMap.quarters:
 		for i in quarter.stalls.size():
+			## Under an arcade the columns stand two metres before it.
+			if quarter.counters.has(i):
+				_add_box(quarter.stalls[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.17, 1.3)), Vector3(1.3, 0.83, 0.48),
+						"%s, counter %d" % [quarter.title, i], false)
+				continue
 			_add_box(quarter.stalls[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 1.45)), Vector3(1.6, 0.95, 0.7),
 					"%s, stall %d" % [quarter.title, i], false)
 	for plates in WayMap.levels:
@@ -261,7 +267,23 @@ func _look_at(drawn: GeometryInstance3D, found: Dictionary[String, Vector3]) -> 
 				continue
 			if _is_in(faces, (box["place"] as Transform3D).affine_inverse() * place, box["half"]):
 				found["%s, in %s" % [_world.get_path_to(drawn), box["what"]]] = (box["place"] as Transform3D).origin
-				break
+				## A stretch of street is one thing from end to end: whatever else it is in has to be said as well.
+				if not drawn.get_parent() is StreetView:
+					break
+
+
+## The walls of a stretch of street are laid by the same hand as its floors, and yet they may stand in a way.
+func _look_at_walls(quarter: QuarterPlan, found: Dictionary[String, Vector3]) -> void:
+	for i in quarter.walls.size():
+		var mesh := BoxMesh.new()
+		mesh.size = quarter.wall_sizes[i]
+		var faces := mesh.get_faces()
+		var bounds := quarter.walls[i] * mesh.get_aabb()
+		for box in _boxes:
+			var place: Transform3D = box["place"]
+			var half: Vector3 = box["half"]
+			if (place * AABB(-half, half * 2.0)).intersects(bounds) and _is_in(faces, place.affine_inverse() * quarter.walls[i], half):
+				found["wall %d of %s, in %s" % [i, quarter.title, box["what"]]] = place.origin
 
 
 func _is_part_of(node: Node, box: Dictionary) -> bool:

@@ -4,6 +4,8 @@
 #   blender -b -P tools/street_kit/bake.py -- piece=bimini_line [samples=96] [only=north_0,ground]
 #   godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line
 #
+# With samples=0 everything is lit alike: enough to ask check_ways_cli.gd whether anything stands in the way.
+#
 # Three lights are baked apart, for the hours change them apart: the warm one of everything that burns in the street
 # (red, green, blue), the cold one of the floodlights over it (one number) and how much of the sky gets there (one
 # number, 1 in the open). A face that gets none of them is a face nobody sees, and is left out.
@@ -64,8 +66,35 @@ def light_at(points, normals, samples, size=.012, lift=.006):
     got = np.empty(3 * n * 4, np.float32); me.color_attributes['Light'].data.foreach_get('color', got); bpy.data.objects.remove(o); bpy.data.meshes.remove(me); bpy.data.materials.remove(m); return got.reshape(n, 3, 4)[:, :, :3].mean(1)
 
 
+def in_game(m, faces_y=False, shines=False):
+    """A frame of the kit in the axes of the game: x along, y up, -z across. A spot looks along its +z there, a lamp shines down its -z."""
+    C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); g = C @ m
+    if not shines: g = g @ C.transposed()
+    if faces_y: g = g @ Matrix.Rotation(math.pi, 4, 'Y')
+    return [round(g[i][j], 5) for j in range(4) for i in range(3)]
+
+
+def point(v): return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
+
+
+def about():
+    """What the game has to know besides the picture, as kit.py has gathered it."""
+    return {**boxes(), 'walls': [in_game(m) + [round(s[0], 4), round(s[2], 4), round(s[1], 4)] for g, m, s in kit.WALLS], 'floors': [[kind, in_game(m), [round(v, 4) for v in s]] for kind, m, s in kit.FLOORS],
+        'flights': [[kind, point(a), point(b), w] for kind, a, b, w in kit.FLIGHTS], 'rails': [point(a) + point(b) for a, b in kit.RAILS], 'spots': [[what, in_game(m, True), name] for what, m, name in kit.SPOTS],
+        'lamps': [[what, in_game(m, shines=True)] for g, what, m in kit.LAMPS], 'steams': [point(p) + [w, h, warm] for p, w, h, warm in kit.STEAMS], 'hums': [[what] + point(p) + [pitch] for what, p, pitch in kit.HUMS], 'open': [[[x, -y] for x, y in q] for q in getattr(PIECE, 'OPEN', [])]}
+
+
+def boxes():
+    """Shafts of light, mirrors and air: where, and three measures each."""
+    G = lambda v: (v[0], v[2], v[1]); q = {'shafts': [], 'mirrors': [], 'airs': [], 'panels': [in_game(m, shines=True) + [w] + [round(c, 4) for c in light] for m, w, light in kit.PANELS]}
+    for a, b, r0, r1 in getattr(PIECE, 'SHAFTS', ()): d = Vector(b) - Vector(a); q['shafts'].append(in_game(Matrix.Translation(a) @ d.to_track_quat('-Z', 'Y').to_matrix().to_4x4(), shines=True) + [round(d.length, 3), r0, r1])
+    for at, yaw, size, eye in getattr(PIECE, 'MIRRORS', ()): q['mirrors'].append(in_game(place(*at, yaw)) + list(G(size)) + point(eye))
+    for a, b in getattr(PIECE, 'AIRS', ()): q['airs'].append(in_game(Matrix.Translation((Vector(a) + Vector(b)) / 2)) + list(G(Vector(b) - Vector(a))))
+    return q
+
+
 def make(k, detail):
-    kit.DETAIL, kit.DRAWS, kit.HELD = detail, detail == 0, []; PIECE.build(k); groups = {}
+    kit.DETAIL, kit.DRAWS = detail, detail == 0; kit.forget(); PIECE.build(k); groups = {}
     for group, v, faces, materials, both in kit.HELD:
         if ONLY and group not in ONLY: continue
         f = groups.setdefault(group, Faces())
@@ -99,10 +128,10 @@ def write(path, cells, warm, cold, sky, names):
 WARM_TOP = 6.0; COLD_TOP = 4.0
 
 
-def only(what):
-    """Which light there is: 'warm', 'cold' or 'sky'."""
+def only(what, with_lamps=True):
+    """Which light there is: 'warm', 'cold' or 'sky'. The lamps of the street may stay out of it."""
     for o in bpy.data.objects:
-        if o.type == 'LIGHT': o.hide_render = what == 'sky' or (what == 'cold') != bool(o.get('cold'))
+        if o.type == 'LIGHT': o.hide_render = what == 'sky' or (what == 'cold') != bool(o.get('cold')) or not with_lamps and o.name.startswith('street')
     for m in bpy.data.materials:
         for node in (m.node_tree.nodes if m.node_tree else ()):
             if node.type == 'EMISSION' and what != 'warm':
@@ -111,13 +140,21 @@ def only(what):
     b = bpy.context.scene.world.node_tree.nodes['Background']; b.inputs[0].default_value = (1, 1, 1, 1); b.inputs[1].default_value = 1.0 if what == 'sky' else 0.0
 
 if __name__ == '__main__':
-    t0 = time.time(); begin((0, 0, 0), 0.0); k = Kit(); os.makedirs(OUT, exist_ok=True); levels = [make(k, d) for d in (0, 1, 2)]; names = list(PAINTS); print('made in %.1f s' % (time.time() - t0))
+    t0 = time.time(); begin((0, 0, 0), 0.0); k = Kit(); os.makedirs(OUT, exist_ok=True); levels = [make(k, 0)]; known = about(); levels += [make(k, d) for d in (1, 2)]; names = list(PAINTS); print('made in %.1f s' % (time.time() - t0))
     order = [(d, g) for d in (0, 1, 2) for g in levels[d]]; points = [p for d, g in order for p in levels[d][g].points]; normals = [p for d, g in order for p in levels[d][g].normals]; print(len(points), 'points')
-    got = {}
-    for what in ('warm', 'cold', 'sky'): t = time.time(); only(what); got[what] = light_at(points, normals, SAMPLES); print('%s %.1f s' % (what, time.time() - t), flush=True)
+    got = {}; print({n: len(v) if isinstance(v, list) else v for n, v in known.items()}, flush=True)
+    if 'about' in arg: json.dump(known, open(OUT + 'about.json', 'w')); sys.exit()
+    lit = np.concatenate([np.full(len(levels[d][g].points), g in getattr(PIECE, 'LIT', ())) for d, g in order]); points, normals = np.asarray(points), np.asarray(normals)
+    for what in ('warm', 'cold', 'sky'):
+        t = time.time(); got[what] = np.full((len(points), 3), 0.0 if SAMPLES else .3, np.float32)
+        if not SAMPLES: continue
+        for some, lamps in ((~lit, True), (lit, False)):
+            if some.any(): only(what, lamps); got[what][some] = light_at(points[some], normals[some], SAMPLES)
+        print('%s %.1f s' % (what, time.time() - t), flush=True)
+    np.savez_compressed(OUT + 'light.npz', **got)
     warm, cold, sky = got['warm'], got['cold'].mean(1), got['sky'].mean(1); start = 0; report = {}
     for d, g in order:
         f = levels[d][g]; n = len(f.points); q = slice(start, start + n); report.setdefault(g, []).append(write(OUT + '%s_%d.bin' % (g, d), f.cells, warm[q], cold[q], sky[q], names)); start += n
-    json.dump({'groups': list(report), 'warm_top': WARM_TOP, 'cold_top': COLD_TOP, 'paints': [dict(PAINTS[n], name=n) for n in names]}, open(OUT + 'piece.json', 'w'), indent=1)
+    json.dump({**known, 'groups': list(report), 'lit': [g for g in report if g in getattr(PIECE, 'LIT', ())], 'warm_top': WARM_TOP, 'cold_top': COLD_TOP, 'paints': [dict(PAINTS[n], name=n) for n in names]}, open(OUT + 'piece.json', 'w'), indent=1)
     for g, q in report.items(): print('%-10s' % g, '  '.join('%6d v %6d t' % x for x in q))
     print('all', [sum(q[d][1] for q in report.values()) for d in (0, 1, 2)], 'triangles, %.1f s' % (time.time() - t0))

@@ -55,7 +55,8 @@ ALLOWED_ORPHANS = {
     "tools/coachwork/check.gd",                          # CLI checks for hinges, grip and LOD transitions
     "tools/city_generator/generate_city_cli.gd",          # the CLI half of generate_city
     "tools/render_probe/frame_cost_cli.gd",               # what a frame costs, by system
-    "tools/street_kit/dump.gd",                        # heights, towers and people for the sketches
+    "tools/street_kit/dump.gd",                           # heights, towers and people for the streets
+    "tools/street_kit/pack_cli.gd",                       # a baked street for the game
     "tools/people_kit/make_moves.gd",                     # the kit behind assets/people/, by hand
     "tools/people_kit/make_looks.gd",                     # the same, after it
     "tools/people_kit/bake_crowd_moves.gd",               # the same, last; again when a manner changes

@@ -11,6 +11,7 @@
 #   - `CinematicLUTBank` blending 6 standard `.cube` 3D LUTs across stratum,
 #     golden hour, moonlit night, and combat/BRPD tension states.
 #   - AgX tonemapping + restrained Forward+ bloom for beacons/tubes/headlights.
+#   - The air of the streets (StreetAir): thick between their houses, gone beside them.
 # =============================================================================
 class_name EnvironmentLightingSystem
 extends Node3D
@@ -69,6 +70,15 @@ var _tension_weight: float = 0.0
 var _last_sun_alt: float = 0.0
 var _last_moon_alt: float = 0.0
 
+var _airs: Array[StreetAir] = []
+## How much of the air round the camera is that of a street, and what stood there before it.
+var _air_share: float = 0.0
+var _fog_color: Color
+var _fog_density: float = 0.0
+var _fog_night: float = 0.0
+## What the colours are graded with outside of any street.
+var _grading: Dictionary = {}
+
 var _preview_active: bool = false
 var _preview_hour: float = 12.0
 var _preview_y: float = NAN
@@ -101,6 +111,7 @@ func on_world_ready(context: WorldContext) -> void:
 
 
 func _process(delta: float) -> void:
+	_breathe()
 	var needs_update: bool = false
 
 	# Smoothly track combat/incident tension for LUT grading.
@@ -132,6 +143,10 @@ func _process(delta: float) -> void:
 
 
 # ── Public API ───────────────────────────────────────────────────────────────
+
+func add_air(air: StreetAir) -> void:
+	_airs.append(air)
+
 
 func set_shadows_enabled(enabled: bool) -> void:
 	_settings.shadows_enabled = enabled
@@ -458,22 +473,90 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 			fog_density = lerpf(fog_density, band_density, band_factor)
 			fog_sky_affect = lerpf(fog_sky_affect, 1.0, band_factor * 0.7)
 
-		env.fog_light_color = fog_col
-		env.fog_density = fog_density
+		_fog_color = fog_col
+		_fog_density = fog_density
+		_fog_night = night_factor
 		env.fog_sky_affect = fog_sky_affect
+		_lay_fog()
 
 	# — Dynamic Cinematic 3D LUT Blending —
-	if _lut_bank != null:
-		var w_dog: float = (1.0 - w_to_manifold) * (1.0 - w_to_glare)
-		var w_man: float = w_to_manifold * (1.0 - w_to_glare)
-		var w_glr: float = w_to_glare
-		var day_base: float = maxf(0.0, 1.0 - night_factor - golden_w * 0.82)
-		var weights: Dictionary = {
-			&"doggerland_day": w_dog * day_base,
-			&"manifold_day": w_man * day_base,
-			&"glare_day": w_glr * day_base,
-			&"golden_hour": golden_w * 0.88,
-			&"nocturne_moon": night_factor * 0.95,
-			&"incident_tension": _tension_weight,
-		}
-		env.adjustment_color_correction = _lut_bank.update_blended_lut(weights)
+	var w_dog: float = (1.0 - w_to_manifold) * (1.0 - w_to_glare)
+	var w_man: float = w_to_manifold * (1.0 - w_to_glare)
+	var w_glr: float = w_to_glare
+	var day_base: float = maxf(0.0, 1.0 - night_factor - golden_w * 0.82)
+	_grading = {
+		&"doggerland_day": w_dog * day_base,
+		&"manifold_day": w_man * day_base,
+		&"glare_day": w_glr * day_base,
+		&"golden_hour": golden_w * 0.88,
+		&"nocturne_moon": night_factor * 0.95,
+		&"incident_tension": _tension_weight,
+	}
+	_grade()
+
+
+# ── The air of the streets ───────────────────────────────────────────────────
+
+## Asks where the eye is, not the player: one looks into a street from outside as well.
+func _breathe() -> void:
+	const SOONER: float = 0.004
+	if _airs.is_empty():
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var share := 0.0
+	for air in _airs:
+		share = maxf(share, air.get_share(camera.global_position))
+	if absf(share - _air_share) > SOONER or share != _air_share and (share == 0.0 or share == 1.0):
+		_air_share = share
+		_lay_fog()
+		_grade()
+		_polish()
+
+
+## Out in the open it thickens evenly with the distance. In a street what is near stays clear, and that is
+## the other kind of fog. The first of its numbers lie where both look alike, so nobody sees it change.
+func _lay_fog() -> void:
+	const ALIKE_DENSITY: float = 0.85
+	const ALIKE_CURVE: float = 0.5
+	var env := _world_env.environment
+	if _air_share <= 0.0:
+		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		env.fog_light_color = _fog_color
+		env.fog_density = _fog_density
+		return
+	var far := sqrt(3.0) * ALIKE_DENSITY / maxf(_fog_density, 0.00001)
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = StreetAir.BEGINS * _air_share
+	env.fog_depth_end = 1.0 / lerpf(1.0 / far, 1.0 / StreetAir.ENDS, _air_share)
+	env.fog_depth_curve = lerpf(ALIKE_CURVE, StreetAir.CURVE, _air_share)
+	env.fog_density = lerpf(ALIKE_DENSITY, StreetAir.DENSITY, _air_share)
+	env.fog_light_color = _fog_color.lerp(StreetAir.NIGHT.linear_to_srgb(), _air_share * _fog_night)
+
+
+## Wet stone mirrors what one sees over it. That costs the frame something, so it is there for the streets alone.
+func _polish() -> void:
+	const FROM: float = 0.3
+	var env := _world_env.environment
+	env.ssr_enabled = _air_share > FROM
+	env.ssr_max_steps = 64
+	env.ssr_fade_in = 0.05
+	env.ssr_fade_out = 0.6
+
+
+## Under so many lamps the night is not blue: a street has a grading of its own. In steps, for with each the
+## whole table is worked out anew.
+func _grade() -> void:
+	const STEPS: float = 5.0
+	const MOST: float = 0.9
+	if _lut_bank == null or _grading.is_empty():
+		return
+	var street := roundf(_air_share * _fog_night * STEPS) / STEPS * MOST
+	var weights := _grading.duplicate()
+	var total := 0.0
+	for key: StringName in weights:
+		total += weights[key]
+		weights[key] *= 1.0 - street
+	weights[&"street"] = total * street
+	_world_env.environment.adjustment_color_correction = _lut_bank.update_blended_lut(weights)

@@ -3,7 +3,8 @@
 #
 # Some work there, at a bench, at a valve, beside a hover that somebody has brought in, and
 # they do so from morning to evening. The others have come out of a door or off the way,
-# sit on a bench or stand about for a while, get talking, and go on.
+# sit on a bench or stand about for a while, get talking, and go on. A few are where no way
+# leads that a crowd could take, at a railing over the street or in a lane: they stay.
 # =============================================================================
 extends CrowdVenue
 class_name YardCrowd
@@ -30,6 +31,8 @@ const COMES_EVERY: float = 2.5
 class Place:
 	var at: Transform3D
 	var is_job: bool = false
+	## Whoever is there does not leave it.
+	var is_post: bool = false
 	var seats: Seats = null
 	var seat: int = -1
 	var who: Citizen = null
@@ -56,6 +59,10 @@ func _init(of_crowd: CrowdSystem, quarter: QuarterPlan, benches: Array[Seats]) -
 		_places.append(job)
 	for at in plan.haunts:
 		_places.append(Place.new(at))
+	for at in plan.posts:
+		var post := Place.new(at)
+		post.is_post = true
+		_places.append(post)
 	for bench in benches:
 		for i in bench.places.size():
 			var seat := Place.new(Transform3D(Basis.IDENTITY, bench.get_front(i)))
@@ -82,6 +89,9 @@ func look_after(now: float) -> void:
 		for place in _places:
 			if place.is_job and is_shift:
 				_put(crowd.make_somebody(MECHANIC), place, now)
+		for place in _places:
+			if place.is_post and crowd.random.randf() < FULL * crowd.get_share(crowd.RHYTHM.strollers):
+				_put(crowd.make_citizen(Promenade.get_mix(_middle.y)), place, now)
 		for i in wanted:
 			var place := _find_free(false)
 			if place != null:
@@ -102,6 +112,8 @@ func direct(citizen: Citizen, _now: float) -> void:
 	var place := _get_place(citizen)
 	if place != null and place.is_job and crowd.get_hour() > SHIFT.x and crowd.get_hour() < SHIFT.y:
 		_work(citizen, place)
+	elif place != null and place.is_post:
+		_stay(citizen, place, 1.0)
 	else:
 		_leave(citizen)
 
@@ -119,12 +131,12 @@ func is_on_ground() -> bool:
 
 
 func _count(of_jobs: bool) -> int:
-	return _places.reduce(func(sum: int, place: Place) -> int: return sum + int(place.is_job == of_jobs), 0)
+	return _places.reduce(func(sum: int, place: Place) -> int: return sum + int(place.is_job == of_jobs and not place.is_post), 0)
 
 
 func _count_guests() -> int:
 	return _places.reduce(func(sum: int, place: Place) -> int:
-			return sum + int(not place.is_job and not _is_free(place)), 0)
+			return sum + int(not place.is_job and not place.is_post and not _is_free(place)), 0)
 
 
 func _is_free(place: Place) -> bool:
@@ -134,7 +146,7 @@ func _is_free(place: Place) -> bool:
 
 
 func _find_free(for_work: bool) -> Place:
-	var free := _places.filter(func(place: Place) -> bool: return place.is_job == for_work and _is_free(place))
+	var free := _places.filter(func(place: Place) -> bool: return place.is_job == for_work and not place.is_post and _is_free(place))
 	return null if free.is_empty() else free[crowd.random.randi() % free.size()]
 
 

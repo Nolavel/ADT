@@ -24,6 +24,7 @@ const LUT_PATHS: Dictionary = {
 	&"golden_hour": "res://assets/luts/golden_hour.cube",
 	&"nocturne_moon": "res://assets/luts/nocturne_moon.cube",
 	&"incident_tension": "res://assets/luts/incident_tension.cube",
+	&"street": "res://assets/luts/street.cube",
 }
 
 var _tables: Dictionary = {}       # StringName -> PackedColorArray (size 4096)

@@ -34,13 +34,14 @@ uniform vec4 finish[64];
 uniform float warm_top = 6.0;
 uniform float cold_top = 4.0;
 uniform vec3 cold_tint : source_color = vec3(0.71, 0.92, 0.96);
-/// The sky of the game is one flat colour. In a slot between houses it has to be stronger than that, or
-/// everything over the lamps is black.
+/// The sky of the game is one flat colour, no brighter where there is all of it. What little of it gets into a
+/// slot between houses has to count for more by day, or it is always night in there.
 uniform float skylight = 1.0;
+uniform float skylight_by_day = 7.0;
 /// What stands in the air at the far end of the street: wet stone takes it at a low angle.
 uniform vec3 haze : source_color = vec3(0.42, 0.54, 0.56);
 /// How much of it burns while the sun is up.
-uniform float by_day : hint_range(0.0, 1.0) = 0.7;
+uniform float by_day : hint_range(0.0, 1.0) = 0.6;
 
 varying flat vec4 paint;
 varying flat vec4 look;
@@ -82,8 +83,10 @@ void fragment() {
 	vec3 lit = vec3(0.0);
 	float rough = look.y;
 	float metal = look.z;
+	float gleam = 0.35;
 	vec2 slope = vec2(0.0);
-	float burning = mix(by_day, 1.0, smoothstep(0.0, 0.25, city_lights));
+	float dusk = smoothstep(0.0, 0.25, city_lights);
+	float burning = mix(by_day, 1.0, dusk);
 
 	if (kind == PLASTER) {
 		float big = texture(grain, p / 24.0).r;
@@ -127,15 +130,17 @@ void fragment() {
 		color = mix(color, vec3(0.10, 0.062, 0.036), 0.55 * from_to(texture(grain, p * 1.7 / 8.0 + 0.61).r, 0.60, 0.72));
 		color = mix(color, vec3(0.02, 0.024, 0.025), 0.45 * damp);
 		color = mix(color, vec3(0.012, 0.015, 0.016), 0.8 * pool);
-		rough = (1.0 - pool) * (0.52 - 0.33 * damp) + 0.035;
+		rough = (1.0 - pool) * mix(0.46, 0.13, damp) + 0.03;
+		gleam = mix(0.5, 0.9, max(damp, pool));
 		metal = 0.0;
-		slope = (texture(cells, p / 5.0).ba - 0.5) * 0.05 * (1.0 - pool);
+		slope = (texture(cells, p / 5.0).ba - 0.5) * 0.045 * (1.0 - pool);
 		float low = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		lit = haze * COLOR.a * (0.03 + 0.55 * pow(low, 5.0)) * (1.0 - smoothstep(0.05, 0.6, rough)) * smoothstep(0.0, 0.25, city_lights) / EXPOSED;
+		lit = haze * COLOR.a * 0.4 * pow(low, 5.0) * (1.0 - smoothstep(0.05, 0.6, rough)) * dusk / EXPOSED;
 	} else if (kind == WATER) {
 		float streak = from_to(texture(grain, p.yx * vec2(1.5 / 20.0, 0.35 / 3.0) + vec2(0.0, TIME * 0.05)).b, 0.53, 0.64);
 		color = mix(base, vec3(0.62, 0.72, 0.72), paint.a * streak);
 		rough = 0.07;
+		gleam = 0.55;
 		metal = 0.0;
 		slope = (texture(cells, p / 3.0 + vec2(TIME * 0.03, 0.0)).ba - 0.5) * 0.4;
 	} else if (kind == PANE) {
@@ -147,14 +152,15 @@ void fragment() {
 		float shape = from_to(texture(grain, p * vec2(1.4, 0.8) * 1.5 / 8.0).r, 0.50, 0.56);
 		lit *= look.w * (0.35 + 0.95 * who) * (1.0 - 0.62 * shape);
 		// People put out the light when they leave, and somebody is always up.
-		lit *= mix(0.35 * step(0.7, who), 1.0, smoothstep(0.0, 0.25, city_lights));
+		lit *= mix(0.35 * step(0.7, who), 1.0, dusk);
 		color = vec3(0.012);
 		rough = 0.08;
 	} else if (kind == LANTERN) {
 		// Tubes behind the skin show as brighter bands, dirt has settled at its foot.
 		float band = 0.62 + 0.22 * sin(at.y * 9.0);
 		float dirt = from_to(texture(grain, p * vec2(1.1, 0.5) / 8.0 + 0.21).r, 0.30, 0.62);
-		float dead = smoothstep(0.10, 0.30, texture(cells, p * 0.42 / 16.0).g);
+		// Here and there a tube has gone out.
+		float dead = from_to(texture(grain, p * vec2(0.5, 0.2) / 8.0 + 0.57).r, 0.36, 0.47);
 		lit = mix(vec3(base.r * 0.9, base.g * 0.56, base.b * 0.35), vec3(base.r, min(base.g * 1.15, 1.0), base.b * 1.5), 0.8 * dirt);
 		lit *= 0.86 * look.w * band * (0.38 + 0.75 * dirt) * (0.45 + 0.75 * dead) * burning;
 		color = vec3(0.05, 0.03, 0.02);
@@ -170,9 +176,9 @@ void fragment() {
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = kind == SLABS || kind == WATER ? 0.55 : 0.35;
-	AO = COLOR.a * COLOR.a * skylight;
-	vec3 chill = cold_tint * cold * cold * cold_top * smoothstep(0.0, 0.25, city_lights);
+	SPECULAR = gleam;
+	AO = COLOR.a * COLOR.a * mix(skylight_by_day, skylight, dusk);
+	vec3 chill = cold_tint * cold * cold * cold_top * dusk;
 	EMISSION = (color * (1.0 - metal) * (warm * burning + chill) + lit) * EXPOSED;
 	if (slope != vec2(0.0)) {
 		float near = 1.0 - smoothstep(18.0, 60.0, away);
