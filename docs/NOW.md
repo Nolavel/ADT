@@ -1,9 +1,9 @@
 # NOW
 
-Last updated: 2026-12-27 by Codex (`codex/ordinata-contour` on `main`)
+Last updated: 2026-12-27 by Codex (`codex/ordinata-shoulder` on `main`)
 
 ## Current task
-pipilazio ordinata PO-05 clay study in tools/coachwork/form.py. Blackrock stays in service.
+pipilazio ordinata PO-06 clay study in tools/coachwork/form.py. Blackrock stays in service.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,

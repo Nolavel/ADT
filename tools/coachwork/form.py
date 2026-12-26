@@ -1,4 +1,4 @@
-"""PO-05. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-06. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,35 +7,35 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO05')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO06')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
 stations=[
-(-2.265, 0.838, 0.424, 0.429, 0.432, 0.43, 0.594, 0.665, 0.53, 0.35, 0.227),
-(-2.257, 0.885, 0.548, 0.548, 0.536, 0.536, 0.708, 0.765, 0.62, 0.401, 0.229),
-(-2.21, 0.923, 0.641, 0.644, 0.631, 0.622, 0.763, 0.832, 0.71, 0.455, 0.214),
-(-2.08, 0.976, 0.759, 0.757, 0.739, 0.72, 0.803, 0.892, 0.79, 0.53, 0.16),
-(-1.87, 1.006, 0.851, 0.85, 0.831, 0.813, 0.869, 0.942, 0.858, 0.609, 0.087),
-(-1.58, 1.02, 0.905, 0.901, 0.881, 0.862, 0.911, 0.972, 0.9, 0.66, 0.01),
-(-1.29, 1.006, 0.929, 0.923, 0.906, 0.887, 0.909, 0.958, 0.909, 0.68, 0),
-(-1.09, 0.971, 0.937, 0.933, 0.922, 0.891, 0.897, 0.933, 0.886, 0.653, 0),
-(-0.94, 0.944, 0.955, 0.948, 0.931, 0.898, 0.893, 0.917, 0.872, 0.648, 0),
-(-0.81, 0.923, 1.011, 0.997, 0.949, 0.9, 0.895, 0.899, 0.849, 0.628, 0),
-(-0.57, 0.906, 1.155, 1.141, 1.067, 0.921, 0.889, 0.889, 0.844, 0.621, 0),
-(-0.332, 0.895, 1.271, 1.249, 1.175, 0.954, 0.893, 0.885, 0.839, 0.618, 0),
-(-0.085, 0.891, 1.341, 1.309, 1.228, 0.976, 0.891, 0.885, 0.832, 0.621, 0),
-(0.285, 0.91, 1.352, 1.32, 1.236, 0.986, 0.907, 0.896, 0.843, 0.634, 0),
-(0.548, 0.94, 1.313, 1.297, 1.234, 0.985, 0.919, 0.911, 0.86, 0.659, 0),
-(0.79, 0.982, 1.258, 1.236, 1.173, 0.97, 0.924, 0.943, 0.901, 0.678, 0),
-(1.018, 1.037, 1.175, 1.156, 1.086, 0.944, 0.917, 0.974, 0.924, 0.706, 0),
-(1.264, 1.087, 1.084, 1.061, 1.002, 0.939, 0.925, 0.996, 0.944, 0.704, 0),
+(-2.265, 0.838, 0.432, 0.437, 0.44, 0.437, 0.59, 0.716, 0.59, 0.35, 0.169),
+(-2.257, 0.885, 0.585, 0.585, 0.572, 0.569, 0.711, 0.812, 0.697, 0.401, 0.175),
+(-2.21, 0.923, 0.709, 0.711, 0.696, 0.683, 0.778, 0.866, 0.763, 0.455, 0.166),
+(-2.08, 0.976, 0.843, 0.84, 0.82, 0.796, 0.82, 0.906, 0.823, 0.53, 0.16),
+(-1.87, 1.006, 0.929, 0.927, 0.906, 0.883, 0.892, 0.942, 0.858, 0.609, 0.087),
+(-1.58, 1.02, 0.967, 0.962, 0.941, 0.918, 0.93, 0.972, 0.9, 0.66, 0.01),
+(-1.29, 1.006, 0.969, 0.963, 0.944, 0.923, 0.921, 0.958, 0.909, 0.68, 0),
+(-1.09, 0.971, 0.97, 0.966, 0.927, 0.935, 0.949, 0.962, 0.918, 0.695, 0),
+(-0.94, 0.952, 0.979, 0.972, 0.952, 0.95, 0.965, 0.971, 0.927, 0.703, 0),
+(-0.81, 0.941, 1.029, 1.015, 0.987, 0.97, 0.975, 0.974, 0.933, 0.714, 0),
+(-0.57, 0.934, 1.163, 1.149, 1.082, 0.993, 0.979, 0.977, 0.934, 0.719, 0),
+(-0.332, 0.932, 1.271, 1.249, 1.188, 1.011, 0.98, 0.978, 0.937, 0.724, 0),
+(-0.085, 0.934, 1.341, 1.309, 1.231, 1.025, 0.984, 0.982, 0.937, 0.727, 0),
+(0.285, 0.949, 1.352, 1.32, 1.239, 1.034, 0.984, 0.982, 0.936, 0.733, 0),
+(0.548, 0.969, 1.313, 1.297, 1.235, 1.035, 0.983, 0.982, 0.938, 0.734, 0),
+(0.79, 0.997, 1.258, 1.236, 1.175, 1.014, 0.978, 0.981, 0.94, 0.728, 0),
+(1.018, 1.042, 1.175, 1.156, 1.09, 0.975, 0.961, 0.99, 0.937, 0.716, 0),
+(1.264, 1.087, 1.084, 1.061, 1.004, 0.95, 0.946, 1.003, 0.948, 0.706, 0),
 (1.483, 1.096, 1.009, 1.0, 0.963, 0.928, 0.933, 0.988, 0.917, 0.668, -0.017),
 (1.682, 1.082, 0.94, 0.934, 0.919, 0.909, 0.904, 0.947, 0.874, 0.606, -0.06),
 (1.916, 1.05, 0.866, 0.857, 0.845, 0.837, 0.85, 0.857, 0.79, 0.551, -0.158),
 (2.103, 0.993, 0.771, 0.769, 0.763, 0.751, 0.75, 0.737, 0.671, 0.488, -0.24),
-(2.246, 0.936, 0.645, 0.643, 0.63, 0.607, 0.581, 0.546, 0.508, 0.397, -0.322),
-(2.26, 0.917, 0.545, 0.545, 0.54, 0.532, 0.52, 0.481, 0.367, 0.332, -0.327)]
+(2.246, 0.983, 0.645, 0.643, 0.63, 0.607, 0.606, 0.573, 0.527, 0.412, -0.285),
+(2.275, 0.984, 0.523, 0.524, 0.526, 0.52, 0.511, 0.501, 0.479, 0.36, -0.297)]
 verts=[];faces=[]
 for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     # Narrow glasshouse through the waist, rising shoulder behind B pillar.
@@ -48,15 +48,48 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     for x,zz in rail:
         zz+=.047*min(1,max(0,(zz-.965)/.31))
         zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
-        verts.append((x,-y-s*(x/w)**(3.5 if y>0 else 2.6),zz))
+        depth=y+s*(x/w)**(3.5 if y>0 else 2.6)
+        j=len(verts)%15
+        if i==len(stations)-1 and j>=9:
+            break
+        if i in (19,20,21) and j>=10:
+            # Keep hidden sill stations in increasing depth order under the deck.
+            depth=(1.60,1.73,1.842)[i-19]
+            if i==21:
+                x=(1.018,.985,.826,.375,0)[j-10]
+                zz=(.328,.223,.177,.17,.17)[j-10]
+        if i==len(stations)-2 and j>=9:
+            x,depth,zz=[(1.014,1.954,.464),(1.009,1.949,.347),(.979,1.938,.256),
+                        (.925,1.926,.191),(.79,1.923,.174),(0,1.924,.17)][j-9]
+        verts.append((x,-depth,zz))
     if i:
-        for j in range(14):
+        for j in range(8 if i==len(stations)-1 else 14):
             p=(i-1)*15+j
             faces.append((p,p+15,p+16,p+1))
 # End closures from crown to undertray.
 for row in [0,len(stations)-1]:
     start=row*15
-    # Bridge crown and sill with two intermediate horizontal rings.
+    if row:
+        # Carry the deck rails around the bumper. Reduce density under the floor.
+        edge=start-15+9
+        prev=list(range(start,start+9))+[edge]
+        faces.append((start+8,edge,edge-1))
+        for step,(depth,z,width,sweep) in enumerate([
+            (2.297,.392,1.006,.296),(2.272,.265,.981,.279),
+            (2.208,.194,.923,.253),(2.077,.17,.818,.121)],1):
+            ring=[]
+            for j in range(9):
+                t=verts[start+j][0]/stations[row][1]
+                ring.append(len(verts))
+                verts.append((width*t,-depth+sweep*t**3.5,z))
+            ring.append(edge+step)
+            for j in range(9):
+                faces.append((ring[j],ring[j+1],prev[j+1],prev[j]))
+            prev=ring
+        for j in range(9):
+            faces.append((prev[j],edge+5,prev[j+1]))
+        continue
+    # Bridge the nose and sill with three intermediate horizontal rings.
     upper=list(range(start,start+10))
     lower=[start+14,start+13,start+12,start+11,start+10,start+9]
     for step in [1,2,3]:
@@ -67,20 +100,20 @@ for row in [0,len(stations)-1]:
             k=int(t)
             low=V(verts[lower[k]]).lerp(V(verts[lower[k+1]]),t-k)
             point=a.lerp(low,step/4)
-            point.y+=(.016 if row==0 else -.05)*(1-j/9)*sin(step*pi/4)
+            point.y+=.016*(1-j/9)*sin(step*pi/4)
             ring.append(len(verts))
             verts.append(tuple(point))
         ring.append(start+9)
         def bridge(ids):
             face=tuple(dict.fromkeys(ids))
-            faces.append(face if row==0 else face[::-1])
+            faces.append(face)
         for j in range(9):
             bridge([upper[j],upper[j+1],ring[j+1],ring[j]])
         upper=ring
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-05',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-06',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -102,7 +135,7 @@ def pocket(name,p,rot,r,length):
 for side in [-1,1]:
     for y in [1.414,-1.38]:
         pocket('Module well',(side*1.074,y,.341),(0,pi/2,0),.446,.824)
-    pocket('Lamp well',(side*.751,2.199,.688),(radians(103),0,0),.139,.528)
+    pocket('Lamp well',(side*.758,2.171,.708),(radians(98),0,0),.133,.48)
 # One continuous lower mouth, with raised corners under each lamp.
 outline=[(0,.348),(.36,.362),(.41,.39),(.47,.455),(.54,.476),
          (.76,.49),(.836,.513),(.872,.453),(.846,.344),
@@ -172,15 +205,15 @@ def screen(u,v):
     width=.567+.147*v-.054*(1-v)**8-.052*v**10
     return u*width,(.17-.025*u**4+.045*u**12)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
-    return u*(.606-.20*(1-v)**9),-(.826+.103*u**4+v*(.465-.157*u**4))
+    return u*(.598-.18*(1-v)**6),-(.836+.102*u**4+v*(.459-.134*u**4))
 patch('Windscreen',screen)
 patch('Backlight',backlight)
 for side in (-1,1):
     def quarter(u,v):
         t=(u+1)/2
-        width=.004+.17*(1-u*u)**.82*(1-.09*u)
-        x=.735+.052*t+.008*(1-u*u)-width*(1-v)
-        return side*x,.679-1.764*t-.079*(1-v)
+        width=.003+.172*(1-u*u)**.64*(1+.19*u)
+        x=.753+.023*t+.008*(1-u*u)-width*(1-v)
+        return side*x,.742-1.707*t-.036*(1-v)
     patch('Side daylight',quarter)
     shut=[on_skin(side*(.648-.214*t),.918+1.255*t) for t in (i/100 for i in range(101))]
     start_z=shut[-1].z
@@ -196,7 +229,7 @@ def tail(u):
     return p+n*.002
 line('Tail reveal',[tail(i/120) for i in range(-120,121)],.006)
 def valance(u):
-    ok,p,n,_=skin.ray_cast((.922*u,-3,.414-.033*u**4),(0,1,0))
+    ok,p,n,_=skin.ray_cast((.91*u,-3,.415-.013*u**4),(0,1,0))
     if not ok:raise ValueError(u)
     return p+n*.002
 line('Valance split',[valance(i/120) for i in range(-120,121)],.0025)
@@ -216,7 +249,7 @@ def setcam(p,lens):
     cam.location=p;cam.data.lens=lens;cam.rotation_euler=(V((0,0,.679))-cam.location).to_track_quat('-Z','Y').to_euler()
 setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO05.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO06.blend'),compress=True)
 for name,params in views.items():
     if name in os.getenv('VIEWS',' '.join(views)):
         setcam(*params)
@@ -242,3 +275,26 @@ if 'Zebra' in os.getenv('VIEWS','Zebra'):
     sc.cycles.samples=6
     sc.render.filepath=str(out/'Zebra.png')
     b.ops.render.render(write_still=True)
+
+# Evaluate highlights without baking a finish into the saved clay model.
+if 'Paint' in os.getenv('VIEWS','Paint'):
+    guides.hide_render=False
+    output=clay.node_tree.nodes.get('Material Output')
+    shader=clay.node_tree.nodes.get('Principled BSDF')
+    clay.node_tree.links.new(shader.outputs[0],output.inputs[0])
+    shader.inputs['Base Color'].default_value=(.046,.088,.155,1)
+    shader.inputs['Metallic'].default_value=.69
+    shader.inputs['Roughness'].default_value=.28
+    shader.inputs['Coat Weight'].default_value=.52
+    shader.inputs['Coat Roughness'].default_value=.19
+    pane=glass.node_tree.nodes.get('Principled BSDF')
+    pane.inputs['Base Color'].default_value=(.009,.019,.036,1)
+    pane.inputs['Roughness'].default_value=.24
+    inner.node_tree.nodes.get('Principled BSDF').inputs[0].default_value=(.008,.012,.019,1)
+    area((1,0,6),8,3,630)
+    area((-4,-3,2),6,.6,360)
+    sc.cycles.samples=int(os.getenv('SAMPLES','16'))
+    for view in ('Three','Rear','Profile'):
+        setcam(*views[view])
+        sc.render.filepath=str(out/('Paint'+view+'.png'))
+        b.ops.render.render(write_still=True)

@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-06 (Codex)
+
+Raise the waist and hood, reshape lamp surrounds and quarter glass, and carry
+deck loops below the bumper. Check shoulder sections and shell topology in Blender.
+
+*Подняты борт и капот. Перестроены гнёзда фар, боковое окно и низ кормы.*
+
 ## 2026-12-27 — pipilazio ordinata PO-05 (Codex)
 
 Revise the nose, canopy and tail. Match the study cameras to reference views
