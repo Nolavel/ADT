@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 - The Bimini Line, first piece
+
+A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot
+90 m long at the foot of a tower, a lane behind it, a second walk over the canopies, steps to the market. It is drawn once in Blender
+(`tools/street_kit/`): houses, baked light, floors, walls, counters. New: `StreetPiece`, `IslandStreets`, `StreetLights`, `StreetAir`
+(thick air, wet stone, a grading of its own), `GroundOpenings` (holes in the terrain). The ring is called Panama Circle now.
+> *Первый кусок Bimini Line: ворота от Panama Circle, щель у ноги башни, переулок, второй ярус над козырьками, лавки и очереди, мокрый камень. Дома и свет сделаны в Blender.*
+
 ## 2026-12-27 — pipilazio ordinata PO-06 (Codex)
 
 Raise the waist and hood, reshape lamp surrounds and quarter glass, and carry
