@@ -69,6 +69,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
 	WaySystem,                   # ← paths, decks over the ice, docks; cuts the ground, so it stands before everyone who asks how high that is
+	LowerDoggerlandPilot,        # ← pilot 3-terrace lower Doggerland block with rooftop hover-car pads (docs/doggerland_lower_district_plan.md)
 	TubeNetworkSystem,           # ← Futurama-style pneumatic tube network and TUBE_TRANSIT ride orchestration
 	HoverMetroSystem,            # ← 3 levitating public transit HoverMetro lines (Ice Ring, Axis Express, Manifold Ring)
 	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers

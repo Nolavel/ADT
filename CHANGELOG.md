@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland pilot terraced block (`world-10km-strata`)
+
+Built `LowerDoggerlandPilot` (`world/doggerland/lower_doggerland_pilot.gd`, registered after
+`WaySystem` in `world.gd`) on the profiled clear slope `(368, -274)` (`108.6–119.4 m`): three
+cascading concrete terraces with deep buttresses/stilts, rusty cantilevered add-ons, `3.2 m`
+navmesh-safe alley, `20.8°` ramps, stall alcove, cables, 4 shadowless sodium lights, and three
+staggered `5 × 7 m` rooftop H-pads holding live `HoverCar` instances. All batched via `MassBuilder`.
+
+> *Собран пилотный квартал нижнего Доггерлэнда на склоне `(368, -274)`: 3 террасы со сваями, переулок `3.2 м`, пандусы `20.8°`, лавка еды с тёплым натрием, 3 разнесённых крышных пада `5×7 м` с разметкой `H` и живыми `HoverCar`.*
+
 ## 2026-12-26 - Lower Doggerland terraced district concept & plan
 
 Added `docs/doggerland_lower_district_plan.md` and three concept/blueprint sheets in
