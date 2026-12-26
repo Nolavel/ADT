@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Citadel cladding (Codex)
+
+Bake four facade codes into Maruyama's Glare mesh. Filter panel joints and
+runoff by pixel footprint. Add terrace service bays, rails and side ledges
+to the existing surface. The far index buffer keeps the same triangle count.
+
+*На цитадели появились медная облицовка с патиной, швы, потёки и служебные входы.*
+
 ## 2026-12-26 — Glare citadel (Codex)
 
 Replace Maruyama's needle with a cantilevered council complex and open court.
