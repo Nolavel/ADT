@@ -6,7 +6,9 @@ collider has to find in its place stands there as well.
 
 Everything round a tube has its origin in the middle of it, and the tube goes along Y. Parts: the Ring of one tube;
 the Pair, two of them at one distance, the tube away from Maruyama at +X; the Hoop round both where a mast holds
-them; the Mast, a metre of it, to be drawn out as long as it has to be, and the Saddle on top of it. The WayIn stands
+them; the Mast, a metre of it, to be drawn out as long as it has to be, and the Saddle on top of it. Beside a tower
+the Arm takes the place of the mast, a metre of it along Z with its top at the origin, with the Bracket at the wall;
+over the clouds the Engine takes that of both, and hangs under the hoop like the saddle. The WayIn stands
 on the floor under its bell, with the board towards +Z; the WayOut as well, and one flies out of it towards +Z; the
 Strip on the floor before it says where one lands. Sign takes the colour of the line in the game."""
 import sys
@@ -76,6 +78,38 @@ def saddle():
     box((.47,-.95,0),(.10,.14,.14),'Carbon')
     box((.53,-.95,0),(.04,.08,.08),'Stop')
 
+def arm():
+    # As with the mast: it is drawn out along Z, so every face looks along an axis.
+    box((0,-.30,.5),(.46,.60,1),'Steel')
+    box((0,-.30,.5),(.50,.16,1),'Carbon')
+    for s in [-1,1]:
+        box((s*.252,-.30,.5),(.012,.05,1),'Copper')
+
+def bracket():
+    box((0,-1.05,.05),(1.30,2.90,.10),'Carbon',.02)
+    box((0,-1.05,.13),(.96,2.50,.10),'Steel',.02)
+    box((0,-.30,.40),(.62,.74,.50),'Steel',.03)
+    rail([(0,-2.12,.16),(0,-1.30,1.02),(0,-.62,1.72)],.13,'Steel',8)
+    box((0,-2.08,.24),(.42,.42,.20),'Alloy',.02)
+    box((0,-.63,1.74),(.54,.16,.62),'Alloy',.02)
+    for x in [-.54,.54]:
+        for y in [.20,-2.30]:
+            box((x,y,.115),(.12,.12,.05),'Alloy')
+    box((0,-1.42,.19),(.30,.06,.03),'Warm')
+
+def engine():
+    crisp(sweep([[(x*w,h,z*d) for x,z in [(-1,-1),(1,-1),(1,1),(-1,1)]] for h,w,d in
+                 [(-.42,.40,.40),(-.10,.95,.34),(.12,1.10,.30),(.20,1.10,.24)]],'Steel',0,True))
+    crisp(sweep([[(r*math.sin(a),h,r*math.cos(a)) for a in [math.tau*(i+.5)/8 for i in range(8)]] for h,r in
+                 [(-.34,.44),(-.52,.70),(-.70,.80),(-1.52,.80),(-1.74,.68)]],'Carbon',0,True))
+    # A band of light round it, and the air it stands on below.
+    hoop([(.765,-.60),(.80,-.62),(.80,-.67),(.765,-.67)],'Warm',step=45)
+    hoop([(.70,-1.74),(.70,-1.86),(.62,-1.90),(.40,-1.90),(.40,-1.76)],'Steel',step=15)
+    flat(.40,0,-1.80,'Cool',-1)
+    for i in range(4):
+        x,_,z = at(.80,0,45+90*i)
+        rail([(x*1.0,-.78,z*1.0),(x*1.16,-1.10,z*1.16),(x*1.02,-1.50,z*1.02)],.05,'Alloy',6)
+
 # -- The ways in and out --------------------------------------------------------
 
 def bell():
@@ -94,6 +128,16 @@ def board(width, height, at_height, z, ear):
     box((0,at_height-height/2-.035,z),(width,.05,.10),'Sign')
     for s in [-1,1]:
         rail([(s*ear[0],at_height,z-.04),(s*ear[0],at_height,ear[1])],.04,'Alloy',6)
+
+def map_frame():
+    # As in tube_bell.gd and tube_map.gd: the drawing lies on it, a hair before the origin.
+    w,h = 1.6,1.2
+    box((0,0,-.045),(w+.10,h+.10,.07),'Carbon',.015)
+    box((0,-h/2-.085,-.045),(w+.10,.05,.10),'Sign')
+    box((0,h/2+.075,.01),(w+.10,.05,.18),'Steel',.01)
+    for s in [-1,1]:
+        box((s*(w/2+.035),0,-.004),(.03,h,.02),'Alloy')
+        rail([(s*.45,.30,-.07),(s*.45,-.30,-.07)],.03,'Alloy',6)
 
 def way_in():
     # Where one stands: a dark plate let into the floor, a circle of light round the feet.
@@ -114,6 +158,10 @@ def way_in():
     for s in [-1,1]:
         rail([(s*.34,3.35,-1.95),(s*.62,3.42,-1.72),(s*.86,3.55,-1.10),(s*.84,3.68,-.68)],.07,'Alloy',7)
         rail([(s*.86,3.545,-1.16),(s*.86,3.56,-1.02)],.095,'Carbon',7)
+    # The map of the tubes hangs beside it on two arms.
+    moved(map_frame,aside(1.78,1.86,-1.58) @ Matrix.Rotation(-.3,4,'Z'))
+    for y in [2.12,1.62]:
+        rail([(.40,y,-2.0),(.95,y,-1.98),(1.40,y,-1.80)],.045,'Alloy',7)
     # What reads the eye, on the machine.
     box((0,1.98,-1.755),(.34,.44,.08),'Rubber',.01)
     plate([(.055*math.cos(i*math.pi/4),2.07+.055*math.sin(i*math.pi/4),-1.712) for i in range(8)],'Cool',(0,0,1))
@@ -140,6 +188,7 @@ def strip():
         plate([(s*1.02,.012,.9),(s*1.10,.012,.9),(s*1.10,.012,6.6),(s*1.02,.012,6.6)],'Mark',(0,1,0))
 
 for name,build in [('Ring',ring),('Pair',pair),('Hoop',big_hoop),('Mast',mast),('Saddle',saddle),
+                   ('Arm',arm),('Bracket',bracket),('Engine',engine),
                    ('WayIn',way_in),('WayOut',way_out),('Strip',strip)]:
     section(name)
     build()

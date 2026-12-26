@@ -2,8 +2,9 @@
 # tube_crowd.gd — TubeCrowd: the people at a stop of the tubes.
 #
 # They come from the nearest way, wait before the bell one behind the other, step under it
-# when their slot comes by and are gone (TubeFliers). Those who come out land on their feet
-# and walk off. Where no way is near they have one of their own (TubePlan.homes).
+# when their time has come and are gone (TubeFliers). Those who come out land on their feet
+# and walk off. Where no way is near they come out of the towers there and go into them, or
+# they have a way of their own (TubePlan.homes).
 # =============================================================================
 extends CrowdVenue
 class_name TubeCrowd
@@ -13,6 +14,8 @@ const NEAR: float = 120.0
 const QUEUE: int = 4
 ## On foot from the way to the bell and back, metres.
 const LONGEST_WAY: float = 150.0
+## A way farther off than that is not theirs, metres.
+const BESIDE: float = 60.0
 ## From the middle of the bell to the first who waits, and from one to the next.
 const FIRST: float = 2.35
 const BEHIND: float = 0.95
@@ -28,10 +31,12 @@ const COMES_EVERY: float = 7.0
 
 var _tubes: TubeSystem
 var _bell: TubeBell
+## The way they come by, or null.
 var _pavement: Promenade
 var _queue: Array[Citizen] = []
 var _coming: int = 0
-var _is_going: bool = false
+## Whoever has stepped under the bell, or null.
+var _going: Citizen = null
 var _is_open: bool = false
 ## Every few metres of the way of their own, from the bell outwards, on its floor.
 var _home := PackedVector3Array()
@@ -45,6 +50,9 @@ func _init(of_crowd: CrowdSystem, tubes: TubeSystem, stop: int) -> void:
 	_tubes = tubes
 	_bell = tubes.bells[stop]
 	_pavement = crowd.get_promenade(_bell.global_position)
+	if _pavement.get_distance(_bell.global_position) > BESIDE \
+			and WorldSystems.find_deck_level(_bell.global_position.y) >= 0:
+		_pavement = null
 	tubes.fliers.greeters[stop] = self
 
 
@@ -55,6 +63,8 @@ func look_after(now: float) -> void:
 				and not (crowd.is_seen(at) and not crowd.is_far(at, 50.0)):
 			crowd.dismiss(citizen)
 	_queue = _queue.filter(func(who: Citizen) -> bool: return who.venue == self)
+	if _going != null and _going.venue != self:
+		_going = null
 	for citizen: Citizen in _leaving.keys():
 		if citizen.venue != self:
 			_leaving.erase(citizen)
@@ -68,7 +78,11 @@ func look_after(now: float) -> void:
 	_send_up_the_first(now)
 	if _queue.size() + _coming >= wanted:
 		return
-	if _home.is_empty():
+	if _pavement == null:
+		if now > _next_comes:
+			_next_comes = now + COMES_EVERY * crowd.random.randf_range(0.6, 1.4)
+			crowd.doors.send_out_to(_get_place(_queue.size()), _line_up)
+	elif _home.is_empty():
 		if _pavement.has_in_view(_bell.global_position):
 			_coming += 1
 			_pavement.expect_turn_off(_get_place(1), _come)
@@ -85,7 +99,7 @@ func look_after(now: float) -> void:
 func _open(wanted: int, now: float) -> void:
 	const JUST_BEGUN: float = 4.0
 	_is_open = true
-	if _home.is_empty() and not TubeSystem.PLAN.homes[_bell.stop].is_empty():
+	if _home.is_empty() and not TubeSystem.plan.homes[_bell.stop].is_empty():
 		_pave()
 	if now > JUST_BEGUN and not _is_unnoticed(_bell.global_position):
 		return
@@ -94,7 +108,8 @@ func _open(wanted: int, now: float) -> void:
 
 
 func _make_somebody(at: Vector3, now: float) -> Citizen:
-	var citizen := crowd.make_citizen(TubeFliers.MIX)
+	var is_high := _bell.global_position.y > WorldSystems.STRATUM_DOGGERLAND_TOP
+	var citizen := crowd.make_citizen(TubeFliers.MIX_HIGH if is_high else TubeFliers.MIX)
 	welcome(citizen)
 	citizen.place_at(at, _get_yaw(), now)
 	_queue.append(citizen)
@@ -109,7 +124,7 @@ func _is_unnoticed(at: Vector3) -> bool:
 func _pave() -> void:
 	var space := crowd.get_world_3d().direct_space_state
 	var before := _get_place(0)
-	for to in TubeSystem.PLAN.homes[_bell.stop]:
+	for to in TubeSystem.plan.homes[_bell.stop]:
 		var steps := maxi(ceili(before.distance_to(to) / CrowdSystem.STEP_ON_GROUND), 1)
 		for i in steps:
 			var at := before.lerp(to, float(i + 1) / steps)
@@ -132,6 +147,8 @@ func take_in(citizen: Citizen, at: Vector3, yaw: float) -> void:
 ## Nobody has anything to do here but wait for their turn.
 func direct(citizen: Citizen, now: float) -> void:
 	var turn := _queue.find(citizen)
+	if citizen == _going:
+		return
 	if turn < 0:
 		if not _leaving.has(citizen):
 			_leaving[citizen] = true
@@ -159,7 +176,19 @@ func _come(citizen: Citizen) -> void:
 	crowd.send_along(citizen, points)
 
 
+## Somebody who has come all the way already.
+func _line_up(citizen: Citizen) -> void:
+	if _queue.size() >= QUEUE:
+		crowd.doors.find_way_back(citizen, crowd.get_now())
+		return
+	welcome(citizen)
+	_queue.append(citizen)
+
+
 func _walk_off(citizen: Citizen, from: Vector3) -> void:
+	if _pavement == null:
+		crowd.doors.find_way_back(citizen, crowd.get_now())
+		return
 	if not _home.is_empty():
 		for point in _home:
 			citizen.go(point)
@@ -175,7 +204,7 @@ func _walk_off(citizen: Citizen, from: Vector3) -> void:
 
 
 func _send_up_the_first(now: float) -> void:
-	if _is_going or _queue.is_empty() or not crowd.is_far(_bell.global_position, PLAYER_NEAR):
+	if _going != null or _queue.is_empty() or not crowd.is_far(_bell.global_position, PLAYER_NEAR):
 		return
 	var first := _queue[0]
 	if first.is_walking() or first.is_astray() or first.get_position(now).distance_to(_get_place(0)) > 0.8:
@@ -183,7 +212,7 @@ func _send_up_the_first(now: float) -> void:
 	var slot := _tubes.fliers.promise(_bell.stop, STEPS_UP, STANDS)
 	if slot == null:
 		return
-	_is_going = true
+	_going = first
 	_queue.pop_front()
 	first.drop_plans(now)
 	crowd.keep_out_of_reach(first)
@@ -194,7 +223,7 @@ func _send_up_the_first(now: float) -> void:
 
 
 func _hand_over(citizen: Citizen, slot: TubeFliers.Flier) -> void:
-	_is_going = false
+	_going = null
 	if citizen.venue != self:
 		return
 	crowd.dismiss(citizen)
@@ -204,10 +233,10 @@ func _hand_over(citizen: Citizen, slot: TubeFliers.Flier) -> void:
 
 ## Of whoever waits: towards the bell.
 func _get_yaw() -> float:
-	var line := TubeSystem.PLAN.queues[_bell.stop]
+	var line := TubeSystem.plan.queues[_bell.stop]
 	return atan2(-line.x, -line.z)
 
 
 func _get_place(turn: int) -> Vector3:
-	var line := TubeSystem.PLAN.queues[_bell.stop]
+	var line := TubeSystem.plan.queues[_bell.stop]
 	return _bell.global_position + line * (FIRST + BEHIND * turn) + line.cross(Vector3.UP) * sin(turn * 2.4) * 0.22

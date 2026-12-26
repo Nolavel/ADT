@@ -74,6 +74,7 @@ var _memories: ActorMemoryRegistry
 var _figures: Figures
 var _far_figures: Figures
 var _venues: Array[CrowdVenue] = []
+var doors: DoorsCrowd
 var inspection: Inspection
 var _promenades: Array[Promenade] = []
 var _platforms: Array[PlatformCrowd] = []
@@ -188,7 +189,8 @@ func _open_ways(ways: WaySystem) -> void:
 			if other != null and other.get_distance(at) < BETWEEN_WAYS:
 				_join(promenade, other, at)
 				_join(other, promenade, at)
-	_venues.append(DoorsCrowd.new(self))
+	doors = DoorsCrowd.new(self)
+	_venues.append(doors)
 
 
 func _join(from: Promenade, to: Promenade, at: Vector3) -> void:

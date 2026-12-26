@@ -59,6 +59,17 @@ func look_after(now: float) -> void:
 			_send_out(door, other * Vector3(0.0, 0.0, OUTSIDE), _go_in.bind(other))
 
 
+## Somebody out of a door near that place, who has something to do there.
+func send_out_to(place: Vector3, and_then: Callable) -> void:
+	const NEAR_IT: float = 110.0
+	var near: Array[Transform3D] = []
+	for i in _find_near():
+		if _doors[i].origin.distance_to(place) < NEAR_IT:
+			near.append(_doors[i])
+	if not near.is_empty():
+		_send_out(near[crowd.random.randi() % near.size()], place, and_then)
+
+
 ## Whoever was on their way and has been driven off it: to the nearest door.
 func find_way_back(citizen: Citizen, now: float) -> void:
 	var here := citizen.get_position(now)
