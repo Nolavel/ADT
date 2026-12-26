@@ -181,18 +181,29 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-05 clay
+## pipilazio ordinata PO-06 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO05" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO06" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO05.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO06.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
-and Zebra. Zebra overrides the material in memory after the file is saved.
+and Zebra. Paint renders three additional finish checks in memory.
+Run the shell regression after generation with:
+
+```sh
+blender -b "$PWD/../PO06/PO06.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+```
+
+The check samples both shoulders every 5 mm against a chord between the
+arches, checks the centre of the hood, and tests edge continuity and
+nonadjacent face overlap. Thresholds track PO-06, not reference dimensions.
+
+Zebra overrides the material in memory after the file is saved.
 Hide Surface guides to see the bare clay. The projected glazing and seams
 are layout guides. Regenerate them after cage changes by editing the station
 table and rerunning the script. Zebra hides the guides automatically.
