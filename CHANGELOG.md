@@ -12,6 +12,19 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland West Shore Agro-Cluster (`world-10km-strata`)
+
+Expanded `world/doggerland/doggerland_west_shore.gd` around Kit 06 `(-360, -80)` into a
+5-building agro-cluster tucked cleanly between `cty_010`, `cty_024`, and `cty_025`:
+`06 Hydroponic Stack` facing `02 Market Arcade` across an `11.8 m` produce court (`y = 111.4 m`),
+`04 Pump House` (`y = 109.8 m`) with twin `pipe_bridge` racks locked directly into Kit 06,
+`05 Freight & Taxi Transfer` (`Pad #7` with parked `HoverCar`), and a 2-storey `01 Tenement`
+(`y = 113.8 m`). Linked by `<= 18.9°` pedestrian ramps, `drain_channel` sluices, benches, and
+bollards (zero wheeled roads). Removed accidental `tools/doggerland_kits/HydroponicStack.blend1`.
+Verified `0` orphans, `0` import errors, `3/3 on_floor=true`, `DRAW=294–706`.
+
+> *Вокруг Kit 06 на западном берегу собран агро-кластер из 5 зданий (между `cty_010`, `cty_024` и `cty_025`): рынок напротив окна выдачи, насосная с двумя трубными эстакадами к Kit 06, грузовой лифт с падом #7 и `HoverCar`, и 2-этажный жилой блок. Удалён случайный бэкап `HydroponicStack.blend1`.*
+
 ## 2026-12-26 - Lower Doggerland Kit 06: Hydroponic & Condensate Stack (`world-10km-strata`)
 
 Authored **Kit 06 (`HydroponicStack.blend` → `assets/buildings/doggerland/hydroponic_stack.glb`,

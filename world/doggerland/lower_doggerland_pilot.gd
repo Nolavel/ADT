@@ -46,7 +46,7 @@ func _ready() -> void:
 	_mb = MassBuilder.new()
 	_build_five_kit_block()
 	var wing_stats: Dictionary = DoggerlandWings.build_all(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
-	DoggerlandWestShore.build(self, _mb, _wall_bodies, _floor_bodies)
+	var west_stats: Dictionary = DoggerlandWestShore.build(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
 
 	var mesh_inst := _mb.furnish(self)
 	mesh_inst.name = "PilotBlockMeshes"
@@ -54,8 +54,9 @@ func _ready() -> void:
 
 	_add_local_lights()
 	_spawn_rooftop_hover_cars()
-	print("[LowerDoggerlandPilot] Full district at %s (base_y=%.1f m, +%d bldgs, +%d props, %d pads, %d floors, %d walls)"
-			% [str(SITE_XZ), _origin_y, int(wing_stats["buildings"]), int(wing_stats["props"]),
+	print("[LowerDoggerlandPilot] Full district at %s (base_y=%.1f m, east+%d west+%d bldgs, %d props, %d pads, %d floors, %d walls)"
+			% [str(SITE_XZ), _origin_y, int(wing_stats["buildings"]), int(west_stats["buildings"]),
+			int(wing_stats["props"]) + int(west_stats["props"]),
 			_pad_world_transforms.size(), _floor_bodies.size(), _wall_bodies.size()])
 
 
@@ -252,6 +253,7 @@ func _spawn_rooftop_hover_cars() -> void:
 		[1, "DoggerlandPad2_Hover", false, "35525a"],
 		[3, "DoggerlandW1_TransferTaxi", true, "b98a1e"],
 		[5, "DoggerlandW3_OverlookHover", false, "5a4a3c"],
+		[6, "DoggerlandWest_TransferHover", false, "3b585f"],
 	]
 	for s: Array in slots:
 		var idx: int = s[0]
