@@ -181,18 +181,47 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## Revival hover coupe study
+## pipilazio ordinata PO-06 clay
+
+Run from the repository root with Blender 4.3.2. Use a fresh output folder.
+
+```sh
+OUT="$PWD/../PO06" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+```
+
+Edit the positive X half in PO06.blend (nose +Y, metres). Disable the opening
+modifiers to inspect the uninterrupted shell. The hidden cutters live under
+Editable openings. Render names for VIEWS are Three Front Rear Top Profile
+and Zebra. Paint renders three additional finish checks in memory.
+Run the shell regression after generation with:
+
+```sh
+blender -b "$PWD/../PO06/PO06.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+```
+
+The check samples both shoulders every 5 mm against a chord between the
+arches, checks the centre of the hood, and tests edge continuity and
+nonadjacent face overlap. Thresholds track PO-06, not reference dimensions.
+
+Zebra overrides the material in memory after the file is saved.
+Hide Surface guides to see the bare clay. The projected glazing and seams
+are layout guides. Regenerate them after cage changes by editing the station
+table and rerunning the script. Zebra hides the guides automatically.
+This is a solid volume for proportions. No trim, interior, running gear or export.
+The previous study remains reproducible below.
+
+## pipilazio ordinata hover coupe study
 
 Reconstruct the four supplied H. David Willke 356 revival views with four
 canted lift ducts. This is a static exterior with opaque smoked glazing.
 The taxi contributes the chassis layout only. No seats, flight controller
-or passenger interaction. The envelope including pods is 4.521 × 2.627 ×
-1.350 m. Keep this out of the Blackrock passenger swap.
+or passenger interaction. The envelope including pods is 4.521 × 2.445 ×
+1.383 m. Keep this out of the Blackrock passenger swap.
 
 Run in Blender 4.3.2 from project root, with output outside the Godot import tree.
 
 ```sh
-OUT="$PWD/../Revival" SAVE=1 TAG=Revival PCT=80 SAMPLES=40 VIEWS="Front Back Face Plan" blender -b --python-exit-code 1 -P tools/coachwork/revival.py
+OUT="$PWD/../Ordinata" SAVE=1 TAG=Ordinata PCT=80 SAMPLES=40 VIEWS="Front Back Face Plan Detail" blender -b --python-exit-code 1 -P tools/coachwork/revival.py
 ```
 
 The editable file is saved before conversion. The GLB has a single mesh

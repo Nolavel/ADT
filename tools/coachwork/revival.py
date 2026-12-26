@@ -14,8 +14,8 @@ def mat(name,c,metal=.0,rough=.3,light=0):
     for k,v in [('Base Color',(*c,1)),('Metallic',metal),('Roughness',rough),('Coat Weight',.45 if metal else .13),('Coat Roughness',.105),('Emission Color',(*c,1)),('Emission Strength',light)]:
         n.inputs[k].default_value=v
     return m
-paint=mat('Atlantic | midnight enamel',(.031,.058,.097),.68,.285)
-glass=mat('Smoked laminated glass',(.008,.018,.034),.26,.24)
+paint=mat('Atlantic | midnight enamel',(.028,.052,.089),.66,.262)
+glass=mat('Smoked laminated glass',(.006,.015,.026),.36,.165)
 black=mat('Shadow',(.004,.006,.009),.12,.42)
 steel=mat('Gunmetal',(.061,.077,.098),.82,.28)
 edge=mat('Brushed rim',(.28,.34,.4),.88,.245)
@@ -52,25 +52,25 @@ def interp(a,t):
     return y+.5*f*(z-x+f*(2*x-5*y+4*z-h+f*(3*(y-z)+h-x)))
 # Stations: length, half beam, centre, 42%, 60%, 76%, 90%, belt, sill.
 stations=[
-(-2.23,.84,.43,.447,.48,.54,.62,.46,.24),
-(-2.18,.91,.57,.58,.604,.672,.714,.51,.25),
-(-2.03,.966,.685,.69,.696,.788,.815,.559,.27),
-(-1.76,.995,.776,.773,.771,.868,.88,.63,.32),
-(-1.43,1.01,.839,.834,.818,.9,.916,.667,.34),
-(-1.14,.98,.887,.88,.854,.863,.854,.62,.295),
+(-2.23,.84,.43,.431,.445,.531,.61,.46,.24),
+(-2.18,.91,.57,.567,.582,.704,.743,.51,.25),
+(-2.03,.966,.685,.68,.677,.815,.846,.559,.27),
+(-1.76,.995,.776,.767,.758,.901,.921,.63,.32),
+(-1.43,1.01,.839,.83,.815,.921,.941,.667,.34),
+(-1.14,.98,.887,.88,.859,.875,.875,.62,.295),
 (-.944,.948,.933,.919,.892,.86,.792,.59,.233),
 (-.68,.921,1.104,1.077,1.015,.88,.764,.561,.225),
 (-.39,.91,1.264,1.233,1.142,.91,.749,.552,.219),
 (-.075,.908,1.336,1.302,1.197,.924,.746,.56,.22),
 (.34,.92,1.345,1.314,1.21,.942,.772,.592,.225),
 (.695,.965,1.29,1.259,1.174,.944,.825,.625,.245),
-(1.0,1.024,1.189,1.159,1.081,.955,.9,.687,.318),
-(1.316,1.063,1.069,1.047,1.002,.97,.925,.716,.36),
-(1.585,1.064,.952,.95,.947,.934,.898,.667,.331),
-(1.886,1.032,.855,.863,.865,.839,.79,.573,.257),
-(2.09,.96,.77,.775,.759,.724,.67,.501,.23),
-(2.205,.87,.637,.629,.602,.57,.508,.418,.24),
-(2.24,.81,.461,.457,.449,.427,.403,.354,.253)]
+(1.0,1.037,1.18,1.144,1.046,.971,.928,.687,.318),
+(1.316,1.084,1.049,1.022,.982,.991,.956,.716,.36),
+(1.585,1.082,.935,.933,.934,.956,.918,.667,.331),
+(1.886,1.041,.837,.844,.85,.851,.809,.573,.257),
+(2.09,.984,.745,.751,.746,.727,.68,.501,.23),
+(2.205,.904,.624,.619,.6,.571,.518,.418,.24),
+(2.24,.831,.437,.437,.436,.425,.402,.356,.246)]
 columns=list(zip(*stations))
 def section(t):
     y,w,c,a,h,j,k,l,s=[interp(col,t) for col in columns]
@@ -80,7 +80,7 @@ section=lru_cache(None)(section)
 def surf(u,t):
     p=interp(section(t),abs(u))
     if u<0:p.x*=-1
-    p.y+=p.x*p.x*(.34*max(0,1-t/6)**2-.49*max(0,(t-12)/6)**2)
+    p.y+=p.x*p.x*(.32*max(0,1-t/6)**2-.56*max(0,(t-12)/6)**2)
     return p
 def skin(u,t,d=.003):
     n=(surf(u+.001,t)-surf(u-.001,t)).cross(surf(u,t+.001)-surf(u,t-.001)).normalized()
@@ -141,30 +141,44 @@ line('Bonnet slot',[skin(5.18*v-2.59,2.34+.17*(2*v-1)**2) for v in seq(70)],.006
 for i in range(-23,24):
     u=2.65*i/23
     line('Engine grille',[skin(u,13.18+v*(2.34-1.74*(1-sqrt(max(0,1-(i/23.1)**2)))),.004) for v in seq(28)],.007,black)
-# Individual strokes on the curved deck, read from behind.
-paths=[[(0,0),(0,1),(1,1),(1,.5),(0,.5)],[(0,0),(0,1),(1,1),(1,0),(0,0)],[(0,0),(0,1),(1,1),(1,.5),(0,.5),(.48,.5),(1,0)],[(1,1),(0,1),(0,.5),(1,.5),(1,0),(0,0)],[(1,1),(0,1),(0,0),(1,0)],[(0,0),(0,1),(0,.5),(1,.5),(1,1),(1,0)],[(1,1),(0,1),(0,.5),(.84,.5),(0,.5),(0,0),(1,0)]]
-for i,path in enumerate(paths):
-    line('Deck lettering',[skin((3-i)*.159+(.5-x)*.125,16.45-y*.108,.004) for x,y in path],.00155,edge)
-for r,m,d in [(.016,black,.004),(.0048,red,.019)]:
-    line('Horizon',[skin((2*v-1)*6.3,16.96-.6*(2*v-1)**4,d) for v in seq(144)],r,m)
+# Project the wordmark onto the curved tail using the built-in Blender font.
+def lettering():
+    b.ops.object.text_add()
+    ob=b.context.object
+    ob.name='pipilazio ordinata'
+    font=ob.data
+    font.body=ob.name
+    font.align_x='CENTER'
+    font.align_y='CENTER'
+    font.space_character=1.18
+    font.extrude=.016
+    font.resolution_u=5
+    b.ops.object.convert(target='MESH')
+    ob.data.materials.append(edge)
+    for v in ob.data.vertices:
+        x,y,z=v.co
+        v.co=skin(-x*.257,16.32-y*.255,.004+z*.05)
+lettering()
+for r,m,d in [(.011,black,.009),(.0034,red,.019)]:
+    line('Horizon',[skin((2*v-1)*6.3,16.91-.52*(2*v-1)**4,d) for v in seq(144)],r,m)
 def lathe(name,p,axis,profile,m,n=56):
     q=V(axis).normalized().to_track_quat('Z','Y')
     return grid(name,lambda i,j:V(p)+q@V((cos(i*2*pi)*profile[round(j*(len(profile)-1))][0],sin(i*2*pi)*profile[round(j*(len(profile)-1))][0],profile[round(j*(len(profile)-1))][1])),n,len(profile)-1,m)
 for side in (-1,1):
     x=side*.752
-    ball('Intake',(x,-2.005,.503),(.23,.09,.28),black,-.25)
-    for z,y,r in [(.665,-2.024,.132),(.397,-2.121,.044)]:
+    ball('Intake',(x,-2.029,.522),(.206,.095,.289),black,-.25)
+    for z,y,r in [(.668,-2.087,.134),(.395,-2.134,.042)]:
         axis=(0,-1,.21)
         lathe('Optic bezel',(x,y,z),axis,[(r*1.15,-.054),(r*1.13,.021),(r*1.04,.048),(r,.048),(r*.924,.032)],steel)
         ball('Lamp',(x,y-.029,z+.007),(r,r*.26,r),glass if r>.1 else blue,-.21)
         if r>.1:
             line('Daylight',[(x+u*r,y-.07+.022*u*u,z+.015+.014*u*u) for u in [1.82*v-.91 for v in seq(36)]],.0055,led)
-    ball('Auxiliary nacelle',(x,-2.077,.394),(.092,.077,.084),steel,-.19)
+    ball('Auxiliary nacelle',(x,-2.077,.394),(.084,.065,.078),steel,-.19)
     line('Intake shelf',[(side*(.417+.46*v),-2.179+.106*v,.349+.029*v) for v in seq(24)],.021,steel)
     for a in range(13):
         line('Inlet vanes',[(x+(a-6)*.018,-2.115,.452),(x+(a-6)*.018,-2.107,.521)],.003,steel)
     for y in (-1.414,1.38):
-        p=V((side*.967,y,.364));axis=V((side*.748,0,-.664))
+        p=V((side*.892,y,.343));axis=V((side*.807,0,-.591))
         lathe('Suspension',p,axis,[(.005,-.37),(.179,-.365),(.19,-.11),(.14,.07)],steel)
         lathe('Lift duct',p,axis,[(.001,-.112),(.318,-.112),(.368,-.08),(.381,-.045),(.381,.097),(.365,.139),(.32,.16),(.297,.15),(.297,.082),(.001,.082)],black)
         for offset in [-.035,.079]:
@@ -181,7 +195,8 @@ for side in (-1,1):
 line('Splitter',[(u*.91,-2.26+.285*u*u,.213+.023*u*u) for u in [v*2-1 for v in seq(96)]],.021,steel)
 for s in [-1,1]:
     line('Strake',[(s*.29,-2.23,.217),(s*.30,-2.21,.392)],.011,steel)
-mesh('Escutcheon',[(x,-2.182+.6*(z-.61),z) for x,z in [(-.026,.631),(-.021,.6),(0,.58),(.021,.6),(.026,.631)]],[[0,1,2,3,4]],gold)
+for x in [-.012,.012]:
+    line('Paired enamel inlay',[skin(x+.048*v,1.02+.31*v,.005) for v in seq(8)],.0045,gold)
 for i in range(-10,11):
     x=i*.044
     line('Cooling matrix',[(x,-2.236+.34*x*x,.254),(x,-2.234+.34*x*x,.42)],.003,steel)
@@ -200,14 +215,14 @@ def area(p,w,h,energy,c):
     o.data.shape='RECTANGLE';o.data.size=w;o.data.size_y=h;o.data.energy=energy;o.data.color=c
 area((-4,1,5),8,4,265,(.83,.92,1))
 area((2,-4,4),6,2,430,(.65,.8,1))
-area((4,3,2),5,1,92,(1,.85,.73))
-area((0,0,6),8,6,110,(.78,.88,1))
+area((4,3,2),5,1,65,(1,.85,.73))
+area((0,0,6),8,6,82,(.78,.88,1))
 b.ops.mesh.primitive_plane_add(size=2000,location=(0,0,-.18));floor=b.context.object;floor.name='Stage';floor.data.materials.append(mat('Slate',(.024,.042,.069),.08,.77))
 b.ops.object.camera_add();cam=b.context.object;sc.camera=cam
-for name,p,lens in [('Front',(5.7,8.7,2.28),70),('Back',(4.1,-8.1,3.7),65),('Face',(0,8.6,3.06),76),('Plan',(0,-3.9,10),49),('Side',(9,.4,2.2),59)]:
-    cam.location=p;cam.data.lens=lens;cam.rotation_euler=(V((0,0,.59))-cam.location).to_track_quat('-Z','Y').to_euler()
+for name,p,lens in [('Front',(6.2,8.8,1.74),72),('Back',(3.85,-8.1,3.85),66),('Face',(0,8.6,3.06),76),('Plan',(0,-3.9,10),49),('Detail',(0,-4.1,2.42),85),('Side',(9,.4,2.2),59)]:
+    cam.location=p;cam.data.lens=lens;cam.rotation_euler=(V((0,-2.04,.735) if name=="Detail" else (0,0,.59))-cam.location).to_track_quat('-Z','Y').to_euler()
     if name=='Front' and os.getenv('SAVE'):
-        b.ops.wm.save_as_mainfile(filepath=str(out/'Revival.blend'),compress=True)
+        b.ops.wm.save_as_mainfile(filepath=str(out/'Ordinata.blend'),compress=True)
         b.ops.object.select_all(action='DESELECT')
         for o in sc.objects:
             if o.type in ('MESH','CURVE') and o!=floor:o.select_set(True)
@@ -215,6 +230,6 @@ for name,p,lens in [('Front',(5.7,8.7,2.28),70),('Back',(4.1,-8.1,3.7),65),('Fac
         sc.view_layers[0].objects.active=b.data.objects['Continuous coachwork']
         b.ops.object.convert(target='MESH')
         b.ops.object.join()
-        b.ops.export_scene.gltf(filepath=str(out/'Revival.glb'),use_selection=True,export_apply=True,export_yup=True)
+        b.ops.export_scene.gltf(filepath=str(out/'Ordinata.glb'),use_selection=True,export_apply=True,export_yup=True)
     if name in os.getenv('VIEWS','Front Back Face Plan Side'):
         sc.render.filepath=str(out/(os.getenv('TAG','R')+'_'+name+'.png'));b.ops.render.render(write_still=True)

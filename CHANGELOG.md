@@ -12,6 +12,41 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-06 (Codex)
+
+Raise the waist and hood, reshape lamp surrounds and quarter glass, and carry
+deck loops below the bumper. Check shoulder sections and shell topology in Blender.
+
+*Подняты борт и капот. Перестроены гнёзда фар, боковое окно и низ кормы.*
+
+## 2026-12-27 — pipilazio ordinata PO-05 (Codex)
+
+Revise the nose, canopy and tail. Match the study cameras to reference views
+and add removable glazing and panel guides. No runtime changes.
+
+*Уточнены силуэт кузова, границы остекления и ракурсы. В игре остаётся Blackrock.*
+
+## 2026-12-27 — pipilazio ordinata PO-04 (Codex)
+
+Raise the hood centre and belt between the arches. Ease the rear trough.
+Keep the cameras and opening cutters fixed for comparison with PO-03.
+
+*Подняты середина капота и линия борта, смягчён переход к задним крыльям.*
+
+## 2026-12-27 — pipilazio ordinata PO-03 (Codex)
+
+Build a separate editable clay shell with a recessed rear shoulder, wheel wells,
+lamp pockets and a lower inlet. Render five views and a reflection test offline.
+
+*У купе новая базовая форма. Игровой ховер и предыдущая версия сохранены.*
+
+## 2026-12-26 — pipilazio ordinata (Codex)
+
+Reshape the coupe fenders and tail, inset the lift pods and replace the badges.
+Project the new lettering onto the deck. Keep the passenger vehicle unchanged.
+
+*У купе изменены крылья, корма, посадка модулей и надпись на кузове.*
+
 ## 2026-12-26 — Revival hover coupe (Codex)
 
 Add a Blender generator for a separate exterior study with four canted lift
