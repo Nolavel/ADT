@@ -539,9 +539,12 @@ func _on_incident_reported(incident: Incident) -> void:
 	## alert_incident_radius, WITNESS_REPORT is the city being told and
 	## dispatching everyone, from anywhere. Only the live signal dispatches
 	## — see dispatch_on_witness_report's own comment on why the catch-up
-	## queries must not.
+	## queries must not. A drone hovers over the ground and cannot get up
+	## to another stratum: there the cruisers go.
 	var dispatched: bool = dispatch_on_witness_report \
-			and incident.source == Incident.Source.WITNESS_REPORT
+			and incident.source == Incident.Source.WITNESS_REPORT \
+			and WorldSystems.get_stratum_by_height(incident.position.y) \
+			== WorldSystems.get_stratum_by_height(_drone.global_position.y)
 	if not dispatched \
 			and incident.position.distance_to(_drone.global_position) > alert_incident_radius:
 		return
