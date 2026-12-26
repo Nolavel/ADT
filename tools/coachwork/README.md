@@ -115,3 +115,21 @@ The origin is the middle of the box one collides with (`BrpdCruiser.HULL`), not 
 code knows by number: `EYE_AT`, the height of the bars of light (`BARS_AT`) and the middle of the blue
 lamp on its flank (`BEACON_AT`), round which that lamp grows with the distance. The paints Red and
 Blue are lamps the code turns up and down (`beacons`). Letters are quads (`word()`), no font.
+
+## Drone
+
+`drone.py` builds the police drone, saves Drone.blend and exports `assets/vehicles/drone.glb`. It
+**overwrites the Blender source** too; after an edit by hand run export.py on Drone.blend.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Body | 1050 | with the socket of the eye and the brow over it |
+| Eye | 410 | round its own middle, looks along -Z |
+| Left, Right | 268 each | an engine round its hinge, red lamps on its left, blue on its right |
+| Far | 388 | a closed outline beyond 60 m |
+
+The origin is the middle of the ball one hits, half a metre round
+(`world/police_drone/PoliceDrone.tscn`, which also puts the parts in their places: the same numbers
+as `EYE` and `HINGE` here). The hull sticks out of that ball by the engines and the brow.
+`DroneHull` turns the eye and the engines. `power` in coachwork.gdshader is for lamps that go out:
+the lens while nothing shines out of it, and all of them once it is shot down.

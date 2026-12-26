@@ -171,6 +171,9 @@ Two separate channels, and keeping them apart is what gives a witness value.
 | **Noticed it directly** | Own perception radius — drone 60 m, NPC 25 m | Whoever happened to be near |
 | **Told, via a committed Votive report** | The whole city, no distance limit | Every drone; every responding archetype |
 
+A drone hovers over the ground, so it goes to what is reported from its own
+stratum. In the Manifold and the Glare the cruisers go.
+
 An ordinary bystander only ever reacts to the first: they do not learn about
 a mugging across town, and their Flee/Freeze roll stays bound to earshot. The
 second channel is what a report *is* — a witness spending three visible

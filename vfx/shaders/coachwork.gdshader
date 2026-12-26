@@ -17,8 +17,10 @@ instance uniform bool cruise = false;
 instance uniform bool is_last = false;
 /// The room people sit in: half its width, from where to where along it, how high. None if 0.
 instance uniform vec4 room = vec4(0.0);
-/// How bright the red lamps of the police are, and the blue ones (BrpdCruiser).
+/// How bright the red lamps of the police are, and the blue ones (BrpdCruiser, DroneHull).
 instance uniform vec2 beacons = vec2(1.0);
+/// The same for all its other lamps (DroneHull). 0 for what has been shot down.
+instance uniform float power = 1.0;
 /// Pixels a lamp is high at the least, 0 for as it is. The lamps in front and behind are
 /// bars, and that far up the middle, metres (HoverShapes.BARS_AT).
 uniform float least = 0.0;
@@ -78,11 +80,13 @@ void fragment() {
 		base = mix(mix(vec3(0.009), base, tile), base, fade);
 	}
 	float wash = sin(dot(local, vec3(3.7, 13.0, 5.1))) * 0.025;
-	ALBEDO = base * (0.93 + wash);
+	bool lamp = COLOR.a < 0.85;
+	// Without power it is dark glass.
+	ALBEDO = base * (0.93 + wash) * (lamp ? clamp(power, 0.12, 1.0) : 1.0);
 	ROUGHNESS = polished ? 0.35 + wash : 0.63;
 	METALLIC = polished ? 0.28 : 0.09;
-	EMISSION = COLOR.a < 0.85 ? base * (1.0 - COLOR.a) * 8.0 : vec3(0.0);
-	if (COLOR.a < 0.5) { EMISSION *= COLOR.a < 0.42 ? beacons.x : beacons.y; }
+	float lit = COLOR.a > 0.5 ? power : COLOR.a < 0.42 ? beacons.x : beacons.y;
+	EMISSION = lamp ? base * (1.0 - COLOR.a) * 8.0 * lit : vec3(0.0);
 	if (COLOR.a > 0.86 && COLOR.a < 0.89) {
 		ALBEDO = WINDOW_GLASS;
 		ROUGHNESS = 0.3;

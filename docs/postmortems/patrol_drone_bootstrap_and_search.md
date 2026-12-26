@@ -1,4 +1,4 @@
-# PatrolDroneController: three things that took two attempts each
+# PatrolDroneController: things that took two attempts each
 
 **Invariant this belongs to:** the header of
 `world/police_drone/controllers/patrol_drone_controller.gd`.
@@ -53,6 +53,25 @@ three seconds — barely long enough to reach a single wander point. Three secon
 is right for "don't twitch on a blink" and wrong for "how long to actually
 look", so the two meanings were separated: `alert_memory_time` is the tolerance,
 `search_duration` is the search.
+
+## 5. It did not get there
+
+Found on 2026-12-26, when the drones got a body worth looking at. The four of
+`world.tscn`, from where they stand, five runs of 80 to 100 s:
+
+- **Patrol.** They stood at a wall a third of the time, in the worst run three of
+  the four for 78 to 95% of it, without ever seeing a second point. A drone flew
+  straight at a random one, and since 2026-12-24 the towers are solid. "It hovers
+  there" does not look like a bug.
+- **Search.** One place in 30 s instead of about ten. Arrival was a distance in
+  3D to a point on the ground, less than 2.5 m, for something that hovers 5 m
+  over it. So it waited right above the first one.
+- **Dispatch.** Two of four did not come. Besides the walls, the tolerance and
+  the search ran from the report on, not from the arrival, and 33 s at 12 m/s
+  are 400 m.
+
+`DronePilot` flies all three now. What shows it: count new places and the time
+below 0.5 m/s, per drone, for a minute. Nothing in a log would have.
 
 ## Also gone
 
