@@ -1,14 +1,17 @@
 # =============================================================================
 # tube_fliers.gd — TubeFliers: everybody else in the tubes.
 #
-# On either long one a slot goes by every other second. In a slot somebody gets in at one
-# stop and out at another, and where they got out somebody else may get in. They all go
-# by the same table (TubeWay), so whoever has a slot has it to the end; only the player
-# comes when it pleases them, and those next to them make room.
+# At every stop somebody wants to get in now and then, to one stop or another, rather to a
+# near one. They all go by the same table (TubeWay), so it is known at once when they come
+# to the beginning of every piece on their way: whoever would be there too close to somebody
+# else waits a moment or stays where they are. So nobody ever runs into anybody, however the
+# tubes flow together. Only the player comes when it pleases them, and those next to them
+# make room.
 #
-# Who has which slot follows from its number, so nothing is kept of those who are not on
-# the way. At a stop near the player nobody comes out of thin air: there somebody has to
-# step under the bell, and whoever flies out of the mouth lands and walks off (TubeCrowd).
+# Only the network of the stratum the player is in has people in it. When they come to
+# another one it is filled as if all had been on their way for minutes. At a stop near the
+# player nobody comes out of thin air: there somebody has to step under the bell, and whoever
+# flies out of the mouth lands and walks off (TubeCrowd).
 #
 # People in there are pictures (FigureRow), laid down with the tube.
 # =============================================================================
@@ -16,38 +19,36 @@ extends Node3D
 class_name TubeFliers
 
 const MIX: CrowdMix = preload("res://data/crowd/transit_mix.tres")
-const APART: float = 1.6
-## How much of them has somebody in it at the busiest hour, from stop to stop.
-const FULL: float = 0.55
+const MIX_HIGH: CrowdMix = preload("res://data/crowd/transit_high_mix.tres")
+## Somebody wants to get in at a stop, once in so many seconds at the busiest hour. Where
+## there are fewer stops than that they come more often, up to twice as often, so that it is
+## not lonely in there.
+const COMES_EVERY: float = 2.4
+const MANY_STOPS: float = 13.0
+## Nobody follows anybody closer than that, and nobody waits longer than that for a gap.
+const APART: float = 1.4
+const WAITS: float = 3.0
+## Whoever is that much farther away is half as likely to be where one goes, seconds.
+const RATHER_NEAR: float = 40.0
 ## Farther off than this nobody is made out in the glass, metres.
 const SEEN: float = 340.0
 ## Before and behind the player nobody is nearer than this, seconds, and how fast they make
 ## room, a part of a second in a second.
 const ROOM: float = 0.65
 const MAKES_ROOM: float = 0.5
-const FILLED_EVERY: int = 20
+const FILLED_EVERY: int = 15
+## Trips that are worked out in one go, when a network fills up.
+const AT_ONCE: int = 14
 ## From the mouth to the deck, seconds.
 const LEAPS: float = 0.48
 const SWAYS: float = 0.8
 
 
-## From one stop to another: which pieces, when each begins, and when it all does on the
-## clock of the slot, which is at 0 where the long one begins.
-class Trip:
-	var from: int
-	var to: int
-	var side: int
-	var pieces := PackedInt32Array()
-	var begins := PackedFloat32Array()
-	var seconds: float = 0.0
-	var starts: float
-
-
 class Flier:
 	var citizen: Citizen = null
-	var trip: Trip
-	## When the slot was where the long one begins, and how much later whoever is in it is.
-	var slot: float
+	var trip: TubeTrip
+	## When they get in, and how much later they are than that by now.
+	var starts: float
 	var late: float = 0.0
 	var leg: int = 0
 	var row: FigureRow = null
@@ -57,7 +58,7 @@ class Flier:
 	var is_promised: bool = false
 
 	func get_start() -> float:
-		return slot + late + trip.starts
+		return starts + late
 
 
 ## Seconds on the clock of the tubes.
@@ -69,106 +70,150 @@ var _system: TubeSystem
 var _crowd: CrowdSystem = null
 var _near: Figures
 var _far: Figures
-## By side, then by where from and where to in the order one passes them.
-var _trips: Array[Dictionary] = [{}, {}]
-## Of the pieces of the long ones: which side and when they begin.
-var _on_the_way: Dictionary[int, Vector2] = {}
-var _longest: float = 0.0
-var _next: PackedInt32Array = PackedInt32Array([0, 0])
+var _random := RandomNumberGenerator.new()
+## Whose network has people in it, its stops, and when the next one wants to get in there.
+var _level: int = -1
+var _stops := PackedInt32Array()
+var _next_comes: Dictionary[int, float] = {}
+var _is_filling: bool = false
+## By piece: when somebody comes to its beginning, in their order.
+var _taken: Dictionary[int, PackedFloat64Array] = {}
 var _fliers: Array[Flier] = []
+## Those one might see, and where every piece lies.
+var _in_sight: Array[Flier] = []
+var _reaches: Array[AABB] = []
 
 
 func _init(system: TubeSystem) -> void:
 	name = "TubeFliers"
 	_system = system
-	greeters.resize(TubeSystem.PLAN.titles.size())
-	for side in 2:
-		_plan_trips(side)
+	greeters.resize(TubeSystem.plan.titles.size())
 
 
 func serve(crowd: CrowdSystem) -> void:
 	_crowd = crowd
+	_random.randomize()
 	_near = Figures.new(HoverFleet.WHOLE_MAP, 0.0)
 	_far = Figures.new(HoverFleet.WHOLE_MAP, 0.0, true)
 	_far.name = "FarFigures"
 	add_child(_near)
 	add_child(_far)
-	## They have been flying all along.
-	clock = _longest * 2.0
-	for side in 2:
-		_next[side] = floori((clock - _longest) / APART)
-	_fill()
+	for points in TubeSystem.plan.pieces:
+		var reach := AABB(points[0], Vector3.ZERO)
+		for point in points:
+			reach = reach.expand(point)
+		_reaches.append(reach.grow(SEEN))
+	_look_where_the_player_is()
+	while _is_filling:
+		_fill()
 
 
 # -- Who is on the way ---------------------------------------------------------------
 
-func _plan_trips(side: int) -> void:
-	var plan := TubeSystem.PLAN
-	var row := plan.rows[side]
-	var main := row.slice(1, -2)
-	var at := 0.0
-	for piece in main:
-		_on_the_way[piece] = Vector2(side, at)
-		at += _system.ways[piece].seconds
-	var order := range(plan.titles.size()) if side == 0 else range(plan.titles.size() - 1, -1, -1)
-	for a in order.size() - 1:
-		var way_in := plan.ways_in[order[a]]
-		var branch := row[0]
-		for next in plan.next[way_in]:
-			if plan.next[next][0] == main[2 * a]:
-				branch = next
-		for b in range(a + 1, order.size()):
-			var trip := Trip.new()
-			trip.from = order[a]
-			trip.to = order[b]
-			trip.side = side
-			trip.pieces = PackedInt32Array([way_in, branch]) + main.slice(2 * a, 2 * b - 1)
-			trip.pieces.append_array([plan.next[main[2 * b - 2]][-1], plan.ways_out[order[b]]])
-			for piece in trip.pieces:
-				if piece == main[2 * a]:
-					trip.starts = _on_the_way[piece].y - trip.seconds
-				trip.begins.append(trip.seconds)
-				trip.seconds += _system.ways[piece].seconds
-			_trips[side][Vector2i(a, b)] = trip
-			_longest = maxf(_longest, trip.seconds)
+func _look_where_the_player_is() -> void:
+	var level := 0
+	for i in WorldSystems.DECK_LEVELS.size():
+		var height := _crowd.player.global_position.y
+		if absf(WorldSystems.DECK_LEVELS[i] - height) < absf(WorldSystems.DECK_LEVELS[level] - height):
+			level = i
+	if level != _level:
+		_wake(level)
 
 
-## Slots that come up, and people in them.
+## They have been flying all along.
+func _wake(level: int) -> void:
+	const LONG_AGO: float = 110.0
+	for flier in _fliers:
+		_hide(flier)
+	_fliers.clear()
+	_in_sight.clear()
+	_taken.clear()
+	_next_comes.clear()
+	_level = level
+	_stops.clear()
+	for line in TubeSystem.plan.lines.size():
+		if TubeSystem.plan.levels[line] == level:
+			_stops.append_array(TubeSystem.plan.stops[line])
+	for stop in _stops:
+		_next_comes[stop] = clock - LONG_AGO + _random.randf() * COMES_EVERY
+	_is_filling = true
+
+
+## Those who will want to get in soon.
 func _fill() -> void:
 	const AHEAD: float = 8.0
-	for side in 2:
-		while _next[side] * APART < clock + AHEAD:
-			_man(side, _next[side])
-			_next[side] += 1
-	for flier: Flier in _fliers.duplicate():
-		if clock > flier.get_start() + flier.trip.seconds + LEAPS + 0.5:
-			_hide(flier)
-			_fliers.erase(flier)
+	for i in AT_ONCE:
+		var first := -1
+		for stop in _stops:
+			if first < 0 or _next_comes[stop] < _next_comes[first]:
+				first = stop
+		if first < 0 or _next_comes[first] > clock + AHEAD:
+			_is_filling = false
+			return
+		var share := maxf(_crowd.get_share(CrowdSystem.RHYTHM.travellers), 0.02)
+		_send(first, _next_comes[first])
+		_next_comes[first] += COMES_EVERY * clampf(_stops.size() / MANY_STOPS, 0.5, 1.0) / share \
+				* _random.randf_range(0.4, 1.6)
 
 
-func _man(side: int, number: int) -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = hash(Vector2i(side, number))
-	var slot := (number + random.randf_range(0.0, 0.45)) * APART
-	var last := TubeSystem.PLAN.titles.size() - 1
-	var share := FULL * _crowd.get_share(CrowdSystem.RHYTHM.travellers)
-	var a := 0
-	while a < last:
-		if random.randf() > share:
-			a += 1
-			continue
-		var b := random.randi_range(a + 1, last)
-		var flier := Flier.new()
-		flier.trip = _trips[side][Vector2i(a, b)]
-		flier.slot = slot
-		flier.citizen = Citizen.new(MIX.pick(random), random.randi())
-		## Whoever is on the way already got in where nobody was looking.
-		flier.is_empty = clock < flier.get_start()
+func _send(from: int, at: float) -> void:
+	var trip := _pick_trip(from)
+	if trip == null:
+		return
+	var starts := _find_gap(trip, at)
+	if is_nan(starts):
+		return
+	for i in trip.pieces.size():
+		var taken: PackedFloat64Array = _taken.get(trip.pieces[i], PackedFloat64Array())
+		## Nobody who comes later will ask about those.
+		var gone := taken.bsearch(minf(clock, at) - APART)
+		if gone > 8:
+			taken = taken.slice(gone)
+		var there := starts + trip.begins[i]
+		taken.insert(taken.bsearch(there), there)
+		_taken[trip.pieces[i]] = taken
+	var flier := Flier.new()
+	flier.trip = trip
+	flier.starts = starts
+	flier.citizen = Citizen.new((MIX if _level == 0 else MIX_HIGH).pick(_random), _random.randi())
+	## Whoever is on the way already got in where nobody was looking.
+	flier.is_empty = clock < starts
+	if clock < starts + trip.seconds:
 		_fliers.append(flier)
-		a = b
 
 
-## The next slot somebody can have who steps under a bell in that many seconds, or null.
+## When they can go, so that nobody is too close to them anywhere, or NAN.
+func _find_gap(trip: TubeTrip, at: float) -> float:
+	var starts := at
+	var is_free := false
+	while not is_free:
+		if starts > at + WAITS:
+			return NAN
+		is_free = true
+		for i in trip.pieces.size():
+			var taken: PackedFloat64Array = _taken.get(trip.pieces[i], PackedFloat64Array())
+			var there := starts + trip.begins[i]
+			var before := taken.bsearch(there - APART, false)
+			if before < taken.size() and taken[before] < there + APART:
+				starts += taken[before] + APART - there + 0.001
+				is_free = false
+				break
+	return starts
+
+
+func _pick_trip(from: int) -> TubeTrip:
+	var sum := 0.0
+	for trip: TubeTrip in _system.trips[from]:
+		sum += pow(0.5, trip.seconds / RATHER_NEAR)
+	var left := _random.randf() * sum
+	for trip: TubeTrip in _system.trips[from]:
+		left -= pow(0.5, trip.seconds / RATHER_NEAR)
+		if left <= 0.0:
+			return trip
+	return null
+
+
+## The next one somebody can be who steps under a bell in that many seconds, or null.
 func promise(stop: int, after: float, within: float) -> Flier:
 	for flier in _fliers:
 		var left := flier.get_start() - clock
@@ -181,7 +226,7 @@ func promise(stop: int, after: float, within: float) -> Flier:
 ## Somebody is under the bell and their time has come.
 func take(flier: Flier, citizen: Citizen) -> void:
 	flier.citizen = citizen
-	flier.late = clock - flier.slot - flier.trip.starts
+	flier.late = clock - flier.starts
 	flier.is_empty = false
 	SoundSystems.play_at(&"tube_takes", _system.bells[flier.trip.from].global_position + Vector3.UP * 2.5)
 
@@ -192,15 +237,61 @@ func _physics_process(delta: float) -> void:
 	if _crowd == null:
 		return
 	clock += delta
-	if Engine.get_physics_frames() % FILLED_EVERY == 0:
+	var is_time := Engine.get_physics_frames() % FILLED_EVERY == 0
+	if is_time:
+		_look_where_the_player_is()
+	if is_time or _is_filling:
 		_fill()
+	if is_time:
+		_look_who_is_in_sight()
 	_make_room(delta)
-	for flier: Flier in _fliers:
-		var after := clock - flier.get_start()
-		if flier.is_empty and not flier.is_promised and after > 0.0 and not _is_watched(flier.trip.from):
-			flier.is_empty = false
-		elif not flier.is_empty and after > flier.trip.seconds + LEAPS:
+	for flier in _in_sight:
+		if not flier.is_empty and clock - flier.get_start() > flier.trip.seconds + LEAPS:
 			_land(flier)
+
+
+## Nobody looks after the others: where they are now is known when somebody asks. Whoever
+## should have got in by now has, unless the player would have seen it.
+func _look_who_is_in_sight() -> void:
+	const SOON: float = 1.0
+	var camera := get_viewport().get_camera_3d()
+	var eye := camera.global_position if camera != null else _crowd.player.global_position
+	var is_by: Dictionary[int, bool] = {}
+	_in_sight.clear()
+	var left: Array[Flier] = []
+	for flier in _fliers:
+		var trip := flier.trip
+		var after := clock - flier.get_start()
+		if after > trip.seconds + LEAPS + 0.5:
+			_hide(flier)
+			continue
+		if flier.is_empty and not flier.is_promised and after > 0.0:
+			if _is_watched(trip.from):
+				continue
+			flier.is_empty = false
+		left.append(flier)
+		_find_leg(flier, after)
+		var is_there := false
+		for leg in range(flier.leg, trip.pieces.size()):
+			if trip.begins[leg] > after + SOON and leg > flier.leg:
+				break
+			var piece := trip.pieces[leg]
+			if not is_by.has(piece):
+				is_by[piece] = _reaches[piece].has_point(eye)
+			is_there = is_there or is_by[piece]
+		if is_there:
+			_in_sight.append(flier)
+		else:
+			_hide(flier)
+	_fliers = left
+
+
+func _find_leg(flier: Flier, after: float) -> void:
+	var begins := flier.trip.begins
+	while flier.leg < begins.size() - 1 and after >= begins[flier.leg + 1]:
+		flier.leg += 1
+	while flier.leg > 0 and after < begins[flier.leg]:
+		flier.leg -= 1
 
 
 func _process(_delta: float) -> void:
@@ -209,7 +300,7 @@ func _process(_delta: float) -> void:
 		return
 	var eye := camera.global_position
 	var now := clock - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
-	for flier in _fliers:
+	for flier in _in_sight:
 		if flier.is_empty:
 			continue
 		var trip := flier.trip
@@ -217,10 +308,7 @@ func _process(_delta: float) -> void:
 		if after < 0.0 or after > trip.seconds and greeters[trip.to] == null:
 			_hide(flier)
 			continue
-		while flier.leg < trip.pieces.size() - 1 and after >= trip.begins[flier.leg + 1]:
-			flier.leg += 1
-		while flier.leg > 0 and after < trip.begins[flier.leg]:
-			flier.leg -= 1
+		_find_leg(flier, after)
 		var way := _system.ways[trip.pieces[flier.leg]]
 		var at := way.get_at(after - trip.begins[flier.leg])
 		var away := way.get_point(at).distance_to(eye)
@@ -258,7 +346,7 @@ func _pick_up(flier: Flier, lies: Transform3D, after: float) -> Transform3D:
 ## Out of the mouth and onto their feet: they do that every day.
 func _leap(flier: Flier, mouth: Transform3D, after: float) -> Transform3D:
 	var ahead := _get_way_off(flier, mouth)
-	var middle := mouth.origin + ahead * (TubeFlight.CLEAR + TubeSystem.LAST_SPEED * after) \
+	var middle := mouth.origin + ahead * (TubeFlight.CLEAR + TubePlan.LAST_SPEED * after) \
 			+ Vector3.UP * (TubeFlight.UP_AND_OUT * after - TubeFlight.WEIGHT * 0.5 * after * after)
 	var body := ahead.slerp(Vector3.UP, smoothstep(0.0, 0.36, after))
 	var side := Vector3.UP.cross(ahead)
@@ -295,21 +383,22 @@ func _is_watched(stop: int) -> bool:
 	return greeters[stop] != null and not _crowd.is_far(_system.bells[stop].global_position, TubeCrowd.NEAR)
 
 
-## The player has a slot of their own: those next to it move up or fall back.
+## The player goes when it pleases them: those next to them move up or fall back.
 func _make_room(delta: float) -> void:
+	const LOOKS_AHEAD: int = 4
 	var flight := _system.flight
 	if flight.phase != TubeFlight.Phase.FLYING:
 		return
-	var there := flight.get_slot(_on_the_way)
-	if there.x < 0.0:
-		return
-	var mine := clock - there.y
-	for flier in _fliers:
-		if flier.trip.side != int(there.x):
-			continue
-		var gap := flier.slot + flier.late - mine
-		if absf(gap) < ROOM:
-			flier.late += (1.0 if gap >= 0.0 else -1.0) * MAKES_ROOM * delta
+	var mine := flight.get_times(clock)
+	for flier in _in_sight:
+		var trip := flier.trip
+		for leg in range(flier.leg, mini(flier.leg + LOOKS_AHEAD, trip.pieces.size())):
+			if not mine.has(trip.pieces[leg]):
+				continue
+			var gap := flier.get_start() + trip.begins[leg] - mine[trip.pieces[leg]]
+			if absf(gap) < ROOM:
+				flier.late += (1.0 if gap >= 0.0 else -1.0) * MAKES_ROOM * delta
+			break
 
 
 func _get_move(flier: Flier, after: float) -> StringName:

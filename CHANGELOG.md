@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Tubes in all three strata
+
+Eight lines and 26 stops, a network in every stratum: from the start one flies to East Ice or to the far end of the
+north-west, over the clouds from terrace to terrace, between the towers of the Manifold. Lines leave each other in the
+air (A, D), a map hangs beside every bell. `DeckPlanner` puts the piers (`TubeLines` is the table), `TubePlanner` finds the
+ways, engines and arms from the walls carry them up there. `TubeFliers` gives everybody a time at which they meet
+nobody. Contract: `docs/architecture/transit.md`.
+> *Трубы на всех трёх ярусах: 8 линий, 26 остановок, развилки в воздухе и схема у каждого раструба.*
+
 ## 2026-12-26 - Tubes that suck people in
 
 Stand under a bell, the eye takes 6, the air takes you: head first through glass from Maruyama past the start and under

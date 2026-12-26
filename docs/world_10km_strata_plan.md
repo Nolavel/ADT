@@ -44,9 +44,10 @@ hangs below the clouds keeps to them; every other circle or straight line throug
 city goes through towers. `core/world/ground/ground_height.gd` gives the height of the
 ground before physics can answer, and `lay_over()` lifts a line over the hills.
 
-- **Tubes** wind along a stratum from house to house. The first one goes from the deck at the foot
-  of Maruyama past the start under the rim to Axis Gate and Tange. **Lifts** go up beside Maruyama
-  and beside the first station of three fingers; in the sky a gate is a platform with a parapet.
+- **Tubes** wind along a stratum from house to house, 11 to 18 m over the decks, a network in every
+  one (`docs/architecture/transit.md`). In Doggerland they pass under the rim beside the metro.
+  **Lifts** go up beside Maruyama and beside the first station of three fingers; in the sky a gate
+  is a platform with a parapet.
 - **The metro** takes the boulevard (M1, `Y 92`) and the Axis avenue (M2, `Y 121`). M2 starts
   in the Caldera 100 m from the spawn and passes under the rim in a tunnel. Out on the ice it
   lies 7.5 m to the right of the avenue's middle. No track: hoops at intervals.
@@ -171,5 +172,5 @@ The pipeline is nowhere near its budget, and content shares its silhouette mesh,
 - [x] **Phase 1 — Scale & strata math** — `WorldSystems` (`10000×10000×4000`, `SEA_LEVEL`, `Stratum` enum + hysteresis + `stratum_changed` + fog-band helper), `HoverBase.set_border_vertical_bias()`, `WorldBorderGuardSystem` (XZ margin `350 m` + Y ceiling push), `WorldBorderDebugSystem` (strata rings at `1000 m` & `2500 m`), `CameraFollow.far = 11000.0`.
 - [x] **Phase 2 — Frozen sea & 320 skyscrapers** — `frozen_sea.gdshader`, `FrozenSea` scene/script wired into `world.tscn`, coastal frost tint in `aogashima_terrain.gdshader`, `CityLayout` 320-tower generator with rock plinths & open-undercroft ice pilings, baked scene library and `data/world_data.tres`.
 - [x] **Phase 3 — Inter-stratum fog & lighting** — 3 `EnvironmentLightingSettings` profiles (`data/environment/lighting_{doggerland,manifold,glare}.tres`) tuned to 10 km fog density (`0.00018–0.0009` base, peak `0.0038/0.0028` inside bands), altitude-blended `EnvironmentLightingSystem`, and paired painterly shader decks (`StrataFogDecks` at `Y=1000/1035` & `Y=2500/2535`).
-- [x] **Phase 4 — Tubes and shafts** — first built as cabins on every line, which made lifts of them. Since 2026-12-26 cabins go up and down in the four shafts alone, and the first tube carries people: Maruyama, CALDERA, Axis Gate, Tange. The other fingers, the Manifold and the Glare have none yet. `docs/architecture/transit.md`.
+- [x] **Phase 4 — Tubes and shafts** — first built as cabins on every line, which made lifts of them. Since 2026-12-26 cabins go up and down in the four shafts alone, and tubes carry people in all three strata: 8 lines, 26 stops. `docs/architecture/transit.md`.
 - [x] **Phase 5 — Public transit & BRPD patrols** — `AIHoverController` driving `HoverBase.set_move_intent()`, `HoverMetroSystem` (3 lines, rebuilt on 2026-12-25 so that one can ride them: `docs/architecture/transit.md`), and `CityTrafficAndPatrolSystem` (13 stratified BRPD cruisers dispatching on `IncidentRegistry`; its sky lanes became `ArteryTraffic`).

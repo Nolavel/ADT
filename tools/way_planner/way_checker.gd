@@ -80,11 +80,11 @@ func is_wanted_empty(point: Vector3, room: float) -> bool:
 func fill_tubes() -> void:
 	const LONG: float = 2.0
 	const HALF: float = 0.86
-	var plan := TubeSystem.PLAN
+	var plan := TubeSystem.plan
 	var bore := (_world.find_children("*", "HoverMetroSystem", true, false)[0] as HoverMetroSystem).get_tubes_bore()
 	var under := bore[0].origin - bore[1].origin
 	for i in plan.pieces.size():
-		var way := TubeWay.new(plan.pieces[i], plan.headings[2 * i], plan.headings[2 * i + 1])
+		var way := TubeWay.new(plan, i)
 		## At a bell it comes down to where people stand.
 		var from := 3.5 if plan.ways_in.has(i) else 0.0
 		for k in floori((way.length - from) / LONG):

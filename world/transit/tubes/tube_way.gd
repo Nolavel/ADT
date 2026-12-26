@@ -30,8 +30,12 @@ var _up := PackedVector3Array()
 var _sways := PackedFloat32Array()
 
 
-func _init(through: PackedVector3Array, begins: Vector3, ends: Vector3) -> void:
+func _init(plan: TubePlan, piece: int) -> void:
+	var through := plan.pieces[piece]
+	var begins := plan.headings[2 * piece]
+	var ends := plan.headings[2 * piece + 1]
 	var curve := Curve3D.new()
+	curve.up_vector_enabled = false
 	curve.bake_interval = 0.25
 	for i in through.size():
 		var back := through[i].distance_to(through[maxi(i - 1, 0)])
@@ -54,6 +58,14 @@ func _init(through: PackedVector3Array, begins: Vector3, ends: Vector3) -> void:
 		var bend := (_ahead[mini(i + 1, count)] - _ahead[maxi(i - 1, 0)]) / (_step * (mini(i + 1, count) - maxi(i - 1, 0)))
 		speeds.append(TubePlan.get_speed(bend.length()))
 		_sways.append(bend.dot(_ahead[i].cross(_up[i])))
+	if plan.ways_in.has(piece):
+		for i in count + 1:
+			speeds[i] = minf(speeds[i], TubePlan.SPEED_UP_THERE)
+		speeds[0] = TubePlan.FIRST_SPEED
+	elif plan.ways_out.has(piece):
+		speeds[count] = TubePlan.LAST_SPEED
+	speeds[0] = minf(speeds[0], plan.paces[piece].x)
+	speeds[count] = minf(speeds[count], plan.paces[piece].y)
 	keep_pace()
 
 
@@ -73,8 +85,8 @@ func _find_up() -> void:
 			_up[i] = (_up[i - 1] - _ahead[i] * _up[i - 1].dot(_ahead[i])).normalized()
 
 
-## Nobody is faster than the push or the brakes allow. Call it again when the speed at
-## either end of it has become less.
+## Nobody is faster than the push or the brakes allow. TubePlan calls it again when the
+## speed at either end of it has become less.
 func keep_pace() -> void:
 	for i in range(1, speeds.size()):
 		speeds[i] = minf(speeds[i], sqrt(speeds[i - 1] * speeds[i - 1] + 2.0 * PUSHES * _step))

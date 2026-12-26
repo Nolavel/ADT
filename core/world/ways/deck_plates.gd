@@ -27,6 +27,9 @@ const CELL: float = 60.0
 
 ## Where somebody cooks: on the floor, +Z out over the counter (Stall).
 @export var stalls: Array[Transform3D] = []
+## The piers the tubes stop at: the middle of the floor, +Z towards the way people come by.
+@export var tubes: Array[Transform3D] = []
+@export var tube_titles: PackedStringArray = PackedStringArray()
 
 ## Which plates reach into a square of the map.
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
