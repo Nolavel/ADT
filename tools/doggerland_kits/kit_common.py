@@ -31,6 +31,10 @@ PALETTE = {
     # Emissive entries (alpha < 1.0 -> doggerland_kit.gdshader emission = rgb * (1-a) * 7.5)
     "win_warm":       ("f0b468", 0.72),
     "win_warm_dim":   ("d89b56", 0.80),
+    "grow_sage":      ("7f9d6d", 0.88),
+    "grow_sage_dim":  ("69825a", 0.93),
+    "grow_amber":     ("c28e4a", 0.89),
+    "glass_frost":    ("5a6f6c", 0.94),
     "sodium":         ("ffab4a", 0.48),
     "amber_beacon":   ("ff922b", 0.40),
 }

@@ -12,6 +12,20 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland Kit 06: Hydroponic & Condensate Stack (`world-10km-strata`)
+
+Authored **Kit 06 (`HydroponicStack.blend` → `assets/buildings/doggerland/hydroponic_stack.glb`,
+632 KB, LOD0 `5672` / LOD1 `1284` / LOD2 `540` tris)** via `tools/doggerland_kits/build_kit06.py`:
+4–5 storey (`15.2 m` body / `19.5 m` stack) food & condensate tower with battered concrete plinth,
+proud armored airlock, ration pickup window, flanged brine pipes + valve wheel, muted sage/amber
+grow-bay storeys (`kit_common.py` vertex-color swatches, zero new textures), external braced
+scrubber riser, sawtooth skylights, twin horizontal nutrient tanks, and amber aviation beacon.
+Placed on the opposite caldera shelf `(-360, -80)` (`world/doggerland/doggerland_west_shore.gd`,
+wired from `LowerDoggerlandPilot`) with pedestrian apron & Blender LOD props (`on_floor=true`, `0`
+orphans/errors, `DRAW=327–486`). Archived both Kit 06 concept sheets under `docs/concepts/doggerland_lower/`.
+
+> *Собран новый **Kit 06 — Hydroponic & Condensate Stack** (`15.2 м` / труба `19.5 м`) в Blender с LOD0/1/2 (`5672 / 1284 / 540 tris`), приглушённые оливково-шалфейные и янтарные гроу-боксы без неона, вытяжной скруббер и два горизонтальных бака. Поставлен на противоположный берег `(-360, -80)` с пешеходной площадкой и пропсами (`on_floor=true`, `0` ошибок).*
+
 ## 2026-12-26 - Lower Doggerland full 19-building expansion & Blender LOD props (`world-10km-strata`)
 
 Authored four game-ready Blender LOD0/1/2 landscape/utility props (`tools/doggerland_kits/build_props.py`

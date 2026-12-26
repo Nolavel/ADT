@@ -46,6 +46,7 @@ func _ready() -> void:
 	_mb = MassBuilder.new()
 	_build_five_kit_block()
 	var wing_stats: Dictionary = DoggerlandWings.build_all(self, _mb, _wall_bodies, _floor_bodies, _pad_world_transforms)
+	DoggerlandWestShore.build(self, _mb, _wall_bodies, _floor_bodies)
 
 	var mesh_inst := _mb.furnish(self)
 	mesh_inst.name = "PilotBlockMeshes"

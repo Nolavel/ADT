@@ -27,6 +27,7 @@ done
 | `03 Hover Repair Dock` (`hover_repair_dock.glb`) | 247 KB | 2 100 tris | 536 tris | 312 tris |
 | `04 Utility Pump House` (`utility_pump_house.glb`) | 248 KB | 2 240 tris | 536 tris | 240 tris |
 | `05 Freight & Taxi Transfer` (`freight_taxi_transfer.glb`) | 212 KB | 1 452 tris | 644 tris | 344 tris |
+| `06 Hydroponic & Condensate Stack` (`hydroponic_stack.glb`, `build_kit06.py`) | 632 KB | 5 672 tris | 1 284 tris | 540 tris |
 
 ### Landscape & Utility Props (`build_props.py`, LOD0 0–55 m / LOD1 55–140 m / LOD2 140–420 m)
 

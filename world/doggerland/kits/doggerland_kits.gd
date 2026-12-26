@@ -52,6 +52,12 @@ const CATALOG: Dictionary = {
 		"wall_offset": Vector3(0.0, 2.8, 1.5),
 		"pads": [Vector3(-0.2, 6.18, 1.6)],
 	},
+	"hydroponic_stack": {
+		"scene": preload("res://assets/buildings/doggerland/hydroponic_stack.glb"),
+		"wall_size": Vector3(9.6, 15.2, 13.8),
+		"wall_offset": Vector3(0.0, 7.6, 0.0),
+		"pads": [],
+	},
 }
 
 
