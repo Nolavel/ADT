@@ -19,6 +19,8 @@ const FINENESS: float = 0.4
 const UNDER_THE_ICE: float = 1.0
 
 var _heights: PackedFloat32Array
+## The same with the corners missing that are lost to a hole (GroundOpenings).
+var _holed: PackedFloat32Array
 var _width: int
 var _cell: float
 ## Of every piece its arrays and the coarser versions of it.
@@ -27,9 +29,10 @@ var _corners: Array[Vector2i] = []
 
 
 ## `at` is the frame of the collider, whose unit is one cell.
-func _init(heights: PackedFloat32Array, width: int, at: Transform3D, material: Material) -> void:
+func _init(heights: PackedFloat32Array, holed: PackedFloat32Array, width: int, at: Transform3D, material: Material) -> void:
 	name = "GroundPicture"
 	_heights = heights
+	_holed = holed
 	_width = width
 	_cell = at.basis.get_scale().x
 	var ice := WorldSystems.SEA_LEVEL - UNDER_THE_ICE - at.origin.y
@@ -52,6 +55,40 @@ func _init(heights: PackedFloat32Array, width: int, at: Transform3D, material: M
 		piece.position = Vector3(_corners[i].x - half, 0.0, _corners[i].y - half) * _cell
 		add_child(piece)
 	_made.clear()
+
+
+## The pieces of ground beside the holes, in the world.
+func add_beside(faces: PackedVector3Array, material: Material) -> void:
+	const CELL: float = 240.0
+	var cells: Dictionary[Vector2i, SurfaceTool] = {}
+	for i in range(0, faces.size(), 3):
+		var cell := Vector2i(floori(faces[i].x / CELL), floori(faces[i].z / CELL))
+		if not cells.has(cell):
+			cells[cell] = SurfaceTool.new()
+			cells[cell].begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 3:
+			cells[cell].set_normal(_get_normal(faces[i + k]))
+			cells[cell].add_vertex(faces[i + k])
+	for cell: Vector2i in cells:
+		var piece := MeshInstance3D.new()
+		piece.name = "Beside_%d_%d" % [cell.x, cell.y]
+		piece.mesh = cells[cell].commit()
+		piece.material_override = material
+		add_child(piece)
+		piece.global_transform = Transform3D.IDENTITY
+
+
+## Between the corners of the grid as light sees it there.
+func _get_normal(point: Vector3) -> Vector3:
+	var grid := Vector2(point.x, point.z) / _cell + Vector2.ONE * (_width - 1) * 0.5
+	var x := floori(grid.x)
+	var z := floori(grid.y)
+	var part := grid - Vector2(x, z)
+	var corner := func(at_x: int, at_z: int) -> Vector3:
+		return Vector3(_get_height(at_x - 1, at_z) - _get_height(at_x + 1, at_z), 2.0 * _cell,
+				_get_height(at_x, at_z - 1) - _get_height(at_x, at_z + 1)).normalized()
+	return (corner.call(x, z) as Vector3).lerp(corner.call(x + 1, z), part.x).lerp(
+			(corner.call(x, z + 1) as Vector3).lerp(corner.call(x + 1, z + 1), part.x), part.y).normalized()
 
 
 func _get_top(corner: Vector2i) -> float:
@@ -83,7 +120,12 @@ func _make_piece(i: int) -> void:
 	for z in long:
 		for x in wide:
 			var a := z * (wide + 1) + x
-			corners.append_array([a, a + 1, a + wide + 1, a + 1, a + wide + 2, a + wide + 1])
+			var here := (corner.y + z) * _width + corner.x + x
+			var across := _holed[here + 1] + _holed[here + _width]
+			if not is_nan(across + _holed[here]):
+				corners.append_array([a, a + 1, a + wide + 1])
+			if not is_nan(across + _holed[here + _width + 1]):
+				corners.append_array([a + 1, a + wide + 2, a + wide + 1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

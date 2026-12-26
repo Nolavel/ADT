@@ -1,11 +1,13 @@
 # =============================================================================
-# ground_openings.gd — GroundOpenings: the mouths of tunnels in the terrain.
+# ground_openings.gd — GroundOpenings: holes in the terrain, at the mouths of tunnels and along
+# the streets.
 #
-# The ground is a grid of heights, and behind the mouth of a tunnel (QuarterPlan.portals)
-# it rises through the bore. There it is open, for the eye and for whoever walks in. The
-# picture leaves out what lies in the box of an opening (aogashima_terrain.gdshader). The
-# collider can only lose whole corners of the grid, and with a corner all that hangs on
-# it: what of that lies outside of the box is put back as triangles cut along the box.
+# The ground is a grid of heights. Behind the mouth of a tunnel (QuarterPlan.portals) it rises
+# through the bore, and a street with its ditches (StreetBed) is far finer than seven metres from
+# corner to corner. There it is open, for the eye and for whoever walks in. A grid can only lose
+# whole corners, and with a corner all that hangs on it: what of that lies outside of the hole is
+# put back as triangles cut along its edge. The collider, the picture (GroundPicture) and the
+# navmesh all take the same ones.
 #
 # How high the ground is there does not change: whoever asks gets the whole of it
 # (get_heights(), GroundHeight).
@@ -13,8 +15,6 @@
 extends RefCounted
 class_name GroundOpenings
 
-## As many as the shader has room for.
-const MOST: int = 8
 ## Of an opening, from the middle of the floor in the mouth: half its width, how far under
 ## the floor and over it, how far out of the mountain and into it, metres. Beyond that the
 ## ground is over the vault: it is cut one cell deep behind the mouth and rises within the
@@ -45,39 +45,57 @@ static func get_box(portal: Transform3D) -> Transform3D:
 	return portal * Transform3D(Basis.from_scale(half), Vector3(0.0, (ABOVE - BELOW) * 0.5, (OUT - IN) * 0.5))
 
 
-static func punch(terrain: CollisionShape3D, portals: Array[Transform3D]) -> void:
+## Opens the terrain at the mouths of tunnels and along the streets. From then on the collider has
+## holes, and `faces` beside them.
+static func punch(terrain: CollisionShape3D, portals: Array[Transform3D], beds: Array[StreetBed]) -> void:
 	var shape := terrain.shape as HeightMapShape3D
 	var heights := get_heights(shape)
 	shape.set_meta(WHOLE, heights)
 	shape.set_meta(FACES, PackedVector3Array())
-	if portals.is_empty():
+	if portals.is_empty() and beds.is_empty():
 		return
 	var boxes: Array[Transform3D] = []
 	for portal in portals:
 		boxes.append(get_box(portal))
 	var width := shape.map_width
 	var at := terrain.global_transform
+	var into := at.affine_inverse()
 	var half := Vector2(width - 1, shape.map_depth - 1) * 0.5
 	var corner := func(index: int) -> Vector3:
 		@warning_ignore("integer_division")
 		return at * Vector3(index % width - half.x, heights[index], index / width - half.y)
-
 	var lost: Dictionary[int, bool] = {}
+	## A triangle that has to go loses the corner nearest to the middle of the hole.
+	var lose := func(triangle: PackedInt32Array, get_reach: Callable) -> void:
+		if lost.has(triangle[0]) or lost.has(triangle[1]) or lost.has(triangle[2]):
+			return
+		var nearest := triangle[0]
+		for index in triangle:
+			if get_reach.call(corner.call(index)) < get_reach.call(corner.call(nearest)):
+				nearest = index
+		lost[nearest] = true
+
 	for box in boxes:
-		var bounds := at.affine_inverse() * (box * AABB(-Vector3.ONE, Vector3.ONE * 2.0))
-		for z in range(floori(bounds.position.z + half.y) - 1, ceili(bounds.end.z + half.y) + 1):
-			for x in range(floori(bounds.position.x + half.x) - 1, ceili(bounds.end.x + half.x) + 1):
-				for triangle: PackedInt32Array in _get_triangles(z * width + x, width):
-					var points := PackedVector3Array([corner.call(triangle[0]), corner.call(triangle[1]), corner.call(triangle[2])])
-					if _carve(points, box).size() == 1:
-						continue
-					## It has to go, and with the corner nearest to the middle the least goes with it.
-					var nearest := triangle[0]
-					for index in triangle:
-						if _get_reach(corner.call(index), box) < _get_reach(corner.call(nearest), box):
-							nearest = index
-					if not (lost.has(triangle[0]) or lost.has(triangle[1]) or lost.has(triangle[2])):
-						lost[nearest] = true
+		var bounds := into * (box * AABB(-Vector3.ONE, Vector3.ONE * 2.0))
+		for index in _get_cells(bounds.position, bounds.end, half, width):
+			for triangle: PackedInt32Array in _get_triangles(index, width):
+				var points := PackedVector3Array([corner.call(triangle[0]), corner.call(triangle[1]), corner.call(triangle[2])])
+				if _carve(points, box).size() != 1:
+					lose.call(triangle, func(point: Vector3) -> float: return _get_reach(point, box))
+	for bed in beds:
+		for i in bed.places.size() - 1:
+			var gap := bed.get_gap(i)
+			var middle := (gap[0] + gap[2]) * 0.5
+			var low := gap[0].min(gap[1]).min(gap[2]).min(gap[3])
+			var high := gap[0].max(gap[1]).max(gap[2]).max(gap[3])
+			for index in _get_cells(into * Vector3(low.x, 0.0, low.y), into * Vector3(high.x, 0.0, high.y), half, width):
+				for triangle: PackedInt32Array in _get_triangles(index, width):
+					var outline := PackedVector2Array()
+					for k in triangle:
+						var point: Vector3 = corner.call(k)
+						outline.append(Vector2(point.x, point.z))
+					if not Geometry2D.intersect_polygons(outline, gap).is_empty():
+						lose.call(triangle, func(point: Vector3) -> float: return Vector2(point.x, point.z).distance_to(middle))
 
 	var faces := PackedVector3Array()
 	var seen: Dictionary[int, bool] = {}
@@ -91,14 +109,19 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D]) -> voi
 					continue
 				var pieces: Array[PackedVector3Array] = [
 					PackedVector3Array([corner.call(triangle[0]), corner.call(triangle[1]), corner.call(triangle[2])])]
+				var ground := Plane(pieces[0][0], pieces[0][1], pieces[0][2])
 				for box in boxes:
 					var left: Array[PackedVector3Array] = []
 					for piece in pieces:
 						left.append_array(_carve(piece, box))
 					pieces = left
-				for piece in pieces:
-					for i in range(2, piece.size()):
-						faces.append_array([piece[0], piece[i - 1], piece[i]])
+				for piece in _cut_streets(pieces, ground, beds):
+					var corners := Geometry2D.triangulate_polygon(_flatten(piece))
+					for i in range(0, corners.size(), 3):
+						var three := [piece[corners[i]], piece[corners[i + 1]], piece[corners[i + 2]]]
+						if (three[2] - three[0]).cross(three[1] - three[0]).y < 0.0:
+							three.reverse()
+						faces.append_array(three)
 	var holed := heights.duplicate()
 	for index: int in lost:
 		holed[index] = NAN
@@ -113,19 +136,42 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D]) -> voi
 	collider.global_transform = Transform3D.IDENTITY
 
 
-## For the picture of the ground: three rows of a matrix for each opening, from the world
-## into its cube.
-static func tell(material: ShaderMaterial, portals: Array[Transform3D]) -> void:
-	var rows := PackedVector4Array()
-	rows.resize(MOST * 3)
-	for i in mini(portals.size(), MOST):
-		var into := get_box(portals[i]).affine_inverse()
-		for row in 3:
-			rows[i * 3 + row] = Vector4(into.basis.x[row], into.basis.y[row], into.basis.z[row], into.origin[row])
-	if portals.size() > MOST:
-		push_error("[GroundOpenings] %d mouths of tunnels, the shader knows of %d" % [portals.size(), MOST])
-	material.set_shader_parameter("openings", rows)
-	material.set_shader_parameter("opening_count", mini(portals.size(), MOST))
+## What of flat pieces of the ground lies beside the streets.
+static func _cut_streets(pieces: Array[PackedVector3Array], ground: Plane, beds: Array[StreetBed]) -> Array[PackedVector3Array]:
+	for bed in beds:
+		var low := Vector2(INF, INF)
+		var high := Vector2(-INF, -INF)
+		for piece in pieces:
+			for point in piece:
+				low = low.min(Vector2(point.x, point.z))
+				high = high.max(Vector2(point.x, point.z))
+		for i: int in bed.get_near(low, high):
+			var gap := bed.get_gap(i)
+			var left: Array[PackedVector3Array] = []
+			for piece in pieces:
+				for outline in Geometry2D.clip_polygons(_flatten(piece), gap):
+					var lifted := PackedVector3Array()
+					for point in outline:
+						lifted.append(Vector3(point.x, (ground.d - ground.normal.x * point.x - ground.normal.z * point.y) / ground.normal.y, point.y))
+					left.append(lifted)
+			pieces = left
+	return pieces
+
+
+static func _flatten(piece: PackedVector3Array) -> PackedVector2Array:
+	var flat := PackedVector2Array()
+	for point in piece:
+		flat.append(Vector2(point.x, point.z))
+	return flat
+
+
+## By their first corner the cells of the grid between two points of it.
+static func _get_cells(low: Vector3, high: Vector3, half: Vector2, width: int) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	for z in range(floori(low.z + half.y) - 1, ceili(high.z + half.y) + 1):
+		for x in range(floori(low.x + half.x) - 1, ceili(high.x + half.x) + 1):
+			found.append(z * width + x)
+	return found
 
 
 ## The two of a cell of the grid, by the corner they begin at, cut as the engine cuts them.

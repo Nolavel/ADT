@@ -20,11 +20,6 @@ uniform vec4 shore_frost_color : source_color = vec4(0.36, 0.44, 0.49, 1.0);
 uniform vec3 tunnel_from = vec3(0.0);
 uniform vec3 tunnel_to = vec3(0.0);
 uniform vec2 tunnel_half = vec2(0.0);
-// The mouths of the tunnels people walk through (GroundOpenings): three rows of a matrix
-// for each, from the world into a cube from -1 to 1.
-const int MOST_OPENINGS = 8;
-uniform vec4 openings[24];
-uniform int opening_count = 0;
 
 varying float v_height;
 varying vec3 v_world_pos;
@@ -62,19 +57,8 @@ bool is_in_tunnel(vec3 p) {
 	return along > 0.0 && along < 1.0 && abs(off.y) < tunnel_half.y && length(off.xz) < tunnel_half.x;
 }
 
-bool is_in_an_opening(vec3 p) {
-	vec4 at = vec4(p, 1.0);
-	for (int i = 0; i < min(opening_count, MOST_OPENINGS); i++) {
-		vec3 inside = abs(vec3(dot(openings[i * 3], at), dot(openings[i * 3 + 1], at), dot(openings[i * 3 + 2], at)));
-		if (max(inside.x, max(inside.y, inside.z)) < 1.0) {
-			return true;
-		}
-	}
-	return false;
-}
-
 void fragment() {
-	if (is_in_tunnel(v_world_pos) || is_in_an_opening(v_world_pos)) {
+	if (is_in_tunnel(v_world_pos)) {
 		discard;
 	}
 	// Slope steepness for cliff strata on the caldera rim and coastal bluffs.

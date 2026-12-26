@@ -62,7 +62,7 @@ static func _line_up(to: QuarterPlanner) -> void:
 	## Round the forecourt, their backs to the tower and to the hill.
 	to.line_up(Vector3(485.6, HIGH, NORTH_TOWER + 0.1), Vector3.RIGHT, [&"cell_stack"], true)
 	to.line_up(Vector3(498.6, HIGH, -149.4), Vector3.LEFT, [&"row_house", &"row_house_shut"], true)
-	for over: Array in [[359.5, LOW], [372.9, LOW], [421.6, MIDDLE], [462.0, HIGH]]:
+	for over: Array in [[359.5, LOW], [421.6, MIDDLE], [462.0, HIGH]]:
 		to.add_house(&"over_street", Vector3(over[0], over[1], STREET), 90.0)
 	## Up on the walls of the towers, over the roofs of the rows.
 	for nest: Array in [[466.0, 7.4], [478.0, 9.8], [500.4, 0.0]]:

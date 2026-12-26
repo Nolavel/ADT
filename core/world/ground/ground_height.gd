@@ -42,8 +42,12 @@ static func find_terrain(tree: SceneTree) -> CollisionShape3D:
 	return null
 
 
-## Height of the ground at a point of the map (world X, world Z).
+## Height of the ground at a point of the map (world X, world Z), of the street where one lies
+## there (StreetBed).
 func at(point: Vector2) -> float:
+	var street := StreetBed.find_height(point)
+	if not is_nan(street):
+		return street
 	var grid := _to_grid * Vector3(point.x, 0.0, point.y) \
 			+ Vector3(_size.x - 1, 0.0, _size.y - 1) * 0.5
 	var cell := Vector2i(floori(grid.x), floori(grid.z))

@@ -30,9 +30,10 @@ static func lay(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 	var terrain := cut(tree, ways, quarters)
 	if terrain == null:
 		return
-	var portals := _get_portals(quarters)
-	_show(terrain, terrain.shape as HeightMapShape3D, portals)
-	GroundOpenings.punch(terrain, portals)
+	StreetBed.all.clear()
+	StreetBed.lay_out_all(GroundHeight.new(tree))
+	GroundOpenings.punch(terrain, _get_portals(quarters), StreetBed.all)
+	_show(terrain, terrain.shape as HeightMapShape3D)
 
 
 ## Without showing it: planners ask as well.
@@ -131,7 +132,7 @@ static func _cut(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Trans
 
 
 ## In the place of the flat plane of the scene, which is what the editor shows.
-static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, portals: Array[Transform3D]) -> void:
+static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D) -> void:
 	var preview := terrain.get_parent().get_parent().get_node_or_null(^"TerrainVisual") as MeshInstance3D
 	var material := preview.material_override as ShaderMaterial if preview != null else null
 	if material == null:
@@ -140,7 +141,7 @@ static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, portals: A
 	preview.mesh = null
 	material.set_shader_parameter("heightmap", null)
 	material.set_shader_parameter("has_heights", true)
-	GroundOpenings.tell(material, portals)
-	var picture := GroundPicture.new(GroundOpenings.get_heights(shape), shape.map_width, terrain.global_transform, material)
+	var picture := GroundPicture.new(GroundOpenings.get_heights(shape), shape.map_data, shape.map_width, terrain.global_transform, material)
+	picture.add_beside(GroundOpenings.get_faces(shape), material)
 	preview.add_child(picture)
 	picture.global_position.y = terrain.global_position.y - PICTURE_UNDER
