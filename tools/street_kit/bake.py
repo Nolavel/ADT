@@ -1,10 +1,11 @@
 # From a street of the kit to what the game loads: three levels of detail of every group, and in every corner how
 # much light falls there. Cycles knows that better than any screen effect, and it costs the game nothing.
 #
-#   blender -b -P tools/street_kit/bake.py -- piece=bimini_line [samples=96] [only=north_0,ground]
+#   blender -b -P tools/street_kit/bake.py -- piece=bimini_line [samples=96] [only=machine,ground_0]
 #   godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line
 #
-# With samples=0 everything is lit alike: enough to ask check_ways_cli.gd whether anything stands in the way.
+# With samples=0 everything is lit alike: enough to ask check_ways_cli.gd whether anything stands in the way. With `only`
+# a few groups are made anew and the others stay as they were.
 #
 # Three lights are baked apart, for the hours change them apart: the warm one of everything that burns in the street
 # (red, green, blue), the cold one of the floodlights over it (one number) and how much of the sky gets there (one
@@ -155,6 +156,8 @@ if __name__ == '__main__':
     warm, cold, sky = got['warm'], got['cold'].mean(1), got['sky'].mean(1); start = 0; report = {}
     for d, g in order:
         f = levels[d][g]; n = len(f.points); q = slice(start, start + n); report.setdefault(g, []).append(write(OUT + '%s_%d.bin' % (g, d), f.cells, warm[q], cold[q], sky[q], names)); start += n
-    json.dump({**known, 'groups': list(report), 'lit': [g for g in report if g in getattr(PIECE, 'LIT', ())], 'warm_top': WARM_TOP, 'cold_top': COLD_TOP, 'paints': [dict(PAINTS[n], name=n) for n in names]}, open(OUT + 'piece.json', 'w'), indent=1)
+    # A few groups made anew: the others stay as they were.
+    groups = json.load(open(OUT + 'piece.json'))['groups'] if ONLY else list(report); groups += [g for g in report if g not in groups]
+    json.dump({**known, 'groups': groups, 'lit': [g for g in groups if g in getattr(PIECE, 'LIT', ())], 'warm_top': WARM_TOP, 'cold_top': COLD_TOP, 'paints': [dict(PAINTS[n], name=n) for n in names]}, open(OUT + 'piece.json', 'w'), indent=1)
     for g, q in report.items(): print('%-10s' % g, '  '.join('%6d v %6d t' % x for x in q))
     print('all', [sum(q[d][1] for q in report.values()) for d in (0, 1, 2)], 'triangles, %.1f s' % (time.time() - t0))
