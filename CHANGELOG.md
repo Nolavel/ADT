@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-05 (Codex)
+
+Revise the nose, canopy and tail. Match the study cameras to reference views
+and add removable glazing and panel guides. No runtime changes.
+
+*Уточнены силуэт кузова, границы остекления и ракурсы. В игре остаётся Blackrock.*
+
 ## 2026-12-27 — pipilazio ordinata PO-04 (Codex)
 
 Raise the hood centre and belt between the arches. Ease the rear trough.
