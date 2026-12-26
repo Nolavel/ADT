@@ -22,6 +22,8 @@ const PATHS: Array[String] = [
 static var plan: TubePlan = _read_plans()
 
 var ways: Array[TubeWay] = []
+## By stop: the TubeTrips to every other, the nearest first.
+var trips: Array[Array] = []
 var bells: Array[TubeBell] = []
 var flight: TubeFlight
 var fliers: TubeFliers
@@ -60,6 +62,8 @@ func _ready() -> void:
 func _work_out() -> void:
 	for i in plan.pieces.size():
 		ways.append(TubeWay.new(plan, i))
+	for stop in plan.titles.size():
+		trips.append(TubeTrip.find_all(stop, plan, ways))
 	_builder.work_out()
 
 

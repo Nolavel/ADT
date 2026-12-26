@@ -44,19 +44,9 @@ const LEAPS: float = 0.48
 const SWAYS: float = 0.8
 
 
-## From one stop to another: which pieces, when each begins after getting in, and how long
-## all of it takes.
-class Trip:
-	var from: int
-	var to: int
-	var pieces := PackedInt32Array()
-	var begins := PackedFloat32Array()
-	var seconds: float = 0.0
-
-
 class Flier:
 	var citizen: Citizen = null
-	var trip: Trip
+	var trip: TubeTrip
 	## When they get in, and how much later they are than that by now.
 	var starts: float
 	var late: float = 0.0
@@ -86,8 +76,6 @@ var _level: int = -1
 var _stops := PackedInt32Array()
 var _next_comes: Dictionary[int, float] = {}
 var _is_filling: bool = false
-## By where from: every other stop there is a way to.
-var _trips: Dictionary[int, Array] = {}
 ## By piece: when somebody comes to its beginning, in their order.
 var _taken: Dictionary[int, PackedFloat64Array] = {}
 var _fliers: Array[Flier] = []
@@ -195,7 +183,7 @@ func _send(from: int, at: float) -> void:
 
 
 ## When they can go, so that nobody is too close to them anywhere, or NAN.
-func _find_gap(trip: Trip, at: float) -> float:
+func _find_gap(trip: TubeTrip, at: float) -> float:
 	var starts := at
 	var is_free := false
 	while not is_free:
@@ -213,57 +201,16 @@ func _find_gap(trip: Trip, at: float) -> float:
 	return starts
 
 
-func _pick_trip(from: int) -> Trip:
-	if not _trips.has(from):
-		_trips[from] = _find_trips(from)
+func _pick_trip(from: int) -> TubeTrip:
 	var sum := 0.0
-	for trip: Trip in _trips[from]:
+	for trip: TubeTrip in _system.trips[from]:
 		sum += pow(0.5, trip.seconds / RATHER_NEAR)
 	var left := _random.randf() * sum
-	for trip: Trip in _trips[from]:
+	for trip: TubeTrip in _system.trips[from]:
 		left -= pow(0.5, trip.seconds / RATHER_NEAR)
 		if left <= 0.0:
 			return trip
 	return null
-
-
-## The quickest way from one stop to every other.
-func _find_trips(from: int) -> Array[Trip]:
-	var plan := TubeSystem.plan
-	var begins: Dictionary[int, float] = {plan.ways_in[from]: 0.0}
-	var came: Dictionary[int, int] = {}
-	var open: Array[int] = [plan.ways_in[from]]
-	while not open.is_empty():
-		var here := open[0]
-		for piece in open:
-			if begins[piece] < begins[here]:
-				here = piece
-		open.erase(here)
-		var ends := begins[here] + _system.ways[here].seconds
-		for next in plan.next[here]:
-			if ends < begins.get(next, INF):
-				begins[next] = ends
-				came[next] = here
-				if not open.has(next):
-					open.append(next)
-	var trips: Array[Trip] = []
-	for to in _stops:
-		var piece := plan.ways_out[to]
-		if to == from or not begins.has(piece):
-			continue
-		var trip := Trip.new()
-		trip.from = from
-		trip.to = to
-		trip.seconds = begins[piece] + _system.ways[piece].seconds
-		trip.pieces.append(piece)
-		while came.has(piece):
-			piece = came[piece]
-			trip.pieces.append(piece)
-		trip.pieces.reverse()
-		for leg in trip.pieces:
-			trip.begins.append(begins[leg])
-		trips.append(trip)
-	return trips
 
 
 ## The next one somebody can be who steps under a bell in that many seconds, or null.

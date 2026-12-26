@@ -141,7 +141,8 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 |---|---|
 | `TubePlan` | Where those of a stratum go, as data (`data/ways/tubes*.tres`): pieces of one way each, which ones go on where, the stops, the lines. `TubeSystem.plan` is all of them in one |
 | `TubeWay` | A piece for whoever flies through it: every metre, what is up there, how fast one is and when |
-| `TubeSystem` | The pieces, their names, what forks where |
+| `TubeTrip` | The quickest way from one stop to another: which pieces, and when |
+| `TubeSystem` | The pieces, their names, what forks where, the trips from every stop |
 | `TubeBuilder` | The glass, rings, masts, arms, engines, bells, boards at the forks |
 | `TubeMap` | The drawing beside every bell: the lines, the stops, the lifts, where one is |
 | `TubeFlight` | The player in it: a `Carriage` for one, without walls. `TubeSigns` is what it says in the air before them |
@@ -163,7 +164,7 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 - Within 120 m of the player nobody appears at a stop out of thin air: there somebody of the crowd
   steps under the bell, and whoever flies out lands on their feet and walks to the nearest way.
   Where none is within 60 m they come out of the towers and go into them, or along
-  `TubePlan.homes`.
+  `TubePlan.homes`. The board over a bell names the four stops that are nearest by the clock.
 - **The two tubes of a line wind round each other**, half a turn at every stop: beside it the lower
   one sends a branch down to the way out and the upper one takes in what comes from the way in, so no
   branch crosses another. Where a line leaves another one four branches lead from either way of the

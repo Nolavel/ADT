@@ -24,6 +24,9 @@ const STEPS_UP: float = 2.3
 const STANDS: float = 1.6
 ## The player goes first.
 const PLAYER_NEAR: float = 1.9
+## So many more set out from their doors than there is room for: it is a long way, and until
+## they are here others have flown off.
+const SPARE: int = 3
 ## Farther than this nobody sees somebody turn up, metres.
 const UNNOTICED: float = 48.0
 ## Between two who come by their own way, seconds.
@@ -35,6 +38,8 @@ var _bell: TubeBell
 var _pavement: Promenade
 var _queue: Array[Citizen] = []
 var _coming: int = 0
+## Those on their way here from a door.
+var _out_of_doors: Array[Citizen] = []
 ## Whoever has stepped under the bell, or null.
 var _going: Citizen = null
 var _is_open: bool = false
@@ -79,9 +84,12 @@ func look_after(now: float) -> void:
 	if _queue.size() + _coming >= wanted:
 		return
 	if _pavement == null:
-		if now > _next_comes:
+		_out_of_doors = _out_of_doors.filter(func(who: Citizen) -> bool: return who.venue == crowd.doors)
+		if now > _next_comes and _queue.size() + _out_of_doors.size() < wanted + SPARE:
 			_next_comes = now + COMES_EVERY * crowd.random.randf_range(0.6, 1.4)
-			crowd.doors.send_out_to(_get_place(_queue.size()), _line_up)
+			var citizen := crowd.doors.send_out_to(_get_place(_queue.size()), _line_up)
+			if citizen != null:
+				_out_of_doors.append(citizen)
 	elif _home.is_empty():
 		if _pavement.has_in_view(_bell.global_position):
 			_coming += 1

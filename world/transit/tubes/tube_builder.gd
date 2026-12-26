@@ -43,6 +43,8 @@ const SEEN: Dictionary[String, float] = {
 	"Ring": 420.0, "Pair": 800.0, "Hoop": 800.0, "Saddle": 420.0, "Mast": 1300.0, "Arm": 420.0, "Bracket": 420.0,
 	"Engine": 800.0}
 const DARK: Color = Color("202d35")
+## So many of the nearest stops stand on the board over a bell. The others are on the map.
+const NAMED: int = 4
 ## The bells, as orange is for the lifts.
 const LIVERY: Color = Color("c9962f")
 
@@ -289,9 +291,8 @@ func _stand_bells() -> Array[TubeBell]:
 			bell.stop = stop
 			bell.title = _plan.titles[stop]
 			bell.transform = _face(_plan.pieces[_plan.ways_in[stop]][0], _plan.fronts[stop])
-			for other in _plan.stops[line]:
-				if other != stop:
-					bell.goes_to.append(_plan.titles[other])
+			for trip: TubeTrip in _system.trips[stop].slice(0, NAMED):
+				bell.goes_to.append(_plan.titles[trip.to])
 			bell.map = _system.papers[_plan.levels[line]]
 			bell.map_at = _system.maps[_plan.levels[line]].get_place(bell.position)
 			_system.add_child(bell)
