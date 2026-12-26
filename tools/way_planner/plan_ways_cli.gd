@@ -2,7 +2,7 @@
 # plan_ways_cli.gd — runs WayPlanner without the editor:
 #   godot --headless --script res://tools/way_planner/plan_ways_cli.gd
 # With `-- decks` behind it the arteries stay as they are, and with them the openings in
-# the towers.
+# the towers. With `-- quarters` it lays out nothing but the quarters on the slopes.
 # =============================================================================
 extends SceneTree
 
@@ -22,6 +22,8 @@ func _plan() -> void:
 		quit(1)
 		return
 	var ground: RefCounted = load("res://core/world/ground/ground_height.gd").new(self)
-	var with_arteries := not OS.get_cmdline_user_args().has("decks")
-	load("res://tools/way_planner/way_planner.gd").new(ground, towers).plan(self, towers, with_arteries)
+	var planner: RefCounted = load("res://tools/way_planner/way_planner.gd").new(ground, towers)
+	if not OS.get_cmdline_user_args().has("quarters"):
+		planner.plan(self, towers, not OS.get_cmdline_user_args().has("decks"))
+	planner.plan_quarters(self)
 	quit()

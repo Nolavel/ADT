@@ -331,13 +331,14 @@ func _get_stops(lane: AirLane) -> Array[Dictionary]:
 func _park_cars() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 4107
-	for plates in WayMap.levels:
+	for plates in WayMap.get_all_plates():
 		for i in plates.places.size():
 			if plates.kinds[i] == DeckPlates.Kind.PAD and random.randf() < PADS_TAKEN:
 				_park_car(plates.places[i], random)
 	var ground := GroundHeight.new(get_tree())
 	for way in WayMap.WAYS:
-		if way.kind != WayLine.Kind.PATH:
+		## The path of the caldera. The ways of a quarter have no room beside them.
+		if way.kind != WayLine.Kind.PATH or not way.is_ring:
 			continue
 		var along := 25.0
 		while along < way.get_length():

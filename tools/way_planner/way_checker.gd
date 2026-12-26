@@ -106,6 +106,8 @@ func _fill_ways() -> void:
 		for i in count:
 			_add_box(way.place((i + 0.5) * long, 0.0, up), Vector3(way.half_width - 0.1, half_height, long * 0.5 - 0.05),
 					way.title, way.kind == WayLine.Kind.PATH)
+	for quarter in WayMap.quarters:
+		_fill_quarter(quarter)
 	for plates in WayMap.levels:
 		for i in plates.places.size():
 			if plates.kinds[i] != DeckPlates.Kind.BRIDGE and plates.kinds[i] != DeckPlates.Kind.APRON:
@@ -114,8 +116,31 @@ func _fill_ways() -> void:
 					Vector3(plates.sizes[i].x * 0.5 - 0.3, half_height, plates.sizes[i].y * 0.5 - 0.3), "plate %d" % i, false)
 
 
+## Every flight and every bridge from end to end, the doorsteps, and the air over a pad.
+func _fill_quarter(quarter: QuarterPlan) -> void:
+	const OVER_A_PAD: float = 14.0
+	var up := (LOWEST + HIGHEST) * 0.5
+	var half_height := (HIGHEST - LOWEST) * 0.5
+	for i in quarter.places.size():
+		var half := quarter.sizes[i] * 0.5
+		match quarter.kinds[i]:
+			DeckPlates.Kind.STEPS, DeckPlates.Kind.BRIDGE:
+				_add_box(quarter.places[i].translated_local(Vector3.UP * up),
+						Vector3(half.x - 0.3, half_height, half.y - 0.3), "%s, flight %d" % [quarter.title, i], false)
+			DeckPlates.Kind.PAD:
+				_add_box(quarter.places[i].translated_local(Vector3.UP * (OVER_A_PAD * 0.5 + 2.2)),
+						Vector3(half.x, OVER_A_PAD * 0.5, half.y), "%s, over pad %d" % [quarter.title, i], false)
+	for i in quarter.doors.size():
+		_add_box(quarter.doors[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 1.0)), Vector3(0.45, 0.9, 0.7),
+				"%s, door %d" % [quarter.title, i], false)
+
+
 ## Room to stand before a counter and to eat beside it.
 func _fill_stalls() -> void:
+	for quarter in WayMap.quarters:
+		for i in quarter.stalls.size():
+			_add_box(quarter.stalls[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 1.45)), Vector3(1.6, 0.95, 0.7),
+					"%s, stall %d" % [quarter.title, i], false)
 	for plates in WayMap.levels:
 		for place in plates.stalls:
 			_add_box(place * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.75)),

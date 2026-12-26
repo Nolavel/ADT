@@ -11,6 +11,9 @@ const STRATUM_APART: float = 500.0
 const WAYS: Array[WayLine] = [
 	preload("res://data/ways/caldera_path.tres"),
 	preload("res://data/ways/metro_walk.tres"),
+	preload("res://data/ways/lower_row.tres"),
+	preload("res://data/ways/swale_row.tres"),
+	preload("res://data/ways/hollow_path.tres"),
 	preload("res://data/ways/ring_deck.tres"),
 	preload("res://data/ways/finger_deck_0.tres"),
 	preload("res://data/ways/finger_deck_1.tres"),
@@ -46,6 +49,27 @@ static var levels: Array[DeckPlates] = [
 	preload("res://data/ways/plates_manifold.tres"),
 	preload("res://data/ways/plates_glare.tres"),
 ]
+## On the slopes of the island, every floor of them at a height of its own.
+static var quarters: Array[QuarterPlan] = [
+	preload("res://data/ways/quarter_lower_doggerland.tres"),
+]
+
+
+## All there is to walk on beside the ways: the decks, then the quarters.
+static func get_all_plates() -> Array[DeckPlates]:
+	var all: Array[DeckPlates] = levels.duplicate()
+	all.append_array(quarters)
+	return all
+
+
+## Height of the floor of a quarter at a point, or NAN where there is none: there one
+## stands on the ground.
+static func get_floor(at: Vector3) -> float:
+	for quarter in quarters:
+		var height := quarter.get_floor(at)
+		if not is_nan(height):
+			return height
+	return NAN
 
 
 ## The plates of the level nearest to that height.

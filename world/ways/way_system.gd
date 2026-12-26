@@ -31,7 +31,7 @@ var _stalls: Array[Stall] = []
 func _ready() -> void:
 	add_to_group(Heard.GROUP)
 	name = "WaySystem"
-	GroundGrading.lay(get_tree(), WayMap.WAYS)
+	GroundGrading.lay(get_tree(), WayMap.WAYS, WayMap.quarters)
 	var ground := GroundHeight.new(get_tree())
 	_lights = LampLights.new()
 	add_child(_lights)
@@ -57,6 +57,16 @@ func _ready() -> void:
 			_add_service_lift(place)
 		for place in plates.stalls:
 			_add_stall(place)
+	for quarter in WayMap.quarters:
+		var root := Node3D.new()
+		root.name = quarter.title.to_pascal_case()
+		add_child(root)
+		QuarterBuilder.new(quarter, ground).build(root)
+		plates_count += quarter.places.size()
+		for place in quarter.stalls:
+			_add_stall(place, true)
+		for place in quarter.lamps:
+			_lights.add(place, true)
 	var count := 0
 	for airway in WayMap.AIRWAYS:
 		count += _build_docks(airway)
@@ -98,14 +108,14 @@ func _physics_process(_delta: float) -> void:
 		_stalls[i].look_for(camera.global_position)
 
 
-func _add_stall(place: Transform3D) -> void:
+func _add_stall(place: Transform3D, burns_by_day: bool = false) -> void:
 	var stall := Stall.new()
 	stall.kind = absi(roundi(place.origin.x * 0.13) + roundi(place.origin.z * 0.29))
 	stall.name = "Stall%d" % _stalls.size()
 	stall.transform = place
 	add_child(stall)
 	_stalls.append(stall)
-	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)))
+	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)), burns_by_day)
 
 
 ## Of what one walks on, for whoever builds a deck of their own as well.

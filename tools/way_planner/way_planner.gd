@@ -101,6 +101,17 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 	_save(arteries.network, "arteries", "res")
 
 
+## The quarters on the slopes, after everything they have to keep clear of.
+func plan_quarters(tree: SceneTree) -> void:
+	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
+	var quarter := QuarterPlanner.new(tree, LowerDoggerlandTable.TITLE, walk)
+	LowerDoggerlandTable.fill(quarter)
+	quarter.finish()
+	for name in quarter.ways:
+		_save(quarter.ways[name], name)
+	_save(quarter.plan, "quarter_lower_doggerland")
+
+
 ## Into the towers of the caldera beside the path, where the ground is level enough at
 ## the foot of a wall.
 func _add_doors(path: WayLine, plates: DeckPlates) -> void:

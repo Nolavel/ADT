@@ -22,6 +22,8 @@
 #              the navmesh keeps off it by itself. Over the ice it is a second
 #              floor, 37 m above the first. In the two upper strata the decks are
 #              all there is: a ring is baked for the stratum the player is in.
+#   quarters   the floors and flights of a QuarterPlan, laid over the slope. The
+#              ground under them is cut away and too low to stand in.
 #   the rest   static colliders on the floor layer under StreamContainer
 #              (LodgingRoom), parsed by the engine.
 # All of it is permanent, so a chunk is baked once. Block CONTENT carries no
@@ -295,11 +297,16 @@ func _deck_faces(area: Rect2) -> PackedVector3Array:
 	var faces := PackedVector3Array()
 	var middle := area.get_center()
 	var half := area.size * 0.5
-	var plates := WayMap.levels[_level]
-	for i in plates.get_between(area):
-		var size := plates.sizes[i] * 0.5
-		_add_floor(faces, plates.places[i] * Vector3(-size.x, 0.0, -size.y), plates.places[i] * Vector3(size.x, 0.0, -size.y),
-				plates.places[i] * Vector3(size.x, 0.0, size.y), plates.places[i] * Vector3(-size.x, 0.0, size.y))
+	var floors: Array[DeckPlates] = [WayMap.levels[_level]]
+	if _level == 0:
+		floors.append_array(WayMap.quarters)
+	for plates in floors:
+		for i in plates.get_between(area):
+			if plates is QuarterPlan and plates.kinds[i] == DeckPlates.Kind.PAD:
+				continue
+			var size := plates.sizes[i] * 0.5
+			_add_floor(faces, plates.places[i] * Vector3(-size.x, 0.0, -size.y), plates.places[i] * Vector3(size.x, 0.0, -size.y),
+					plates.places[i] * Vector3(size.x, 0.0, size.y), plates.places[i] * Vector3(-size.x, 0.0, size.y))
 	for way in WayMap.WAYS:
 		if way.kind != WayLine.Kind.DECK or WorldSystems.find_deck_level(way.points[0].y) != _level:
 			continue

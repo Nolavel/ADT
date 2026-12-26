@@ -38,6 +38,7 @@ var is_minded: bool = false
 ## Which of the dishes and awnings.
 var kind: int = 0
 
+var _steam := Steam.new(Vector2(1.5, 1.5))
 var _reader := IrisAccess.new()
 ## Only where anybody takes tokens.
 var _bowl: IrisAccess = null
@@ -64,6 +65,8 @@ func _ready() -> void:
 	title.modulate = WARM
 	add_child(title)
 
+	_steam.position = Vector3(-0.12, COUNTER + 0.24, FRONT - 0.26)
+	add_child(_steam)
 	_reader.price = _get_price()
 	_reader.idle_text = str(_reader.price)
 	_reader.label = IrisAccess.make_sign("", 0.0017, 30.0)
@@ -85,6 +88,7 @@ func _ready() -> void:
 
 ## Asked now and then by whoever keeps the stalls.
 func look_for(eye: Vector3) -> void:
+	_steam.visible = is_minded
 	var is_awake := global_position.distance_squared_to(eye) < AWAKE * AWAKE
 	for spot in _spots:
 		spot.process_mode = Node.PROCESS_MODE_INHERIT if is_awake else Node.PROCESS_MODE_DISABLED
