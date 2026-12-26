@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Drones that get there
+
+Since the towers are solid the four stood at a wall a third of the time. A search went to one place instead of ten,
+and two of four did not come when a witness called. `DronePilot` takes them round towers on patrol, on a call and in
+a search; the timers of an alert start when they have arrived, and afterwards they hurry home. Numbers in
+`docs/postmortems/patrol_drone_bootstrap_and_search.md`.
+> *Дроны больше не упираются в башни: облетают их, приходят на вызов все четверо и по-настоящему ищут.*
+
 ## 2026-12-26 - Drones with a face
 
 The black ball is a machine of the BRPD from `tools/coachwork/drone.py`, with one big eye. On patrol it wanders, it

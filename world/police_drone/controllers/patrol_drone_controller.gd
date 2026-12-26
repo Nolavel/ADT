@@ -13,8 +13,10 @@
 # DIRECT is gated on alert_incident_radius — something happened near this
 # drone. WITNESS_REPORT is not distance-gated at all: a Votive transmission
 # means the CITY was told, so every drone is dispatched (_decide_dispatch(),
-# ahead of alert_memory_time's tolerance). That split is what makes a witness
-# worth having.
+# ahead of alert_memory_time's tolerance, which starts when it is there). That
+# split is what makes a witness worth having.
+#
+# IT SAYS WHERE TO, DronePilot gets it there round what stands in the way.
 #
 # THREE HOOKS feed _check_existing_incidents() and none is redundant — see its
 # own comment. The registry is resolved by group and RETRIED from _decide();
@@ -258,6 +260,7 @@ const SPEAKS_AGAIN_TICKS: int = 900
 ## Resolved once in _ready() — NPCControllerBase's _actor narrowed to the
 ## drone-specific type this controller actually drives.
 var _drone: DroneBase = null
+var _pilot: DronePilot = null
 ## The player has been spoken to in this ALERT.
 var _has_addressed: bool = false
 var _spoke_at: int = -SPEAKS_AGAIN_TICKS
@@ -382,6 +385,7 @@ func _ready() -> void:
 		return
 	_drone.destroyed.connect(_on_drone_destroyed)
 	_drone.is_looking_around = true
+	_pilot = DronePilot.new(_drone)
 	for child in _drone.get_children():
 		if child is PerceptionComponent:
 			_perception = child
@@ -701,6 +705,12 @@ func _update_state(observation: PlayerObservation, delta: float) -> void:
 				_drone.speaker.say([SoundSystems.pick_line("drone_sees")])
 			return
 
+		## On its way to where it was sent. Both timers are about a place it
+		## has reached: counting from the report, they ended every trip
+		## farther than half a minute.
+		if _has_dispatch_target:
+			return
+
 		## Not seen this frame. First tick toward alert_memory_time's own
 		## tolerance — a brief loss of sight (a dropped frame, a moment
 		## behind a corner) holds position rather than immediately
@@ -824,7 +834,7 @@ func _decide_alert(observation: PlayerObservation, delta: float) -> void:
 		## through its own tolerance and then "search" from wherever it
 		## happened to be standing, which is what made a dispatched drone
 		## look like it was ignoring the report.
-		_decide_dispatch()
+		_decide_dispatch(delta)
 		return
 	if _alert_memory_timer < alert_memory_time:
 		## Within tolerance — hold position rather than start searching
@@ -1099,82 +1109,44 @@ func _on_drone_destroyed() -> void:
 	set_physics_process(false)
 
 
-func _decide_patrol(_delta: float) -> void:
-	var dest_horizontal := Vector3(_patrol_target.x, _drone.global_position.y, _patrol_target.z)
-	var dist := _drone.global_position.distance_to(dest_horizontal)
-
-	if dist < PATROL_ARRIVAL_RADIUS:
+## It hurries home from wherever it was sent, and takes its time there.
+func _decide_patrol(delta: float) -> void:
+	var is_home := _drone.global_position.distance_to(_start_position) < patrol_radius * 2.0
+	var speed := patrol_speed if is_home else alert_speed
+	if _pilot.fly_to(_patrol_target, speed, PATROL_ARRIVAL_RADIUS, delta):
 		_pick_new_patrol_point()
 
-	var direction := Vector3.ZERO
-	if dist > 0.5:
-		direction = (dest_horizontal - _drone.global_position).normalized()
 
-	_drone.set_move_intent(direction, _speed_ratio(patrol_speed))
-	_drone.set_look_target(_patrol_target)
-
-
-## Ported as-is from the old police_drone.gd's pick_new_patrol_point() — a
-## random point inside the local square, rotated to the drone's start yaw.
+## A random point inside the local square, rotated to the drone's start yaw.
 func _pick_new_patrol_point() -> void:
-	var local_x := randf_range(-patrol_radius, patrol_radius)
-	var local_z := randf_range(-patrol_radius, patrol_radius)
-	var local_offset := Vector3(local_x, 0.0, local_z).rotated(Vector3.UP, _start_yaw)
-	_patrol_target = _start_position + local_offset
+	_patrol_target = _pilot.pick_place(_start_position, patrol_radius, _start_yaw)
+
+
+## Flies to the place a report named, at alert_speed, and clears the dispatch once it is
+## there — after which _decide_alert() falls through to the ordinary tolerance/search
+## behaviour, anchored on the incident because _trigger_alert() seeded
+## _tracked_player_position with it.
+func _decide_dispatch(delta: float) -> void:
+	if _pilot.fly_to(_dispatch_target, alert_speed, PATROL_ARRIVAL_RADIUS, delta):
+		_has_dispatch_target = false
 
 
 ## ALERT, player not currently seen: wanders the neighbourhood of
-## _tracked_player_position (the real last-known sighting, or the
-## triggering incident's own position if there was never a sighting — see
-## _trigger_alert()) instead of holding still and waiting. Same "goal
-## point, arrive, pick a new one" idiom _decide_patrol() uses for its own
-## square — reuses PATROL_ARRIVAL_RADIUS as the arrival threshold rather
-## than a second near-identical constant, since both mean the same thing
-## ("close enough to this wander goal to pick another one"). Spotlight and
-## light bar are untouched here — _update_spotlight()/_update_light_bar()
-## already key off _state == State.ALERT and observation.is_seen
-## independently of this movement, so search only changes where the drone
-## flies, not what its lights do.
-## Flies a straight line to the place a report named, at alert_speed, and
-## clears the dispatch on arrival — after which _decide_alert() falls
-## through to the ordinary tolerance/search behaviour, now anchored on the
-## incident because _trigger_alert() seeded _tracked_player_position with
-## it. Same fly-to-a-point shape as _decide_search() below, against a fixed
-## destination instead of a resampled one; PATROL_ARRIVAL_RADIUS is reused
-## as the arrival threshold rather than inventing a third one.
-func _decide_dispatch() -> void:
-	var to_target := _dispatch_target - _drone.global_position
-	to_target.y = 0.0
-	if to_target.length() < PATROL_ARRIVAL_RADIUS:
-		_has_dispatch_target = false
-		_drone.set_move_intent(Vector3.ZERO, 0.0)
-		return
-
-	_drone.set_move_intent(to_target.normalized(), _speed_ratio(alert_speed))
-	_drone.set_look_target(_dispatch_target)
-
-
-func _decide_search(_delta: float) -> void:
+## _tracked_player_position (the real last-known sighting, or the triggering
+## incident's own position if there was never a sighting — see _trigger_alert())
+## instead of holding still and waiting. Spotlight and light bar are untouched
+## here: search only changes where the drone flies, not what its lights do.
+func _decide_search(delta: float) -> void:
 	if not _has_search_target \
-			or _drone.global_position.distance_to(_search_target) < PATROL_ARRIVAL_RADIUS:
+			or _pilot.fly_to(_search_target, search_speed, PATROL_ARRIVAL_RADIUS, delta):
 		_pick_new_search_target()
-
-	var dist := _drone.global_position.distance_to(_search_target)
-	var direction := Vector3.ZERO
-	if dist > 0.5:
-		direction = (_search_target - _drone.global_position).normalized()
-
-	_drone.set_move_intent(direction, _speed_ratio(search_speed))
-	_drone.set_look_target(_search_target)
 
 
 ## A random point inside search_radius of _tracked_player_position — same
 ## shape as _pick_new_patrol_point(), around the search anchor instead of
 ## the patrol square's centre.
 func _pick_new_search_target() -> void:
-	var local_x := randf_range(-search_radius, search_radius)
-	var local_z := randf_range(-search_radius, search_radius)
-	_search_target = _tracked_player_position + Vector3(local_x, 0.0, local_z)
+	_search_target = _pilot.pick_place(_tracked_player_position, search_radius, _start_yaw)
 	_has_search_target = true
 
 
