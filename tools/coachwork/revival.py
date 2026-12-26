@@ -114,7 +114,7 @@ def shell():
         for i in range(w):
             q=[a+i,a+i+1,a+(2*w-i-1)%(2*w),a+(2*w-i)%(2*w)]
             q=list(dict.fromkeys(q))
-            add(q[::-1] if j else q,True)
+            add(q if j else q[::-1],True)
     o=mesh('Continuous coachwork',verts,faces,paint)
     o.data.materials.append(black)
     for i in trim:o.data.polygons[i].material_index=1
