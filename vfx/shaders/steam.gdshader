@@ -42,10 +42,11 @@ void fragment() {
 	float time = TIME * speed + shift;
 	float sway = (wash(vec2(up * 1.3 - time * 0.6, shift)) - 0.5) * 0.5 * up;
 	vec2 p = vec2((UV.x + sway) * 2.6, up * 1.9 - time);
-	float body = wash(p) * 0.62 + wash(p * 2.7 + 7.0) * 0.38;
+	p += (vec2(wash(p * 1.7 + 3.0), wash(p * 1.7 + 19.0)) - 0.5) * 0.7;
+	float body = wash(p) * 0.46 + wash(p * 2.3 + 7.0) * 0.32 + wash(p * 5.1 + 23.0) * 0.22;
 	float side = 1.0 - abs(UV.x + sway - 0.5) * mix(2.9, 2.05, up);
 	float shape = smoothstep(0.0, 0.5, side) * smoothstep(0.0, 0.12, up) * (1.0 - smoothstep(0.35, 1.0, up));
-	ALPHA = thickness * shape * smoothstep(0.34, 0.78, body) * (1.0 - smoothstep(seen.x, seen.y, away))
+	ALPHA = thickness * shape * smoothstep(0.24, 0.92, body) * (1.0 - smoothstep(seen.x, seen.y, away))
 			* smoothstep(0.5, 1.4, away);
 	ALBEDO = tint;
 }

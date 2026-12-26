@@ -116,8 +116,9 @@ func _put_down(kind: StringName, place: Transform3D) -> void:
 				_steam_at(prop, Vector3(0.0, 0.05, 0.6), Vector2(1.9, 2.4), Vector2(40.0, 70.0))
 
 
+## Nothing lights it out there: it is no brighter than the dusk.
 func _steam_at(on: Node3D, at: Vector3, size: Vector2, seen: Vector2) -> void:
-	var steam := Steam.new(size, 0.45, 0.55, seen)
+	var steam := Steam.new(size, 0.6, 0.55, seen, Color(0.52, 0.56, 0.58))
 	steam.position = at
 	on.add_child(steam)
 
