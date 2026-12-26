@@ -31,14 +31,8 @@ func _ready() -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	var lighting := context.get_system(EnvironmentLightingSystem) as EnvironmentLightingSystem
-	lighting.city_lights_changed.connect(_set_brightness)
-	_set_brightness(lighting.city_lights)
+	lighting.city_lights_changed.connect(_lights.set_brightness)
+	_lights.set_brightness(lighting.city_lights)
 	for view in _views:
 		for i in view.piece.airs.size():
 			lighting.add_air(StreetAir.new(view.global_transform * view.piece.airs[i], view.piece.air_sizes[i]))
-
-
-func _set_brightness(city_lights: float) -> void:
-	_lights.set_brightness(city_lights)
-	for view in _views:
-		view.set_brightness(city_lights)

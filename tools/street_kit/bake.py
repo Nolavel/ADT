@@ -82,14 +82,14 @@ def about():
     """What the game has to know besides the picture, as kit.py has gathered it."""
     return {**boxes(), 'walls': [in_game(m) + [round(s[0], 4), round(s[2], 4), round(s[1], 4)] for g, m, s in kit.WALLS], 'floors': [[kind, in_game(m), [round(v, 4) for v in s]] for kind, m, s in kit.FLOORS],
         'flights': [[kind, point(a), point(b), w] for kind, a, b, w in kit.FLIGHTS], 'rails': [point(a) + point(b) for a, b in kit.RAILS], 'spots': [[what, in_game(m, True), name] for what, m, name in kit.SPOTS],
-        'lamps': [[what, in_game(m, shines=True)] for g, what, m in kit.LAMPS], 'steams': [point(p) + [w, h, warm] for p, w, h, warm in kit.STEAMS], 'hums': [[what] + point(p) + [pitch] for what, p, pitch in kit.HUMS], 'open': [[[x, -y] for x, y in q] for q in getattr(PIECE, 'OPEN', [])]}
+        'lamps': [[what, in_game(m, shines=True)] for g, what, m in kit.LAMPS], 'steams': [point(p) + [w, h, warm] for p, w, h, warm in kit.STEAMS], 'hums': [[what] + point(p) + [pitch] for what, p, pitch in kit.HUMS],
+        'shines': [point(c) + point(u) + point(v) + [round(x, 4) for x in light] + [int(both), int(cold)] for c, u, v, light, both, cold in kit.SHINES], 'open': [[[x, -y] for x, y in q] for q in getattr(PIECE, 'OPEN', [])]}
 
 
 def boxes():
-    """Shafts of light, mirrors and air: where, and three measures each."""
-    G = lambda v: (v[0], v[2], v[1]); q = {'shafts': [], 'mirrors': [], 'airs': [], 'panels': [in_game(m, shines=True) + [w] + [round(c, 4) for c in light] for m, w, light in kit.PANELS]}
+    """Shafts of light and air: where, and three measures each."""
+    G = lambda v: (v[0], v[2], v[1]); q = {'shafts': [], 'airs': []}
     for a, b, r0, r1 in getattr(PIECE, 'SHAFTS', ()): d = Vector(b) - Vector(a); q['shafts'].append(in_game(Matrix.Translation(a) @ d.to_track_quat('-Z', 'Y').to_matrix().to_4x4(), shines=True) + [round(d.length, 3), r0, r1])
-    for at, yaw, size, eye in getattr(PIECE, 'MIRRORS', ()): q['mirrors'].append(in_game(place(*at, yaw)) + list(G(size)) + point(eye))
     for a, b in getattr(PIECE, 'AIRS', ()): q['airs'].append(in_game(Matrix.Translation((Vector(a) + Vector(b)) / 2)) + list(G(Vector(b) - Vector(a))))
     return q
 

@@ -258,9 +258,11 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   into the corners of the meshes, warm, cold and sky apart, and `street_kit.gdshader` mixes them by the hour. So they have render
   layers of their own (`StreetView.HOUSES`, `GROUND`), and `StreetLights` lends lights for whoever walks there: those on posts light
   the ground as well and throw the shadows of people, and of nothing else. The bake leaves the light of the posts out of the ground.
+- **Wet stone knows what there is to mirror**: the drawing names every lit canopy, sign and shop (`Kit.shine`), and the shader works out
+  where a ray from the ground meets the eight that count for most on its group. No screen effect and no reflection
+  probes: the engine's took a fifth of the frame (measured on software Vulkan), and the target is an integrated card.
 - **Their air** (`StreetAir`) is thick between the houses: near things clear, the next corner still there, the one after it gone.
-  `EnvironmentLightingSystem` asks where the camera is, and within also switches on the reflections of wet stone (SSR) and a grading
-  of its own at night (`street.cube`).
+  `EnvironmentLightingSystem` asks where the camera is. By night it grades the picture there with a table of its own (`street.cube`).
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
   lane, way down to a dock, track of the metro and tube with boxes and looks at every triangle drawn
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a

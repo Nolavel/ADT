@@ -1,12 +1,12 @@
 shader_type spatial;
-// Wet stone mirrors a lit canopy most where no daylight gets.
-render_mode specular_occlusion_disabled;
 
 // What the streets of the island are made of: plaster, tin, stone, lit glass (tools/street_kit).
 //   COLOR.rgb  the warm light of the street that falls there, COLOR.a how much of the sky does; both by their square root
 //   UV         which of the paints, and the cold light of the floodlights over it, by its square root
 // All light that never moves is baked: it is brighter than any lamp the frame could pay for, and
 // lies in corners no screen effect finds. Whoever walks there is lit by StreetLights.
+// Wet stone mirrors lit canopies, signs and shops: it knows where those near to it are. That shows more
+// of them than the screen could, and costs a fraction of a screen effect.
 // The measures are metres in the frame of the piece. Pictures: tools/street_kit/make_grain.py.
 
 const int PLASTER = 0;
@@ -26,8 +26,8 @@ const float EXPOSED = 1.74;
 
 global uniform float city_lights;
 
-uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D cells : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cells : filter_linear_mipmap, repeat_enable;
 /// Colour and share of rust; which kind, roughness (or how wet), metal, how bright it burns.
 uniform vec4 paints[64];
 uniform vec4 finish[64];
@@ -38,6 +38,10 @@ uniform vec3 cold_tint : source_color = vec3(0.71, 0.92, 0.96);
 /// slot between houses has to count for more by day, or it is always night in there.
 uniform float skylight = 1.0;
 uniform float skylight_by_day = 7.0;
+/// Lit rectangles, four each (StreetPiece.shines), and which of them lie nearest to a group.
+uniform vec4 shines[256];
+instance uniform ivec4 mirrored = ivec4(-1);
+instance uniform ivec4 mirrored_too = ivec4(-1);
 /// What stands in the air at the far end of the street: wet stone takes it at a low angle.
 uniform vec3 haze : source_color = vec3(0.42, 0.54, 0.56);
 /// How much of it burns while the sun is up.
@@ -46,6 +50,7 @@ uniform float by_day : hint_range(0.0, 1.0) = 0.6;
 varying flat vec4 paint;
 varying flat vec4 look;
 varying flat vec3 facing;
+varying flat vec3 eye;
 varying vec3 at;
 varying float away;
 varying float cold;
@@ -61,7 +66,40 @@ float hash(vec2 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
+/// What a ray from the ground meets of them. A rough stone smears that, upwards far more than sideways: `smear` is how far
+/// a ray goes astray both ways, to a metre of its length. How bright the warm ones burn, and the cold ones from above.
+vec3 mirror(vec3 from, vec3 ray, vec3 up, vec2 smear, float warm, float chill) {
+	vec3 aside = normalize(cross(ray, up)) * smear.x;
+	vec3 upward = normalize(up - ray * dot(up, ray)) * smear.y;
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		int which = 4 * (i < 4 ? mirrored[i] : mirrored_too[i - 4]);
+		if (which < 0) {
+			break;
+		}
+		vec4 middle = shines[which];
+		vec4 wide = shines[which + 1];
+		vec3 high = shines[which + 2].xyz;
+		vec3 face = cross(wide.xyz, high);
+		float slant = dot(ray, face);
+		float long = dot(middle.xyz - from, face) / slant;
+		if (long <= 0.0 || (slant > 0.0 && middle.w < 0.5)) {
+			continue;
+		}
+		vec3 hit = from + ray * long - middle.xyz;
+		vec3 a = long * (aside - ray * dot(aside, face) / slant);
+		vec3 b = long * (upward - ray * dot(upward, face) / slant);
+		// One is the edge.
+		vec2 out_there = abs(vec2(dot(hit, wide.xyz), dot(hit, high)));
+		vec2 blur = abs(vec2(dot(a, wide.xyz), dot(a, high))) + abs(vec2(dot(b, wide.xyz), dot(b, high))) + 0.01;
+		vec2 share = (1.0 - smoothstep(1.0 - blur, 1.0 + blur, out_there)) / max(vec2(1.0), blur);
+		sum += shines[which + 3].rgb * share.x * share.y * mix(warm, chill, wide.w);
+	}
+	return sum;
+}
+
 void vertex() {
+	eye = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) * mat3(MODEL_MATRIX);
 	int which = int(UV.x + 0.5);
 	paint = paints[which];
 	look = finish[which];
@@ -130,8 +168,8 @@ void fragment() {
 		color = mix(color, vec3(0.10, 0.062, 0.036), 0.55 * from_to(texture(grain, p * 1.7 / 8.0 + 0.61).r, 0.60, 0.72));
 		color = mix(color, vec3(0.02, 0.024, 0.025), 0.45 * damp);
 		color = mix(color, vec3(0.012, 0.015, 0.016), 0.8 * pool);
-		rough = (1.0 - pool) * mix(0.46, 0.13, damp) + 0.03;
-		gleam = mix(0.5, 0.9, max(damp, pool));
+		rough = (1.0 - pool) * mix(0.50, 0.19, damp) + 0.035;
+		gleam = 0.55;
 		metal = 0.0;
 		slope = (texture(cells, p / 5.0).ba - 0.5) * 0.045 * (1.0 - pool);
 		float low = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
@@ -172,6 +210,20 @@ void fragment() {
 		rough = 0.4;
 	}
 
+	float near = 1.0 - smoothstep(18.0, 60.0, away);
+	vec3 bent = normalize(facing - (along * slope.x + up * slope.y) * near);
+	if (kind == SLABS || kind == WATER) {
+		vec3 ray = normalize(at - eye);
+		float low = clamp(-dot(ray, bent), 0.05, 1.0);
+		float least = 0.16 * gleam * gleam;
+		float shiny = least + (max(1.0 - rough, least) - least) * pow(1.0 - low, 5.0);
+		// Under a roof nothing comes from above.
+		float open = smoothstep(0.05, 0.2, COLOR.a * COLOR.a);
+		lit += shiny * mirror(at, reflect(ray, bent), facing, vec2(low, 1.0) * (2.0 * rough * rough + 0.004), burning, dusk * open);
+		// At night that is all it shows: the sky the engine would add is not to be seen from down there.
+		RADIANCE = vec4(vec3(0.0), dusk);
+	}
+
 	vec3 warm = COLOR.rgb * COLOR.rgb * warm_top;
 	ALBEDO = color;
 	ROUGHNESS = rough;
@@ -181,8 +233,6 @@ void fragment() {
 	vec3 chill = cold_tint * cold * cold * cold_top * dusk;
 	EMISSION = (color * (1.0 - metal) * (warm * burning + chill) + lit) * EXPOSED;
 	if (slope != vec2(0.0)) {
-		float near = 1.0 - smoothstep(18.0, 60.0, away);
-		vec3 bent = facing - (along * slope.x + up * slope.y) * near;
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.0)).xyz);
 	}
 }

@@ -58,14 +58,9 @@ const FILES: String = "res://assets/streets/%s.res"
 ## Floodlights one sees the light of: the lamp, -Z along it, and (how long, how wide at the lamp, at its foot).
 @export var shafts: Array[Transform3D] = []
 @export var shaft_sizes: PackedVector3Array = PackedVector3Array()
-## What wet stone mirrors: boxes, on the floor in the middle of each, and from where in it that is seen.
-@export var mirrors: Array[Transform3D] = []
-@export var mirror_sizes: PackedVector3Array = PackedVector3Array()
-@export var mirror_eyes: PackedVector3Array = PackedVector3Array()
-## Wide lamps high over it that only the mirrors show: the frame, -Z where it shines, how wide, how bright.
-@export var panels: Array[Transform3D] = []
-@export var panel_widths: PackedFloat32Array = PackedFloat32Array()
-@export var panel_lights: PackedVector3Array = PackedVector3Array()
+## What wet stone mirrors: lit rectangles, four each. The middle, and 1 if it shines both ways; half of it along and half of
+## it up, each over the square of its length, and with the first 1 if it is cold light from above; how bright.
+@export var shines: PackedVector4Array = PackedVector4Array()
 ## Where the air of the street stands (StreetAir): boxes, from the middle of each.
 @export var airs: Array[Transform3D] = []
 @export var air_sizes: PackedVector3Array = PackedVector3Array()

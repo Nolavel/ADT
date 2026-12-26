@@ -90,19 +90,22 @@ func _take_down(piece: StreetPiece, about: Dictionary) -> void:
 			piece.lamps.append(place)
 		else:
 			piece.glows.append(place.origin)
-	for name: String in ["shafts", "mirrors", "airs"]:
+	for name: String in ["shafts", "airs"]:
 		var places: Array[Transform3D] = piece.get(name)
 		var sizes: PackedVector3Array = piece.get(name.trim_suffix("s") + "_sizes")
 		for entry: Array in about[name]:
 			places.append(_place(entry))
 			sizes.append(Vector3(entry[12], entry[13], entry[14]))
 		piece.set(name.trim_suffix("s") + "_sizes", sizes)
-	for entry: Array in about.mirrors:
-		piece.mirror_eyes.append(_point(entry.slice(15)))
-	for panel: Array in about.panels:
-		piece.panels.append(_place(panel))
-		piece.panel_widths.append(panel[12])
-		piece.panel_lights.append(Vector3(panel[13], panel[14], panel[15]))
+	for shine: Array in about.shines:
+		## Halves of it over the square of their length: the shader asks how far out something is, one is the edge.
+		var along := _point(shine.slice(3))
+		var up := _point(shine.slice(6))
+		var middle := _point(shine)
+		piece.shines.append(Vector4(middle.x, middle.y, middle.z, shine[12]))
+		piece.shines.append(_with(along / along.length_squared(), shine[13]))
+		piece.shines.append(_with(up / up.length_squared(), 0.0))
+		piece.shines.append(Vector4(shine[9], shine[10], shine[11], 0.0))
 	for hum: Array in about.hums:
 		piece.hums.append(hum[0])
 		piece.hum_places.append(_point(hum.slice(1)))
@@ -114,6 +117,10 @@ func _take_down(piece: StreetPiece, about: Dictionary) -> void:
 
 func _place(numbers: Array) -> Transform3D:
 	return Transform3D(Basis(_point(numbers), _point(numbers.slice(3)), _point(numbers.slice(6))), _point(numbers.slice(9)))
+
+
+func _with(vector: Vector3, last: float) -> Vector4:
+	return Vector4(vector.x, vector.y, vector.z, last)
 
 
 func _point(numbers: Array) -> Vector3:

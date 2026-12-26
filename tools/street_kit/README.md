@@ -14,19 +14,23 @@ godot --headless --script res://tools/way_planner/plan_ways_cli.gd -- quarters
 godot --headless --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
 ```
 
-`samples=56` takes about 20 minutes on four cores. While something is being moved about: `samples=0` lights everything alike and
-takes a minute and a half, enough for the checker; `about=1` writes nothing but walls, floors, lamps and people, half a minute.
+`samples=56` takes about 15 minutes on four cores. Less will do where less has changed:
 
-- `kit.py`: the parts (`Kit`: house, shop, door, window, cage, pod, canopy, column, sign, steps, catwalk, wall that holds up a slope,
-  hive, gutter), their materials, people. A part also says what is solid of it (`wall_at`, `floor_at`, `steps`, `fence`) and where
-  somebody sells, sits, stands or comes out (`spot`).
+- one house: `only=south_4` (or several, `only=south_4,hive`), half a minute each. The others keep the light they have.
+- a wall, a floor, a lamp for people, a place where somebody stands: `about=1`, half a minute, no light at all.
+- whether anything stands in the way: `samples=0` lights everything alike, a minute and a half.
+
+- `kit.py`: the parts (`Kit`: house, shop, door, window, cage, pod, canopy, column, sign, bulb, steps, catwalk, wall that holds up a
+  slope, hive, gutter), their materials, people. A part also says what is solid of it (`wall_at`, `floor_at`, `steps`, `fence`) and
+  where somebody sells, sits, stands or comes out (`spot`). Behind a counter there has to be a room to stand in: a body in a wall is
+  pushed out of it, and then nobody minds the shop.
 - `bimini_line.py`: the first piece. `build()` is what the game gets, `stage()` what the picture only borrows from it: the tower,
   passers-by. X is 0 at x 322 of the game, Y is `-175.5 - z`.
 - `bake.py`: every face is cut into cells of 0.45 to 0.85 m, and Cycles says how much light falls on each corner: the warm light of
   the street, the cold light of the floodlights, and how much of the sky. A face no light gets to is one nobody sees, and is left out.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
-**What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 35 m on, thinner than 0.26 m not from 105 m on
+**What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on
 (`THIN`): nobody says so by hand, every primitive knows how thick it is.
 
 ## Pictures of what is not built yet

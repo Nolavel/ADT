@@ -1,9 +1,9 @@
 # =============================================================================
 # street_view.gd — StreetView: a stretch of street as one sees it (StreetPiece).
 #
-# Its groups at three levels of detail, steam, the shafts of light of its floodlights, and what
-# wet stone mirrors. The light of everything that never moves is baked into the corners of the
-# meshes: nothing here is lit twice. What moves there is lit by StreetLights, and that is why
+# Its groups at three levels of detail, steam, and the shafts of light of its floodlights. The
+# light of everything that never moves is baked into the corners of the meshes: nothing here is
+# lit twice. What moves there is lit by StreetLights, and that is why
 # houses and ground have layers of their own.
 #
 # What one stands on and bumps into is up to QuarterBuilder.
@@ -15,7 +15,6 @@ const SHADER: Shader = preload("res://vfx/shaders/street_kit.gdshader")
 const GRAIN: Texture2D = preload("res://assets/textures/streets/street_grain.png")
 const CELLS: Texture2D = preload("res://assets/textures/streets/street_cells.png")
 const CONE: Shader = preload("res://vfx/shaders/light_cone.gdshader")
-const PANEL: Shader = preload("res://vfx/shaders/mirrored_panel.gdshader")
 
 ## Group of what only stands in for something else, from afar or in the light of the sun, or is nothing
 ## but light: whoever asks what is in the way need not look at it.
@@ -23,21 +22,17 @@ const STAND_IN: StringName = &"stand_in"
 const HOUSES: int = 1 << 2
 const GROUND: int = 1 << 3
 ## Seen up to here from the nearest end of a group, metres, nearest first.
-const RANGES: Array[float] = [34.0, 105.0, 1100.0]
+const RANGES: Array[float] = [28.0, 90.0, 1100.0]
 ## The coarsest of them throws the shadow of all three, up to there.
-const SHADOW_RANGE: float = 220.0
-## The mirrors look anew when the city has got that much brighter or darker.
-const STALE: float = 0.14
-const MIRROR_RANGE: float = 170.0
+const SHADOW_RANGE: float = 180.0
+## What is no higher than this throws none that anybody would miss.
+const THROWS_A_SHADOW: float = 3.0
 const STEAM: Color = Color(0.52, 0.56, 0.58)
 const WARM_STEAM: Color = Color(1.0, 0.72, 0.46)
 
 var piece: StreetPiece
 
 var _material := ShaderMaterial.new()
-var _mirrors: Array[ReflectionProbe] = []
-var _brightness: float = 0.0
-var _mirrored: float = NAN
 
 
 func _init(of_piece: StreetPiece) -> void:
@@ -47,7 +42,7 @@ func _init(of_piece: StreetPiece) -> void:
 func _ready() -> void:
 	_material.shader = SHADER
 	for entry: Array in [["paints", piece.paints], ["finish", piece.finish], ["warm_top", piece.warm_top], ["cold_top", piece.cold_top],
-			["grain", GRAIN], ["cells", CELLS]]:
+			["shines", piece.shines], ["grain", GRAIN], ["cells", CELLS]]:
 		_material.set_shader_parameter(entry[0], entry[1])
 	for group in piece.groups.size():
 		_put_up(group)
@@ -60,33 +55,10 @@ func _ready() -> void:
 		add_child(Hum.new(piece.hums[i], piece.hum_places[i], piece.hum_pitches[i]))
 	for i in piece.shafts.size():
 		_put_up_shaft(piece.shafts[i], piece.shaft_sizes[i])
-	for i in piece.panels.size():
-		_hang_panel(piece.panels[i], piece.panel_widths[i], piece.panel_lights[i])
-	for i in piece.mirrors.size():
-		_hang_mirror(piece.mirrors[i], piece.mirror_sizes[i], piece.mirror_eyes[i])
-
-
-## How much of the city is awake (EnvironmentLightingSystem).
-func set_brightness(city_lights: float) -> void:
-	_brightness = city_lights
-	## The first time they look by themselves.
-	if is_nan(_mirrored):
-		_mirrored = city_lights
-
-
-func _physics_process(_delta: float) -> void:
-	if Engine.get_physics_frames() % 30 != 0 or absf(_brightness - _mirrored) < STALE:
-		return
-	var camera := get_viewport().get_camera_3d()
-	if camera == null or _mirrors.is_empty() or camera.global_position.distance_to(_mirrors[0].global_position) > MIRROR_RANGE:
-		return
-	_mirrored = _brightness
-	for mirror in _mirrors:
-		## One that is made once is made again when it has moved.
-		mirror.position.y += 0.002 if Engine.get_physics_frames() % 60 == 0 else -0.002
 
 
 func _put_up(group: int) -> void:
+	var mirrored := _find_shines(piece.meshes[group * 3].get_aabb())
 	for detail in 3:
 		var mesh := piece.meshes[group * 3 + detail]
 		if mesh.get_surface_count() == 0:
@@ -94,13 +66,15 @@ func _put_up(group: int) -> void:
 		var reach := mesh.get_aabb().size.length() * 0.5
 		var part := _show("%s_%d" % [piece.groups[group], detail], mesh, GROUND if piece.lit.has(group) else HOUSES)
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.set_instance_shader_parameter("mirrored", mirrored[0])
+		part.set_instance_shader_parameter("mirrored_too", mirrored[1])
 		if detail > 0:
 			part.visibility_range_begin = RANGES[detail - 1] + reach
 			part.visibility_range_begin_margin = 3.0
 			part.add_to_group(STAND_IN)
 		part.visibility_range_end = RANGES[detail] + reach
 		part.visibility_range_end_margin = 3.0
-		if detail == 2:
+		if detail == 2 and mesh.get_aabb().size.y > THROWS_A_SHADOW:
 			var shade := _show("%s_shade" % piece.groups[group], mesh, HOUSES)
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			shade.visibility_range_end = SHADOW_RANGE + reach
@@ -142,37 +116,28 @@ func _put_up_shaft(place: Transform3D, size: Vector3) -> void:
 	add_child(shaft)
 
 
-## The sky over a narrow street, as wet stone sees it. Nobody else does.
-func _hang_panel(place: Transform3D, wide: float, light: Vector3) -> void:
-	var material := ShaderMaterial.new()
-	material.shader = PANEL
-	material.set_shader_parameter("light", light)
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * wide
-	quad.material = material
-	var panel := MeshInstance3D.new()
-	panel.name = "Panel"
-	panel.mesh = quad
-	panel.transform = place
-	panel.layers = HOUSES
-	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	panel.add_to_group(STAND_IN)
-	add_child(panel)
+## The eight lit rectangles that count for most on the stones of a group: bright, large and near ones, by number, -1 for none.
+func _find_shines(bounds: AABB) -> Array[Vector4i]:
+	const STEPS: int = 4
+	const CLOSEST: float = 3.0
+	var found: Array[Vector2] = []
+	for i in range(0, piece.shines.size(), 4):
+		var middle := _get_vector(i)
+		var along := _get_vector(i + 1)
+		var up := _get_vector(i + 2)
+		var away := INF
+		for step in STEPS + 1:
+			var point := middle + along / along.length_squared() * (step * 2.0 / STEPS - 1.0)
+			away = minf(away, point.distance_to(point.clamp(bounds.position, bounds.end)))
+		var light := _get_vector(i + 3)
+		found.append(Vector2(light.dot(Vector3(0.3, 0.6, 0.1)) / (along.length() * up.length() * pow(away + CLOSEST, 2.0)), i / 4.0))
+	found.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x > b.x)
+	var most := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1, -1])
+	for i in mini(most.size(), found.size()):
+		most[i] = roundi(found[i].y)
+	return [Vector4i(most[0], most[1], most[2], most[3]), Vector4i(most[4], most[5], most[6], most[7])]
 
 
-func _hang_mirror(place: Transform3D, size: Vector3, eye: Vector3) -> void:
-	## What lies exactly on the bottom of its box is not in it.
-	const UNDER: float = 0.6
-	var mirror := ReflectionProbe.new()
-	mirror.name = "Mirror%d" % _mirrors.size()
-	mirror.transform = place.translated_local(Vector3.UP * (size.y - UNDER) * 0.5)
-	mirror.size = size + Vector3.UP * UNDER
-	mirror.origin_offset = eye - Vector3.UP * (size.y - UNDER) * 0.5
-	mirror.box_projection = true
-	mirror.max_distance = 70.0
-	mirror.blend_distance = 2.0
-	mirror.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	mirror.update_mode = ReflectionProbe.UPDATE_ONCE
-	mirror.cull_mask = HOUSES | GROUND
-	add_child(mirror)
-	_mirrors.append(mirror)
+func _get_vector(entry: int) -> Vector3:
+	var four := piece.shines[entry]
+	return Vector3(four.x, four.y, four.z)

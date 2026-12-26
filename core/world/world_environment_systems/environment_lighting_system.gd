@@ -512,7 +512,6 @@ func _breathe() -> void:
 		_air_share = share
 		_lay_fog()
 		_grade()
-		_polish()
 
 
 ## Out in the open it thickens evenly with the distance. In a street what is near stays clear, and that is
@@ -533,16 +532,6 @@ func _lay_fog() -> void:
 	env.fog_depth_curve = lerpf(ALIKE_CURVE, StreetAir.CURVE, _air_share)
 	env.fog_density = lerpf(ALIKE_DENSITY, StreetAir.DENSITY, _air_share)
 	env.fog_light_color = _fog_color.lerp(StreetAir.NIGHT.linear_to_srgb(), _air_share * _fog_night)
-
-
-## Wet stone mirrors what one sees over it. That costs the frame something, so it is there for the streets alone.
-func _polish() -> void:
-	const FROM: float = 0.3
-	var env := _world_env.environment
-	env.ssr_enabled = _air_share > FROM
-	env.ssr_max_steps = 64
-	env.ssr_fade_in = 0.05
-	env.ssr_fade_out = 0.6
 
 
 ## Under so many lamps the night is not blue: a street has a grading of its own. In steps, for with each the

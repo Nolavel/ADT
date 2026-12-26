@@ -24,15 +24,16 @@ LAMPS = []
 # kind, the frame of the middle, the size. Flights, and bridges that climb: which kind, foot, head, how wide. Railings: from, to.
 # Spots, y the way one looks or comes out: counter, seat, door, haunt, and what it is called. Steam: where from, how wide, how high, how warm.
 WALLS, FLOORS, FLIGHTS, RAILS, SPOTS, STEAMS = [], [], [], [], [], []
-# Wide lamps high up: the frame (it shines down its -z), how wide, how bright. Wet stone mirrors them.
-PANELS = []
+# What wet stone mirrors: lit rectangles. The middle, half of it along and half of it up (u x v is where it looks), how bright,
+# whether from both sides, and whether it is cold light from above.
+SHINES = []
 # What hums: which sound, where, how high.
 HUMS = []
 
 
 def forget():
     """Before the street is made once more."""
-    for l in (HELD, LAMPS, WALLS, FLOORS, FLIGHTS, RAILS, SPOTS, STEAMS, PANELS, HUMS): l.clear()
+    for l in (HELD, LAMPS, WALLS, FLOORS, FLIGHTS, RAILS, SPOTS, STEAMS, SHINES, HUMS): l.clear()
 
 
 _land = []
@@ -339,7 +340,11 @@ class Kit:
     def flood(s, kind, at, look, energy, colour, size, spot=60, blend=.5):
         """Cold light from high up: the floodlights of the tower, and what the sky leaves of itself between two walls."""
         if DRAWS: light(kind, at, look, energy, colour, size, spot, blend)['cold'] = True
-        if kind == 'AREA': PANELS.append((Matrix.Translation(at) @ (Vector(look) - Vector(at)).to_track_quat('-Z', 'Y').to_matrix().to_4x4(), size, [c * energy / (math.pi * size * size) for c in colour]))
+        if kind == 'AREA': s.shine(Matrix.Translation(at) @ (Vector(look) - Vector(at)).to_track_quat('-Z', 'Y').to_matrix().to_4x4(), (0, 0, 0), (-size / 2, 0, 0), (0, size / 2, 0), colour, .28 * energy / (math.pi * size * size), cold=True)  # wires, washing and roofs are in the way of it
+
+    def shine(s, at, middle, u, v, colour, power, both=False, cold=False):
+        """Something flat and lit that wet stone is to show."""
+        turn = at.to_3x3(); SHINES.append((at @ Vector(middle), turn @ Vector(u), turn @ Vector(v), [c * power for c in colour], both, cold))
 
     # -- what is solid
     def wall_at(s, x0, y0, z0, x1, y1, z1, at): WALLS.append((GROUP, at @ Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)), (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))))
@@ -444,6 +449,7 @@ class Kit:
         p.prism([(-.1, z + 1.30), (deep - .3, z + 1.30), (deep - .2, z + 1.42), (-.1, z + 1.62)], a - .1, b + .1, s.heavy, at)
         for i in range(max(1, round((b - a) / 4))): LAMPS.append((GROUP, 'canopy', at @ Matrix.Translation((a + (i + .5) * (b - a) / max(1, round((b - a) / 4)), 1.3, z - .3))))
         if name: s.word(name, at @ place((a + b) / 2, deep + .125, z + .52, 0), .62, s.dark, tilt=0.0, wide=(b - a) * .86)
+        half = (b - a) / 2; s.shine(at, (a + half, deep, z + .66), (-half, 0, 0), (0, 0, .58), (1.0, .42, .12), 1.0); s.shine(at, (a + half, deep / 2, z + .04), (half, 0, 0), (0, -deep / 2 - .1, 0), (1.0, .42, .12), 1.0)
 
     def word(s, text, at, size, m, tilt=0.0, wide=None, deep=.03, vertical=False):
         """Letters that stand on a wall and look at the street (+y)."""
@@ -472,6 +478,7 @@ class Kit:
             p.box(x + .15, -.16, z, x + w - .15, .22, z + .98, r.choice([s.wood, s.tin[1], s.tin[0]]), at); p.box(x + .05, -.22, z + .98, x + w - .05, .42, z + 1.05, s.wood, at)
             for j in range(int(w / .55)): c = x + .4 + j * .55; q = r.random(); p.tube([(c, .02, z + 1.05), (c, .02, z + 1.05 + r.uniform(.12, .34))], r.uniform(.05, .13), r.choice([s.pale, s.red, s.dark, s.rust]), at, 8)
             p.box(x + .2, -.2, z + h - .5, x + w - .2, -.14, z + h - .02, r.choice([s.cloth[1], s.cloth[2]]), at); [p.box(x + .2 + i * (w - .4) / 5 + .02, -.19, z + h - 1.0, x + .2 + (i + 1) * (w - .4) / 5 - .02, -.15, z + h - .5, s.cloth[1], at) for i in range(5)]
+            s.shine(at, (x + w / 2, back, z + 1.6), (.1 - w / 2, 0, 0), (0, 0, .5), (1.0, .66, .30), 1.1)
             s.lamp_at('shop', at @ Matrix.Translation((x + w / 2, -.7, z + h - .12)) @ Matrix.Rotation(math.radians(-24), 4, 'X'), 150, (1.0, .66, .34), (w * .7, .8))
         elif kind == 'hatch':
             back = -1.0; p.add([at @ Vector(v) for v in ((x, back, z), (x + w, back, z), (x + w, back, z + h), (x, back, z + h))], [(0, 1, 2, 3)], s.shopwall); p.box(x, back, z - .02, x + w, 0, z, s.pale, at); [p.box(x + .2 + j * .32, back + .04, z + .5, x + .2 + j * .32 + r.uniform(.12, .24), back + .2, z + .5 + r.uniform(.14, .42), r.choice([s.red, s.pale, s.pipe[2], s.dark]), at) for j in range(int((w - .4) / .32))]; p.box(x + .1, back, z + .46, x + w - .1, back + .24, z + .5, s.wood, at)
@@ -572,6 +579,7 @@ class Kit:
         """One big upright sign on two arms, the size of two floors."""
         p.box(x - .16, .35 + out_ - w / 2, z, x + .16, .35 + out_ + w / 2, z + h, s.dark, at); [p.box(x + e * .17 - .012, .35 + out_ - w / 2 + .05, z + .05, x + e * .17 + .012, .35 + out_ + w / 2 - .05, z + h - .05, m, at) for e in (-1, 1)]
         for zz, stay in ((z + h * arms[0], -.9), (z + h * arms[1], 1.2)): p.bar((x, 0, zz), (x, .35 + out_ - w / 2, zz), .09, s.iron, at); p.wire((x, 0, zz + stay), (x, .35 + out_, zz), s.dark, 0, .015, at)
+        s.shine(at, (x, .35 + out_, z + h / 2), (0, w / 2, 0), (0, 0, h / 2), {s.sign_red: (1.0, .11, .05), s.sign_teal: (.12, .80, .66)}.get(m, (1.0, .55, .18)), 2.2, both=True)
         n = len(text); size = min(w * .95, h / n * .98)
         for e in (-1, 1):
             for i, c in enumerate(text): s.word(c, at @ Matrix.Translation((x + e * .185, .35 + out_, z + h - (i + .86) * h / n)) @ Matrix.Rotation(-e * math.pi / 2, 4, 'Z'), size, s.dark)

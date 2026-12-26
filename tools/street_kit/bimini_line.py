@@ -52,9 +52,6 @@ LIT = ('ground_0', 'ground_1', 'ground_2', 'square', 'causeway')
 
 # The floodlight where the street turns, and the dust one sees it by: from, to, how wide at both ends.
 SHAFT = ((53, 14, 46), (43, -1.5, 0)); SHAFTS = [(SHAFT[0], (42.5, -2, -4), 1.2, 9.5)]
-# What wet stone mirrors: the middle of a box on the floor, which way it is turned, its size, and where in it somebody
-# would have to stand to see it: not inside of the kitchen.
-MIRRORS = [((-6, 1, 0), 0, (17, 16, 14), (0, 0, 2)), ((5.5, 2.5, 0), 0, (11, 9.8, 15), (0, -.8, 2)), ((20.5, 2.5, 0), 0, (20, 9.8, 15), (2.6, -1.8, 2)), ((43.5, -1.8, 0), BEND, (31, 9.8, 15), (0, 0, 2)), ((73.5, -6.5, 0), 0, (31, 9.8, 12), (0, 0, 2))]
 # Where its air stands.
 AIRS = [((-12, -14, -2), (90, 17, 20))]
 
@@ -231,6 +228,7 @@ def machine(k, r):
     for i in range(5): v.box(.3 + i * .85, 1.60, 2.03, .95 + i * .85, 1.64, 2.34, k.cloth[1], w); v.tube([(.62 + i * .85, 1.35, 2.22), (.62 + i * .85, 1.35, 2.05)], .10, k.lamp if i % 2 else k.warm, w, 10)
     for i in range(3): k.stool(v, .3 + i * .65, 1.05, w)
     v.box(1.0, -.6, 2.95, 2.6, .6, 3.5, k.pale, q); v.tube([(3.6, .3, 2.9), (3.6, .3, 4.6)], .17, k.pipe[1], q, 10, .8, k.iron); v.box(.2, -1.42, 2.98, 4.6, -1.30, 3.62, k.dark, q); k.word('NOODLES', w @ place(2.25, .14, 3.06), .56, k.warm, wide=4.0); v.done()
+    k.shine(w, (2.25, 0, 1.88), (-2.25, 0, 0), (0, 0, .55), (1.0, .66, .30), 1.6); k.shine(w, (2.25, .14, 3.3), (-2.0, 0, 0), (0, 0, .28), (1.0, .55, .18), 1.8)
     [k.spot('seat', .3 + i * .65, 1.05, .64, PI, w) for i in range(3)]; k.spot('counter', 3.35, -.14, 0, 0, w, 'NOODLES|0'); k.wall_at(-.05, 0, 0, 4.55, .5, 1.3, w)
     # solid, but for the room behind the hatch: whoever cooks stands on the floor of the machine
     for box in ((-.2, -.4, 0, 7.0, 1.5, 2.95), (-.2, -1.5, 0, .35, -.4, 2.95), (4.85, -1.5, 0, 7.0, -.4, 2.95), (.35, -1.5, 2.44, 4.85, -.4, 2.95)): k.wall_at(*box, q)

@@ -73,7 +73,7 @@ which is 22 % of the land.
 
 About 25 parts. The scheme wanted them laid out as `MultiMesh`. They are not: a house is one mesh with its light in it, made of
 those parts in Blender (`tools/street_kit/README.md`). That costs one draw call instead of twenty-five, and no light the frame could
-pay for looks like the baked one. In the game a house has about 25,000 triangles up to 35 m, 5,000 up to 105 m and 2,000 beyond.
+pay for looks like the baked one. In the game a house has about 25,000 triangles up to 28 m, 5,000 up to 90 m and 2,000 beyond.
 
 ## The first piece
 
@@ -105,8 +105,8 @@ Parts, first piece, comparison with Stan, rock and 240 m of the shelf (sketch B)
 - the frame costs no more than the heaviest place of the game does now (`render_probe`).
 
 **What the sketches had and the game has not.** They are drawn by Cycles. The light of everything that stands still the game has from
-Cycles as well, baked into the corners of the meshes, dark corners included. Reflections on wet stone are the engine's (SSR), switched
-on in the streets alone (`StreetAir`); what that costs only Stan's graphics card can say:
+Cycles as well, baked into the corners of the meshes, dark corners included. Wet stone mirrors canopies, signs and shops, not people.
+The tones of the night are matched to the sketches (`street.cube`). What a frame costs only Stan's graphics card can say:
 `frame_cost_cli.gd -- bimini`.
 
 ## What stays, what is made anew, what is not touched
