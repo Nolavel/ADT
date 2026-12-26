@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_add, depth_draw_never, cull_disabled, unshaded, fog_disabled;
 
 uniform vec4 beam_color : source_color = vec4(0.84, 0.92, 1.0, 1.0);
-uniform float intensity = 0.22;
+instance uniform float intensity = 0.22;
 
 varying float v_y;
 

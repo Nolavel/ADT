@@ -2,8 +2,8 @@
 # city_traffic_and_patrol_system.gd — CityTrafficAndPatrolSystem
 #
 # Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for:
-#   - 13 stratified BRPD air patrol cruisers (HoverBase + AIHoverController),
-#     subscribed to IncidentRegistry.incident_reported:
+#   - 13 stratified BRPD air patrol cruisers (BrpdCruiser), subscribed to
+#     IncidentRegistry.incident_reported:
 #       * Doggerland (Y = 180..260 m): 2 sparse peripheral cruisers (keeps
 #         caldera spawn / DoggerlandCrowdBlock low-surveillance per core_loop §11).
 #       * Manifold   (Y = 1350..1950 m): 5 regular cruisers.
@@ -22,16 +22,12 @@ signal cruiser_sent(at: Vector3)
 signal cruiser_arrived(at: Vector3)
 signal cruiser_left(at: Vector3)
 
-const SEARCHLIGHT_SHADER_PATH: String = "res://vfx/shaders/searchlight_cone.gdshader"
-
 const SUMMIT_XZ: Vector2 = Vector2(-2.426, 37.574)
 
 const DIRECT_DISPATCH_RADIUS: float = 450.0
 ## Seconds a cruiser spends at the scene; the way there and back comes on top.
 const DISPATCH_DURATION_SEC: float = 25.0
 const DISPATCH_HOVER_ALTITUDE: float = 28.0
-## Beyond this a craft is its hull and its lights; every part is a draw call.
-const DETAIL_RANGE: float = 500.0
 
 ## The ring boulevard tools/city_generator/city_layout.gd leaves open: the only
 ## circle round the island with no tower on it below the clouds.
@@ -40,33 +36,26 @@ const BOULEVARD_RADIUS: float = 1650.0
 var _player: Node3D = null
 ## Null until the towers stand.
 var _air: AirRoutes = null
-var _patrol_units: Array[Dictionary] = []   # { hover, controller, stratum, cone, phase }
-
-
+var _cruisers: Array[BrpdCruiser] = []
 var _motes: GPUParticles3D = null
-var _anim_time: float = 0.0
-var _searchlight_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
 	add_to_group(Heard.GROUP)
 	name = "CityTrafficAndPatrolSystem"
-	var sl_shader := load(SEARCHLIGHT_SHADER_PATH) as Shader
-	if sl_shader != null:
-		_searchlight_mat = ShaderMaterial.new()
-		_searchlight_mat.shader = sl_shader
-
 	_spawn_brpd_patrols()
 	_build_atmosphere_motes()
-	print("[CityTrafficAndPatrolSystem] Ready: %d BRPD cruisers" % _patrol_units.size())
+	print("[CityTrafficAndPatrolSystem] Ready: %d BRPD cruisers" % _cruisers.size())
 
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	StreamingSystems.initialized.connect(_on_ring0_spawned)
-	for unit: Dictionary in _patrol_units:
-		var ctrl: AIHoverController = unit["controller"]
-		ctrl.set_anchor_reference(_player)
+	for cruiser in _cruisers:
+		cruiser.controller.set_anchor_reference(_player)
+	var lighting := context.get_system(EnvironmentLightingSystem) as EnvironmentLightingSystem
+	lighting.city_lights_changed.connect(_on_city_lights_changed)
+	_on_city_lights_changed(lighting.city_lights)
 
 	var registry := context.get_system(IncidentRegistry) as IncidentRegistry
 	if registry != null:
@@ -75,9 +64,7 @@ func on_world_ready(context: WorldContext) -> void:
 		push_warning("[CityTrafficAndPatrolSystem] IncidentRegistry not found; BRPD dispatch disabled")
 
 
-func _process(delta: float) -> void:
-	_anim_time += delta
-	_update_patrol_searchlights()
+func _process(_delta: float) -> void:
 	_update_atmosphere_motes()
 
 
@@ -119,192 +106,25 @@ func _add_patrol_ring_unit(unit_name: String, stratum: WorldSystems.Stratum,
 			SUMMIT_XZ.y + sin(a) * radius,
 		))
 
-	var res: Dictionary = _create_ai_hover(
-		unit_name,
-		pts[0],
-		pts,
-		Vector3(2.6, 1.6, 5.6),
-		Color(0.11, 0.14, 0.21, 1.0),
-		Color(0.96, 0.18, 0.22, 1.0),
-		true,
-		58.0,
-		0.75,
-		0.0,
-	)
-	var hover: HoverBase = res["hover"]
-	var controller: AIHoverController = res["controller"]
-	hover.add_to_group(BrpdRadio.GROUP)
-	var hailer := Speaker.new(&"hailer")
-	hover.add_child(hailer)
-	controller.reached_the_scene.connect(func() -> void:
-			hailer.say([SoundSystems.pick_line("hailer")], 1.5)
-			cruiser_arrived.emit(hover.global_position))
-	controller.left_the_scene.connect(func() -> void: cruiser_left.emit(hover.global_position))
-	_patrol_units.append({
-		"hover": res["hover"],
-		"controller": res["controller"],
-		"cone": res["cone"],
-		"stratum": stratum,
-		"phase": phase,
-	})
-
-
-func _create_ai_hover(node_name: String, start_pos: Vector3, waypoints: PackedVector3Array,
-		hull_size: Vector3, body_color: Color, accent_color: Color,
-		is_loop: bool, max_speed: float, speed_ratio: float, dwell: float) -> Dictionary:
-	var hover := HoverBase.new()
-	hover.name = node_name
-	hover.collision_layer = 0
-	hover.collision_mask = CollisionLayers.FLOOR | CollisionLayers.WALL
-	hover.max_speed = max_speed
-	hover.position = start_pos
-	hover.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-
-	var col := CollisionShape3D.new()
-	var box_shape := BoxShape3D.new()
-	box_shape.size = hull_size
-	col.shape = box_shape
-	hover.add_child(col)
-
-	var mat_body := StandardMaterial3D.new()
-	mat_body.albedo_color = body_color
-	mat_body.metallic = 0.42
-	mat_body.roughness = 0.44
-
-	var mat_dark := StandardMaterial3D.new()
-	mat_dark.albedo_color = Color(0.08, 0.10, 0.14, 1.0)
-	mat_dark.metallic = 0.55
-	mat_dark.roughness = 0.30
-
-	var mat_head := StandardMaterial3D.new()
-	mat_head.albedo_color = Color(1.0, 0.94, 0.78, 1.0)
-	mat_head.emission_enabled = true
-	mat_head.emission = Color(1.0, 0.94, 0.78, 1.0)
-	mat_head.emission_energy_multiplier = 2.6
-
-	var mat_tail := StandardMaterial3D.new()
-	mat_tail.albedo_color = Color(1.0, 0.18, 0.16, 1.0)
-	mat_tail.emission_enabled = true
-	mat_tail.emission = Color(1.0, 0.18, 0.16, 1.0)
-	mat_tail.emission_energy_multiplier = 2.2
-
-	var body_mesh := MeshInstance3D.new()
-	body_mesh.name = "BodyMesh"
-	var bm := BoxMesh.new()
-	bm.size = hull_size
-	body_mesh.mesh = bm
-	body_mesh.material_override = mat_body
-	body_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hover.add_child(body_mesh)
-	hover.body_mesh_path = NodePath("BodyMesh")
-
-	var cockpit: MeshInstance3D = _add_craft_part(body_mesh,
-			Vector3(hull_size.x * 0.78, hull_size.y * 0.45, hull_size.z * 0.36),
-			Vector3(0.0, hull_size.y * 0.48, -hull_size.z * 0.22), mat_dark, DETAIL_RANGE)
-	cockpit.rotation_degrees.x = -12.0
-
-	var nac_size := Vector3(hull_size.x * 0.30, hull_size.y * 0.42, hull_size.z * 0.56)
-	_add_craft_part(body_mesh, nac_size,
-			Vector3(-hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark, DETAIL_RANGE)
-	_add_craft_part(body_mesh, nac_size,
-			Vector3(hull_size.x * 0.62, -hull_size.y * 0.12, hull_size.z * 0.08), mat_dark, DETAIL_RANGE)
-
-	_add_craft_part(body_mesh, Vector3(hull_size.x * 0.76, 0.24, 0.22),
-			Vector3(0.0, -0.15, -hull_size.z * 0.51), mat_head)
-	_add_craft_part(body_mesh, Vector3(hull_size.x * 0.76, 0.22, 0.22),
-			Vector3(0.0, 0.0, hull_size.z * 0.51), mat_tail)
-
-	var mat_accent := StandardMaterial3D.new()
-	mat_accent.albedo_color = accent_color
-	mat_accent.emission_enabled = true
-	mat_accent.emission = accent_color
-	mat_accent.emission_energy_multiplier = 2.2
-	_add_craft_part(body_mesh,
-			Vector3(hull_size.x * 0.48, 0.28, 0.5),
-			Vector3(-hull_size.x * 0.26, hull_size.y * 0.64, 0.0),
-			mat_accent)
-
-	var cone_pivot: Node3D = null
-	var mat_blue := StandardMaterial3D.new()
-	mat_blue.albedo_color = Color(0.18, 0.56, 1.0, 1.0)
-	mat_blue.emission_enabled = true
-	mat_blue.emission = Color(0.18, 0.56, 1.0, 1.0)
-	mat_blue.emission_energy_multiplier = 2.4
-	_add_craft_part(body_mesh, Vector3(hull_size.x * 0.48, 0.28, 0.5),
-			Vector3(hull_size.x * 0.26, hull_size.y * 0.64, 0.0), mat_blue)
-
-	if _searchlight_mat != null:
-		cone_pivot = Node3D.new()
-		cone_pivot.name = "SearchlightPivot"
-		cone_pivot.position = Vector3(0.0, -hull_size.y * 0.5, -hull_size.z * 0.28)
-		var cone := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.55
-		cyl.bottom_radius = 18.0
-		cyl.height = 95.0
-		cyl.radial_segments = 14
-		cyl.rings = 1
-		cone.mesh = cyl
-		cone.position = Vector3(0.0, -47.5, 0.0)
-		cone.material_override = _searchlight_mat
-		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cone_pivot.add_child(cone)
-		body_mesh.add_child(cone_pivot)
-
-	var ctrl := AIHoverController.new()
-	ctrl.name = "AIHoverController"
-	ctrl.hover_path = NodePath("..")
-	ctrl.waypoints = waypoints
-	ctrl.is_loop = is_loop
-	ctrl.cruise_speed_ratio = speed_ratio
-	ctrl.dwell_duration = dwell
-	ctrl.active_radius = 2200.0
-	hover.add_child(ctrl)
-
-	add_child(hover)
-	return {"hover": hover, "controller": ctrl, "cone": cone_pivot}
-
-
-## `seen_from` is how far away the part is still drawn, 0 for always.
-func _add_craft_part(parent: Node3D, size: Vector3, pos: Vector3,
-		mat: Material, seen_from: float = 0.0) -> MeshInstance3D:
-	var inst := MeshInstance3D.new()
-	inst.visibility_range_end = seen_from
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	inst.mesh = mesh
-	inst.material_override = mat
-	inst.position = pos
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(inst)
-	return inst
+	var cruiser := BrpdCruiser.new(stratum, pts)
+	cruiser.name = unit_name
+	cruiser.controller.reached_the_scene.connect(func() -> void: cruiser_arrived.emit(cruiser.global_position))
+	cruiser.controller.left_the_scene.connect(func() -> void: cruiser_left.emit(cruiser.global_position))
+	add_child(cruiser)
+	_cruisers.append(cruiser)
 
 
 ## A cruiser on its round only hums. One that has been sent for somebody is heard far off.
 func tell(heard: Heard) -> void:
-	for unit: Dictionary in _patrol_units:
-		var hover: HoverBase = unit["hover"]
-		var controller: AIHoverController = unit["controller"]
-		if not is_instance_valid(hover) or not is_instance_valid(controller):
-			continue
-		heard.hum(hover.get_instance_id(), &"cruiser", hover.global_position, hover.velocity, 1.0, 0.82)
-		if controller.is_answering():
-			heard.hum(-hover.get_instance_id(), &"wail", hover.global_position, hover.velocity)
+	for cruiser in _cruisers:
+		heard.hum(cruiser.get_instance_id(), &"cruiser", cruiser.global_position, cruiser.velocity, 1.0, 0.82)
+		if cruiser.controller.is_answering():
+			heard.hum(-cruiser.get_instance_id(), &"wail", cruiser.global_position, cruiser.velocity)
 
 
-func _update_patrol_searchlights() -> void:
-	for unit: Dictionary in _patrol_units:
-		var cone: Node3D = unit["cone"]
-		if cone == null or not is_instance_valid(cone):
-			continue
-		var ctrl: AIHoverController = unit["controller"]
-		var phase: float = float(unit["phase"])
-		if ctrl != null and ctrl.is_dispatched():
-			cone.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
-		else:
-			var sway_x: float = -22.0 + sin(_anim_time * 0.85 + phase) * 14.0
-			var sway_z: float = cos(_anim_time * 0.62 + phase * 1.3) * 16.0
-			cone.rotation_degrees = Vector3(sway_x, 0.0, sway_z)
+func _on_city_lights_changed(brightness: float) -> void:
+	for cruiser in _cruisers:
+		cruiser.night = smoothstep(0.0, LampLights.DUSK, brightness)
 
 
 func _on_ring0_spawned(_cell_count: int) -> void:
@@ -320,26 +140,19 @@ func _on_incident_reported(incident: Incident) -> void:
 	var inc_stratum: WorldSystems.Stratum = WorldSystems.get_stratum_by_height(inc_pos.y)
 	var is_witness_report: bool = incident.source == Incident.Source.WITNESS_REPORT
 
-	var best_ctrl: AIHoverController = null
-	var best_hover: HoverBase = null
+	var best: BrpdCruiser = null
 	var best_dist: float = INF if is_witness_report else DIRECT_DISPATCH_RADIUS
-	for unit: Dictionary in _patrol_units:
-		var ctrl: AIHoverController = unit["controller"]
-		var hover: HoverBase = unit["hover"]
-		if not is_instance_valid(ctrl) or not is_instance_valid(hover):
+	for cruiser in _cruisers:
+		if cruiser.controller.is_dispatched() or cruiser.stratum != inc_stratum:
 			continue
-		if ctrl.is_dispatched() or unit["stratum"] != inc_stratum:
-			continue
-		var dist: float = hover.global_position.distance_to(inc_pos)
+		var dist: float = cruiser.global_position.distance_to(inc_pos)
 		if dist < best_dist:
 			best_dist = dist
-			best_ctrl = ctrl
-			best_hover = hover
+			best = cruiser
 
-	if best_ctrl != null:
-		var scene: Vector3 = inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0)
-		best_ctrl.set_dispatch_route(
-				_air.between(best_hover.global_position, scene), DISPATCH_DURATION_SEC)
+	if best != null:
+		var over: Vector3 = inc_pos + Vector3(0.0, DISPATCH_HOVER_ALTITUDE, 0.0)
+		best.answer(inc_pos, _air.between(best.global_position, over), DISPATCH_DURATION_SEC)
 		cruiser_sent.emit(inc_pos)
 		print("[CityTrafficAndPatrolSystem] Dispatched BRPD cruiser to %s (witness=%s)"
 				% [inc_pos, str(is_witness_report)])

@@ -97,6 +97,21 @@ middle stop, across the bridge, lift.
 **Every platform one enters from outside has a line of gates** (`FareGates`, `docs/architecture/money.md`)
 between its trains and its lift or stairs.
 
+## What the police fly (`world/transit/brpd_cruiser.gd`, `city_traffic_and_patrol_system.gd`)
+
+- Thirteen `BrpdCruiser`s on rounds of their own, two over Doggerland, five in the Manifold, six in
+  the Glare. The system sends the nearest of a stratum to an incident by `AirRoutes`, an
+  `AIHoverController` flies it there, holds it 25 s and flies it back.
+- **On a round** the red and blue lamps burn low and the searchlight strays ahead. **On a call** they
+  flash, the searchlight finds the place and stays on it, and all of them light what is below, by
+  night in colour. A cruiser stops up to 18 m aside, so the light is aimed, not hung straight down.
+- It lights the PLACE of the call and never follows anybody: BRPD knows where, not who
+  (`docs/blackrock_authorities.md`).
+- People see it from below. The letters are on its belly, red on its left and blue on its right under
+  the engines as well as on the roof, and from afar the lamps never get smaller than two pixels.
+- Its lights exist only on a call within 220 m of the camera, with shadows within 90 m, or they
+  would flash in every room under a roof.
+
 ## Where people walk (`core/world/ways/`, `world/ways/`, `data/ways/`)
 
 - **One level in every stratum** (`WorldSystems.DECK_LEVELS`), all built alike. Doggerland `Y 82.5`,
