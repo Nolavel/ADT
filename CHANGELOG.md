@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 — Maruyama landmark (Codex)
+
+Replace both streaming shells in place. Terraced Doggerland, twin Manifold
+blades and a Glare lantern meet inside the inversion decks.
+Reserve the envelope in the planner and test clearance against the baked shell.
+
+*На вершине острова одна башня проходит через три страты с разной архитектурой.*
+
 ## 2026-12-26 — Three ice landmarks (Codex)
 
 Replace out_152, ice_197 and ice_276 in place with Relay, Gate and Meridian.
