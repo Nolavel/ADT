@@ -345,11 +345,20 @@ func _park_cars() -> void:
 			var side := 1.0 if random.randf() < 0.5 else -1.0
 			var place := way.place(along, side * (way.half_width + 2.6))
 			var under := ground.under(Vector2(place.origin.x, place.origin.z), 2.6)
-			if under.y - under.x < 1.1 and _is_far_from_docks(place.origin):
+			if under.y - under.x < 1.1 and _is_far_from_docks(place.origin) and _is_beside_quarters(place):
 				place.origin.y = under.y
 				_park_car(place, random)
 				along += PARKED_EVERY * random.randf_range(0.4, 1.0)
 			along += 9.0
+
+
+## Not on a floor of one, nor before its steps.
+func _is_beside_quarters(place: Transform3D) -> bool:
+	for quarter in WayMap.quarters:
+		for plate in quarter.get_near(place.origin):
+			if quarter.get_room_beside(plate, place.origin) < 4.5:
+				return false
+	return true
 
 
 ## Nor from where somebody eats.

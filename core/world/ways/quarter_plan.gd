@@ -60,6 +60,15 @@ func get_floor(at: Vector3) -> float:
 	return best
 
 
+## Whether a flight comes down to the ground and not to another floor.
+func ends_on_the_ground(plate: int) -> bool:
+	if kinds[plate] != Kind.STEPS:
+		return false
+	var climb := places[plate].basis.z
+	var foot := places[plate].origin - climb * sizes[plate].y * 0.5
+	return is_nan(get_floor(foot - Vector3(climb.x, 0.0, climb.z).normalized() * 0.4 + Vector3.UP * 0.3))
+
+
 ## Where the plumb line through a point meets the plane of a plate.
 func get_height(plate: int, at: Vector3) -> float:
 	var place := places[plate]

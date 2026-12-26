@@ -30,11 +30,13 @@ var frame := Transform3D.IDENTITY
 var _tree: SceneTree
 var _ground: GroundHeight
 var _others: Array[WayLine] = []
+## Flights that end on the ground: { head, ahead, width }. How long they are one knows only
+## when the ground has been cut to everything else.
+var _descents: Array[Dictionary] = []
 
 
 func _init(tree: SceneTree, title: String, others: Array[WayLine]) -> void:
 	_tree = tree
-	_ground = GroundHeight.new(tree)
 	_others = others
 	plan.title = title
 
@@ -53,14 +55,7 @@ func add_flight(foot: Vector3, head: Vector3, width: float, kind: DeckPlates.Kin
 
 ## Down from there to wherever the ground is.
 func add_flight_down(head: Vector3, towards: Vector3, width: float) -> void:
-	var from := frame * head
-	var ahead := (frame.basis * towards).normalized()
-	var foot := from
-	for i in 400:
-		foot = from + (ahead + Vector3.DOWN * STEEPNESS) * i * 0.05
-		if foot.y <= _ground.at(Vector2(foot.x, foot.z)):
-			break
-	_add_flight(foot, from, width, DeckPlates.Kind.STEPS)
+	_descents.append({"head": frame * head, "ahead": (frame.basis * towards).normalized(), "width": width})
 
 
 ## `yaw` in degrees; without any, its front looks along +X. A house may stand sunk into
@@ -119,6 +114,13 @@ func finish() -> void:
 	var quarters: Array[QuarterPlan] = [plan]
 	GroundGrading.cut(_tree, _others, quarters)
 	_ground = GroundHeight.new(_tree)
+	for descent in _descents:
+		var foot: Vector3 = descent["head"]
+		for i in 400:
+			foot = descent["head"] + (descent["ahead"] + Vector3.DOWN * STEEPNESS) * i * 0.05
+			if foot.y <= _ground.at(Vector2(foot.x, foot.z)):
+				break
+		_add_flight(foot, descent["head"], descent["width"], DeckPlates.Kind.STEPS)
 	for plate in plan.places.size():
 		if plan.kinds[plate] != DeckPlates.Kind.PAD:
 			_rail_in(plate)

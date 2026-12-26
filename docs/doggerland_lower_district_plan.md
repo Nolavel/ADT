@@ -1,8 +1,8 @@
 # Lower Doggerland — Five Functional Terraced Kits Plan
 
 Status: **built and lived in.** 19 houses, 6 pads one gets up to, 11 counters, 3 workshops with a hover
-in each, about 200 people by day and 30 at night. The layout is `tools/way_planner/lower_doggerland_table.gd`, the
-contracts are in `docs/architecture/transit.md` and `crowd.md`; why it lies as it does:
+in each, about 200 people by day and 30 at night. The layout is `tools/way_planner/lower_doggerland_table.gd`, that of
+the greenhouse `west_shore_table.gd`, the contracts are in `docs/architecture/transit.md` and `crowd.md`; why it lies as it does:
 [doggerland_expansion_study.md](doggerland_expansion_study.md).
 
 ## Concept & Blueprint References
@@ -32,6 +32,10 @@ its function**:
 | **03** | **Hover Repair Dock** | Wide double-height garage bay with rolled-up ribbed steel door and sawtooth skylight roof | Open workshop bay, fuel drums, hazard bumper strip, exhaust vents | **Primary `5 × 7 m` hover pad:** bolted rooftop gantry crane overhanging the apron, baluster guardrails, amber beacons |
 | **04** | **Utility Pump House** | Windowless massive poured-concrete bunker with sloped buttresses | Flanged vertical manifold pipes with collars and valve wheel descending into rock, transformer cabinet, floor drain grate | **Twin cylindrical rusted cisterns** on braced steel legs, louvered exhaust stacks, service catwalk; **no pad** |
 | **05** | **Freight & Taxi Transfer** | Tall external steel-truss cargo lift tower attached to a 2-storey dispatch kiosk | Covered loading ledge, stacked crates, recessed dispatch booth window | **Rooftop `5 × 7 m` taxi pad** with pulsing amber mast beacon and direct shaft access |
+| **06** | **Hydroponic & Condensate Stack** *(west shore, `(-382, -82)`, beside the path round Maruyama)* | Taller 4–5 storey (`15.2 m` / `19.5 m` stack) vertical-ribbed food & condensate tower with muted sage/amber grow-bays and external braced scrubber riser | Battered concrete thermal plinth, proud armored airlock door, ration pickup window with tin awning, flanged brine pipes + grate | Sawtooth skylights, twin horizontal nutrient tanks, louvered penthouse, exhaust stack + beacon; **no pad** |
+
+![Kit 06 architectural blueprint sheet](concepts/doggerland_lower/kit06_hydroponic_scheme.jpg)
+![Kit 06 opposite-shore 3/4 view](concepts/doggerland_lower/kit06_opposite_shore_view.jpg)
 
 ## Architectural Detail Grammar (`docs/3D_ART_BIBLE.md`)
 

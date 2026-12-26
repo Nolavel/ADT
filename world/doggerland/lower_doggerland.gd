@@ -1,12 +1,12 @@
 # =============================================================================
 # lower_doggerland.gd — LowerDoggerland
 #
-# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for the poorest quarter of the city, on
-# the slope between the first station of the metro and the ridge: the houses and what is
-# written on them, the lifts to their roofs, hovers in the workshops, benches, lamps and the
-# washing over the alley. The floors, flights and railings between them are laid by
-# WaySystem (QuarterBuilder), where everything is says the plan (QuarterPlan), and who
-# spends their time there is up to YardCrowd.
+# Scene-scoped orchestrator (WORLD_SYSTEM_SCRIPTS) for the poorest quarters of the city: the
+# one on the slope between the first station of the metro and the ridge, and the greenhouse
+# across the caldera from it. The houses and what is written on them, the lifts to their
+# roofs, hovers in the workshops, benches, lamps and the washing over the alley. The floors,
+# flights and railings between them are laid by WaySystem (QuarterBuilder), where everything
+# is says the plan (WayMap.quarters), and who spends their time there is up to YardCrowd.
 #
 # The design: docs/doggerland_lower_district_plan.md.
 # =============================================================================
@@ -19,6 +19,7 @@ const NAMES: Dictionary[String, Array] = {
 	"hover_repair_dock": ["HOVER REPAIR", "PADS & JETS", "SWALE HOVERS"],
 	"freight_taxi_transfer": ["TAXI  -  LIFT TO THE PAD"],
 	"utility_pump_house": ["BRINE WORKS 4", "BRINE WORKS 7"],
+	"hydroponic_stack": ["GREENHOUSE 6"],
 }
 const LIVERIES: Array[Color] = [Color("7d3527"), Color("41585c"), Color("8c7442")]
 const CLOTHS: Array[Color] = [Color("8c7442"), Color("9aa39c"), Color("7d3f2e"), Color("3f6466"), Color("b7ab90"), Color("55606a")]
@@ -35,15 +36,21 @@ const STEAMING: int = 4
 const SEAT: float = 0.54
 const SEATS: Array[float] = [-1.15, -0.5, 0.5, 1.15]
 
-var plan: QuarterPlan = WayMap.quarters[0]
-var benches: Array[Seats] = []
+## By quarter, as in WayMap.quarters.
+var benches: Array[Array] = []
 
 
 func _ready() -> void:
 	name = "LowerDoggerland"
+	for plan in WayMap.quarters:
+		_build(plan)
+
+
+func _build(plan: QuarterPlan) -> void:
 	var named: Dictionary[String, int] = {}
+	benches.append([] as Array[Seats])
 	for i in plan.houses.size():
-		_put_up_house(i, named)
+		_put_up_house(plan.kits[i], plan.houses[i], named)
 	var things: Dictionary[String, Array] = {}
 	for i in plan.props.size():
 		var kind := plan.prop_kinds[i]
@@ -66,31 +73,35 @@ func _ready() -> void:
 		add_child(hover)
 	var masses := MassBuilder.new()
 	for i in plan.gates.size():
-		_put_up_gate(masses, i)
+		_put_up_gate(masses, plan, i)
 	for i in plan.washing.size():
 		_hang(masses, plan.lines[i * 2], plan.lines[i * 2 + 1], plan.washing[i] > 0, i)
-	masses.frame = Transform3D.IDENTITY
-	masses.furnish(self).name = "Lines"
-	print("[LowerDoggerland] Ready: %d houses, %d lifts to the roofs, %d benches, %d things that stand about" % [
-		plan.houses.size(), plan.hoists.size(), benches.size(), plan.props.size()])
+	if not plan.gates.is_empty() or not plan.washing.is_empty():
+		masses.frame = Transform3D.IDENTITY
+		masses.furnish(self).name = "Lines"
+	print("[LowerDoggerland] %s: %d houses, %d lifts to the roofs, %d benches, %d things that stand about" % [
+		plan.title, plan.houses.size(), plan.hoists.size(), benches[-1].size(), plan.props.size()])
 
 
-func _put_up_house(house: int, named: Dictionary[String, int]) -> void:
-	var kind := plan.kits[house]
+func _put_up_house(kind: String, place: Transform3D, named: Dictionary[String, int]) -> void:
 	var kit := DoggerlandKits.get_kit(kind)
-	var body := _make_solid("%s%d" % [kind.to_pascal_case(), house], plan.houses[house])
+	var nth: int = named.get(kind, 0)
+	named[kind] = nth + 1
+	var body := _make_solid("%s%d" % [kind.to_pascal_case(), nth], place)
 	DoggerlandKits.put_up(kind, body, body)
 	if kind == "utility_pump_house":
-		body.add_child(Hum.new(&"pump", Vector3(5.0, 1.4, -1.6), 0.86 + 0.09 * (house % 3)))
+		body.add_child(Hum.new(&"pump", Vector3(5.0, 1.4, -1.6), 0.86 + 0.09 * nth))
 		body.add_child(Hum.new(&"vent", Vector3(2.2, 8.0, 2.3), 0.92))
 		for z: float in [1.6, 3.0]:
 			_steam_at(body, Vector3(2.2, 9.7, z), Vector2(3.4, 6.0), Vector2(110.0, 190.0))
 	elif kind == "hover_repair_dock":
 		body.add_child(Hum.new(&"vent", Vector3(0.0, 3.6, -0.4), 1.12))
+	elif kind == "hydroponic_stack":
+		body.add_child(Hum.new(&"pump", Vector3(5.6, 1.2, -4.6), 0.8))
+		body.add_child(Hum.new(&"vent", Vector3(2.0, 3.0, 8.4), 0.88))
+		_steam_at(body, Vector3(1.65, 19.4, 4.85), Vector2(4.2, 8.0), Vector2(160.0, 280.0))
 	if kit.sign_at == Vector3.INF:
 		return
-	var nth: int = named.get(kind, 0)
-	named[kind] = nth + 1
 	_write(body, NAMES[kind][nth % NAMES[kind].size()], kit.sign_size,
 			Transform3D(Basis(Vector3.UP, PI * 0.5), kit.sign_at))
 
@@ -108,7 +119,7 @@ func _put_down(kind: StringName, place: Transform3D) -> void:
 			var bench := Seats.new(places)
 			bench.height = SEAT
 			prop.add_child(bench)
-			benches.append(bench)
+			benches[-1].append(bench)
 		&"lantern_bollard":
 			DoggerlandKits.add_box(prop, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.56, 0.0)), Vector3(0.34, 1.12, 0.34))
 		&"drain_channel":
@@ -143,7 +154,7 @@ func _write(on: Node3D, text: String, height: float, place: Transform3D) -> void
 
 
 ## Two posts, a beam and a board with the name, read from outside and from inside.
-func _put_up_gate(to: MassBuilder, gate: int) -> void:
+func _put_up_gate(to: MassBuilder, plan: QuarterPlan, gate: int) -> void:
 	var place := plan.gates[gate]
 	var half := plan.gate_widths[gate] * 0.5
 	var body := _make_solid("Gate%d" % gate, place)

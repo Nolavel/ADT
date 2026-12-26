@@ -18,8 +18,23 @@ The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lowe
 navmesh, crowd, stalls and traffic take their part from it. No more grass over the decks: every yard and all six
 roofs can be reached, by steps, a bridge or a lift. `YardCrowd` (mechanics, benches), workshops with a hover one can
 fly out of, counters under the arcades, lamps by day, signs, washing, steam. The kits got their other three walls.
-CI checks that something leads to every floor. Replaces `LowerDoggerlandPilot` and `DoggerlandWings`.
-> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём.*
+CI checks that something leads to every floor. The greenhouse (Kit 06) is a quarter of its own, `west_shore_table.gd`, 22 m
+off the path round Maruyama, on which it stood. Replaces `LowerDoggerlandPilot`, `DoggerlandWings`, `DoggerlandWestShore`.
+> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём; теплица рядом с тропой.*
+
+## 2026-12-26 - Lower Doggerland Kit 06: Hydroponic & Condensate Stack (`world-10km-strata`)
+
+Authored **Kit 06 (`HydroponicStack.blend` → `assets/buildings/doggerland/hydroponic_stack.glb`,
+632 KB, LOD0 `5672` / LOD1 `1284` / LOD2 `540` tris)** via `tools/doggerland_kits/build_kit06.py`:
+4–5 storey (`15.2 m` body / `19.5 m` stack) food & condensate tower with battered concrete plinth,
+proud armored airlock, ration pickup window, flanged brine pipes + valve wheel, muted sage/amber
+grow-bay storeys (`kit_common.py` vertex-color swatches, zero new textures), external braced
+scrubber riser, sawtooth skylights, twin horizontal nutrient tanks, and amber aviation beacon.
+Placed on the opposite caldera shelf `(-360, -80)` (`world/doggerland/doggerland_west_shore.gd`,
+wired from `LowerDoggerlandPilot`) with pedestrian apron & Blender LOD props (`on_floor=true`, `0`
+orphans/errors, `DRAW=327–486`). Archived both Kit 06 concept sheets under `docs/concepts/doggerland_lower/`.
+
+> *Собран новый **Kit 06 — Hydroponic & Condensate Stack** (`15.2 м` / труба `19.5 м`) в Blender с LOD0/1/2 (`5672 / 1284 / 540 tris`), приглушённые оливково-шалфейные и янтарные гроу-боксы без неона, вытяжной скруббер и два горизонтальных бака. Поставлен на противоположный берег `(-360, -80)` с пешеходной площадкой и пропсами (`on_floor=true`, `0` ошибок).*
 
 ## 2026-12-26 - Lower Doggerland full 19-building expansion & Blender LOD props (`world-10km-strata`)
 

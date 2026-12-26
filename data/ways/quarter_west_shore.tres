@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="QuarterPlan" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/quarter_plan.gd" id="1_gfhv6"]
+
+[resource]
+script = ExtResource("1_gfhv6")
+title = "West Shore"
+houses = Array[Transform3D]([Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -382, 111, -82)])
+kits = PackedStringArray("hydroponic_stack")
+rises = PackedFloat32Array()
+props = Array[Transform3D]([Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -374.9, 111, -86), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -374.9, 111, -82), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -374.9, 111, -78), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -369, 111, -76), Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -369, 111, -86.4), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -367.7, 111, -84.5), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -367.7, 111, -77.6), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -367.7, 111, -73.2), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -375.6, 111, -73.2)])
+prop_kinds = PackedStringArray("drain_channel", "drain_channel", "drain_channel", "plaza_bench", "plaza_bench", "lantern_bollard", "lantern_bollard", "lantern_bollard", "lantern_bollard")
+lamps = Array[Transform3D]([Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -375.5, 114.1, -84.1), Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -375.5, 113.4, -78.95), Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -367.7, 113.6, -84.5), Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -367.7, 113.6, -77.6), Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -367.7, 113.6, -73.2), Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, -375.6, 113.6, -73.2)])
+gate_titles = PackedStringArray()
+gate_widths = PackedFloat32Array()
+lines = PackedVector3Array()
+washing = PackedInt32Array()
+haunts = Array[Transform3D]([Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -375.2, 111, -78.7), Transform3D(-0.10452851, 0, -0.9945219, 0, 1, 0, 0.9945219, 0, -0.10452851, -373.6, 111, -78.2), Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -370, 111, -73.4), Transform3D(0.64278764, 0, -0.76604444, 0, 1, 0, 0.76604444, 0, 0.64278764, -368.2, 111, -90.2)])
+jobs = Array[Transform3D]([Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -375.55, 111, -87)])
+places = Array[Transform3D]([Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -373, 111, -81.7), Transform3D(0, 0.48192054, -0.876215, 0, 0.876215, 0.48192054, 1, 0, 0, -365.85, 110.3675, -81)])
+sizes = PackedVector2Array(12, 18.6, 6, 2.6249127)
+kinds = PackedInt32Array(0, 5)
+rails = PackedVector3Array(-379, 111, -91, -369.75, 111, -91, -367, 111, -88.024, -367, 111, -84.056, -367, 111, -78.104, -367, 111, -72.399994, -367, 111, -72.399994, -379, 111, -72.399994, -379, 111, -72.399994, -379, 111, -73.63999, -379, 111, -89.264, -379, 111, -91, -365.53638, 110.195, -78, -367, 111, -78, -367, 111, -84, -365.95456, 110.425, -84)
+piles = PackedVector3Array()
+doors = Array[Transform3D]([Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -376.5, 111, -84.1)])
+stalls = Array[Transform3D]([Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -373.6, 111, -89.9)])
+tube_titles = PackedStringArray()

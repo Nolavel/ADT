@@ -51,7 +51,8 @@ static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 	return terrain
 
 
-## A floor stands on walls of its own where the ground is lower, so nothing is filled up.
+## A floor stands on walls of its own where the ground is lower, so nothing is filled up. At
+## the foot of a flight that ends on the ground it is level with that, or one could not get on.
 static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Transform3D,
 		quarter: QuarterPlan, plate: int) -> void:
 	var cell := at.basis.get_scale().x
@@ -62,6 +63,7 @@ static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at:
 	var half := Vector2(shape.map_width - 1, shape.map_depth - 1) * 0.5
 	var span := ceili(reach / cell)
 	var from := Vector2i(roundi(middle.x + half.x), roundi(middle.z + half.y))
+	var foot := (place * Vector3(0.0, 0.0, -size.y)).y if quarter.ends_on_the_ground(plate) else -INF
 	for z in range(maxi(from.y - span, 0), mini(from.y + span + 1, shape.map_depth)):
 		for x in range(maxi(from.x - span, 0), mini(from.x + span + 1, shape.map_width)):
 			var corner := at * Vector3(x - half.x, 0.0, z - half.y)
@@ -69,7 +71,7 @@ static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at:
 			var inside := place.affine_inverse() * corner
 			var nearest := place * Vector3(clampf(inside.x, -size.x, size.x), 0.0, clampf(inside.z, -size.y, size.y))
 			var away := Vector2(corner.x - nearest.x, corner.z - nearest.z).length()
-			var bed := nearest.y - DEPTH + maxf(away - cell, 0.0) * SLOPE
+			var bed := maxf(nearest.y - DEPTH, foot) + maxf(away - cell, 0.0) * SLOPE
 			var index := z * shape.map_width + x
 			heights[index] = minf(heights[index], bed - at.origin.y)
 

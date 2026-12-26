@@ -475,6 +475,9 @@ func _look_at_quarter(quarter: QuarterPlan, found: Dictionary[String, Vector3]) 
 			var height := quarter.get_floor(at)
 			if is_nan(height) or absf(height - place.origin.y) > 0.3:
 				found["%s: no floor under %s" % [quarter.title, what]] = place.origin
+	for i in quarter.props.size():
+		if quarter.prop_kinds[i] == "plaza_bench" and _is_railed_in(quarter, quarter.props[i]):
+			found["%s: no room to get up from a bench" % quarter.title] = quarter.props[i].origin
 	for i in range(0, quarter.rails.size(), 2):
 		var middle := quarter.rails[i].lerp(quarter.rails[i + 1], 0.5)
 		for plate in quarter.get_near(middle):
@@ -483,6 +486,20 @@ func _look_at_quarter(quarter: QuarterPlan, found: Dictionary[String, Vector3]) 
 			if quarter.kinds[plate] != DeckPlates.Kind.PAD and absf(inside.y) < 0.3 \
 					and absf(inside.x) < half.x - 0.5 and absf(inside.z) < half.y - 0.5:
 				found["%s: a railing across floor %d" % [quarter.title, plate]] = middle
+
+
+## A bench looks along +Z, and before it one needs room to walk to the seat.
+func _is_railed_in(quarter: QuarterPlan, bench: Transform3D) -> bool:
+	const ROOM: float = 1.35
+	for x: float in [-1.2, 0.0, 1.2]:
+		var from := bench * Vector3(x, 0.5, 0.0)
+		var to := bench * Vector3(x, 0.5, ROOM)
+		for i in range(0, quarter.rails.size(), 2):
+			if absf(quarter.rails[i].y - bench.origin.y) < 0.5 and Geometry2D.segment_intersects_segment(
+					Vector2(from.x, from.z), Vector2(to.x, to.z), Vector2(quarter.rails[i].x, quarter.rails[i].z),
+					Vector2(quarter.rails[i + 1].x, quarter.rails[i + 1].z)) != null:
+				return true
+	return false
 
 
 ## For every floor the first one that one gets to from it.

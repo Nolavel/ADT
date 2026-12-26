@@ -14,6 +14,7 @@ const WAYS: Array[WayLine] = [
 	preload("res://data/ways/lower_row.tres"),
 	preload("res://data/ways/swale_row.tres"),
 	preload("res://data/ways/hollow_path.tres"),
+	preload("res://data/ways/west_shore.tres"),
 	preload("res://data/ways/ring_deck.tres"),
 	preload("res://data/ways/finger_deck_0.tres"),
 	preload("res://data/ways/finger_deck_1.tres"),
@@ -52,6 +53,7 @@ static var levels: Array[DeckPlates] = [
 ## On the slopes of the island, every floor of them at a height of its own.
 static var quarters: Array[QuarterPlan] = [
 	preload("res://data/ways/quarter_lower_doggerland.tres"),
+	preload("res://data/ways/quarter_west_shore.tres"),
 ]
 
 

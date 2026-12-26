@@ -15,6 +15,7 @@ extends RefCounted
 class_name LowerDoggerlandTable
 
 const TITLE: String = "Lower Doggerland"
+const FILE: String = "quarter_lower_doggerland"
 
 const MARKET: float = 113.6
 const PUMP_YARD: float = 111.4

@@ -37,6 +37,7 @@ beside the transfer (`Lift`), the hover in the workshop (`HoverCar`).
 | `03 Hover Repair Dock` | 402 KB | 3 756 tris | 708 tris | 360 tris |
 | `04 Utility Pump House` | 327 KB | 3 080 tris | 644 tris | 240 tris |
 | `05 Freight & Taxi Transfer` | 193 KB | 1 500 tris | 440 tris | 308 tris |
+| `06 Hydroponic & Condensate Stack` (`build_kit06.py`) | 632 KB | 5 672 tris | 1 284 tris | 540 tris |
 
 ### Landscape & Utility Props (`build_props.py`; the game draws LOD0 of all of a kind in one call, up to 260 m)
 

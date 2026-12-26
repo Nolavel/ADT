@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_csbth"]
+
+[resource]
+script = ExtResource("1_csbth")
+title = "WEST SHORE"
+points = PackedVector3Array(-363.6, 110.4, -81, -367, 111, -81, -371, 111, -81.6, -371.6, 111, -85.6)
+half_width = 1.3
+lamp_step = inf

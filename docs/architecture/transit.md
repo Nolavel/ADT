@@ -240,7 +240,7 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   bridge goes through the helix: its strands are turned so that north and south of Maruyama stay
   open (`ArteryPlanner.HELIX_AT`), and no ramp of an artery comes near a deck. **Run it again after the city has been generated anew or a station has moved**:
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
-- **`QuarterPlanner` writes a quarter from a table** (`lower_doggerland_table.gd`): where floors lie
+- **`QuarterPlanner` writes a quarter from a table** (`lower_doggerland_table.gd`, `west_shore_table.gd`): where floors lie
   and how high, which flights join them, where houses stand and which way they look. What follows from
   that it works out: a flight that ends in the air goes on down to the ground, a kit
   (`DoggerlandKits`) brings its door, roof, pad, counter and lift, a railing stands along every edge

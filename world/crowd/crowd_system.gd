@@ -249,8 +249,9 @@ func _open_tubes(tubes: TubeSystem) -> void:
 	tubes.fliers.serve(self)
 
 
-func _open_yards(quarter: LowerDoggerland) -> void:
-	_venues.append(YardCrowd.new(self, quarter.plan, quarter.benches))
+func _open_yards(lower: LowerDoggerland) -> void:
+	for i in WayMap.quarters.size():
+		_venues.append(YardCrowd.new(self, WayMap.quarters[i], lower.benches[i]))
 
 
 ## Everything one can ride in near the player has people in it.

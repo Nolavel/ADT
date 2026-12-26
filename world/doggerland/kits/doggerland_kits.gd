@@ -174,6 +174,15 @@ static func _fill() -> void:
 	transfer.sign_at = Vector3(4.73, 5.2, 1.5)
 	transfer.sign_size = 0.36
 
+	var stack := _add(&"hydroponic_stack", [
+		_box(-4.8, 4.8, 0.0, 15.2, -6.9, 6.9), _box(-5.2, 5.2, 0.0, 3.4, -7.2, 7.2), _box(1.3, 2.7, 0.0, 15.0, 6.9, 8.3),
+	])
+	stack.doors.append(Vector3(5.5, 0.0, -2.1))
+	stack.jobs = [_look(Vector3(6.45, 0.0, -5.0), -90.0)]
+	stack.lamps = PackedVector3Array([Vector3(6.5, 3.1, -2.1), Vector3(6.5, 2.4, 3.05)])
+	stack.sign_at = Vector3(5.06, 3.32, -2.1)
+	stack.sign_size = 0.34
+
 
 static func _add(kind: StringName, walls: Array[AABB]) -> Kit:
 	_kits[kind] = Kit.new(load("res://assets/buildings/doggerland/%s.glb" % kind), walls)
