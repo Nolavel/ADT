@@ -58,12 +58,16 @@ static func _lay_market(to: QuarterPlanner) -> void:
 	_add(to, &"stall", MARKET, [[341.0, -201.1, 180], [347.6, -201.1, 180], [317.0, -226.9, 0], [326.0, -226.9, 0]])
 	for i in 8:
 		to.add_prop(&"drain_channel", Vector3(314.0 + i * 4.0, MARKET, -213.5), 90.0)
-	_add(to, &"plaza_bench", MARKET, [[291.0, -204.2, -90], [291.0, -198.4, -90], [320.0, -210.6, 180], [334.0, -210.6, 180], [329.0, -219.0, 0]])
+	_add(to, &"plaza_bench", MARKET, [[291.0, -204.2, -90], [291.0, -198.4, -90], [320.0, -210.6, 180],
+			[334.0, -210.6, 180], [329.0, -219.0, 0]])
 	_add(to, &"lantern_bollard", MARKET, [
-		[290.4, -201.3, 0], [290.4, -195.0, 0], [308.6, -207.0, 0], [313.0, -218.5, 0], [327.0, -210.6, 0], [322.0, -219.0, 0], [336.0, -218.6, 0], [344.0, -208.0, 0]])
+		[290.4, -201.3, 0], [290.4, -195.0, 0], [308.6, -207.0, 0], [313.0, -218.5, 0], [327.0, -210.6, 0],
+		[322.0, -219.0, 0], [336.0, -218.6, 0], [344.0, -208.0, 0]])
 	_add(to, &"haunt", MARKET, [
-		[290.5, -206.8, -90], [290.5, -196.4, -90], [298.4, -207.0, 180], [310.0, -223.5, 90], [309.4, -205.6, 90], [312.0, -200.9, 180],
-		[319.6, -203.6, 160], [336.6, -203.2, 200], [338.4, -214.6, -90], [352.2, -209.6, -90], [352.0, -214.9, -60], [331.6, -227.0, 0], [321.6, -227.0, 20]])
+		[290.5, -206.8, -90], [290.5, -196.4, -90], [298.4, -207.0, 180], [310.0, -223.5, 90], [309.4, -205.6, 90],
+		[312.0, -200.9, 180],
+		[319.6, -203.6, 160], [336.6, -203.2, 200], [338.4, -214.6, -90], [352.2, -209.6, -90],
+		[352.0, -214.9, -60], [331.6, -227.0, 0], [321.6, -227.0, 20]])
 	to.add_line(Vector3(308.4, MARKET + 6.0, -205.0), Vector3(322.0, MARKET + 6.0, -201.8), false)
 	to.add_line(Vector3(334.0, MARKET + 6.1, -201.9), Vector3(353.6, MARKET + 7.4, -207.0), true)
 	to.add_line(Vector3(337.4, MARKET + 5.4, -224.0), Vector3(308.8, MARKET + 5.6, -218.0), false)
@@ -83,7 +87,8 @@ static func _lay_alley(to: QuarterPlanner) -> void:
 	to.add_flight_down(Vector3(359.2, PUMP_YARD, -251.5), Vector3.BACK, 3.0)
 	_add(to, &"plaza_bench", PUMP_YARD, [[342.4, -256.0, 90]])
 	_add(to, &"lantern_bollard", PUMP_YARD, [[347.0, -252.4, 0], [342.0, -260.0, 0], [355.4, -252.2, 0]])
-	_add(to, &"haunt", PUMP_YARD, [[342.2, -263.4, 90], [345.4, -252.8, 200], [353.8, -252.6, 180], [349.0, -264.9, 180]])
+	_add(to, &"haunt", PUMP_YARD, [[342.2, -263.4, 90], [345.4, -252.8, 200], [353.8, -252.6, 180],
+			[349.0, -264.9, 180]])
 
 	to.frame = Transform3D(Basis(Vector3.UP, deg_to_rad(ALLEY_YAW)), ALLEY)
 	to.add_floor(Rect2(-3.5, 4.0, 7.0, 14.5), PUMP_YARD)
@@ -109,7 +114,8 @@ static func _lay_alley(to: QuarterPlanner) -> void:
 	_add(to, &"lantern_bollard", TIER_2, [[-2.4, -6.5, 0]])
 	_add(to, &"haunt", PUMP_YARD, [[-2.5, 6.0, 80]])
 	_add(to, &"haunt", TIER_2, [[-2.1, -8.6, 90], [1.9, -15.4, -100]])
-	_add(to, &"haunt", TIER_3, [[-14.2, -23.6, -20], [-5.0, -23.0, 0], [9.0, -23.2, 0], [11.0, -26.6, -80], [2.0, -37.6, -90]])
+	_add(to, &"haunt", TIER_3, [[-14.2, -23.6, -20], [-5.0, -23.0, 0], [9.0, -23.2, 0], [11.0, -26.6, -80],
+			[2.0, -37.6, -90]])
 	## From house to house over the alley.
 	to.add_line(Vector3(-3.15, PUMP_YARD + 5.6, 15.4), Vector3(2.8, PUMP_YARD + 5.8, 14.6), false)
 	to.add_line(Vector3(-3.15, PUMP_YARD + 5.4, 7.2), Vector3(2.8, PUMP_YARD + 5.9, 6.4), true)
@@ -124,7 +130,8 @@ static func _lay_alley(to: QuarterPlanner) -> void:
 static func _lay_bench(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(335.0, -335.0, 30.0, 28.0), BENCH)
 	to.add_floor(Rect2(343.0, -307.0, 11.0, 7.0), BENCH)
-	to.add_flight(_in_alley(Vector3(-13.6, TIER_3, -25.2)), Vector3(353.6, BENCH, -303.6), 3.0, DeckPlates.Kind.BRIDGE)
+	to.add_flight(_in_alley(Vector3(-13.6, TIER_3, -25.2)),
+			Vector3(353.6, BENCH, -303.6), 3.0, DeckPlates.Kind.BRIDGE)
 	to.add_house(&"freight_taxi_transfer", Vector3(338.0, BENCH, -312.0))
 	to.add_house(&"market_arcade", Vector3(358.0, BENCH, -312.0), 180.0)
 	to.add_house(&"tenement_hive", Vector3(340.0, BENCH, -330.0))
@@ -133,8 +140,10 @@ static func _lay_bench(to: QuarterPlanner) -> void:
 	for i in 4:
 		to.add_prop(&"drain_channel", Vector3(349.0, BENCH, -311.5 - i * 4.0))
 	_add(to, &"plaza_bench", BENCH, [[345.6, -301.6, 0], [350.4, -301.6, 0], [346.6, -321.6, 90]])
-	_add(to, &"lantern_bollard", BENCH, [[348.0, -300.8, 0], [345.8, -318.6, 0], [352.4, -321.5, 0], [345.6, -328.0, 0]])
-	_add(to, &"haunt", BENCH, [[353.0, -301.0, 0], [343.8, -300.9, 0], [344.4, -317.8, 90], [355.2, -321.0, -90], [347.0, -334.0, 0], [354.6, -333.8, -30]])
+	_add(to, &"lantern_bollard", BENCH, [[348.0, -300.8, 0], [345.8, -318.6, 0], [352.4, -321.5, 0],
+			[345.6, -328.0, 0]])
+	_add(to, &"haunt", BENCH, [[353.0, -301.0, 0], [343.8, -300.9, 0], [344.4, -317.8, 90], [355.2, -321.0, -90],
+			[347.0, -334.0, 0], [354.6, -333.8, -30]])
 	to.add_line(Vector3(344.4, BENCH + 6.2, -325.0), Vector3(356.6, BENCH + 5.0, -325.6), true)
 	to.add_line(Vector3(342.7, BENCH + 5.3, -309.0), Vector3(353.6, BENCH + 6.0, -310.6), false)
 
@@ -160,7 +169,8 @@ static func _lay_swale(to: QuarterPlanner) -> void:
 	_add(to, &"lantern_bollard", SWALE, [[381.0, -222.5, 0], [388.4, -231.8, 0], [398.4, -220.4, 0]])
 	_add(to, &"lantern_bollard", UPPER_SWALE, [[390.0, -252.6, 0]])
 	_add(to, &"lantern_bollard", MARKET, [[366.2, -210.2, 0], [363.4, -229.4, 0]])
-	_add(to, &"haunt", SWALE, [[380.0, -231.4, 90], [398.2, -232.4, -90], [403.6, -236.8, -100], [402.6, -217.2, -120]])
+	_add(to, &"haunt", SWALE, [[380.0, -231.4, 90], [398.2, -232.4, -90], [403.6, -236.8, -100],
+			[402.6, -217.2, -120]])
 	_add(to, &"haunt", UPPER_SWALE, [[390.2, -246.4, 90]])
 	_add(to, &"haunt", MARKET, [[365.6, -211.4, -90], [364.0, -228.8, 180]])
 	to.add_line(Vector3(399.4, SWALE + 5.6, -226.0), Vector3(388.0, SWALE + 5.4, -219.8), false)
@@ -168,22 +178,33 @@ static func _lay_swale(to: QuarterPlanner) -> void:
 
 static func _lay_ways(to: QuarterPlanner) -> void:
 	to.add_way("lower_row", "LOWER ROW", PackedVector3Array([
-		Vector3(258.0, 112.4, -208.5), Vector3(270.0, 112.0, -210.6), Vector3(284.0, 110.6, -211.0), Vector3(289.5, MARKET, -211.0),
-		Vector3(303.0, MARKET, -210.8), Vector3(317.0, MARKET, -213.0), Vector3(333.0, MARKET, -213.4), Vector3(344.0, MARKET, -213.6),
-		Vector3(349.6, MARKET, -217.4), Vector3(350.2, MARKET, -225.0), Vector3(350.0, MARKET, -237.0), Vector3(350.0, MARKET, -247.0), Vector3(350.0, PUMP_YARD, -252.4),
-		_in_alley(Vector3(0.0, PUMP_YARD, 20.0)), _in_alley(Vector3(0.0, PUMP_YARD, 12.0)), _in_alley(Vector3(0.0, PUMP_YARD, 4.3)),
-		_in_alley(Vector3(0.0, TIER_2, -5.8)), _in_alley(Vector3(0.0, TIER_2, -11.0)), _in_alley(Vector3(0.0, TIER_2, -16.9)),
-		_in_alley(Vector3(0.0, TIER_3, -25.0)), _in_alley(Vector3(-4.0, TIER_3, -26.2)), _in_alley(Vector3(-12.0, TIER_3, -25.2)),
-		Vector3(366.0, 121.2, -302.6), Vector3(353.6, BENCH, -303.6), Vector3(348.8, BENCH, -307.0), Vector3(348.8, BENCH, -317.0), Vector3(350.0, BENCH, -329.0),
+		Vector3(258.0, 112.4, -208.5), Vector3(270.0, 112.0, -210.6), Vector3(284.0, 110.6, -211.0),
+		Vector3(289.5, MARKET, -211.0),
+		Vector3(303.0, MARKET, -210.8), Vector3(317.0, MARKET, -213.0), Vector3(333.0, MARKET, -213.4),
+		Vector3(344.0, MARKET, -213.6),
+		Vector3(349.6, MARKET, -217.4), Vector3(350.2, MARKET, -225.0), Vector3(350.0, MARKET, -237.0),
+		Vector3(350.0, MARKET, -247.0), Vector3(350.0, PUMP_YARD, -252.4),
+		_in_alley(Vector3(0.0, PUMP_YARD, 20.0)), _in_alley(Vector3(0.0, PUMP_YARD, 12.0)),
+		_in_alley(Vector3(0.0, PUMP_YARD, 4.3)),
+		_in_alley(Vector3(0.0, TIER_2, -5.8)), _in_alley(Vector3(0.0, TIER_2, -11.0)),
+		_in_alley(Vector3(0.0, TIER_2, -16.9)),
+		_in_alley(Vector3(0.0, TIER_3, -25.0)), _in_alley(Vector3(-4.0, TIER_3, -26.2)),
+		_in_alley(Vector3(-12.0, TIER_3, -25.2)),
+		Vector3(366.0, 121.2, -302.6), Vector3(353.6, BENCH, -303.6), Vector3(348.8, BENCH, -307.0),
+		Vector3(348.8, BENCH, -317.0), Vector3(350.0, BENCH, -329.0),
 	]), 1.5)
 	to.add_way("swale_row", "SWALE ROW", PackedVector3Array([
-		Vector3(346.0, MARKET, -213.9), Vector3(354.0, MARKET, -214.0), Vector3(359.0, MARKET, -214.0), Vector3(364.0, MARKET, -214.3),
-		Vector3(365.6, MARKET, -217.4), Vector3(365.4, MARKET, -222.8), Vector3(367.4, MARKET, -226.0), Vector3(379.0, SWALE, -226.0), Vector3(386.0, SWALE, -227.4), Vector3(391.3, SWALE, -231.5),
+		Vector3(346.0, MARKET, -213.9), Vector3(354.0, MARKET, -214.0), Vector3(359.0, MARKET, -214.0),
+		Vector3(364.0, MARKET, -214.3),
+		Vector3(365.6, MARKET, -217.4), Vector3(365.4, MARKET, -222.8), Vector3(367.4, MARKET, -226.0),
+		Vector3(379.0, SWALE, -226.0), Vector3(386.0, SWALE, -227.4), Vector3(391.3, SWALE, -231.5),
 		Vector3(391.5, UPPER_SWALE, -240.5), Vector3(394.4, UPPER_SWALE, -247.0),
 	]), 1.2)
 	to.add_way("hollow_path", "THE HOLLOW", PackedVector3Array([
-		Vector3(385.0, SWALE, -231.6), Vector3(377.6, 107.8, -234.0), Vector3(369.0, 108.6, -237.6), Vector3(361.6, 108.6, -241.4),
-		Vector3(359.2, 108.6, -245.6), Vector3(359.2, PUMP_YARD, -251.5), Vector3(357.0, PUMP_YARD, -255.6), Vector3(351.6, PUMP_YARD, -258.0),
+		Vector3(385.0, SWALE, -231.6), Vector3(377.6, 107.8, -234.0), Vector3(369.0, 108.6, -237.6),
+		Vector3(361.6, 108.6, -241.4),
+		Vector3(359.2, 108.6, -245.6), Vector3(359.2, PUMP_YARD, -251.5), Vector3(357.0, PUMP_YARD, -255.6),
+		Vector3(351.6, PUMP_YARD, -258.0),
 	]), 1.3)
 
 

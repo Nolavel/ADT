@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland is lived in
+
+The quarter is a plan now (`QuarterPlan`, written by `QuarterPlanner` from `lower_doggerland_table.gd`), and ground,
+navmesh, crowd, stalls and traffic take their part from it. No more grass over the decks: every yard and all six
+roofs can be reached, by steps, a bridge or a lift. `YardCrowd` (mechanics, benches), workshops with a hover one can
+fly out of, counters under the arcades, lamps by day, signs, washing, steam. The kits got their other three walls.
+CI checks that something leads to every floor. Replaces `LowerDoggerlandPilot` and `DoggerlandWings`.
+> *Нижний Доггерлэнд ожил: проходы, лестницы и лифты на все крыши, лавки, мастерские, около 200 жителей днём.*
+
 ## 2026-12-26 - Lower Doggerland full 19-building expansion & Blender LOD props (`world-10km-strata`)
 
 Authored four game-ready Blender LOD0/1/2 landscape/utility props (`tools/doggerland_kits/build_props.py`

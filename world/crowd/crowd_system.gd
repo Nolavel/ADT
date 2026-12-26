@@ -137,7 +137,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_open_ways(context.get_system(WaySystem) as WaySystem)
 	_open_metro()
 	_open_tubes(context.get_system(TubeSystem) as TubeSystem)
-	_venues.append(YardCrowd.new(self, LowerDoggerland.PLAN, (context.get_system(LowerDoggerland) as LowerDoggerland).benches))
+	_open_yards(context.get_system(LowerDoggerland) as LowerDoggerland)
 	inspection = Inspection.new(self)
 	_venues.append(inspection)
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
@@ -247,6 +247,10 @@ func _open_tubes(tubes: TubeSystem) -> void:
 	for stop in tubes.bells.size():
 		_venues.append(TubeCrowd.new(self, tubes, stop))
 	tubes.fliers.serve(self)
+
+
+func _open_yards(quarter: LowerDoggerland) -> void:
+	_venues.append(YardCrowd.new(self, quarter.plan, quarter.benches))
 
 
 ## Everything one can ride in near the player has people in it.

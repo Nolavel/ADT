@@ -1,29 +1,28 @@
 # NOW
 
-Last updated: 2026-12-26 by Claude (`tube-network` on `main`)
+Last updated: 2026-12-26 by Claude (`lower-doggerland`, on top of `world-10km-strata`)
 
 ## Current task
 
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
-ground and docks of bus B1. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
+taxis on the roofs, 200 people by day. Its layout is one table (`QuarterPlan` in `transit.md`). Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
 minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
 free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
 
-**Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight
-across the pump, the night desk, Commuter3 passing under the gallery and the
-three Manifold transfers. The tubes: stand under the gold bell behind CALDERA 01, a map hangs beside it.
-Press ] for diagnostics and daytime streaming colours.
+**Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight across the pump, the night
+desk, Commuter3 passing under the gallery and the three Manifold transfers. The tubes: stand under the
+gold bell behind CALDERA 01. Press ] for diagnostics and daytime streaming colours.
 
 **NPC navigation (branch `npc-navigation`, on top of the 10 km world and
 recognition).** NPCs path round towers and people, across the ice and under the
 decks; `docs/architecture/npc_and_incidents.md`, Navigation. Measured headless on
-the live world: nobody enters a building (a third of the time before), every
-patrol arrives, nobody flees on the spot. Stan's by eye: how a crowd running
-round a corner reads, and whether people brushing past each other look right.
+the live world: nobody enters a building, every patrol arrives, nobody flees on the spot. Stan's by eye:
+how a crowd running round a corner reads, whether people brushing past each other look right.
 
 **World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits Stan**:
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.

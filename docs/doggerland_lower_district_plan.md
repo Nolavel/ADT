@@ -1,6 +1,9 @@
 # Lower Doggerland — Five Functional Terraced Kits Plan
 
-Status: **Full 19-building district + 4 Blender LOD prop kits integrated (`world-10km-strata`) — see [doggerland_expansion_study.md](doggerland_expansion_study.md)**
+Status: **built and lived in.** 19 houses, 6 pads one gets up to, 11 counters, 3 workshops with a hover
+in each, about 200 people by day and 30 at night. The layout is `tools/way_planner/lower_doggerland_table.gd`, the
+contracts are in `docs/architecture/transit.md` and `crowd.md`; why it lies as it does:
+[doggerland_expansion_study.md](doggerland_expansion_study.md).
 
 ## Concept & Blueprint References
 
@@ -45,10 +48,8 @@ Large readable industrial planes first (no micro-noise, no generic purple/cyan n
 - **Scarce rooftop pads:** `5.0 × 7.0 m` landing zones belong primarily to `03` and `05` (with staggered vertical descent funnels and zero cables overhead).
 - **Navigation & physics:** `WorldNavigationSystem` keeps **`1.0 m`** wall clearance (`docs/architecture/npc_and_incidents.md`), so alleys stay **`>= 2.8–3.2 m` clear** on `CollisionLayers.FLOOR`; ramps stay `<= 24°` (`20.8°` in pilot); high overhangs/catwalks stay outside group `wall`; all colliders stand before Ring 0 bake.
 
-## Blender Game-Ready & LOD Roadmap
+## Models
 
-The GDScript `MassBuilder` kits (`world/doggerland/kits/`) lock proportions, silhouettes, clearance,
-and gameplay navigation directly in Forward+ right now. Once the 5 silhouettes are signed off in
-play, they migrate to a Blender authoring pipeline (mirroring `tools/coachwork/` and
-`tools/tower_study/`) with clean UV atlases, painted roughness/wear masks, and **LOD0 / LOD1 / LOD2**
-export meshes.
+`tools/doggerland_kits/`: five houses and four small things, `LOD0 / LOD1 / LOD2` each. What moves or
+serves somebody is not in them: the counter (`Stall`), the lift to the roof (`Lift`) and the hovers are the
+game's own. What a kit offers the quarter, its doors, roof, pad, bay and lamps, is in `DoggerlandKits`.

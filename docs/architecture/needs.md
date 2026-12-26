@@ -19,7 +19,7 @@ a task.
 
 ## Food (`Stall`, `StallCrowd`)
 
-- **A counter with its back to a railing, or beside the path in the caldera.** 143 of them.
+- **A counter with its back to a railing, or beside the path in the caldera.** 154 of them.
   `DeckPlanner` and `WayPlanner` put them where people arrive first and then along the ways, with room
   to walk past, clear of docks, doors, lifts, stops and lamps (`DeckPlates.stalls`). `WayChecker` looks
   whether anything stands in the room to eat.

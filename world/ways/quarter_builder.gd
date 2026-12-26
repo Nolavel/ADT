@@ -45,6 +45,9 @@ func _init(plan: QuarterPlan, ground: GroundHeight) -> void:
 
 func build(parent: Node3D) -> void:
 	var floor_body := _make_body("Floors", CollisionLayers.FLOOR)
+	floor_body.set_meta(Underfoot.META, Underfoot.STONE)
+	var steel_body := _make_body("SteelFloors", CollisionLayers.FLOOR)
+	steel_body.set_meta(Underfoot.META, Underfoot.METAL)
 	var wall_body := _make_body("Plinths", CollisionLayers.WALL)
 	wall_body.add_to_group(&"wall")
 	for plate in _plan.places.size():
@@ -60,13 +63,15 @@ func build(parent: Node3D) -> void:
 				_add_bridge(plate, is_tilted)
 			DeckPlates.Kind.PAD:
 				continue
-		var thick := 0.3 if is_tilted or _plan.kinds[plate] == DeckPlates.Kind.BRIDGE else SLAB
-		DoggerlandKits.add_box(floor_body, _plan.places[plate].translated_local(Vector3.DOWN * thick * 0.5),
+		var is_steel := _plan.kinds[plate] == DeckPlates.Kind.BRIDGE or is_tilted and _plan.sizes[plate].x < NARROW
+		var thick := 0.3 if is_tilted or is_steel else SLAB
+		DoggerlandKits.add_box(steel_body if is_steel else floor_body, _plan.places[plate].translated_local(Vector3.DOWN * thick * 0.5),
 				Vector3(_plan.sizes[plate].x, thick, _plan.sizes[plate].y))
 	for i in _plan.houses.size():
 		_stand_house(i, wall_body)
 	_add_buttresses()
 	parent.add_child(floor_body)
+	parent.add_child(steel_body)
 	parent.add_child(wall_body)
 	for is_steel: bool in _floors:
 		var instance := MeshInstance3D.new()
@@ -286,6 +291,7 @@ func _build_rails(parent: Node3D) -> void:
 		return
 	var instance := _rails.furnish(parent)
 	instance.name = "Rails"
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.visibility_range_end = RAIL_RANGE
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true

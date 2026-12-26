@@ -15,7 +15,8 @@ const FINISH: Material = preload("res://assets/tres/doggerland_kit.tres")
 
 ## Seen up to here, metres, nearest first.
 const HOUSE_RANGES: Array[float] = [90.0, 240.0, 1200.0]
-const PROP_RANGES: Array[float] = [55.0, 140.0, 420.0]
+## Small things, from the middle of all of them.
+const PROP_RANGE: float = 260.0
 ## The slab under a roof one can stand on. The walls end below it.
 const ROOF_SLAB: float = 0.5
 
@@ -56,7 +57,6 @@ class Kit:
 
 
 static var _kits: Dictionary[StringName, Kit] = {}
-static var _props: Dictionary[StringName, PackedScene] = {}
 
 
 static func get_kit(kind: StringName) -> Kit:
@@ -73,11 +73,23 @@ static func put_up(kind: StringName, parent: Node3D, body: CollisionObject3D) ->
 		add_box(body, Transform3D(Basis.IDENTITY, wall.position + wall.size * 0.5), wall.size)
 
 
-static func put_down(kind: StringName, parent: Node3D) -> void:
-	if _props.is_empty():
-		for prop: StringName in [&"drain_channel", &"lantern_bollard", &"plaza_bench", &"pipe_bridge"]:
-			_props[prop] = load("res://assets/buildings/doggerland/%s.glb" % prop)
-	_show(_props[kind], parent, PROP_RANGES)
+## The same small thing in many places, for one draw call.
+static func lay_out(kind: StringName, places: Array[Transform3D], parent: Node3D) -> void:
+	var model := (load("res://assets/buildings/doggerland/%s.glb" % kind) as PackedScene).instantiate()
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = (model.get_node(^"LOD0") as MeshInstance3D).mesh
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	model.free()
+	var instance := MultiMeshInstance3D.new()
+	instance.name = String(kind).to_pascal_case() + "s"
+	instance.multimesh = many
+	instance.material_override = FINISH
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.visibility_range_end = PROP_RANGE
+	parent.add_child(instance)
 
 
 static func add_box(body: CollisionObject3D, at: Transform3D, size: Vector3) -> void:

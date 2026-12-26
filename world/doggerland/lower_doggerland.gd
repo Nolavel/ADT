@@ -13,8 +13,6 @@
 class_name LowerDoggerland
 extends Node3D
 
-const PLAN: QuarterPlan = preload("res://data/ways/quarter_lower_doggerland.tres")
-
 ## What is written on the houses, by kind and in the order they stand in the plan.
 const NAMES: Dictionary[String, Array] = {
 	"market_arcade": ["SALT & SMOKE", "NINE BOWLS", "THE LOW KITCHEN", "RIDGE MARKET"],
@@ -37,42 +35,50 @@ const STEAMING: int = 4
 const SEAT: float = 0.54
 const SEATS: Array[float] = [-1.15, -0.5, 0.5, 1.15]
 
+var plan: QuarterPlan = WayMap.quarters[0]
 var benches: Array[Seats] = []
 
 
 func _ready() -> void:
 	name = "LowerDoggerland"
 	var named: Dictionary[String, int] = {}
-	for i in PLAN.houses.size():
+	for i in plan.houses.size():
 		_put_up_house(i, named)
-	for i in PLAN.props.size():
-		_put_down(PLAN.prop_kinds[i], PLAN.props[i])
-	for i in PLAN.hoists.size():
-		var lift := Lift.new(PLAN.rises[i])
+	var things: Dictionary[String, Array] = {}
+	for i in plan.props.size():
+		var kind := plan.prop_kinds[i]
+		if not things.has(kind):
+			things[kind] = [] as Array[Transform3D]
+		things[kind].append(plan.props[i])
+		_put_down(kind, plan.props[i])
+	for kind in things:
+		DoggerlandKits.lay_out(kind, things[kind], self)
+	for i in plan.hoists.size():
+		var lift := Lift.new(plan.rises[i])
 		lift.name = "RoofLift%d" % i
-		lift.transform = PLAN.hoists[i].translated_local(Vector3.UP * 0.02)
+		lift.transform = plan.hoists[i].translated_local(Vector3.UP * 0.02)
 		add_child(lift)
-	for i in PLAN.hovers.size():
+	for i in plan.hovers.size():
 		var hover := HoverCar.new()
 		hover.name = "InForRepair%d" % i
 		hover.livery = LIVERIES[i % LIVERIES.size()]
-		hover.transform = PLAN.hovers[i].translated_local(Vector3.UP * HoverCar.RIDE_HEIGHT)
+		hover.transform = plan.hovers[i].translated_local(Vector3.UP * HoverCar.RIDE_HEIGHT)
 		add_child(hover)
 	var masses := MassBuilder.new()
-	for i in PLAN.gates.size():
+	for i in plan.gates.size():
 		_put_up_gate(masses, i)
-	for i in PLAN.washing.size():
-		_hang(masses, PLAN.lines[i * 2], PLAN.lines[i * 2 + 1], PLAN.washing[i] > 0, i)
+	for i in plan.washing.size():
+		_hang(masses, plan.lines[i * 2], plan.lines[i * 2 + 1], plan.washing[i] > 0, i)
 	masses.frame = Transform3D.IDENTITY
 	masses.furnish(self).name = "Lines"
 	print("[LowerDoggerland] Ready: %d houses, %d lifts to the roofs, %d benches, %d things that stand about" % [
-		PLAN.houses.size(), PLAN.hoists.size(), benches.size(), PLAN.props.size()])
+		plan.houses.size(), plan.hoists.size(), benches.size(), plan.props.size()])
 
 
 func _put_up_house(house: int, named: Dictionary[String, int]) -> void:
-	var kind := PLAN.kits[house]
+	var kind := plan.kits[house]
 	var kit := DoggerlandKits.get_kit(kind)
-	var body := _make_solid("%s%d" % [kind.to_pascal_case(), house], PLAN.houses[house])
+	var body := _make_solid("%s%d" % [kind.to_pascal_case(), house], plan.houses[house])
 	DoggerlandKits.put_up(kind, body, body)
 	if kind == "utility_pump_house":
 		body.add_child(Hum.new(&"pump", Vector3(5.0, 1.4, -1.6), 0.86 + 0.09 * (house % 3)))
@@ -89,9 +95,9 @@ func _put_up_house(house: int, named: Dictionary[String, int]) -> void:
 			Transform3D(Basis(Vector3.UP, PI * 0.5), kit.sign_at))
 
 
+## What is solid of a thing that stands about, and what else there is to it.
 func _put_down(kind: StringName, place: Transform3D) -> void:
 	var prop := _make_solid("%s%d" % [String(kind).to_pascal_case(), get_child_count()], place)
-	DoggerlandKits.put_down(kind, prop)
 	match kind:
 		&"plaza_bench":
 			## Higher than one steps: nobody walks over it.
@@ -137,8 +143,8 @@ func _write(on: Node3D, text: String, height: float, place: Transform3D) -> void
 
 ## Two posts, a beam and a board with the name, read from outside and from inside.
 func _put_up_gate(to: MassBuilder, gate: int) -> void:
-	var place := PLAN.gates[gate]
-	var half := PLAN.gate_widths[gate] * 0.5
+	var place := plan.gates[gate]
+	var half := plan.gate_widths[gate] * 0.5
 	var body := _make_solid("Gate%d" % gate, place)
 	to.frame = place
 	for side: float in [-1.0, 1.0]:
@@ -151,7 +157,7 @@ func _put_up_gate(to: MassBuilder, gate: int) -> void:
 	to.box(Vector3(half * 2.0 + 0.1, 0.1, 0.3), Vector3(0.0, GATE_HEIGHT + 1.1, 0.0), RUST)
 	for side: float in [-1.0, 1.0]:
 		to.lamp(Vector3(half * 2.0 - 0.6, 0.06, 0.07), Vector3(0.0, GATE_HEIGHT + 0.2, side * 0.14), WARM, 5.0)
-		_write(body, PLAN.gate_titles[gate], 0.44, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, GATE_HEIGHT + 0.62, side * 0.09)))
+		_write(body, plan.gate_titles[gate], 0.44, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, GATE_HEIGHT + 0.62, side * 0.09)))
 
 
 ## Slack from wall to wall. Washing hangs on the middle of it.

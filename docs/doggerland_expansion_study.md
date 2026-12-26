@@ -1,7 +1,9 @@
 # Lower Doggerland — Landscape, Architectural & Engineering Expansion Study
 
-Status: **Implemented & verified (`world-10km-strata`) — all 3 wings + Pilot Spine live (19 buildings, 6 H-pads, 37 Blender LOD0/1/2 props)**  
-Implementation: `world/doggerland/doggerland_wings.gd` + `world/doggerland/lower_doggerland_pilot.gd` + `tools/doggerland_kits/build_props.py`.
+Status: the reasoning behind the layout. **What stands where now** is one table,
+`tools/way_planner/lower_doggerland_table.gd`, and how it becomes a part of the city is in
+`docs/architecture/transit.md` (`QuarterPlan`). Same 19 houses and heights; the west side opens towards
+the metro, steps and lifts lead to all six pads, and ways join all of it.
 
 ---
 

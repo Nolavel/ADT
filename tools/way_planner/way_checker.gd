@@ -8,7 +8,9 @@
 # nothing but a mesh.
 #
 # It follows every flight on the arteries from tower to tower. And of the decks themselves:
-# is each of them joined to the others, and does no railing stand across a passage.
+# is each of them joined to the others, and does no railing stand across a passage. In a
+# quarter one gets to every yard and every roof, and whoever is meant to stand somewhere has
+# a floor there.
 #
 # RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
 #   godot --headless --script res://tools/way_planner/check_ways_cli.gd
@@ -58,6 +60,8 @@ func look() -> Dictionary[String, Vector3]:
 	_follow_flights(found)
 	for level in WayMap.levels.size():
 		_look_at_decks(level, found)
+	for quarter in WayMap.quarters:
+		_look_at_quarter(quarter, found)
 	return found
 
 
@@ -452,3 +456,66 @@ func _is_floor(level: int, point: Vector3) -> bool:
 			return true
 	return WayMap.WAYS.any(func(way: WayLine) -> bool:
 			return _is_deck_of(way, level) and WayMap.get_room_beside(way, point) < -0.1)
+
+
+# -- The quarters ---------------------------------------------------------
+
+func _look_at_quarter(quarter: QuarterPlan, found: Dictionary[String, Vector3]) -> void:
+	var leads_to := _join_floors(quarter)
+	for plate in quarter.places.size():
+		if quarter.kinds[plate] != DeckPlates.Kind.PAD and leads_to[plate] != leads_to[0]:
+			found["%s: nothing leads to floor %d" % [quarter.title, plate]] = quarter.places[plate].origin
+	var stand: Dictionary[String, Array] = {
+		"a door": quarter.doors, "a stall": quarter.stalls, "a haunt": quarter.haunts, "a job": quarter.jobs, "a lift": quarter.hoists,
+	}
+	for what in stand:
+		for place: Transform3D in stand[what]:
+			## A door is in the wall: one stands before it.
+			var at := place * Vector3(0.0, 0.1, 1.0 if what == "a door" else 0.0)
+			var height := quarter.get_floor(at)
+			if is_nan(height) or absf(height - place.origin.y) > 0.3:
+				found["%s: no floor under %s" % [quarter.title, what]] = place.origin
+	for i in range(0, quarter.rails.size(), 2):
+		var middle := quarter.rails[i].lerp(quarter.rails[i + 1], 0.5)
+		for plate in quarter.get_near(middle):
+			var inside := quarter.places[plate].affine_inverse() * middle
+			var half := quarter.sizes[plate] * 0.5
+			if quarter.kinds[plate] != DeckPlates.Kind.PAD and absf(inside.y) < 0.3 \
+					and absf(inside.x) < half.x - 0.5 and absf(inside.z) < half.y - 0.5:
+				found["%s: a railing across floor %d" % [quarter.title, plate]] = middle
+
+
+## For every floor the first one that one gets to from it.
+func _join_floors(quarter: QuarterPlan) -> PackedInt32Array:
+	const STEP: float = 1.0
+	const NEAR: float = 0.3
+	var joined := PackedInt32Array(range(quarter.places.size()))
+	var join := func(a: int, b: int) -> void:
+		var from := joined[a]
+		var to := joined[b]
+		for i in joined.size():
+			if joined[i] == maxi(from, to):
+				joined[i] = mini(from, to)
+	for plate in quarter.places.size():
+		if quarter.kinds[plate] == DeckPlates.Kind.PAD:
+			continue
+		var half := quarter.sizes[plate] * 0.5
+		for x in ceili(half.x * 2.0 / STEP) + 1:
+			for z in ceili(half.y * 2.0 / STEP) + 1:
+				var at := quarter.places[plate] * Vector3(minf(x * STEP - half.x, half.x), 0.0, minf(z * STEP - half.y, half.y))
+				for other in quarter.get_near(at):
+					if other > plate and quarter.kinds[other] != DeckPlates.Kind.PAD and quarter.get_room_beside(other, at) < NEAR \
+							and absf(quarter.get_height(other, at) - at.y) < QuarterPlanner.LEVEL_WITH:
+						join.call(plate, other)
+	for i in quarter.hoists.size():
+		var ends: Array[int] = []
+		for level in 2:
+			var before := quarter.hoists[i] * Vector3(0.0, quarter.rises[i] * level, -Lift.HALF - 0.6)
+			for plate in quarter.get_near(before):
+				if quarter.kinds[plate] != DeckPlates.Kind.PAD and quarter.get_room_beside(plate, before) < 0.1 \
+						and absf(quarter.get_height(plate, before) - before.y) < 0.2:
+					ends.append(plate)
+					break
+		if ends.size() == 2:
+			join.call(ends[0], ends[1])
+	return joined
