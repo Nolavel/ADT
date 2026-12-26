@@ -24,7 +24,7 @@ enum Kind {
 @export var points: PackedVector3Array = PackedVector3Array()
 @export var half_width: float = 3.0
 @export var lamp_step: float = 27.0
-## Slabs on the ground as it is, for a PATH (Paving).
+## A PATH with slabs, kerbs and ditches (StreetBed).
 @export var is_paved: bool = false
 ## A main street has a line of light of its own colour along it. None without an alpha.
 @export var line: Color = Color(0.0, 0.0, 0.0, 0.0)

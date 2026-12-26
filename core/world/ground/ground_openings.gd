@@ -54,9 +54,12 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D], beds: 
 	shape.set_meta(FACES, PackedVector3Array())
 	if portals.is_empty() and beds.is_empty():
 		return
-	var boxes: Array[Transform3D] = []
+	var holes: Array[Hole] = []
 	for portal in portals:
-		boxes.append(get_box(portal))
+		holes.append(Hole.of_a_box(get_box(portal)))
+	for bed in beds:
+		for gap in bed.gaps:
+			holes.append(Hole.of_an_outline(gap))
 	var width := shape.map_width
 	var at := terrain.global_transform
 	var into := at.affine_inverse()
@@ -64,38 +67,33 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D], beds: 
 	var corner := func(index: int) -> Vector3:
 		@warning_ignore("integer_division")
 		return at * Vector3(index % width - half.x, heights[index], index / width - half.y)
+	## What of the holes reaches into a triangle, by its first corner and which of the two it is.
+	var cut_by: Dictionary[Vector2i, PackedInt32Array] = {}
 	var lost: Dictionary[int, bool] = {}
-	## A triangle that has to go loses the corner nearest to the middle of the hole.
-	var lose := func(triangle: PackedInt32Array, get_reach: Callable) -> void:
-		if lost.has(triangle[0]) or lost.has(triangle[1]) or lost.has(triangle[2]):
-			return
-		var nearest := triangle[0]
-		for index in triangle:
-			if get_reach.call(corner.call(index)) < get_reach.call(corner.call(nearest)):
-				nearest = index
-		lost[nearest] = true
-
-	for box in boxes:
-		var bounds := into * (box * AABB(-Vector3.ONE, Vector3.ONE * 2.0))
-		for index in _get_cells(bounds.position, bounds.end, half, width):
-			for triangle: PackedInt32Array in _get_triangles(index, width):
-				var points := PackedVector3Array([corner.call(triangle[0]), corner.call(triangle[1]), corner.call(triangle[2])])
-				if _carve(points, box).size() != 1:
-					lose.call(triangle, func(point: Vector3) -> float: return _get_reach(point, box))
-	for bed in beds:
-		for i in bed.places.size() - 1:
-			var gap := bed.get_gap(i)
-			var middle := (gap[0] + gap[2]) * 0.5
-			var low := gap[0].min(gap[1]).min(gap[2]).min(gap[3])
-			var high := gap[0].max(gap[1]).max(gap[2]).max(gap[3])
-			for index in _get_cells(into * Vector3(low.x, 0.0, low.y), into * Vector3(high.x, 0.0, high.y), half, width):
-				for triangle: PackedInt32Array in _get_triangles(index, width):
-					var outline := PackedVector2Array()
-					for k in triangle:
-						var point: Vector3 = corner.call(k)
-						outline.append(Vector2(point.x, point.z))
-					if not Geometry2D.intersect_polygons(outline, gap).is_empty():
-						lose.call(triangle, func(point: Vector3) -> float: return Vector2(point.x, point.z).distance_to(middle))
+	for i in holes.size():
+		var low := into * holes[i].low
+		var high := into * holes[i].high
+		for z in range(maxi(floori(low.z + half.y), 0), mini(ceili(high.z + half.y), shape.map_depth - 1)):
+			for x in range(maxi(floori(low.x + half.x), 0), mini(ceili(high.x + half.x), width - 1)):
+				var index := z * width + x
+				var both := _get_triangles(index, width)
+				for k in 2:
+					var three := both[k]
+					var points := PackedVector3Array([corner.call(three[0]), corner.call(three[1]), corner.call(three[2])])
+					if not holes[i].meets(points):
+						continue
+					var key := Vector2i(index, k)
+					if not cut_by.has(key):
+						cut_by[key] = PackedInt32Array()
+					cut_by[key].append(i)
+					if lost.has(three[0]) or lost.has(three[1]) or lost.has(three[2]):
+						continue
+					## It has to go: the corner nearest to the middle of the hole does.
+					var nearest := 0
+					for n in range(1, 3):
+						if points[n].distance_squared_to(holes[i].middle) < points[nearest].distance_squared_to(holes[i].middle):
+							nearest = n
+					lost[three[nearest]] = true
 
 	var faces := PackedVector3Array()
 	var seen: Dictionary[int, bool] = {}
@@ -104,24 +102,20 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D], beds: 
 			if seen.has(cell):
 				continue
 			seen[cell] = true
-			for triangle: PackedInt32Array in _get_triangles(cell, width):
-				if not (lost.has(triangle[0]) or lost.has(triangle[1]) or lost.has(triangle[2])):
+			var both := _get_triangles(cell, width)
+			for k in 2:
+				var three := both[k]
+				if not (lost.has(three[0]) or lost.has(three[1]) or lost.has(three[2])):
 					continue
-				var pieces: Array[PackedVector3Array] = [
-					PackedVector3Array([corner.call(triangle[0]), corner.call(triangle[1]), corner.call(triangle[2])])]
-				var ground := Plane(pieces[0][0], pieces[0][1], pieces[0][2])
-				for box in boxes:
+				var pieces: Array[PackedVector3Array] = [PackedVector3Array([corner.call(three[0]), corner.call(three[1]), corner.call(three[2])])]
+				for i in cut_by.get(Vector2i(cell, k), PackedInt32Array()):
 					var left: Array[PackedVector3Array] = []
 					for piece in pieces:
-						left.append_array(_carve(piece, box))
+						left.append_array(holes[i].carve(piece))
 					pieces = left
-				for piece in _cut_streets(pieces, ground, beds):
-					var corners := Geometry2D.triangulate_polygon(_flatten(piece))
-					for i in range(0, corners.size(), 3):
-						var three := [piece[corners[i]], piece[corners[i + 1]], piece[corners[i + 2]]]
-						if (three[2] - three[0]).cross(three[1] - three[0]).y < 0.0:
-							three.reverse()
-						faces.append_array(three)
+				for piece in pieces:
+					for n in range(1, piece.size() - 1):
+						faces.append_array([piece[0], piece[n], piece[n + 1]])
 	var holed := heights.duplicate()
 	for index: int in lost:
 		holed[index] = NAN
@@ -136,75 +130,78 @@ static func punch(terrain: CollisionShape3D, portals: Array[Transform3D], beds: 
 	collider.global_transform = Transform3D.IDENTITY
 
 
-## What of flat pieces of the ground lies beside the streets.
-static func _cut_streets(pieces: Array[PackedVector3Array], ground: Plane, beds: Array[StreetBed]) -> Array[PackedVector3Array]:
-	for bed in beds:
-		var low := Vector2(INF, INF)
-		var high := Vector2(-INF, -INF)
-		for piece in pieces:
-			for point in piece:
-				low = low.min(Vector2(point.x, point.z))
-				high = high.max(Vector2(point.x, point.z))
-		for i: int in bed.get_near(low, high):
-			var gap := bed.get_gap(i)
-			var left: Array[PackedVector3Array] = []
-			for piece in pieces:
-				for outline in Geometry2D.clip_polygons(_flatten(piece), gap):
-					var lifted := PackedVector3Array()
-					for point in outline:
-						lifted.append(Vector3(point.x, (ground.d - ground.normal.x * point.x - ground.normal.z * point.y) / ground.normal.y, point.y))
-					left.append(lifted)
-			pieces = left
-	return pieces
-
-
-static func _flatten(piece: PackedVector3Array) -> PackedVector2Array:
-	var flat := PackedVector2Array()
-	for point in piece:
-		flat.append(Vector2(point.x, point.z))
-	return flat
-
-
-## By their first corner the cells of the grid between two points of it.
-static func _get_cells(low: Vector3, high: Vector3, half: Vector2, width: int) -> PackedInt32Array:
-	var found := PackedInt32Array()
-	for z in range(floori(low.z + half.y) - 1, ceili(high.z + half.y) + 1):
-		for x in range(floori(low.x + half.x) - 1, ceili(high.x + half.x) + 1):
-			found.append(z * width + x)
-	return found
-
-
 ## The two of a cell of the grid, by the corner they begin at, cut as the engine cuts them.
 static func _get_triangles(index: int, width: int) -> Array[PackedInt32Array]:
 	return [PackedInt32Array([index, index + 1, index + width]), PackedInt32Array([index + 1, index + width + 1, index + width])]
 
 
-static func _get_reach(point: Vector3, box: Transform3D) -> float:
-	var inside := (box.affine_inverse() * point).abs()
-	return maxf(inside.x, inside.z)
+## Something convex that is taken out of the ground: what lies behind all of its planes.
+class Hole extends RefCounted:
+	const THIN: float = 1e-4
 
+	var planes: Array[Plane] = []
+	var middle: Vector3
+	var low: Vector3
+	var high: Vector3
 
-## What is left of a flat piece outside of a box: the piece itself where the two do not meet.
-static func _carve(piece: PackedVector3Array, box: Transform3D) -> Array[PackedVector3Array]:
-	var left: Array[PackedVector3Array] = []
-	var rest := box.affine_inverse() * piece
-	for axis in 3:
-		for side: float in [-1.0, 1.0]:
+	static func of_a_box(box: Transform3D) -> Hole:
+		var hole := Hole.new()
+		for axis in 3:
+			for side: float in [-1.0, 1.0]:
+				var out := box.basis[axis] * side
+				hole.planes.append(Plane(out.normalized(), box.origin + out))
+		hole.middle = box.origin
+		var bounds := box * AABB(-Vector3.ONE, Vector3.ONE * 2.0)
+		hole.low = bounds.position
+		hole.high = bounds.end
+		return hole
+
+	## All the way down and up, under an outline seen from above.
+	static func of_an_outline(outline: PackedVector2Array) -> Hole:
+		var hole := Hole.new()
+		var sum := Vector2.ZERO
+		hole.low = Vector3(INF, 0.0, INF)
+		hole.high = Vector3(-INF, 0.0, -INF)
+		for point in outline:
+			sum += point / outline.size()
+			hole.low = hole.low.min(Vector3(point.x, 0.0, point.y))
+			hole.high = hole.high.max(Vector3(point.x, 0.0, point.y))
+		hole.middle = Vector3(sum.x, 0.0, sum.y)
+		for i in outline.size():
+			var along := outline[(i + 1) % outline.size()] - outline[i]
+			var out := along.orthogonal().normalized()
+			if out.dot(outline[i] - sum) < 0.0:
+				out = -out
+			hole.planes.append(Plane(Vector3(out.x, 0.0, out.y), Vector3(outline[i].x, 0.0, outline[i].y)))
+		return hole
+
+	func meets(piece: PackedVector3Array) -> bool:
+		var left := carve(piece)
+		return left.size() != 1 or left[0] != piece
+
+	## What is left of a flat piece beside it: the piece itself where the two do not meet.
+	func carve(piece: PackedVector3Array) -> Array[PackedVector3Array]:
+		var left: Array[PackedVector3Array] = []
+		var rest := piece
+		for plane in planes:
 			var within := PackedVector3Array()
 			var beyond := PackedVector3Array()
 			for i in rest.size():
 				var a := rest[i]
 				var b := rest[(i + 1) % rest.size()]
-				var over_a := a[axis] * side - 1.0
-				var over_b := b[axis] * side - 1.0
-				(within if over_a <= 0.0 else beyond).append(a)
-				if (over_a < 0.0) != (over_b < 0.0) and absf(over_a - over_b) > 1e-6:
+				var over_a := plane.distance_to(a)
+				var over_b := plane.distance_to(b)
+				if over_a <= THIN:
+					within.append(a)
+				if over_a >= -THIN:
+					beyond.append(a)
+				if over_a < -THIN and over_b > THIN or over_a > THIN and over_b < -THIN:
 					var cut := a.lerp(b, over_a / (over_a - over_b))
 					within.append(cut)
 					beyond.append(cut)
-			if beyond.size() > 2:
-				left.append(box * beyond)
-			rest = within
-			if rest.size() < 3:
+			if within.size() < 3:
 				return [piece]
-	return left
+			if beyond.size() > 2:
+				left.append(beyond)
+			rest = within
+		return left

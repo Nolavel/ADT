@@ -22,6 +22,8 @@ const GATE: Vector3 = Vector3(0.07, 1.0, 1.9)
 ## The floor of a dock on the ground: to the front, to the back, to either side.
 const FLOOR: Vector3 = Vector3(FROM_BUS - HoverBus.HALF_WIDTH - 0.05, 0.4, 6.4)
 const RAMP: Vector2 = Vector2(5.2, 2.4)
+## On the ground, before the ramp ahead of where the bus stands.
+const APPROACH: Vector3 = Vector3(-1.55, -RAMP.y, -FLOOR.z - RAMP.x - 0.4)
 
 const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
@@ -87,13 +89,9 @@ func _ready() -> void:
 ## The way in from beside the dock, ahead of where the bus stands. On the ground: over
 ## the ramp.
 func get_approach() -> PackedVector3Array:
-	const FRONT: float = -1.55
 	if not is_on_ground:
-		return PackedVector3Array([global_transform * Vector3(FRONT, 0.0, -8.0)])
-	return PackedVector3Array([
-		global_transform * Vector3(FRONT, -RAMP.y, -FLOOR.z - RAMP.x - 0.4),
-		global_transform * Vector3(FRONT, 0.0, -FLOOR.z + 0.2),
-	])
+		return PackedVector3Array([global_transform * Vector3(APPROACH.x, 0.0, -8.0)])
+	return PackedVector3Array([global_transform * APPROACH, global_transform * Vector3(APPROACH.x, 0.0, -FLOOR.z + 0.2)])
 
 
 ## How far open the doors of the bus are that stands here, 0 when there is none.

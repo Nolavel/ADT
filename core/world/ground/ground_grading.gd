@@ -142,6 +142,6 @@ static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D) -> void:
 	material.set_shader_parameter("heightmap", null)
 	material.set_shader_parameter("has_heights", true)
 	var picture := GroundPicture.new(GroundOpenings.get_heights(shape), shape.map_data, shape.map_width, terrain.global_transform, material)
-	picture.add_beside(GroundOpenings.get_faces(shape), material)
 	preview.add_child(picture)
 	picture.global_position.y = terrain.global_position.y - PICTURE_UNDER
+	picture.add_beside(GroundOpenings.get_faces(shape), material, PICTURE_UNDER)

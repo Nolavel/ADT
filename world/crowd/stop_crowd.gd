@@ -50,7 +50,7 @@ func wants_more() -> bool:
 func _come(citizen: Citizen) -> bool:
 	if not wants_more():
 		return false
-	for point in dock.get_approach():
+	for point in _get_way_in():
 		citizen.go(crowd.put_on_floor(point))
 	take_in(citizen)
 	return true
@@ -123,11 +123,22 @@ func _leave(citizen: Citizen) -> void:
 
 ## From the floor of the dock back to the way.
 func _walk_off(citizen: Citizen) -> void:
-	var points := dock.get_approach()
+	var points := _get_way_in()
 	points.reverse()
 	for point in points:
 		citizen.go(crowd.put_on_floor(point))
 	citizen.then(func(who: Citizen) -> void: _promenade.take_over(who))
+
+
+## From the way beside it, over the ditch where there is one.
+func _get_way_in() -> PackedVector3Array:
+	var approach := dock.get_approach()
+	var crossing := StreetBed.find_crossing(approach[0], 9.0) if dock.is_on_ground else null
+	if crossing == null:
+		return approach
+	var points := crossing.get_way_out()
+	points.append_array(approach)
+	return points
 
 
 func _exchange(bus: BusFlyer) -> void:

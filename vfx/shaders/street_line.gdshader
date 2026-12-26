@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
-// The line of light along a main street (world/ways/paving.gd). A pulse runs along it, like
+// The line of light along a main street (world/ways/guiding_line.gd). A pulse runs along it, like
 // blood through an artery.
 //   UV.x -1 and 1 at its edges, UV.y metres along the street. NORMAL points out of it, so
 // that far off it grows instead of breaking up into dots, and dims as much.

@@ -28,7 +28,8 @@ const SOUTH_TOWER: float = -160.1
 
 static func fill(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(322.0, -193.0, 86.0, 32.8), LOW)
-	to.add_flight_down(Vector3(322.0, LOW, STREET), Vector3.LEFT, 7.0)
+	## The street from the ring comes in level, on a wall of its own (StreetBed).
+	to.leave_open(Vector3(322.0, LOW, STREET), 3.6)
 	to.add_flight(Vector3(408.0, LOW, STREET), Vector3(415.3, MIDDLE, STREET), 7.0)
 	to.add_floor(Rect2(415.3, -193.0, 31.0, 33.3), MIDDLE)
 	to.add_flight(Vector3(446.3, MIDDLE, STREET), Vector3(453.6, HIGH, STREET), 7.0)
@@ -96,7 +97,7 @@ static func _furnish(to: QuarterPlanner) -> void:
 ## One street all the way, from the ring round Maruyama to the bridge over the ice.
 static func _lay_ways(to: QuarterPlanner) -> void:
 	var points := PackedVector3Array([
-		Vector3(286.6, 112.2, -163.0), Vector3(296.0, 110.6, -168.5), Vector3(308.0, 109.4, -173.6), Vector3(320.0, 109.1, STREET),
+		Vector3(286.6, 112.2, -163.0), Vector3(296.0, 111.4, -168.5), Vector3(308.0, 110.6, -173.6), Vector3(320.0, LOW, STREET),
 		Vector3(322.4, LOW, STREET),
 	])
 	for x in range(334, 407, 12):

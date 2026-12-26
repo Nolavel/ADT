@@ -4,7 +4,7 @@
 # Stan, 2026-12-26: the whole island gets built up, and what holds it together are main streets
 # for people on foot that join each other and go through the wall of the caldera in tunnels.
 # A ring round Maruyama, four streets out from it, a street round the island on the slope
-# outside. Each has a colour, and a line of light of that colour leads along it (Paving).
+# outside. Each has a colour, and a line of light of that colour leads along it (GuidingLine).
 #
 # What is built says STREETS, the map is docs/island_streets_plan.md. A new quarter goes where one of
 # them is or is going to be.

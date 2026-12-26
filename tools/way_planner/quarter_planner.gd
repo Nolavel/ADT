@@ -212,6 +212,7 @@ func finish() -> void:
 	var quarters: Array[QuarterPlan] = [plan]
 	GroundGrading.cut(_tree, _others, quarters)
 	_ground = GroundHeight.new(_tree)
+	StreetBed.lay_out_all(_ground, _others, false)
 	for descent in _descents:
 		var foot: Vector3 = descent["head"]
 		for i in 400:
@@ -219,11 +220,67 @@ func finish() -> void:
 			if foot.y <= _ground.at(Vector2(foot.x, foot.z)):
 				break
 		_add_flight(foot, descent["head"], descent["width"], DeckPlates.Kind.STEPS)
+	for name in ways:
+		if ways[name].is_paved:
+			ways[name] = _lay_to_the_steps(ways[name])
+		_space_out(ways[name])
 	for plate in plan.places.size():
 		if plan.kinds[plate] != DeckPlates.Kind.PAD and not _bare.has(plate):
 			_rail_in(plate)
 	print("[QuarterPlanner] %s: %d plates, %d houses, %d doors, %d stalls, %d m of railing" % [
 		plan.title, plan.places.size(), plan.houses.size(), plan.doors.size(), plan.stalls.size(), roundi(_get_rails())])
+
+
+## Metres along a way are only metres when its points lie equally far apart (WayLine).
+func _space_out(way: WayLine) -> void:
+	const APART: float = 3.0
+	var dense := way.duplicate() as WayLine
+	var line := PackedVector3Array()
+	var long := PackedFloat32Array([0.0])
+	var count := way.points.size() * 24
+	for i in count + 1:
+		line.append(dense.get_point(dense.get_length() * i / count))
+		if i > 0:
+			long.append(long[-1] + line[i].distance_to(line[i - 1]))
+	var points := PackedVector3Array()
+	var parts := maxi(roundi(long[-1] / APART), 2)
+	var at := 0
+	for i in parts + 1:
+		var wanted := long[-1] * i / parts
+		while at < count - 1 and long[at + 1] < wanted:
+			at += 1
+		points.append(line[at].lerp(line[at + 1], clampf((wanted - long[at]) / maxf(long[at + 1] - long[at], 1e-6), 0.0, 1.0)))
+	way.points = points
+
+
+## A street that comes over the hill leaves the other one as high as that is there, and climbs or
+## falls evenly to the first floor of the quarter.
+func _lay_to_the_steps(way: WayLine) -> WayLine:
+	const POINTS_APART: float = 8.0
+	var at := 0.0
+	var foot := Vector3.INF
+	while at < way.get_length() and foot == Vector3.INF:
+		var here := way.get_point(at)
+		for plate in plan.get_near(here):
+			if plan.get_room_beside(plate, here) <= 0.0:
+				foot = Vector3(here.x, plan.get_height(plate, here), here.z)
+		at += 0.0 if foot != Vector3.INF else 0.2
+	if at < POINTS_APART or foot == Vector3.INF:
+		return way
+	var from := way.get_point(0.0)
+	from.y = _ground.at(Vector2(from.x, from.z)) - StreetBed.CROWN
+	var laid := way.duplicate() as WayLine
+	var points := PackedVector3Array()
+	var count := roundi(at / POINTS_APART)
+	for i in count:
+		var point := way.get_point(at * i / count)
+		points.append(Vector3(point.x, lerpf(from.y, foot.y, float(i) / count), point.z))
+	points.append(foot)
+	for point in way.points:
+		if way.find(point) > at + 1.0:
+			points.append(point)
+	laid.points = points
+	return laid
 
 
 func _place(at: Vector3, yaw: float) -> Transform3D:

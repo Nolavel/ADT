@@ -57,8 +57,9 @@ func _init(heights: PackedFloat32Array, holed: PackedFloat32Array, width: int, a
 	_made.clear()
 
 
-## The pieces of ground beside the holes, in the world.
-func add_beside(faces: PackedVector3Array, material: Material) -> void:
+## The pieces of ground beside the holes, in the world, that far under the collider. Only once this
+## is in the tree.
+func add_beside(faces: PackedVector3Array, material: Material, under: float) -> void:
 	const CELL: float = 240.0
 	var cells: Dictionary[Vector2i, SurfaceTool] = {}
 	for i in range(0, faces.size(), 3):
@@ -75,7 +76,7 @@ func add_beside(faces: PackedVector3Array, material: Material) -> void:
 		piece.mesh = cells[cell].commit()
 		piece.material_override = material
 		add_child(piece)
-		piece.global_transform = Transform3D.IDENTITY
+		piece.global_transform = Transform3D(Basis.IDENTITY, Vector3.DOWN * under)
 
 
 ## Between the corners of the grid as light sees it there.

@@ -18,6 +18,8 @@
 #   buildings  group "wall", box by box, so people walk between the pilings of
 #              a tower on the ice. A box blocks a little below itself too, see
 #              MIN_PASSAGE.
+#   streets    what StreetBed says one walks on: the slabs, the ways over the ditches and the
+#              steps. The terrain is open there, and what is left beside it comes as triangles.
 #   decks      what WayMap has between the towers, with nothing under the edge:
 #              the navmesh keeps off it by itself. Over the ice it is a second
 #              floor, 37 m above the first. In the two upper strata the decks are
@@ -79,6 +81,8 @@ var _stream_container: Node3D = null
 var _terrain: CollisionShape3D = null
 ## Everything that is not terrain, collected once and merged into every chunk.
 var _obstacles := NavigationMeshSourceGeometryData3D.new()
+## Triangles beside the holes in the terrain, by the chunks they reach into.
+var _beside: Dictionary[Vector2i, PackedVector3Array] = {}
 
 var _regions: Dictionary[Vector2i, NavigationRegion3D] = {}
 var _queue: Array[Vector2i] = []
@@ -160,7 +164,9 @@ func _start_bake(chunk: Vector2i) -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	if _level == 0:
 		source.add_faces(_ground_faces(area), _terrain.global_transform)
-		var beside := GroundOpenings.get_faces(_terrain.shape as HeightMapShape3D)
+		var beside := _get_beside(area)
+		for bed in StreetBed.all:
+			beside.append_array(bed.get_floors(area))
 		if not beside.is_empty():
 			source.add_faces(beside, Transform3D.IDENTITY)
 	var decks := _deck_faces(area)
@@ -294,6 +300,26 @@ func _ground_faces(area: Rect2) -> PackedVector3Array:
 				if not is_nan(points[triangle.x].y + points[triangle.y].y + points[triangle.z].y):
 					faces.append_array([points[triangle.x], points[triangle.y], points[triangle.z]])
 	return faces
+
+
+## What of the ground beside tunnels and streets reaches into an area (GroundOpenings).
+func _get_beside(area: Rect2) -> PackedVector3Array:
+	if _beside.is_empty():
+		var faces := GroundOpenings.get_faces(_terrain.shape as HeightMapShape3D)
+		for i in range(0, faces.size(), 3):
+			var low := faces[i].min(faces[i + 1]).min(faces[i + 2])
+			var high := faces[i].max(faces[i + 1]).max(faces[i + 2])
+			for x in range(floori(low.x / CHUNK_SIZE), floori(high.x / CHUNK_SIZE) + 1):
+				for z in range(floori(low.z / CHUNK_SIZE), floori(high.z / CHUNK_SIZE) + 1):
+					var chunk := Vector2i(x, z)
+					if not _beside.has(chunk):
+						_beside[chunk] = PackedVector3Array()
+					_beside[chunk].append_array([faces[i], faces[i + 1], faces[i + 2]])
+	var found := PackedVector3Array()
+	for x in range(floori(area.position.x / CHUNK_SIZE), floori(area.end.x / CHUNK_SIZE) + 1):
+		for z in range(floori(area.position.y / CHUNK_SIZE), floori(area.end.y / CHUNK_SIZE) + 1):
+			found.append_array(_beside.get(Vector2i(x, z), PackedVector3Array()))
+	return found
 
 
 ## The floors over the ice that reach into an area, two triangles each.

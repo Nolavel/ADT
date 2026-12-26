@@ -70,6 +70,7 @@ func _init(ground: GroundHeight, towers: Array[Dictionary]) -> void:
 func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true) -> void:
 	var path := _plan_ring()
 	_save(path, "caldera_path")
+	StreetBed.lay_out_all(_ground, [path] as Array[WayLine], false)
 	_save(_plan_metro_walk(path), "metro_walk")
 	_plan_caldera_airways(path)
 	## Where the stations are does not depend on anything planned here.
@@ -103,7 +104,7 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 
 ## The quarters on the slopes, after everything they have to keep clear of.
 func plan_quarters(tree: SceneTree) -> void:
-	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
+	var before: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"]), load(OUTPUT % ["caldera_path", "tres"])]
 	for table: Array in [
 		[LowerDoggerlandTable.TITLE, LowerDoggerlandTable.FILE, LowerDoggerlandTable.fill],
 		[WestShoreTable.TITLE, WestShoreTable.FILE, WestShoreTable.fill],
@@ -113,7 +114,7 @@ func plan_quarters(tree: SceneTree) -> void:
 		[GreatGalleryTable.TITLES[2], GreatGalleryTable.FILES[2], GreatGalleryTable.fill_east],
 		[ColdStairsTable.TITLE, ColdStairsTable.FILE, ColdStairsTable.fill],
 	]:
-		var quarter := QuarterPlanner.new(tree, table[0], walk)
+		var quarter := QuarterPlanner.new(tree, table[0], before)
 		(table[2] as Callable).call(quarter)
 		quarter.finish()
 		for name in quarter.ways:
@@ -150,26 +151,32 @@ func _add_doors(path: WayLine, plates: DeckPlates) -> void:
 	print("[WayPlanner] %d doors beside the path" % count)
 
 
-## Beside the path, where the ground is level enough to eat on, first near the docks.
+## In bays beside the path, where that is level enough to eat on and neither a wall nor a drop is
+## too high behind them, first near the docks.
 func _add_stalls(path: WayLine, plates: DeckPlates) -> void:
 	const APART: float = 150.0
-	const LEVEL_WITHIN: float = 0.55
+	const LEVEL_WITHIN: float = 0.2
+	const MOST_BEHIND: float = 1.9
+	const HALF: float = 4.5
+	var lamps := WaySystem.get_lamp_places(path)
 	var found: Array[Array] = []
 	for i in int(path.get_length() / 3.0):
+		var level := path.get_point(i * 3.0).y
+		if maxf(absf(path.get_point(i * 3.0 - HALF).y - level), absf(path.get_point(i * 3.0 + HALF).y - level)) > LEVEL_WITHIN:
+			continue
 		for side: float in [-1.0, 1.0]:
 			var place := path.place(i * 3.0, side * (path.half_width + Stall.FRONT + 1.1))
 			place.basis = Basis(Vector3.UP, place.basis.get_euler().y - side * PI * 0.5)
-			var low := INF
-			var high := -INF
-			for x: float in [-3.9, -1.6, 0.0, 1.6, 3.9]:
-				for z: float in [-Stall.BACK, 0.6, 1.8]:
-					var at := place * Vector3(x, 0.0, z)
-					var height := _ground.at(Vector2(at.x, at.z))
-					low = minf(low, height)
-					high = maxf(high, height)
-			if high - low > LEVEL_WITHIN or not _is_far_from_walls(place):
+			place.origin.y = level + StreetBed.KERB_HIGH
+			var behind := 0.0
+			for x: float in [-HALF, 0.0, HALF]:
+				var at := place * Vector3(x, 0.0, -Stall.BACK - 0.5)
+				behind = maxf(behind, absf(_ground.get_surface(Vector2(at.x, at.z)) - level))
+			if behind > MOST_BEHIND or not _is_far_from_walls(place) or WayMap.get_room_to_quarters(place.origin) < 7.0 \
+					or lamps.any(func(lamp: Transform3D) -> bool: return lamp.origin.distance_to(place.origin) < HALF + 1.0) \
+					or WayMap.WAYS.any(func(other: WayLine) -> bool: return other.kind != WayLine.Kind.DECK and not other.is_ring \
+							and WayMap.get_room_beside(other, place.origin) < HALF + 3.0):
 				continue
-			place.origin.y = high - 0.04
 			var nearest := INF
 			for k in _b1.dock_at.size():
 				nearest = minf(nearest, _b1.place_berth(k).origin.distance_to(place.origin))
@@ -301,14 +308,19 @@ func _plan_ring() -> WayLine:
 	way.is_ring = true
 	for i in flat.size():
 		way.points.append(Vector3(flat[i].x, heights[i], flat[i].y))
+	StreetBed.settle(way, _ground)
 	var least := INF
 	for point in flat:
 		least = minf(least, _room_at(point))
 	var steepest := 0.0
-	for i in heights.size():
-		steepest = maxf(steepest, absf(heights[i] - heights[i - 1]) / POINT_STEP)
+	var lowest := INF
+	var highest := -INF
+	for i in way.points.size():
+		steepest = maxf(steepest, absf(way.points[i].y - way.points[i - 1].y) / POINT_STEP)
+		lowest = minf(lowest, way.points[i].y)
+		highest = maxf(highest, way.points[i].y)
 	print("[WayPlanner] ring: %.0f m, nearest wall %.1f m, steepest %.1f %%, y %.0f..%.0f" % [
-		way.get_length(), least, steepest * 100.0, Array(heights).min(), Array(heights).max()])
+		way.get_length(), least, steepest * 100.0, lowest, highest])
 	return way
 
 
@@ -317,8 +329,10 @@ func _plan_ring() -> WayLine:
 func _plan_metro_walk(ring: WayLine) -> WayLine:
 	var along := ring.find(LANE_FOOT + Vector3(26.0, 0.0, -50.0))
 	var side := ring.place(along).affine_inverse() * LANE_FOOT
-	var to := ring.place(along, signf(side.x) * (ring.half_width - 0.6)).origin
-	to.y = _ground.at(Vector2(to.x, to.z)) + 0.1
+	## Its end lies on the slab over the ditch (StreetBed).
+	const BEYOND: float = StreetBed.DITCH + StreetBed.LIP + StreetBed.BLEND + 1.4
+	var to := ring.place(along, signf(side.x) * (ring.half_width + BEYOND)).origin
+	to.y = ring.get_point(along).y + StreetBed.KERB_HIGH + 0.02
 	var length := Vector2(to.x - LANE_FOOT.x, to.z - LANE_FOOT.z).length()
 	## Equally steep above the square and below it.
 	var square := lerpf(LANE_FOOT.y, to.y, SQUARE_AT / (length - SQUARE_LENGTH))

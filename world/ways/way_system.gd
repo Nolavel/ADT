@@ -43,8 +43,11 @@ func _ready() -> void:
 		add_child(root)
 		if way.kind != WayLine.Kind.PATH:
 			WayBuilder.new(way, ground).build(root, on_deck if way.kind == WayLine.Kind.DECK else on_ground)
-		if way.is_paved or way.line.a > 0.0:
-			Paving.new(way, ground).build(root)
+		for bed in StreetBed.all:
+			if bed.way == way:
+				StreetBuilder.new(bed, ground).build(root)
+		if way.line.a > 0.0:
+			GuidingLine.new(way, ground).build(root)
 		_put_up_lamps(root, way, ground)
 	var plates_count := 0
 	for plates in WayMap.levels:
@@ -142,7 +145,9 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 	post.lamp(Vector3(0.8, 0.05, 0.26), Vector3(-LAMP_REACH, height - 0.09, 0.0), LAMP_COLOR, 7.5)
 	var places := get_lamp_places(way)
 	for i in places.size():
-		if way.kind == WayLine.Kind.PATH:
+		if way.is_paved:
+			places[i].origin.y += StreetBed.KERB_HIGH - 0.02
+		elif way.kind == WayLine.Kind.PATH:
 			places[i].origin.y = ground.at(Vector2(places[i].origin.x, places[i].origin.z)) - 0.1
 		_lights.add(places[i] * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-LAMP_REACH, height - 0.2, 0.0)))
 	Copies.add(root, "Lamps", post.get_mesh(), places, NIGHT_PAINT, true)
@@ -156,7 +161,12 @@ static func get_lamp_places(way: WayLine) -> Array[Transform3D]:
 	var places: Array[Transform3D] = []
 	for i in count:
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var place := way.place(way.get_length() * (i + 0.5) / count, side * aside)
+		var along := way.get_length() * (i + 0.5) / count
+		for bed in StreetBed.all:
+			var crossing := bed.find_crossing_at(along, side, 0.6) if bed.way == way else null
+			if crossing != null:
+				along = crossing.along + crossing.half_wide + StreetBed.Crossing.CHEEK + 0.65
+		var place := way.place(along, side * aside)
 		place.basis = Basis(Vector3.UP, place.basis.get_euler().y + (0.0 if side > 0.0 else PI))
 		if WayMap.get_room_to_quarters(place.origin) > 0.5:
 			places.append(place)
