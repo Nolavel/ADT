@@ -59,7 +59,13 @@ def build_row_house(is_shut: bool):
         rng = random.Random("row shut" if is_shut else "row")
         half = 2.55
         # The ground floor stands back from the street, the rest leans out over it.
-        kb.box((7.7, 3.1, half * 2), (-0.35, 1.55, 0.0), "concrete_dark")
+        if is_shut:
+            kb.box((7.7, 3.1, half * 2), (-0.35, 1.55, 0.0), "concrete_dark")
+        else:
+            # Hollow where the counter is.
+            kb.box((6.0, 3.1, half * 2), (-1.2, 1.55, 0.0), "concrete_dark")
+            kb.box((1.7, 3.1, 1.6), (2.65, 1.55, 1.75), "concrete_dark")
+            kb.box((1.7, 3.1, 0.1), (2.65, 1.55, -half + 0.05), "concrete_dark")
         kb.box((8.9, 5.7, half * 2), (0.25, 5.95, 0.0), "concrete_worn" if is_shut else "concrete", bevel=0.05 if detail == 0 else 0.0)
         kb.box((8.0, 2.8, half * 2 - 0.1), (-0.2, 10.2, 0.0), "tarp_tin" if is_shut else "concrete_dark", bevel=0.05 if detail == 0 else 0.0)
         for y in (3.1, 5.9, 8.75):
@@ -73,8 +79,7 @@ def build_row_house(is_shut: bool):
             kb.rolled_shutter((3.52, 0.0, -0.75), 2.7, 2.4, 0.12, "steel_light", detail)
         else:
             # Open: behind the counter (Stall) is a back wall with shelves.
-            kb.box((0.5, 2.9, 3.4), (1.55, 1.45, -0.8), "concrete_patch")
-            kb.box((2.1, 0.08, 3.5), (2.7, 0.02, -0.8), "steel")
+            kb.box((0.06, 2.9, 3.3), (1.84, 1.45, -0.8), "concrete_patch")
             kb.prism_xy([(4.3, 2.75), (4.3, 2.9), (6.0, 2.45), (6.0, 2.36)], -2.4, 0.85, "tarp_ochre")
         kb.recessed_door((3.52, 0.0, 1.72), 1.05, 2.2, "teal_trim" if is_shut else "rust", detail=detail)
         # First floor: a rail to dry things on. Second: a box pushed out. Third: a loggia.

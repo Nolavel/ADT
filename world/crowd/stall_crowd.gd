@@ -15,6 +15,11 @@ const PLACES: Array[Vector3] = [
 	Vector3(-2.35, 0.0, 0.1), Vector3(2.4, 0.0, 0.0), Vector3(-3.0, 0.0, 0.55), Vector3(3.05, 0.0, 0.5),
 	Vector3(-2.4, 0.0, 1.05), Vector3(2.45, 0.0, 1.0), Vector3(-3.7, 0.0, 0.0), Vector3(3.8, 0.0, -0.1),
 ]
+## Before the houses on both sides, where it stands in a wall.
+const PLACES_BEFORE_A_WALL: Array[Vector3] = [
+	Vector3(-2.25, 0.0, 1.35), Vector3(2.3, 0.0, 1.3), Vector3(-3.05, 0.0, 1.5), Vector3(3.1, 0.0, 1.45),
+	Vector3(-2.0, 0.0, 2.1), Vector3(2.05, 0.0, 2.15), Vector3(-3.8, 0.0, 1.3), Vector3(3.9, 0.0, 1.35),
+]
 const OUT_IN_FRONT: float = 2.3
 const COOKING: Vector2 = Vector2(4.0, 9.0)
 const EATING: Vector2 = Vector2(18.0, 50.0)
@@ -116,11 +121,12 @@ func _give_place(citizen: Citizen, at_once: bool) -> bool:
 	if place < 0:
 		return false
 	_places[place] = citizen
-	var at := _at(PLACES[place])
+	var where := PLACES_BEFORE_A_WALL[place] if stall.is_in_a_wall else PLACES[place]
+	var at := _at(where)
 	if at_once:
 		citizen.place_at(at, 0.0, crowd.get_now())
 	else:
-		citizen.go(_at(Vector3(PLACES[place].x * 0.7, 0.0, 1.7))).go(at)
+		citizen.go(_at(Vector3(where.x * 0.7, 0.0, 1.7))).go(at)
 	citizen.then(_eat)
 	var posture: PersonManner.Posture = PersonManner.Posture.SQUAT if crowd.random.randf() < SQUATS \
 			else POSTURES[crowd.random.randi() % POSTURES.size()]

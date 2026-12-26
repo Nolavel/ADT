@@ -260,6 +260,8 @@ func _open(kit: DoggerlandKits.Kit, house: Transform3D, is_sunk: bool) -> void:
 		for door in kit.doors:
 			plan.doors.append(_upright(house * Transform3D(out, door)))
 	if kit.counter != Vector3.INF:
+		if kit.is_in_a_wall:
+			plan.walled_stalls.append(plan.stalls.size())
 		plan.stalls.append(_upright(house * Transform3D(out, kit.counter)))
 	for job in kit.jobs:
 		plan.jobs.append(_upright(house * job))

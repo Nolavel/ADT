@@ -65,8 +65,9 @@ func _ready() -> void:
 		add_child(root)
 		QuarterBuilder.new(quarter, ground).build(root)
 		plates_count += quarter.places.size()
-		for place in quarter.stalls:
-			_add_stall(place, true)
+		for i in quarter.stalls.size():
+			_add_stall(quarter.stalls[i], true)
+			_stalls[-1].is_in_a_wall = quarter.walled_stalls.has(i)
 		for place in quarter.lamps:
 			_lights.add(place, true)
 	var count := 0

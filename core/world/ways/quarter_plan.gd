@@ -18,6 +18,8 @@ const REACH_UP: float = 1.2
 ## Where the houses stand, and which they are.
 @export var houses: Array[Transform3D] = []
 @export var kits: PackedStringArray = PackedStringArray()
+## Of the stalls those between two walls (Stall.is_in_a_wall), by their number.
+@export var walled_stalls: PackedInt32Array = PackedInt32Array()
 ## Lifts to the roofs: on the floor, the door at -Z on both levels, and how far up.
 @export var hoists: Array[Transform3D] = []
 @export var rises: PackedFloat32Array = PackedFloat32Array()

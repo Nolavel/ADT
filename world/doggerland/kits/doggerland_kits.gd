@@ -44,6 +44,8 @@ class Kit:
 	var pad := Vector3.INF
 	## Middle of the floor under a counter that looks at the street.
 	var counter := Vector3.INF
+	## With walls on both sides of it: whoever eats there stands before them.
+	var is_in_a_wall: bool = false
 	## Middle of the floor of a lift to the roof, its doors to the street, and the landing
 	## before the upper one.
 	var hoist := Vector3.INF
@@ -228,6 +230,7 @@ static func _fill_slum() -> void:
 		house.half_long = 2.6
 		if not is_shut:
 			house.counter = Vector3(2.75, 0.0, -0.8)
+			house.is_in_a_wall = true
 
 	var cells := _add(&"cell_stack", [
 		_box(-3.0, 2.25, 0.0, 2.7, -3.1, -0.3), _box(-3.0, 2.1, 0.0, 2.7, 2.85, 3.15), _box(-3.0, -2.7, 0.0, 2.7, -3.1, 3.1),
@@ -273,6 +276,7 @@ static func _fill_gallery() -> void:
 	var niche := get_kit(&"gallery_bay_stall")
 	niche.walls = [_box(5.7, 8.3, 0.0, 3.2, -0.52, -0.18), _box(5.7, 8.3, 0.0, 3.2, 3.58, 3.92)]
 	niche.counter = Vector3(6.15, 0.0, 1.7)
+	niche.is_in_a_wall = true
 
 	## The way through has three corners: what is solid of the gate goes up in steps.
 	const STEPS: int = 5

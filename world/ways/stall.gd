@@ -37,6 +37,8 @@ const WARM: Color = Color("ffd9a0")
 var is_minded: bool = false
 ## Which of the dishes and awnings.
 var kind: int = 0
+## Between two walls, in a house or a niche: nobody can stand beside it.
+var is_in_a_wall: bool = false
 
 var _steam := Steam.new(Vector2(1.5, 1.5))
 var _reader := IrisAccess.new()
