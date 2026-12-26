@@ -167,10 +167,12 @@ export.py on Tube.blend. The glass is made in the game, along the way of the tub
 | Part | Triangles | |
 | --- | ---: | --- |
 | Ring | 504 | round one tube, a line of light on either side of the glass |
-| Pair | 1164 | two of them in one joint, the tube away from Maruyama at +X |
-| Hoop | 592 | round both, on a mast |
+| Pair | 1164 | two of them in one joint, the tube away from where the line begins at +X |
+| Hoop | 592 | round both, where something holds them |
 | Mast, Saddle | 28, 120 | a metre of it, to be drawn out in Y, and what holds the hoop |
-| WayIn | 2104 | the bell, the plate one stands on, the machine with the eye, the board |
+| Arm, Bracket | 48, 644 | out of a wall instead: a metre of it along Z, and what holds that to the wall |
+| Engine | 558 | over the clouds, under the hoop |
+| WayIn | 2472 | the bell, the plate one stands on, the machine with the eye, the board, the frame of the map |
 | WayOut | 1996 | the bell one flies out of, on two legs |
 | Strip | 20 | on the floor before it: here people land |
 

@@ -59,6 +59,16 @@ func look_after(now: float) -> void:
 			_send_out(door, other * Vector3(0.0, 0.0, OUTSIDE), _go_in.bind(other))
 
 
+## Somebody out of a door near that place, who has something to do there, or null.
+func send_out_to(place: Vector3, and_then: Callable) -> Citizen:
+	const NEAR_IT: float = 110.0
+	var near: Array[Transform3D] = []
+	for i in _find_near():
+		if _doors[i].origin.distance_to(place) < NEAR_IT:
+			near.append(_doors[i])
+	return null if near.is_empty() else _send_out(near[crowd.random.randi() % near.size()], place, and_then)
+
+
 ## Whoever was on their way and has been driven off it: to the nearest door.
 func find_way_back(citizen: Citizen, now: float) -> void:
 	var here := citizen.get_position(now)
@@ -81,10 +91,10 @@ func direct(citizen: Citizen, now: float) -> void:
 	crowd.take_in_stray(citizen, now)
 
 
-func _send_out(door: Transform3D, to: Vector3, and_then: Callable) -> void:
+func _send_out(door: Transform3D, to: Vector3, and_then: Callable) -> Citizen:
 	var points := crowd.find_way(door * Vector3(0.0, 0.0, OUTSIDE), to, LONGEST_WAY)
 	if points.is_empty():
-		return
+		return null
 	var citizen := crowd.make_citizen(Promenade.get_mix(door.origin.y))
 	welcome(citizen)
 	citizen.is_out_of_reach = true
@@ -93,6 +103,7 @@ func _send_out(door: Transform3D, to: Vector3, and_then: Callable) -> void:
 	citizen.then(func(who: Citizen) -> void: who.is_out_of_reach = false)
 	crowd.send_along(citizen, points)
 	citizen.then(and_then)
+	return citizen
 
 
 func _go_home(citizen: Citizen, door: Transform3D) -> void:

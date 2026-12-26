@@ -126,44 +126,69 @@ between its trains and its lift or stairs.
 
 They carry the person and no cabin, head first through glass, as in
 [Futurama](https://www.theinfosphere.org/TTS): **along a stratum, hardly up or down** (Stan,
-2026-12-26). Up and down is what lifts are for. The first line goes from Maruyama past the start of
-the game under the rim to Axis Gate and Tange, 2.4 km in 49 s.
+2026-12-26). Up and down is what lifts are for.
+
+**One network in every stratum**: 8 lines, 26 stops, 20 km of way. Within one every stop is a
+flight from every other, but for SOUTH, which has the ring and its finger to itself.
+
+| Stratum | Lines |
+|---|---|
+| Doggerland | AXIS: Maruyama, CALDERA, Axis Gate, Tange. EAST and NORTH leave it on the ice: East Ice, East End; North Shore, North-West, North-West End. SOUTH: South-East, Walled City, South-West, Salt Row, Low Water, South End |
+| Manifold | SKY: Sky Axis Gate, North Rows, Maruyama East, South Rows, Sky South-West. ROWS leaves it: East Rows, Sky East Ice |
+| Glare | CROWN: Axis Head, Crown, South-West Head. EAST HEAD leaves it over the clouds |
 
 | Class | Is |
 |---|---|
-| `TubePlan` | Where they go, as data (`data/ways/tubes.tres`): pieces of one way each, which ones go on where, the stops |
+| `TubePlan` | Where those of a stratum go, as data (`data/ways/tubes*.tres`): pieces of one way each, which ones go on where, the stops, the lines. `TubeSystem.plan` is all of them in one |
 | `TubeWay` | A piece for whoever flies through it: every metre, what is up there, how fast one is and when |
-| `TubeSystem` | The pieces, their names, what forks where |
-| `TubeBuilder` | The glass, rings, masts, bells, boards at the forks |
+| `TubeTrip` | The quickest way from one stop to another: which pieces, and when |
+| `TubeSystem` | The pieces, their names, what forks where, the trips from every stop |
+| `TubeBuilder` | The glass, rings, masts, arms, engines, bells, boards at the forks |
+| `TubeMap` | The drawing beside every bell: the lines, the stops, the lifts, where one is |
 | `TubeFlight` | The player in it: a `Carriage` for one, without walls. `TubeSigns` is what it says in the air before them |
 | `TubeFliers` | Everybody else in there |
 | `TubeCrowd` (`world/crowd/`) | The people at a stop: who waits, who lands and walks off |
 
 - **To stand still under a bell is to get in**: the eye is read, the air takes one. No key. Before a
-  fork one leans with A or D, F is out at the next stop, V looks at it from outside. The way out
-  throws one onto the deck at 11 m/s: whoever jumps in the last 0.75 s or in the air lands running,
-  whoever does not tumbles and is on their feet again after two seconds.
+  fork one leans with A or D, whoever does not goes straight on (`next[0]`), F is out at the next
+  stop, V looks at it from outside. The way out throws one onto the deck at 11 m/s: whoever jumps in
+  the last 0.75 s or in the air lands running, whoever does not tumbles and is on their feet again
+  after two seconds.
 - **Everybody goes by one table** (`TubeWay.speeds`, `times`): a bend may press with 4 g, the air
-  pushes, the brakes hold, and where pieces meet all are equally fast. So nobody ever runs into
-  anybody, and where somebody is follows from the clock alone.
-- **The others have slots**, one every 1.6 s each way (`TubeFliers`). Who is in one follows from its
-  number, nothing is kept of those nobody sees. Next to the player they make room. Within 120 m of
-  the player nobody appears at a stop out of thin air: there somebody of the crowd steps under the
-  bell, and whoever flies out lands on their feet and walks to the nearest way, or along
-  `TubePlan.homes` where there is none.
-- **The two long ones wind round each other**, half a turn at every stop: beside it the lower one
-  sends a branch down to the way out and the upper one takes in what comes from the way in, so no
-  branch crosses another.
+  pushes, the brakes hold, and where pieces meet all are equally fast (`TubePlan.paces`, worked out
+  by the planner). So where somebody is follows from the clock and the way they take.
+- **Nobody ever runs into anybody.** Whoever wants to get in is given a way and a time at which they
+  come to the beginning of no piece within 1.4 s of anybody else (`TubeFliers._find_gap`), however
+  the lines flow together. Next to the player they make room. Only the network of the player's
+  stratum has people in it; on their way up it is filled as if all had been flying for minutes.
+- Within 120 m of the player nobody appears at a stop out of thin air: there somebody of the crowd
+  steps under the bell, and whoever flies out lands on their feet and walks to the nearest way.
+  Where none is within 60 m they come out of the towers and go into them, or along
+  `TubePlan.homes`. The board over a bell names the four stops that are nearest by the clock.
+- **The two tubes of a line wind round each other**, half a turn at every stop: beside it the lower
+  one sends a branch down to the way out and the upper one takes in what comes from the way in, so no
+  branch crosses another. Where a line leaves another one four branches lead from either way of the
+  one to either way of the other.
+- **A stop is a line in `TubeLines`** (`tools/way_planner/tube_lines.gd`): a name and about where.
+  `DeckPlanner` puts a pier there (`DeckPlates.tubes`, 15 x 12 m), beside a way or the walk round a
+  tower, turned to where the tube comes from. The four stops of the first line stand on decks there
+  were before and are placed by hand (`TubePlanner`).
 - **`TubePlanner` finds the way through the finished world**: the line from cell to cell round the
-  towers, then wide sweeps, then for every branch the best of thousands. What it keeps clear of it
-  asks the world and `WayChecker`. A stop is one entry in `get_stops()`: where the bell and the mouth
-  are, which way one lands, where people line up. **Run it again after the city, a deck or a stop has
-  moved**: `godot --headless --script res://tools/way_planner/plan_tubes_cli.gd`, and then
-  `check_ways_cli.gd`, which holds the inside of the glass empty.
+  towers, swinging from side to side where there are none, then wide sweeps, then for every branch the
+  best of thousands. What it keeps clear of it asks the world, `WayChecker` and the arteries. **Run it
+  again after the city, a deck or a stop has moved**, the decks first when a stop is new:
+
+      godot --headless --script res://tools/way_planner/plan_ways_cli.gd -- decks
+      godot --headless --script res://tools/way_planner/plan_tubes_cli.gd
+
+  and then `check_ways_cli.gd`, which holds the inside of the glass empty.
 - Under the rim they have a flat bore of their own over the two of the metro
   (`HoverMetroSystem.get_tubes_bore()`).
-- What holds them comes from Blender (`tools/coachwork/tube.py`), the glass does not.
-- 45 to 105 draw calls and up to 39k triangles beside a stop, 0.15 ms of script a frame.
+- **What holds them**: over the ice masts, over the clouds an engine every 60 m, or an arm from a
+  wall that is near. All of it comes from Blender (`tools/coachwork/tube.py`), the glass does not: a
+  thread makes it while the other systems are built, one mesh for every 340 m of the map.
+- Within 0.8 km one sees rings and hoops, from farther away the glass alone. 35 to 90 draw calls and
+  up to 100k triangles wherever one stands, 0.1 ms of script a frame, 0.3 s when the game starts.
 
 ## What the police fly (`world/transit/brpd_cruiser.gd`, `city_traffic_and_patrol_system.gd`)
 

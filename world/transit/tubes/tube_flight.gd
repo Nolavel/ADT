@@ -148,7 +148,7 @@ func _is_ready() -> bool:
 
 func _take(bell: TubeBell) -> void:
 	phase = Phase.FLYING
-	_piece = TubeSystem.PLAN.ways_in[bell.stop]
+	_piece = TubeSystem.plan.ways_in[bell.stop]
 	_before = -1
 	_at = MIDDLE
 	_time = _get_way().get_time(_at)
@@ -189,7 +189,7 @@ func _fly(delta: float) -> void:
 			_let_go_of_flier()
 			return
 		_time -= _get_way().seconds
-		if TubeSystem.PLAN.next[_piece].size() > 1:
+		if TubeSystem.plan.next[_piece].size() > 1:
 			wish = 0
 		_before = _piece
 		_piece = next
@@ -214,23 +214,23 @@ func _fly(delta: float) -> void:
 func _look_ahead() -> void:
 	_next = _piece
 	_until = _get_way().seconds - _time
-	while TubeSystem.PLAN.next[_next].size() == 1:
-		_next = TubeSystem.PLAN.next[_next][0]
+	while TubeSystem.plan.next[_next].size() == 1:
+		_next = TubeSystem.plan.next[_next][0]
 		_until += _system.ways[_next].seconds
-	_is_fork = not TubeSystem.PLAN.next[_next].is_empty()
+	_is_fork = not TubeSystem.plan.next[_next].is_empty()
 
 
 ## Where one goes on from a piece the way one leans now, or -1 at the mouth.
 func get_next(piece: int) -> int:
-	var next := TubeSystem.PLAN.next[piece]
+	var next := TubeSystem.plan.next[piece]
 	if next.size() < 2:
 		return next[0] if next.size() == 1 else -1
 	var sides := _system.get_sides(piece)
-	if TubeSystem.PLAN.ways_in.has(piece):
+	if TubeSystem.plan.ways_in.has(piece):
 		return sides[0 if (wish if wish != 0 else _heads) < 0 else 1]
 	if wish != 0:
 		return sides[0 if wish < 0 else 1]
-	return next[1 if wants_out else 0]
+	return next[1 if wants_out and _system.is_way_out(next[1]) else 0]
 
 
 ## The middle of the tube so many metres ahead of the flier, or behind; out of the mouth,
@@ -251,17 +251,20 @@ func look(ahead: float) -> Transform3D:
 	return mouth.translated(-mouth.basis.z * (at - way.length))
 
 
-## Which of the long ones the player is on or comes to, and when they are there on its table
-## (TubeFliers), or -1 when that is not settled yet or over.
-func get_slot(on_the_way: Dictionary[int, Vector2]) -> Vector2:
+## When the player is at the beginning of the piece they are in and of those they come to up
+## to the next fork, on a clock that says `now` (TubeFliers).
+func get_times(now: float) -> Dictionary[int, float]:
 	var piece := _piece
-	var time := _time
-	while not on_the_way.has(piece):
-		if TubeSystem.PLAN.next[piece].size() != 1:
-			return Vector2(-1.0, 0.0)
-		time -= _system.ways[piece].seconds
-		piece = TubeSystem.PLAN.next[piece][0]
-	return on_the_way[piece] + Vector2(0.0, time)
+	var times: Dictionary[int, float] = {piece: now - _time}
+	while true:
+		var next := get_next(piece)
+		if next < 0:
+			return times
+		times[next] = times[piece] + _system.ways[piece].seconds
+		if TubeSystem.plan.next[next].size() != 1:
+			return times
+		piece = next
+	return times
 
 
 func _look_out_there(ahead: float) -> Transform3D:
@@ -311,10 +314,10 @@ func _put_rig(place: Transform3D) -> void:
 ## What there is to choose, and what the keys do.
 func _tell(delta: float) -> void:
 	if not _is_fork:
-		_signs.show_landing(TubeSystem.PLAN.titles[_system.get_way_out(_next)], _until, _lands_well)
+		_signs.show_landing(TubeSystem.plan.titles[_system.get_way_out(_next)], _until, _lands_well)
 	elif _until < TOLD_BEFORE:
 		var sides := _system.get_sides(_next)
-		_signs.show_fork(_system.get_name_of(_next, sides[0]), _system.get_name_of(_next, sides[1]),
+		_signs.show_fork(_system.get_name_of(sides[0]), _system.get_name_of(sides[1]),
 				-1 if get_next(_next) == sides[0] else 1)
 	else:
 		_signs.show_way(_system.get_stops_ahead(_next)[0], wants_out)
@@ -339,7 +342,7 @@ func _let_go_of_flier() -> void:
 	release(_player)
 	_player.global_position = _get_feet(mouth) + ahead * CLEAR
 	_player.rotation.y = atan2(ahead.x, ahead.z)
-	_velocity = Vector3(ahead.x, 0.0, ahead.z).normalized() * TubeSystem.LAST_SPEED + Vector3.UP * UP_AND_OUT
+	_velocity = Vector3(ahead.x, 0.0, ahead.z).normalized() * TubePlan.LAST_SPEED + Vector3.UP * UP_AND_OUT
 	InputSystems.release_interact(self)
 	_signs.clear()
 	_since = 0.0
@@ -372,7 +375,7 @@ func _fall(delta: float) -> void:
 		_finish()
 		return
 	if _lands_well or _since >= LONGEST:
-		_give_back(minf(_player.run_speed, TubeSystem.LAST_SPEED))
+		_give_back(minf(_player.run_speed, TubePlan.LAST_SPEED))
 		return
 	_since = 0.0
 	_flown.erase(_player.get_instance_id())

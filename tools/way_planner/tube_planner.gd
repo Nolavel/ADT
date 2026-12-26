@@ -1,14 +1,18 @@
 # =============================================================================
-# tube_planner.gd — TubePlanner: finds the way of the tubes through the finished world.
+# tube_planner.gd — TubePlanner: finds the ways of the tubes through the finished world.
 #
-# Two tubes, one each way, wind round each other and from house to house past every stop.
-# Beside a stop they lie one over the other: the lower one sends a branch down to the way
-# out, the upper one takes in what comes up from the way in, so no branch crosses another.
+# One network in every stratum (TubeLines): a line from end to end, and others that leave it
+# on the way. A line is two tubes, one each way, that wind round each other and from house to
+# house past every stop. Beside a stop they lie one over the other: the lower one sends a
+# branch down to the way out, the upper one takes in what comes up from the way in, so no
+# branch crosses another. Where a line leaves another one they do as well, and four branches
+# lead from either way of the one to either way of the other.
 #
 # First comes the line between the two, from cell to cell (A*) round the towers on its way,
 # then it is bent into wide sweeps, then every branch is looked for among many. What they
 # keep clear of is asked of the world itself: whatever is solid, the ground, everything
-# WayChecker wants empty (people, lanes, tracks), the shafts, and the tubes there are already.
+# WayChecker wants empty (people, lanes, tracks), who flies on the arteries, the shafts, and
+# the tubes there are already.
 #
 #   godot --headless --script res://tools/way_planner/plan_tubes_cli.gd
 #
@@ -17,7 +21,6 @@
 extends RefCounted
 class_name TubePlanner
 
-const PATH: String = "res://data/ways/tubes.tres"
 ## Of one tube, from its middle to its glass, and of either from the line between them.
 const RADIUS: float = 0.95
 const APART: float = 1.45
@@ -35,7 +38,12 @@ const LED_STEP: float = 24.0
 ## A bend like that is worth going a little farther for, metres.
 const WIDE: float = 32.0
 const MAST_STEP: float = 42.0
+## Over the clouds a hoop hangs on an engine, or on a wall if one is that near.
+const FLOAT_STEP: float = 60.0
+const ARM: float = 24.0
 const IN_THE_WAY: float = 200.0
+## Where nothing stands a line swings from side to side: as far as that, once in so many metres.
+const SWINGS: Vector3 = Vector3(42.0, 5.0, 330.0)
 
 ## A stop: from the mouth of its way out to the line, and to where the line ends at the first
 ## and the last one, how far before and behind a stop the branches are, and how far the line is
@@ -44,6 +52,14 @@ const REACH: float = 40.0
 const LAST_REACH: float = 64.0
 const BRANCHES: float = 39.0
 const STRAIGHT: float = 48.0
+## Where a line leaves another one: from there to where its own two tubes begin, and how far
+## before and behind it the branches are.
+const LEAVES: float = 80.0
+const SPREAD: float = 57.0
+## Nobody leaves a line nearer than that before a stop, behind one, beside another who does.
+const BEFORE_A_STOP: float = 215.0
+const BEHIND_A_STOP: float = 125.0
+const FROM_ANOTHER: float = 128.0
 ## The mouth of a way out over the floor, and how it comes down to that.
 const MOUTH: float = 2.45
 const TAIL: float = 16.0
@@ -52,6 +68,9 @@ const TAIL_DROP: float = 4.0
 const TRUNK: float = 10.5
 const TRUNK_BEND: float = 6.5
 
+## Of one stratum, by WorldSystems.DECK_LEVELS.
+var _level: int
+var _deck: float
 var _space: PhysicsDirectSpaceState3D
 var _ground: GroundHeight
 var _checker: WayChecker
@@ -61,12 +80,19 @@ var _query := PhysicsShapeQueryParameters3D.new()
 var _ball := SphereShape3D.new()
 ## The towers near a cell of the map: farther ones do not matter to it.
 var _near_towers: Dictionary[Vector2i, Array] = {}
-## Points of the tubes there are and which they belong to, by cell of 8 m: 0 and 1 are the
-## long ones, 2 the branches.
+## Points of the tubes there are and which they belong to, by cell of 8 m: twice the number
+## of a line there, one more back, BRANCH those between.
 var _laid: Dictionary[Vector3i, PackedVector4Array] = {}
-## The branch it looks for: its ends, and the long one it touches there.
+## Points of the lines that are drawn, by cell of 8 m, and of those who fly by on the arteries.
+var _drawn: Dictionary[Vector3i, PackedVector3Array] = {}
+var _flown: Dictionary[Vector3i, PackedVector3Array] = {}
+## The branch it looks for: its ends, and the long ones it must not touch even there.
 var _ends := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
-var _own: int = 0
+var _strangers := PackedInt32Array()
+## Lines keep off each other. The branches between them cannot.
+var _is_drawing: bool = false
+
+const BRANCH: int = -1
 
 
 ## A place people get in and out at.
@@ -99,19 +125,39 @@ class Stop:
 		lands = Vector3(ahead.x, 0.0, ahead.y).normalized()
 
 	## The line comes straight at the first and the last one and passes the others.
-	func find_line(before: Stop, after: Stop) -> void:
-		var is_last := before == null or after == null
+	func find_line(comes_from: Vector3, goes_to: Vector3) -> void:
+		var is_last := not comes_from.is_finite() or not goes_to.is_finite()
 		passes = mouth - lands * (LAST_REACH if is_last else REACH) + Vector3.UP * (over - MOUTH)
 		if is_last:
-			along = lands if after == null else -lands
+			along = lands if not goes_to.is_finite() else -lands
 			return
 		along = lands.cross(Vector3.UP)
-		if along.dot(after.mouth - before.mouth) < 0.0:
+		if along.dot(goes_to - comes_from) < 0.0:
 			along = -along
 
 
-## The first line: from the foot of Maruyama past the start of the game and out over the ice.
-static func get_stops() -> Array[Stop]:
+## Two tubes from end to end.
+class Line:
+	var title: String
+	var number: int
+	var stops: Array[Stop] = []
+	## The one it leaves, where on that, where its own two tubes begin and which way.
+	var trunk: Line = null
+	var leaves_at: int
+	var begins: Vector3
+	var ahead: Vector3
+	## Those that leave this one.
+	var leavers: Array[Line] = []
+	## Between its two tubes, a point every STEP, and which of them are beside a stop.
+	var middle: PackedVector3Array
+	var marks: PackedInt32Array
+	## Both ways, and the numbers of their pieces.
+	var tubes: Array[PackedVector3Array] = []
+	var rows: Array[PackedInt32Array] = []
+
+
+## Those that stand on decks there were before the tubes (TubeLines.BY_HAND).
+static func _get_stops_by_hand() -> Array[Stop]:
 	return [
 		Stop.new("MARUYAMA", 18.0, Vector3(58.0, HubDeck.LEVEL, 45.5), Vector2(-1.0, 0.0), Vector2(-1.0, 0.0),
 				Vector2(64.9, 38.0), Vector2(-1.0, 0.0),
@@ -127,7 +173,9 @@ static func get_stops() -> Array[Stop]:
 	]
 
 
-func _init(world: Node3D, towers: Array[Dictionary]) -> void:
+func _init(world: Node3D, layout: CityLayout, level: int) -> void:
+	_level = level
+	_deck = WorldSystems.DECK_LEVELS[level]
 	## What is there of the last plan is not in the way.
 	for system in world.find_children("*", "TubeSystem", true, false):
 		for body: StaticBody3D in system.find_children("*", "StaticBody3D", true, false):
@@ -138,66 +186,260 @@ func _init(world: Node3D, towers: Array[Dictionary]) -> void:
 	_bore = (world.find_children("*", "HoverMetroSystem", true, false)[0] as HoverMetroSystem).get_tubes_bore()
 	_query.shape = _ball
 	_query.collision_mask = CollisionLayers.FLOOR | CollisionLayers.WALL
-	for tower in towers:
-		var size: Vector2 = tower.footprint
-		_towers.append(Rect2(Vector2(tower.position.x, tower.position.z) - size * 0.5, size))
+	for tower in layout.compute_layout():
+		_add_tower(layout, tower)
+	_remember_flights()
 
 
-func plan(stops: Array[Stop]) -> TubePlan:
-	var last := stops.size() - 1
-	for i in stops.size():
-		stops[i].find_line(stops[i - 1] if i > 0 else null, stops[i + 1] if i < last else null)
-	var line := PackedVector3Array()
-	for i in stops.size():
-		var stop := stops[i]
-		var comes := stop.passes - stop.along * (STRAIGHT if i > 0 else 0.0)
-		if i > 0 and not _wind(line, comes):
-			push_error("[TubePlanner] no way from %s to %s" % [stops[i - 1].title, stop.title])
+## What it measures up there. Over the ground and the ice it is all of it.
+func _add_tower(layout: CityLayout, tower: Dictionary) -> void:
+	const REACHES: float = 30.0
+	var size: Vector2 = tower["footprint"]
+	var at: Vector3 = tower["position"]
+	if _level > 0:
+		var widest := Vector2.ZERO
+		for part: Dictionary in layout._build_mass_parts(Vector3(size.x, tower["height"], size.y), tower["foundation"]):
+			var half: Vector3 = (part["size"] as Vector3) * 0.5
+			if absf(at.y + (part["pos"] as Vector3).y - _deck) < half.y + REACHES:
+				widest = widest.max(Vector2(half.x, half.z) * 2.0)
+		if widest == Vector2.ZERO:
+			return
+		size = widest
+	_towers.append(Rect2(Vector2(at.x, at.z) - size * 0.5, size))
+
+
+## Every few metres of those near this level.
+func _remember_flights() -> void:
+	const NEAR: float = 45.0
+	var network := ArteryTraffic.NETWORK
+	for flight in network.flights.size():
+		for second in network.lengths[flight] - 1:
+			if absf(network.points[network.flights[flight] + second].y - _deck) > NEAR + 40.0:
+				continue
+			for part in 20:
+				var at := network.get_point(flight, second + part / 20.0)
+				var cell := Vector3i((at / 8.0).floor())
+				if absf(at.y - _deck) > NEAR:
+					continue
+				if not _flown.has(cell):
+					_flown[cell] = PackedVector3Array()
+				_flown[cell].append(at)
+
+
+func plan() -> TubePlan:
+	var lines := _make_lines()
+	_is_drawing = true
+	for line in lines:
+		if line.trunk != null and not _find_junction(line) or not _draw(line):
 			return null
-		line.append_array([comes, stop.passes + stop.along * (STRAIGHT if i < last else 0.0)])
-	line = _sweep(line, stops)
-	var marks := PackedInt32Array()
-	for stop in stops:
-		marks.append(_find(line, stop.passes))
-	print("[TubePlanner] %d m, the narrowest bend %.0f m" % [line.size() * STEP, _get_narrowest(line)])
-	var there := _lay_beside(line, marks, APART)
-	var back := _lay_beside(line, marks, -APART)
-	back.reverse()
-	_remember(there, 0)
-	_remember(back, 1)
+	_is_drawing = false
+	for line in lines:
+		for aside: float in [APART, -APART]:
+			var tube := _lay_beside(line, aside)
+			if aside < 0.0:
+				tube.reverse()
+			_remember(tube, line.number * 2 + line.tubes.size())
+			line.tubes.append(tube)
 	var plan := TubePlan.new()
-	_cut(plan, stops, [there, back], marks)
-	_set_masts(plan, line)
+	for line in lines:
+		_add_stops(plan, line)
+	for line in lines:
+		_cut(plan, line)
+	for line in lines:
+		_join_stops(plan, line)
+		if line.trunk != null:
+			_join_lines(plan, line)
+		_set_holders(plan, line)
+	plan.settle()
 	return plan
+
+
+func _make_lines() -> Array[Line]:
+	var by_hand := _get_stops_by_hand()
+	var plates := WayMap.levels[_level]
+	var lines: Array[Line] = []
+	for entry: Dictionary in TubeLines.NETWORKS[_level]:
+		var line := Line.new()
+		line.title = entry["title"]
+		line.number = lines.size()
+		for other in lines:
+			if other.title == entry.get("leaves", ""):
+				line.trunk = other
+				other.leavers.append(line)
+		for title: String in entry["stops"]:
+			if TubeLines.BY_HAND.has(title):
+				line.stops.append(by_hand[TubeLines.BY_HAND.find(title)])
+			else:
+				line.stops.append(_make_stop_on_a_pier(title, plates.tubes[plates.tube_titles.find(title)]))
+		lines.append(line)
+	return lines
+
+
+## The bell on one side of it, the mouth on the other, both over the edge they come in by.
+func _make_stop_on_a_pier(title: String, pier: Transform3D) -> Stop:
+	const HIGH_OVER_IT: float = 18.0
+	const BELL: float = 2.6 - DeckPlanner.PIER.y * 0.5
+	const OUTLET: float = 1.8 - DeckPlanner.PIER.y * 0.5
+	var bell := pier * Vector3(DeckPlanner.PIER_BELL, 0.0, BELL)
+	var outlet := pier * Vector3(DeckPlanner.PIER_MOUTH, 0.0, OUTLET)
+	var inward := Vector2(pier.basis.z.x, pier.basis.z.z)
+	return Stop.new(title, HIGH_OVER_IT, bell, inward, inward, Vector2(outlet.x, outlet.z), inward)
+
+
+## The line between the two tubes: past every stop, or from where it leaves another one.
+func _draw(line: Line) -> bool:
+	var last := line.stops.size() - 1
+	for i in line.stops.size():
+		var before := Vector3.INF
+		if i > 0:
+			before = line.stops[i - 1].mouth
+		elif line.trunk != null:
+			before = line.begins
+		line.stops[i].find_line(before, line.stops[i + 1].mouth if i < last else Vector3.INF)
+	var led := PackedVector3Array()
+	if line.trunk != null:
+		led.append_array([line.begins, line.begins + line.ahead * STRAIGHT])
+	for i in line.stops.size():
+		var stop := line.stops[i]
+		var comes := stop.passes - stop.along * (STRAIGHT if not led.is_empty() else 0.0)
+		if not led.is_empty():
+			var bend := _bend_towards(comes, -stop.along, led[-1])
+			led.append_array(_bend_towards(led[-1], led[-2].direction_to(led[-1]), bend[-1] if not bend.is_empty() else comes))
+			if not _wind(led, bend[-1] if not bend.is_empty() else comes):
+				push_error("[TubePlanner] no way to %s" % stop.title)
+				return false
+			bend.reverse()
+			led.append_array(bend.slice(1))
+		led.append_array([comes, stop.passes + stop.along * (STRAIGHT if i < last else 0.0)])
+	line.middle = _sweep(led, line.stops)
+	for stop in line.stops:
+		line.marks.append(_find(line.middle, stop.passes))
+	_keep_free(line)
+	print("[TubePlanner] %s: %d m, the narrowest bend %.0f m" % [
+			line.title, line.middle.size() * STEP, _get_narrowest(line.middle)])
+	return true
+
+
+## For the lines after it: where it goes, and where its branches will be.
+func _keep_free(line: Line) -> void:
+	var taken := line.middle.duplicate()
+	var spans: Array[Array] = []
+	for i in line.stops.size():
+		for side: float in [-1.0, 0.0, 1.0]:
+			spans.append([line.stops[i].mouth + Vector3.UP * 3.0, line.stops[i].passes + line.stops[i].along * side * BRANCHES])
+	if line.trunk != null:
+		for side: int in [-1, 0, 1]:
+			spans.append([line.begins, line.trunk.middle[line.leaves_at + side * roundi(SPREAD / STEP)]])
+	for span in spans:
+		for part in 25:
+			taken.append((span[0] as Vector3).lerp(span[1], part / 24.0))
+	for point in taken:
+		var cell := Vector3i((point / 8.0).floor())
+		if not _drawn.has(cell):
+			_drawn[cell] = PackedVector3Array()
+		_drawn[cell].append(point)
+
+
+# -- Where a line leaves another one ----------------------------------------------
+
+## The place on the trunk from which it is nearest to the first stop, with room beside it for
+## the branches.
+func _find_junction(line: Line) -> bool:
+	const TURNS: Array[float] = [0.0, -0.45, 0.45]
+	const FLAT: float = 0.16
+	var trunk := line.trunk
+	var to := line.stops[0].mouth
+	var least := INF
+	for i in range(1, trunk.middle.size() - 1, 2):
+		if not _may_be_left_at(trunk, i):
+			continue
+		var ahead := _get_heading(trunk.middle, i)
+		if absf(ahead.y) > FLAT:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var out := ahead.cross(Vector3.UP).normalized() * side
+			var begins := trunk.middle[i] + out * LEAVES
+			for turn in TURNS:
+				var way := out.rotated(Vector3.UP, turn)
+				var on := begins + way * STRAIGHT
+				var left := Vector2(to.x - on.x, to.z - on.z)
+				var off := absf(left.angle_to(Vector2(way.x, way.z)))
+				var costs := left.length() + off * 90.0
+				if costs < least and _has_room_to_leave(trunk, i, begins, on):
+					least = costs
+					line.leaves_at = i
+					line.begins = begins
+					line.ahead = way
+	if least == INF:
+		push_error("[TubePlanner] %s cannot leave %s anywhere" % [line.title, trunk.title])
+		return false
+	print("[TubePlanner] %s leaves %s at %s" % [line.title, trunk.title, trunk.middle[line.leaves_at].round()])
+	return true
+
+
+func _may_be_left_at(trunk: Line, i: int) -> bool:
+	const FROM_THE_BORE: float = 70.0
+	for k in trunk.marks.size():
+		var off := (i - trunk.marks[k]) * STEP
+		if off > -BEFORE_A_STOP and off < BEHIND_A_STOP:
+			return false
+	for other in trunk.leavers:
+		if other.leaves_at > 0 and absf(i - other.leaves_at) * STEP < FROM_ANOTHER:
+			return false
+	if trunk.trunk != null and i * STEP < BEHIND_A_STOP:
+		return false
+	return not _is_in_the_bore(trunk.middle[i], FROM_THE_BORE + SPREAD)
+
+
+func _has_room_to_leave(trunk: Line, i: int, begins: Vector3, on: Vector3) -> bool:
+	const PARTS: int = 5
+	const WIDE: float = RADIUS + APART + 0.9
+	for k in PARTS + 1:
+		if not _is_free(begins.lerp(on, float(k) / PARTS), WIDE):
+			return false
+	for from: int in [i, i - roundi(SPREAD * 0.6 / STEP), i + roundi(SPREAD * 0.6 / STEP)]:
+		for k in range(1, PARTS):
+			if not _is_free(trunk.middle[from].lerp(begins, float(k) / PARTS), WIDE):
+				return false
+	return true
 
 
 # -- The two of them ------------------------------------------------------------
 
 ## They wind round the line. Beside a stop the one people get out of is the lower one: that
-## is the one from Maruyama before it and the one to Maruyama behind it.
-func _lay_beside(line: PackedVector3Array, marks: PackedInt32Array, aside: float) -> PackedVector3Array:
+## is the one there before it and the one back behind it. Where another line leaves they lie
+## as at an end of their own.
+func _lay_beside(line: Line, aside: float) -> PackedVector3Array:
 	const HOLDS: float = 14.0
 	const TURNS: float = 62.0
-	var whole := (line.size() - 1) * STEP
+	const HELD: float = SPREAD + 9.0
+	var middle := line.middle
+	var whole := (middle.size() - 1) * STEP
 	var out := PackedVector3Array()
-	for i in line.size():
+	for i in middle.size():
 		var at := i * STEP
 		var quarters := 1.0 - smoothstep(HOLDS, HOLDS + TURNS, at) - smoothstep(whole - HOLDS - TURNS, whole - HOLDS, at)
-		for mark in marks.slice(1, -1):
-			var from_stop := at - mark * STEP
+		for k in line.marks.size():
+			if k == line.marks.size() - 1 or k == 0 and line.trunk == null:
+				continue
+			var from_stop := at - line.marks[k] * STEP
 			var hold := BRANCHES - HOLDS
 			quarters -= smoothstep(-BRANCHES - HOLDS - TURNS, -BRANCHES - HOLDS, from_stop) \
 					+ 2.0 * smoothstep(-hold, hold, from_stop) \
 					+ smoothstep(BRANCHES + HOLDS, BRANCHES + HOLDS + TURNS, from_stop)
-		var ahead := line[maxi(i - 1, 0)].direction_to(line[mini(i + 1, line.size() - 1)])
+		var turned := 0.0
+		for leaver in line.leavers:
+			turned = maxf(turned, 1.0 - smoothstep(HELD, HELD + TURNS, absf(at - leaver.leaves_at * STEP)))
+		var ahead := middle[maxi(i - 1, 0)].direction_to(middle[mini(i + 1, middle.size() - 1)])
 		var right := ahead.cross(Vector3.UP).normalized()
-		out.append(line[i] + right.rotated(ahead, quarters * PI * 0.5) * aside)
+		out.append(middle[i] + right.rotated(ahead, (quarters + turned) * PI * 0.5) * aside)
 	return out
 
 
-## Every place where one goes on another way ends a piece.
-func _cut(plan: TubePlan, stops: Array[Stop], long: Array[PackedVector3Array], marks: PackedInt32Array) -> void:
-	for stop in stops:
+func _add_stops(plan: TubePlan, line: Line) -> void:
+	var numbers := PackedInt32Array()
+	for stop in line.stops:
+		numbers.append(plan.titles.size())
 		plan.titles.append(stop.title)
 		plan.fronts.append(stop.front)
 		plan.queues.append(stop.queue)
@@ -206,32 +448,92 @@ func _cut(plan: TubePlan, stops: Array[Stop], long: Array[PackedVector3Array], m
 		plan.ways_out.append(plan.add(_make_way_out(stop),
 				(stop.lands * TAIL + Vector3.DOWN * TAIL_DROP * 2.0).normalized(), stop.lands))
 		for piece in plan.pieces.slice(-2):
-			_remember(piece, 2)
+			_remember(piece, BRANCH)
 			for point in piece:
 				if point.y > stop.way_in.y + 4.0 and not _is_free(point, RADIUS + 0.4):
 					push_error("[TubePlanner] %s is not free at %s" % [stop.title, point.round()])
-	const FAR: int = int(BRANCHES / STEP)
+	plan.lines.append(line.title)
+	plan.stops.append(numbers)
+
+
+## Every place where one goes on another way ends a piece: so far before and behind every
+## stop it passes and every other line that leaves it. By turns the piece up to such a place
+## and the one past it.
+func _cut(plan: TubePlan, line: Line) -> void:
+	var places := _get_places(line)
 	for side in 2:
-		var points := long[side]
-		var order := range(stops.size()) if side == 0 else range(stops.size() - 1, -1, -1)
+		var points := line.tubes[side]
 		var cuts := PackedInt32Array([0])
-		for i: int in order.slice(1, -1):
-			var at := marks[i] if side == 0 else points.size() - 1 - marks[i]
-			cuts.append_array([at - FAR, at + FAR])
+		for place in places:
+			cuts.append_array([place.x - place.y, place.x + place.y])
 		cuts.append(points.size() - 1)
-		var main := PackedInt32Array()
+		if side == 1:
+			for i in cuts.size():
+				cuts[i] = points.size() - 1 - cuts[i]
+			cuts.reverse()
+		var row := PackedInt32Array()
 		for i in cuts.size() - 1:
-			main.append(plan.add(points.slice(cuts[i], cuts[i + 1] + 1),
+			row.append(plan.add(points.slice(cuts[i], cuts[i + 1] + 1),
 					_get_heading(points, cuts[i]), _get_heading(points, cuts[i + 1])))
 			if i > 0:
-				_go_on(plan, main[i - 1], main[i])
-		_own = side
-		var first := _join(plan, plan.ways_in[order[0]], main[0])
-		for k in range(1, order.size() - 1):
-			_join(plan, main[2 * k - 2], plan.ways_out[order[k]])
-			_join(plan, plan.ways_in[order[k]], main[2 * k])
-		var last := _join(plan, main[-1], plan.ways_out[order[-1]])
-		plan.rows.append(PackedInt32Array([first]) + main + PackedInt32Array([last, plan.ways_out[order[-1]]]))
+				_go_on(plan, row[i - 1], row[i])
+		line.rows.append(row)
+		plan.rows.append(row)
+
+
+## On the line, in their order: which point of it, and how many before and behind.
+func _get_places(line: Line) -> Array[Vector2i]:
+	var places: Array[Vector2i] = []
+	for i in line.marks.size():
+		if i < line.marks.size() - 1 and (i > 0 or line.trunk != null):
+			places.append(Vector2i(line.marks[i], int(BRANCHES / STEP)))
+	for leaver in line.leavers:
+		places.append(Vector2i(leaver.leaves_at, int(SPREAD / STEP)))
+	places.sort()
+	return places
+
+
+## The pieces of a line that lead up to a place on it and on from there.
+func _get_ends_at(line: Line, side: int, at: int) -> Vector2i:
+	var places := _get_places(line)
+	var k := 0
+	while places[k].x != at:
+		k += 1
+	if side == 1:
+		k = places.size() - 1 - k
+	return Vector2i(line.rows[side][2 * k], line.rows[side][2 * k + 2])
+
+
+func _join_stops(plan: TubePlan, line: Line) -> void:
+	var numbers := plan.stops[line.number]
+	for side in 2:
+		_strangers = PackedInt32Array([line.number * 2 + 1 - side])
+		for i in line.stops.size():
+			var is_first := i == 0 and line.trunk == null
+			var is_last := i == line.stops.size() - 1
+			var way_in := plan.ways_in[numbers[i]]
+			var way_out := plan.ways_out[numbers[i]]
+			if is_first or is_last:
+				if is_first == (side == 0):
+					_join(plan, way_in, line.rows[side][0])
+				else:
+					_join(plan, line.rows[side][-1], way_out)
+				continue
+			var ends := _get_ends_at(line, side, line.marks[i])
+			_join(plan, ends.x, way_out)
+			_join(plan, way_in, ends.y)
+
+
+## From either way of the trunk to the one there, and from the one back to either: rather
+## back to where the trunk begins.
+func _join_lines(plan: TubePlan, line: Line) -> void:
+	var trunk := line.trunk
+	for side: int in [1, 0]:
+		var ends := _get_ends_at(trunk, side, line.leaves_at)
+		_strangers = PackedInt32Array([trunk.number * 2 + 1 - side, line.number * 2 + 1])
+		_join(plan, ends.x, line.rows[0][0])
+		_strangers = PackedInt32Array([trunk.number * 2 + 1 - side, line.number * 2])
+		_join(plan, line.rows[1][-1], ends.y)
 
 
 static func _get_heading(points: PackedVector3Array, i: int) -> Vector3:
@@ -298,9 +600,11 @@ func _find_branch(start: Vector3, leaves: Vector3, goal: Vector3, comes: Vector3
 			tried[k] = from + random.randf_range(-1.0, 1.0) * WIDTH[k] * reach
 		var a := start + leaves * maxf(tried[0], 3.0)
 		var b := goal - comes * maxf(tried[1], 3.0)
-		var points := _bend(start, a, a.lerp(b, 0.33) + side * tried[2] + Vector3.UP * tried[3],
-				a.lerp(b, 0.67) + side * tried[4] + Vector3.UP * tried[5], b, goal)
-		var costs := _measure(points) + _get_bending(points)
+		var c := a.lerp(b, 0.33) + side * tried[2] + Vector3.UP * tried[3]
+		var d := a.lerp(b, 0.67) + side * tried[4] + Vector3.UP * tried[5]
+		var points := _bend(start, a, c, d, b, goal)
+		var costs := _measure(points) + _get_bending(points) + _get_bend_at_an_end(start, a, c) \
+				+ _get_bend_at_an_end(goal, b, d)
 		if costs < least and _is_free_all_along(points):
 			least = costs
 			best = points
@@ -310,7 +614,7 @@ func _find_branch(start: Vector3, leaves: Vector3, goal: Vector3, comes: Vector3
 		return PackedVector3Array([start, goal])
 	best = _even(best, STEP)
 	print("[TubePlanner]   a branch of %d m, the narrowest bend %.0f m" % [best.size() * STEP, _get_narrowest(best)])
-	_remember(best, 2)
+	_remember(best, BRANCH)
 	return best
 
 
@@ -323,6 +627,14 @@ static func _bend(a: Vector3, b: Vector3, c: Vector3, d: Vector3, e: Vector3, f:
 		points.append(a * u * u * u * u * u + b * 5.0 * u * u * u * u * t + c * 10.0 * u * u * u * t * t
 				+ d * 10.0 * u * u * t * t * t + e * 5.0 * u * t * t * t * t + f * t * t * t * t * t)
 	return points
+
+
+## How it bends where it begins, from its first three points. Whoever goes straight on there
+## is no faster than those who turn off, so it counts as if it bent like that for a while.
+static func _get_bend_at_an_end(a: Vector3, b: Vector3, c: Vector3) -> float:
+	const LASTS: float = 9.0
+	var bend := 0.8 * (b - a).cross(c - b).length() / pow(maxf(a.distance_to(b), 0.1), 3.0)
+	return bend * bend * LASTS * WIDE * WIDE
 
 
 func _is_free_all_along(points: PackedVector3Array) -> bool:
@@ -343,7 +655,7 @@ func _is_by_a_tube(point: Vector3) -> bool:
 		for dy in range(-1, 2):
 			for dz in range(-1, 2):
 				for other: Vector4 in _laid.get(cell + Vector3i(dx, dy, dz), PackedVector4Array()):
-					if is_at_an_end and int(other.w) != 1 - _own:
+					if is_at_an_end and not _strangers.has(int(other.w)):
 						continue
 					if Vector3(other.x, other.y, other.z).distance_to(point) < BESIDE:
 						return true
@@ -360,12 +672,43 @@ func _remember(points: PackedVector3Array, which: int) -> void:
 
 # -- From house to house ----------------------------------------------------------
 
+## Out of one way round into that to a place farther off, as wide as there is room for: a
+## line that turned on the spot could not be swept wide any more. Nothing if it is nearly
+## there already.
+func _bend_towards(at: Vector3, along: Vector3, to: Vector3) -> PackedVector3Array:
+	const RADII: Array[float] = [75.0, 58.0, 44.0, 32.0]
+	const TURNS_FROM: float = 1.14
+	const STEP_ROUND: float = 0.3
+	var ahead := Vector3(along.x, 0.0, along.z).normalized()
+	var turns := ahead.signed_angle_to(Vector3(to.x - at.x, 0.0, to.z - at.z), Vector3.UP)
+	if absf(turns) < TURNS_FROM:
+		return PackedVector3Array()
+	for radius in RADII:
+		var centre := at + ahead.rotated(Vector3.UP, signf(turns) * PI * 0.5) * radius
+		var bend := PackedVector3Array()
+		var turned := 0.0
+		while turned < PI:
+			turned += STEP_ROUND
+			var here := centre + (at - centre).rotated(Vector3.UP, signf(turns) * turned)
+			if not _is_free(here, RADIUS + APART + 0.9):
+				bend.clear()
+				break
+			bend.append(here)
+			var left := ahead.rotated(Vector3.UP, signf(turns) * turned).signed_angle_to(
+					Vector3(to.x - here.x, 0.0, to.z - here.z), Vector3.UP)
+			if left * signf(turns) < STEP_ROUND:
+				break
+		if not bend.is_empty():
+			return bend
+	return PackedVector3Array()
+
+
 ## On from where the line has come to.
 func _wind(line: PackedVector3Array, to: Vector3) -> bool:
 	const COMES_IN: float = 78.0
 	var from := line[-1]
 	## Under the rim, over the tracks of the metro.
-	if (_bore[0].origin - from).dot(_bore[0].origin - to) < 0.0:
+	if _level == 0 and _is_in_the_caldera(from) and not _is_in_the_caldera(to):
 		var ahead := _bore[0].origin.direction_to(_bore[1].origin)
 		if not _lead(line, _bore[0].origin - ahead * COMES_IN):
 			return false
@@ -373,13 +716,21 @@ func _wind(line: PackedVector3Array, to: Vector3) -> bool:
 	return _lead(line, to)
 
 
+func _is_in_the_caldera(point: Vector3) -> bool:
+	const PAST_IT: float = 20.0
+	var summit := Vector3(HoverMetroSystem.SUMMIT_XZ.x, 0.0, HoverMetroSystem.SUMMIT_XZ.y)
+	var flat := Vector3(1.0, 0.0, 1.0)
+	return (point * flat).distance_to(summit) < (_bore[0].origin * flat).distance_to(summit) + PAST_IT
+
+
 ## Round the towers on the way, on one side and on the other. One it cannot get round it
 ## leaves out.
 func _lead(line: PackedVector3Array, to: Vector3) -> bool:
 	var from := line[-1]
-	for at in _get_towers_between(from, to):
+	for by in _swing(from, _get_towers_between(from, to), to):
+		var at := Vector2(by.x, by.z)
 		var part := clampf(from.distance_to(Vector3(at.x, from.y, at.y)) / maxf(from.distance_to(to), 1.0), 0.0, 1.0)
-		var place := _settle(Vector3(at.x, maxf(lerpf(from.y, to.y, part), _get_floor(at) + HIGH), at.y))
+		var place := _settle(Vector3(at.x, maxf(lerpf(from.y, to.y, part), _get_floor(at) + HIGH) + by.y, at.y))
 		if not _is_closed_in(place):
 			line.append_array(_find_way(line[-1], place).slice(1))
 	var last := _find_way(line[-1], to)
@@ -414,6 +765,24 @@ func _get_towers_between(from: Vector3, to: Vector3) -> PackedVector2Array:
 	return by
 
 
+## Between two places far from each other it swings from side to side, and a little up and
+## down. Y is how much that is.
+func _swing(from: Vector3, by: PackedVector2Array, to: Vector3) -> PackedVector3Array:
+	var way := PackedVector2Array([Vector2(from.x, from.z)]) + by + PackedVector2Array([Vector2(to.x, to.z)])
+	var swung := PackedVector3Array()
+	var side := 1.0
+	for i in range(1, way.size()):
+		var aside := way[i - 1].direction_to(way[i]).orthogonal()
+		var count := floori(way[i].distance_to(way[i - 1]) / SWINGS.z)
+		for k in range(1, count):
+			var at := way[i - 1].lerp(way[i], float(k) / count) + aside * side * SWINGS.x
+			swung.append(Vector3(at.x, side * SWINGS.y, at.y))
+			side = -side
+		if i < way.size() - 1:
+			swung.append(Vector3(way[i].x, 0.0, way[i].y))
+	return swung
+
+
 ## A pocket no line comes out of again.
 func _is_closed_in(point: Vector3) -> bool:
 	const ENOUGH: int = 900
@@ -445,6 +814,8 @@ func _settle(point: Vector3) -> Vector3:
 func _find_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 	const MOST: int = 160000
 	const CLIMBS: float = 1.8
+	if _level > 0 and _is_open_sky(from, to):
+		return PackedVector3Array([from, to])
 	var start := Vector3i.ZERO
 	var goal := Vector3i(((to - from) / CELL).round())
 	var cost: Dictionary[Vector3i, float] = {start: 0.0}
@@ -484,6 +855,15 @@ func _find_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return way
 
 
+## Nothing to go round.
+func _is_open_sky(from: Vector3, to: Vector3) -> bool:
+	var count := ceili(from.distance_to(to) / CELL)
+	for i in range(1, count):
+		if _weigh(from.lerp(to, float(i) / count)) < 0.0:
+			return false
+	return true
+
+
 # -- What is free -------------------------------------------------------------------
 
 ## What a place costs, or below 0 where no line can go.
@@ -502,6 +882,9 @@ func _is_free(point: Vector3, room: float) -> bool:
 	for finger: int in ShaftSystem.NAMES:
 		if on_map.distance_to(ShaftSystem.get_place(finger)) < ShaftSystem.RADIUS + room + 0.4:
 			return false
+	## Whoever flies by takes two metres round them.
+	if _is_near(_flown, point, room + 2.6) or _is_drawing and _is_near(_drawn, point, room + APART + RADIUS + 0.8):
+		return false
 	if _checker.is_wanted_empty(point, room):
 		return false
 	_ball.radius = room
@@ -509,21 +892,40 @@ func _is_free(point: Vector3, room: float) -> bool:
 	return _space.intersect_shape(_query, 1).is_empty()
 
 
+## Is any of those points nearer than that? Not farther than a cell, metres.
+static func _is_near(points: Dictionary[Vector3i, PackedVector3Array], point: Vector3, room: float) -> bool:
+	if points.is_empty():
+		return false
+	var from := Vector3i(((point - Vector3.ONE * room) / 8.0).floor())
+	var to := Vector3i(((point + Vector3.ONE * room) / 8.0).floor())
+	for x in range(from.x, to.x + 1):
+		for y in range(from.y, to.y + 1):
+			for z in range(from.z, to.z + 1):
+				for other in points.get(Vector3i(x, y, z), PackedVector3Array()):
+					if other.distance_squared_to(point) < room * room:
+						return true
+	return false
+
+
 ## Or so far before it, on the line that leads there.
 func _is_in_the_bore(point: Vector3, before: float = 4.0) -> bool:
+	if _level > 0:
+		return false
 	var to := _bore[1].origin - _bore[0].origin
 	var along := (point - _bore[0].origin).dot(to.normalized())
 	return along > -before and along < to.length() + before \
 			and point.distance_to(_bore[0].origin + to.normalized() * along) < 3.0
 
 
-## What one stands on there: the ground, or over the ice the level of the decks.
+## What one stands on there: the ground, or over the ice and the clouds the level of the decks.
 func _get_floor(at: Vector2) -> float:
-	return maxf(_ground.at(at), WorldSystems.DECK_LEVEL)
+	return maxf(_ground.at(at), _deck) if _level == 0 else _deck
 
 
+## Over the clouds there is none, but no tube goes far below the decks.
 func _get_ground(at: Vector2) -> float:
-	return maxf(_ground.at(at), WorldSystems.SEA_LEVEL)
+	const BELOW: float = 26.0
+	return maxf(_ground.at(at), WorldSystems.SEA_LEVEL) if _level == 0 else _deck - BELOW
 
 
 ## Metres to the nearest tower, as far as that matters.
@@ -624,6 +1026,7 @@ static func _spline(led: PackedVector3Array, from: int, to: int) -> PackedVector
 
 static func _even(points: PackedVector3Array, step: float) -> PackedVector3Array:
 	var curve := Curve3D.new()
+	curve.up_vector_enabled = false
 	curve.bake_interval = 0.5
 	for point in points:
 		curve.add_point(point)
@@ -657,6 +1060,13 @@ static func _get_narrowest(points: PackedVector3Array) -> float:
 	return least
 
 
+func _set_holders(plan: TubePlan, line: Line) -> void:
+	if _level == 0:
+		_set_masts(plan, line.middle)
+	else:
+		_set_arms_and_engines(plan, line.middle)
+
+
 ## A mast from the ground or the ice wherever nothing is between.
 func _set_masts(plan: TubePlan, line: PackedVector3Array) -> void:
 	var last := -INF
@@ -667,6 +1077,64 @@ func _set_masts(plan: TubePlan, line: PackedVector3Array) -> void:
 		if _is_open(foot, line[i]):
 			plan.masts.append_array([foot, line[i]])
 			last = i * STEP
+
+
+func _set_arms_and_engines(plan: TubePlan, line: PackedVector3Array) -> void:
+	var last := -INF
+	for i in range(2, line.size() - 2):
+		if i * STEP - last < FLOAT_STEP:
+			continue
+		var wall := _find_wall(line[i])
+		if wall.is_finite():
+			plan.arms.append_array([wall, line[i]])
+		elif _is_free_below(line[i]):
+			plan.floats.append(line[i])
+		else:
+			continue
+		last = i * STEP
+
+
+## Straight across from the place under a hoop to the nearest wall, or nothing.
+func _find_wall(top: Vector3) -> Vector3:
+	const NEAREST: float = 4.0
+	const FROM_A_CORNER: float = 2.5
+	const THICK: float = 0.7
+	var from := top + Vector3.DOWN * TubePlan.ARM_HANGS
+	var on_map := Vector2(top.x, top.z)
+	for tower in _towers:
+		var on := on_map.clamp(tower.position + Vector2.ONE * FROM_A_CORNER, tower.end - Vector2.ONE * FROM_A_CORNER)
+		var to := on - on_map
+		## Square to the wall, or it would lean on it.
+		if to.length() > ARM or minf(absf(to.x), absf(to.y)) > 0.05:
+			continue
+		var ahead := Vector3(to.x, 0.0, to.y).normalized()
+		var ray := PhysicsRayQueryParameters3D.create(from, from + ahead * (ARM + 4.0), CollisionLayers.WALL)
+		var hit := _space.intersect_ray(ray)
+		if hit.is_empty() or from.distance_to(hit.position) < NEAREST or from.distance_to(hit.position) > ARM \
+				or (hit.normal as Vector3).dot(-ahead) < 0.99:
+			continue
+		var long := from.distance_to(hit.position)
+		var is_open := true
+		for k in range(1, ceili(long)):
+			is_open = is_open and not _checker.is_wanted_empty(from + ahead * k, THICK) \
+					and not _is_near(_flown, from + ahead * k, 2.6 + THICK)
+		if is_open:
+			return hit.position
+	return Vector3.INF
+
+
+func _is_free_below(top: Vector3) -> bool:
+	const ENGINE: float = 1.4
+	for down: float in [4.0, 6.0]:
+		var at := top + Vector3.DOWN * down
+		_ball.radius = ENGINE
+		_query.transform.origin = at
+		if _checker.is_wanted_empty(at, ENGINE) or not _space.intersect_shape(_query, 1).is_empty():
+			return false
+		for other: Vector4 in _laid.get(Vector3i((at / 8.0).floor()), PackedVector4Array()):
+			if Vector3(other.x, other.y, other.z).distance_to(at) < RADIUS + ENGINE:
+				return false
+	return true
 
 
 func _is_open(foot: Vector3, top: Vector3) -> bool:

@@ -57,6 +57,13 @@ const B3_OVER: float = 23.5
 ## Beyond the end of a square the bus turns round, metres from Maruyama.
 const B3_TURN: float = 1627.0
 const B3_DOCK: float = 1611.0
+## Where a tube stops: across and along the way it comes in, and how far that lies over the
+## edge of what it is beside.
+const PIER: Vector2 = Vector2(15.0, 12.0)
+const PIER_OVERLAP: float = 0.5
+## On it, across: under the bell people get in at, and before the mouth they come out of.
+const PIER_BELL: float = -3.7
+const PIER_MOUTH: float = 3.9
 const B3_CORE_DOCKS: Dictionary[int, String] = {60: "MARUYAMA SOUTH", 180: "MARUYAMA WEST", 268: "MARUYAMA NORTH"}
 
 var plates := DeckPlates.new()
@@ -160,6 +167,10 @@ func _finish(name: String) -> void:
 	_plan_pads()
 	_plan_rails()
 	_plan_stalls()
+	## Last, so that nothing else has to move for them; then the railings open there.
+	_plan_piers()
+	plates.rails.clear()
+	_plan_rails()
 	_plan_piles()
 	print("[DeckPlanner] %s: %d plates, %d of %d towers bridged, %d stalls" % [
 		name, plates.places.size(), bridged, _towers.size(), plates.stalls.size()])
@@ -536,6 +547,166 @@ func _plan_pads() -> void:
 				along += STEP
 			else:
 				along += 12.0
+
+
+# -- Where the tubes stop -------------------------------------------------
+
+## A pier for every stop that has no place by hand, as near as can be to where it is
+## wanted: beside what one walks on, over nothing, with the air before it free.
+func _plan_piers() -> void:
+	const FARTHEST: float = 240.0
+	## A way with people on it is worth going that much farther for.
+	const RATHER_A_WAY: float = 25.0
+	var stratum := WorldSystems.find_deck_level(level)
+	var stops := TubeLines.get_stops(stratum)
+	for title in stops:
+		if TubeLines.BY_HAND.has(title):
+			continue
+		var wanted: Vector2 = stops[title]
+		var neighbours := TubeLines.get_neighbours(stratum, title)
+		var best := Transform3D.IDENTITY
+		var least := FARTHEST
+		var edges := _get_edges_of_ways(wanted, FARTHEST)
+		var count := edges.size()
+		edges.append_array(_get_edges_of_plates(wanted, FARTHEST))
+		for i in edges.size():
+			var pier := edges[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, PIER_OVERLAP - PIER.y * 0.5))
+			var away := Vector2(pier.origin.x, pier.origin.z).distance_to(wanted) + (0.0 if i < count else RATHER_A_WAY) \
+					+ _get_detour(pier, neighbours[0], neighbours[1])
+			if away < least and _has_room_for_a_pier(pier, neighbours.has(Vector2.INF)):
+				least = away
+				best = pier
+		if best == Transform3D.IDENTITY:
+			push_error("[DeckPlanner] no pier for %s" % title)
+			continue
+		var out := -best.basis.z
+		_add(DeckPlates.Kind.SQUARE, Vector2(best.origin.x, best.origin.z), Vector2(out.x, out.z), PIER)
+		plates.tubes.append(best)
+		plates.tube_titles.append(title)
+		print("[DeckPlanner] %s stops at %s, %.0f m from where it was wanted" % [title, best.origin.round(), least])
+
+
+## What it costs a line to turn to a pier, metres: it passes along the edge of it, and at an
+## end it comes straight at it.
+func _get_detour(pier: Transform3D, before: Vector2, after: Vector2) -> float:
+	const TURNS: float = 70.0
+	var out := Vector2(-pier.basis.z.x, -pier.basis.z.z)
+	var by := Vector2(pier.origin.x, pier.origin.z) + out * TubePlanner.REACH
+	if not before.is_finite() or not after.is_finite():
+		return TURNS * pow(out.angle_to(by.direction_to(before if before.is_finite() else after)), 2.0)
+	var along := out.orthogonal()
+	if along.dot(after - before) < 0.0:
+		along = -along
+	return TURNS * (pow(along.angle_to(before.direction_to(by)), 2.0) + pow(along.angle_to(by.direction_to(after)), 2.0))
+
+
+## Points along the edges near a place, -Z out over nothing.
+func _get_edges_of_ways(near: Vector2, reach: float) -> Array[Transform3D]:
+	const STEP: float = 3.0
+	var edges: Array[Transform3D] = []
+	for title in ways:
+		var way := ways[title]
+		if way.kind != WayLine.Kind.DECK or way is Airway:
+			continue
+		for i in int(way.get_length() / STEP):
+			var at := way.get_point(i * STEP)
+			if Vector2(at.x, at.z).distance_to(near) > reach:
+				continue
+			for side: float in [-1.0, 1.0]:
+				edges.append(way.place(i * STEP, side * way.half_width) * Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3.ZERO))
+	return edges
+
+
+func _get_edges_of_plates(near: Vector2, reach: float) -> Array[Transform3D]:
+	const STEP: float = 3.0
+	var edges: Array[Transform3D] = []
+	for i in plates.places.size():
+		if plates.kinds[i] == DeckPlates.Kind.PAD or plates.kinds[i] == DeckPlates.Kind.DOCK \
+				or Vector2(plates.places[i].origin.x, plates.places[i].origin.z).distance_to(near) > reach:
+			continue
+		var half := plates.sizes[i] * 0.5
+		for k in range(ceili(-half.y / STEP), floori(half.y / STEP) + 1):
+			for side: float in [-1.0, 1.0]:
+				var edge := plates.places[i] * Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3(side * half.x, 0.0, k * STEP))
+				edge.origin.y = level
+				edges.append(edge)
+	return edges
+
+
+func _has_room_for_a_pier(pier: Transform3D, is_at_an_end: bool) -> bool:
+	const FREE: float = 1.4
+	## Up to the line, and up to where the tubes begin to climb to it.
+	const HIGHEST: float = 21.0
+	const LOW: float = 13.5
+	const LOW_FOR: float = 14.0
+	## Of the air before it: as far aside, and out over the edge.
+	var air := Vector2(18.0, 100.0) if is_at_an_end else Vector2(60.0, 50.0)
+	var half := PIER * 0.5
+	for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for z: float in [-1.0, -0.4, 0.2]:
+			var at := pier * Vector3(x * (half.x + FREE), 0.0, z * (half.y + FREE))
+			if _is_on_any_floor(at):
+				return false
+		## And all along its foot there is something to step on to.
+		if not _has_floor(pier * Vector3(x * (half.x - 0.4), 0.0, half.y + 0.6)):
+			return false
+	for x in range(-int(air.x), int(air.x) + 1, 10):
+		for z in range(-int(air.y), int(half.y) + 1, 8):
+			var at := pier * Vector3(x, 0.0, z)
+			var is_by_the_pier := absf(x) < half.x + 3.0
+			for tower in _towers:
+				if tower.grow(4.5 if z < -half.y else 1.5).has_point(Vector2(at.x, at.z)) and (z < -half.y or is_by_the_pier):
+					return false
+	var middle := Vector2(pier.origin.x, pier.origin.z)
+	for shaft in _lift_shafts:
+		if middle.distance_to(Vector2(shaft.x, shaft.z)) < 17.0:
+			return false
+	for stop in _stops:
+		if middle.distance_to(stop["at"]) < float(stop["reach"]) + 12.0:
+			return false
+	for place in plates.lifts:
+		if place.origin.distance_to(pier.origin) < 14.0:
+			return false
+	for stall in plates.stalls:
+		var at := (pier.affine_inverse() * stall.origin).abs()
+		if at.x < half.x + 3.0 and at.z < half.y + 7.0:
+			return false
+	## A post beside the way may stay, but not where people line up or land.
+	for lamp in _get_lamps():
+		var at := pier.affine_inverse() * lamp
+		if absf(at.z) < half.y + 5.0 and (absf(at.x - PIER_MOUTH) < 2.0 or absf(at.x - PIER_BELL) < 1.5):
+			return false
+	## Nobody flies there who would have to go through the glass.
+	for title in airways:
+		var airway := airways[title]
+		if airway.points[0].y < level or airway.points[0].y > level + HIGHEST:
+			continue
+		for at in airway.points:
+			var off := pier.affine_inverse() * at
+			if absf(off.x) < air.x and off.z < half.y and off.z > -air.y \
+					and (off.y < LOW or off.z < -half.y - LOW_FOR):
+				return false
+	for title in airways:
+		for i in airways[title].dock_at.size():
+			var at := pier.affine_inverse() * airways[title].place_berth(i).origin
+			if absf(at.x) < half.x + HoverBus.LENGTH * 0.5 + 5.0 and at.z < half.y + 3.0 and at.z > -air.y:
+				return false
+	if level == WorldSystems.DECK_LEVEL:
+		for z: float in [-air.y, -half.y, half.y]:
+			var at := pier * Vector3(0.0, 0.0, z)
+			if absf(Vector2(at.x, at.z).distance_to(_summit) - HoverMetroSystem.BOULEVARD_RADIUS) < 14.0 - 3.0 * float(z > 0.0):
+				return false
+	return true
+
+
+func _is_on_any_floor(point: Vector3) -> bool:
+	for title in ways:
+		if not ways[title] is Airway and WayMap.get_room_beside(ways[title], point) < 0.0:
+			return true
+	for i in plates.get_near(point):
+		if plates.get_room_beside(i, point) < 0.0:
+			return true
+	return false
 
 
 func _is_clear_of_plates(point: Vector3, margin: float) -> bool:

@@ -1,6 +1,8 @@
 # =============================================================================
 # plan_ways_cli.gd — runs WayPlanner without the editor:
 #   godot --headless --script res://tools/way_planner/plan_ways_cli.gd
+# With `-- decks` behind it the arteries stay as they are, and with them the openings in
+# the towers.
 # =============================================================================
 extends SceneTree
 
@@ -20,5 +22,6 @@ func _plan() -> void:
 		quit(1)
 		return
 	var ground: RefCounted = load("res://core/world/ground/ground_height.gd").new(self)
-	load("res://tools/way_planner/way_planner.gd").new(ground, towers).plan(self, towers)
+	var with_arteries := not OS.get_cmdline_user_args().has("decks")
+	load("res://tools/way_planner/way_planner.gd").new(ground, towers).plan(self, towers, with_arteries)
 	quit()

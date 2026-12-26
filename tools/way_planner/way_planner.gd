@@ -67,7 +67,7 @@ func _init(ground: GroundHeight, towers: Array[Dictionary]) -> void:
 		]))
 
 
-func plan(tree: SceneTree, towers: Array[Dictionary]) -> void:
+func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true) -> void:
 	var path := _plan_ring()
 	_save(path, "caldera_path")
 	_save(_plan_metro_walk(path), "metro_walk")
@@ -94,6 +94,8 @@ func plan(tree: SceneTree, towers: Array[Dictionary]) -> void:
 	_save(middle.plates, "plates_manifold")
 	_save(high.plates, "plates_glare")
 	metro.queue_free()
+	if not with_arteries:
+		return
 	arteries.plan([middle, high] as Array[DeckPlanner])
 	_save(arteries.portals, "portals")
 	_save(arteries.network, "arteries", "res")
