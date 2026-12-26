@@ -61,13 +61,24 @@ ramp counts as a wall.
 | `MetroAxis` | The middle line, exact straights and arcs at one height. Everything is placed by metres along it and aside of it |
 | `MetroRun` | The way trains take along an axis: right-hand side, stops, speed profile. A ring has two that never meet, a line with ends two that lead into each other |
 | `MetroTrain` | Where a train is, its doors, who drives. No nodes: all of them run all the time, 16 us a tick each |
-| `MetroCar` | A `Carriage` with doors, benches, a cab at the ends. Lent to trains within 380 m of the player |
+| `MetroCar` | A `Carriage` with doors, benches, a cab at the ends. Lent to trains within 380 m of the player. Like the bus: numbers here, the model from Blender follows them (`tools/coachwork/metro.py`) |
 | `MetroStation` | A platform on the axis, its glass doors open with those of the train |
 | `Lift` | A `Carriage` in a shaft. Comes to whoever stands at its door, goes when they are in |
 
 - Trains keep `HEADWAY` and a terminal takes one at a time (`_get_room_ahead()`), whoever
   drives. A driver can overrun a stop, not a train, a bend or the end of the track.
 - Doors wait for somebody in the doorway, `PATIENCE` seconds at most.
+- **A train looks the same however far off it is.** A `MetroCar` shows its lines up to 110 m
+  (`DETAIL_RANGE`) and its outline beyond, a train nobody is near is that same outline in two
+  MultiMeshes for all lines (`_build_shells()`). The band, the doors and the line of light have the
+  colour of the line, and that light is never narrower than a pixel. White ahead, red behind.
+- In the cab the right lever is the power and the brake, the left one the doors; both go where the
+  train says (`set_levers()`) and the hands of the driver with them.
+- What throws the shadow of a car is a shell of 200 triangles inside its walls, open where the
+  windows are, so the sun still comes in.
+- The lamps of a cabin, here and in the bus, reach nobody farther off than 40 m. From there on its
+  room shines by itself (`room` in `coachwork.gdshader`, `HoverFleet.dress()`), or trains would go
+  dark on their way in.
 - **M2 goes through the caldera rim in a tunnel.** `HoverMetroSystem` finds where the
   ground rises over the rails, builds the bores and tells `aogashima_terrain.gdshader`
   what not to draw. The heightmap still collides there: on foot the portal is shut.

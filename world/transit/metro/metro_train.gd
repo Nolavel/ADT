@@ -87,7 +87,9 @@ func tick(delta: float) -> void:
 	for i in cars.size():
 		cars[i].move_to(place_car(i))
 		cars[i].set_doors(get_door_side(i), doors)
-		cars[i].set_leading(is_leading(i))
+		if cars[i].has_cab:
+			cars[i].set_leading(is_leading(i))
+			cars[i].set_levers(lever if is_leading(i) else 0.0, doors if is_leading(i) else 0.0, delta)
 
 
 ## People are still getting in or out: not off before that many seconds.

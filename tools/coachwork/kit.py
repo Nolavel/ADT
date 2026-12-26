@@ -1,5 +1,6 @@
 """What the hovers are put together from: the paints, and shapes in model space, which is Godot X,
-height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus."""
+height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus,
+metro.py the cars of the metro."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from pathlib import Path
@@ -16,7 +17,8 @@ palette = dict(Enamel='6b8594', Carbon='111c25', Rubber='080f16', Alloy='586771'
                Cool='73d3d7', Stop='ff3425', Beam='fff2d3', Copper='ffa347', Tint='122432',
                Lift='8ce5df', LiftFar='8ce5df',
                Rust='a44531', Teal='386064', Mark='edac45', Chalk='a89f8c', Deck='384856', Aisle='4c5d6c',
-               Warm='ffe2b8', Lit='ffd9a8')
+               Warm='ffe2b8', Lit='ffd9a8', Steel='8b979e', Line='e2622f', Sign='e2622f', Face='fff2d3',
+               Cove='6b6558', Dusk='182c39', Unlit='182c39')
 materials = {}
 for key, code in palette.items():
     m = bpy.data.materials.new(key)
@@ -25,8 +27,8 @@ for key, code in palette.items():
     m.use_nodes = True
     p = m.node_tree.nodes.get('Principled BSDF')
     p.inputs['Base Color'].default_value = rgba
-    p.inputs['Roughness'].default_value = .31 if key in ('Enamel','Glass') else .56
-    if key == 'Glass':
+    p.inputs['Roughness'].default_value = .31 if key in ('Enamel','Glass','Dusk') else .56
+    if key in ('Glass','Dusk'):
         p.inputs['Alpha'].default_value = .32
     materials[key] = m
 
@@ -60,10 +62,10 @@ def section(name):
     group = bpy.data.collections.new(name)
     scene.collection.children.link(group)
 
-def sweep(rings, mat, bevel=0, smooth=False, sub=0):
+def sweep(rings, mat, bevel=0, smooth=False, sub=0, caps=True):
     n = len(rings[0])
     end = (len(rings)-1)*n
-    faces = [list(reversed(range(n))), list(range(end,end+n))]
+    faces = [list(reversed(range(n))), list(range(end,end+n))] if caps else []
     for k in range(0,end,n):
         for i in range(n):
             a,b = k+i,k+(i+1)%n
@@ -77,14 +79,14 @@ def box(at, size, mat, bevel=0, tilt=0):
     return sweep([[(x+i,h+j*c-k*s,z+j*s+k*c) for i,j in [(-w,-b),(w,-b),(w,b),(-w,b)]]
            for k in [-d,d]],mat,bevel)
 
-def rail(path, r, mat, n=6):
+def rail(path, r, mat, n=6, caps=True):
     rings=[]
     for i,pt in enumerate(path):
         t=(Vector(path[min(i+1,len(path)-1)])-Vector(path[max(0,i-1)])).normalized()
         a=t.cross(Vector((1,0,0)) if abs(t.x)<.85 else Vector((0,1,0))).normalized()
         b=t.cross(a)
         rings.append([Vector(pt)+r*(a*math.cos(j*math.tau/n)+b*math.sin(j*math.tau/n)) for j in range(n)])
-    return sweep(rings,mat,smooth=True)
+    return sweep(rings,mat,smooth=True,caps=caps)
 
 def sheet(rows, mat, thick=.009):
     n=len(rows[0])
@@ -114,6 +116,18 @@ def loft(rows, mat, angle=34):
     """Along z, from sections given by their right half, from the middle above to the middle below."""
     rings = [[(x,y,z) for x,y in q]+[(-x,y,z) for x,y in q[-2:0:-1]] for z,q in rows]
     return crisp(sweep(rings, mat, 0, True), angle)
+
+def patch(rows, mat, facing, angle=30):
+    """An open surface over rows of points, seen from one side only."""
+    n = len(rows[0])
+    ob = make(sum(rows,[]),[[i,i+1,i+n+1,i+n] for k in range(len(rows)-1) for i in range(k*n,k*n+n-1)],mat,0,True)
+    if sum((f.normal*f.area for f in ob.data.polygons),Vector()).dot(xyz(facing)) < 0:
+        ob.data.flip_normals()
+    return crisp(ob,angle)
+
+def strip(line, a, b, mat, facing, angle=30):
+    """The same over a line of x and height, from a to b along z."""
+    return patch([[(x,h,z) for x,h in line] for z in [a,b]],mat,facing,angle)
 
 def plate(corners, mat, facing):
     """A single face that looks one way."""
