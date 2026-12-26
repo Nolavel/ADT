@@ -41,6 +41,7 @@ Startup scene: `res://world/world.tscn`. Physics is **Jolt** (`physics/3d/physic
 | `docs/attribution.md` | Observation → Incident → Report → Attribution design. Only §7 is in the horizon; the rest is deliberately unbuilt. |
 | `docs/visual_language.md` | How the game looks and states things — comic/noir frame, onomatopoeia rules. Artist-facing. |
 | `docs/3D_ART_BIBLE.md` | **Immutable visual style contract.** Read before any asset-creation or Blender task; `docs/blender_task_template.md` says how to apply it. |
+| `tools/tower_study/README.md` | Blender source and runtime bake for out_152 (Relay), ice_197 (Gate), ice_276 (Meridian). |
 | `docs/ITEM_FITTER.md` | How to actually use the Item Fitter dock, and the two ways it silently does nothing |
 | `docs/MORPHS_INTEGRATION.md` | Morph icons — what a `MorphIcon` is, and writing the next one |
 | `docs/ENTIRE_SETUP.md` | Entire CLI wiring, and how to check capture is alive |

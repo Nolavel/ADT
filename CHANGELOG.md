@@ -29,6 +29,20 @@ ball one hits are as they were. `SearchlightBeam` is the light in the air of cru
 pale disc at its end.
 > *Дроны сделаны заново: по глазу видно, куда смотрит, сбитый гаснет и лежит на боку.*
 
+## 2026-12-26 — Three ice landmarks (Codex)
+
+Replace out_152, ice_197 and ice_276 in place with Relay, Gate and Meridian.
+Stream shared meshes with two reduced LODs, open collision and ground navigation proxies.
+Reserve the authored envelopes in artery planning. Existing lanes and stops stay put.
+
+*Три башни на льду заменены на прежних местах. Сквозной пролёт Gate проверяется физикой.*
+
+## 2026-12-26 - Station silhouettes (Codex)
+
+An isolated Blender study in tools/tower_study compares Relay, Gate and Meridian under one light.
+The game layout, tower collision and routes stay unchanged.
+*Три эскиза станционных комплексов для сравнения силуэтов с земли и из ховера.*
+
 ## 2026-12-26 - Police one knows from below
 
 The BRPD cruisers from `tools/coachwork/cruiser.py`: dark, with bone and the red of a patrolman's coat, the name on
