@@ -1,5 +1,5 @@
-# A box of parts for the sketch of a street: masses, houses in three layers, pipes, signs, people.
-# X along the street, Y across, Z up, metres.
+# A box of parts for a street: masses, houses in three layers, pipes, signs, and people for the sketches.
+# X along the street, Y across, Z up, metres. What is made of them is drawn (shoot) or goes into the game (bake.py).
 import bpy, math, random, os, struct, glob
 from mathutils import Vector, Matrix
 
@@ -8,6 +8,25 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = HERE + '/build/'
 FONT = ROOT + '/assets/fonts/BlackRock/BlackRock-Regular.ttf'
 LOOKS = ROOT + '/assets/people/looks/'
+
+# How much of it is made: 0 all of it, 1 and 2 without what is thinner than THIN, for further away.
+DETAIL = 0
+THIN = (0.0, .07, .26)
+SIDES = (1.0, .62, .42)
+# Whether it becomes objects of the scene as well.
+DRAWS = True
+# What was made, for the game: which group, corners, faces, the material of each, and whether both sides of it are seen.
+GROUP = 'street'
+HELD = []
+# Where its lamps are: the group, which kind, and the frame of each (it shines down its -Z).
+LAMPS = []
+# Of every material what the shader of the game asks (vfx/shaders/street_kit.gdshader), in the order they were made.
+KINDS = ('plaster', 'tin', 'paint', 'slabs', 'glass', 'pane', 'lantern', 'glow', 'water', 'rock')
+PAINTS = {}
+
+
+def paint_of(name, kind, colour, rust=0.0, rough=.5, metal=0.0, power=0.0):
+    PAINTS[name] = {'kind': KINDS.index(kind), 'colour': tuple(colour), 'rust': rust, 'rough': rough, 'metal': metal, 'power': power}
 
 # ---------------------------------------------------------------- materials
 
@@ -62,7 +81,7 @@ def out(t, shader, m): o = N(t, 'ShaderNodeOutputMaterial'); t.links.new(shader,
 
 def plaster(name, base, second=None, rust=0.25, grime=1.0, rough=0.82, ground=0.0, wet=0.0):
     """Painted concrete: big patches of tone, long stains down the wall, dirt at the foot, rust that ran."""
-    m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']; z = N(t, 'ShaderNodeSeparateXYZ', i={0: p}).outputs[2]
+    paint_of(name, 'plaster', base, rust, rough, wet); m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']; z = N(t, 'ShaderNodeSeparateXYZ', i={0: p}).outputs[2]
     big = noise(t, p, .33, 3.0); patch = N(t, 'ShaderNodeTexVoronoi', i={'Vector': N(t, 'ShaderNodeMapping', i={'Vector': p, 'Scale': (.42, .42, .62)}).outputs[0], 'Scale': 1.0, 'Randomness': .9}, distance='CHEBYCHEV').outputs['Color']
     tone = N(t, 'ShaderNodeSeparateColor', i={0: patch}).outputs[0]
     c = mix(t, step(t, big, .35, .68), base, second or tuple(v * .62 for v in base))
@@ -79,7 +98,7 @@ def plaster(name, base, second=None, rust=0.25, grime=1.0, rough=0.82, ground=0.
 
 def tin(name, base, rust=.55, wave=.105, metal=.35):
     """Corrugated sheet: the wave runs along the wall whichever way it faces."""
-    m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']
+    paint_of(name, 'tin', base, rust, .52, metal); m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']
     side = N(t, 'ShaderNodeVectorMath', operation='CROSS_PRODUCT', i={0: g.outputs['True Normal'], 1: (0, 0, 1)}).outputs[0]
     u = N(t, 'ShaderNodeVectorMath', operation='DOT_PRODUCT', i={0: p, 1: side}).outputs['Value']
     w = mth(t, 'SINE', mth(t, 'MULTIPLY', u, 2 * math.pi / wave)); sheet = mth(t, 'FLOOR', mth(t, 'DIVIDE', u, .92)); tone = N(t, 'ShaderNodeTexWhiteNoise', noise_dimensions='1D', i={'W': sheet}).outputs[0]
@@ -92,7 +111,7 @@ def tin(name, base, rust=.55, wave=.105, metal=.35):
 
 
 def paint(name, base, rust=.4, rough=.5, metal=.25):
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; c = mix(t, step(t, noise(t, p, .9, 3.0), .35, .7), base, tuple(v * .55 for v in base))
+    paint_of(name, 'paint', base, rust, rough, metal); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; c = mix(t, step(t, noise(t, p, .9, 3.0), .35, .7), base, tuple(v * .55 for v in base))
     c = mix(t, mth(t, 'MULTIPLY', step(t, noise(t, p, 2.3, 6.0, rough=.7), .53, .63), rust), c, (.17, .06, .024))
     s = N(t, 'ShaderNodeBsdfPrincipled', i={'Base Color': c, 'Roughness': rough, 'Metallic': metal, 'Normal': N(t, 'ShaderNodeBump', i={'Strength': .2, 'Distance': .02, 'Height': noise(t, p, 9.0, 4.0)}).outputs[0]})
     return out(t, s.outputs[0], m)
@@ -100,7 +119,7 @@ def paint(name, base, rust=.4, rough=.5, metal=.25):
 
 def slabs(name, base=(.105, .115, .115), wet=.5, long=1.25, short=.62, turn=0.0, joint=.022):
     """Stone slabs that have sunk unevenly; water stands in the hollows."""
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; q = N(t, 'ShaderNodeMapping', i={'Vector': p, 'Rotation': (0, 0, turn)}).outputs[0]
+    paint_of(name, 'slabs', base, wet, long, short); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; q = N(t, 'ShaderNodeMapping', i={'Vector': p, 'Rotation': (0, 0, turn)}).outputs[0]
     k = N(t, 'ShaderNodeTexBrick', i={'Vector': q, 'Scale': 1.0, 'Mortar Size': joint, 'Mortar Smooth': .3, 'Brick Width': long, 'Row Height': short, 'Color1': (.62, .62, .62, 1), 'Color2': (1.25, 1.25, 1.25, 1), 'Mortar': (.12, .12, .12, 1)}, offset=.5)
     c = mix(t, 1.0, base, k.outputs[0], 'MULTIPLY'); c = mix(t, mth(t, 'MULTIPLY', step(t, noise(t, p, .5, 4.0), .42, .7), .6), c, tuple(v * .45 for v in base))
     c = mix(t, mth(t, 'MULTIPLY', step(t, noise(t, p, 1.7, 5.0), .60, .72), .55), c, (.10, .062, .036))
@@ -114,7 +133,7 @@ def slabs(name, base=(.105, .115, .115), wet=.5, long=1.25, short=.62, turn=0.0,
 
 def rock(name, base=(.040, .046, .048), frost=.35, moss=.35):
     """Black volcanic rock in broken planes, wet where it is steep, moss and rime where it is not."""
-    m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']; up = N(t, 'ShaderNodeSeparateXYZ', i={0: g.outputs['Normal']}).outputs[2]
+    paint_of(name, 'rock', base, frost, moss); m, t = _tree(name); g = N(t, 'ShaderNodeNewGeometry'); p = g.outputs['Position']; up = N(t, 'ShaderNodeSeparateXYZ', i={0: g.outputs['Normal']}).outputs[2]
     cell = N(t, 'ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': .55, 'Randomness': 1.0}).outputs['Color']; tone = N(t, 'ShaderNodeSeparateColor', i={0: cell}).outputs[0]
     c = mix(t, tone, tuple(v * .55 for v in base), tuple(v * 2.1 for v in base)); c = mix(t, mth(t, 'MULTIPLY', step(t, noise(t, p, .3, 5.0), .5, .7), .6), c, (.085, .066, .05))
     n = noise(t, p, 1.1, 5.0); c = mix(t, mth(t, 'MULTIPLY', step(t, mth(t, 'ADD', up, mth(t, 'MULTIPLY', n, .9)), 1.02, 1.32), moss), c, (.050, .072, .034))
@@ -124,19 +143,19 @@ def rock(name, base=(.040, .046, .048), frost=.35, moss=.35):
 
 
 def glow(name, colour, power, ribs=0.0, uneven=.35):
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; f = mth(t, 'ADD', 1.0 - uneven, mth(t, 'MULTIPLY', noise(t, p, .8, 2.0), uneven * 2.0))
+    paint_of(name, 'glow', colour, uneven, power=power); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; f = mth(t, 'ADD', 1.0 - uneven, mth(t, 'MULTIPLY', noise(t, p, .8, 2.0), uneven * 2.0))
     e = N(t, 'ShaderNodeEmission', i={'Color': (*colour, 1), 'Strength': mth(t, 'MULTIPLY', f, power)}); return out(t, e.outputs[0], m)
 
 
 def flow(name, foam=.5, base=(.030, .062, .064)):
     """Water that runs: it takes the sky and carries white streaks."""
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; n = noise(t, p, 1.0, 5.0, stretch=(1.5, 1.5, .35), rough=.65); c = mix(t, mth(t, 'MULTIPLY', step(t, n, .53, .64), foam), base, (.62, .72, .72))
+    paint_of(name, 'water', base, foam); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; n = noise(t, p, 1.0, 5.0, stretch=(1.5, 1.5, .35), rough=.65); c = mix(t, mth(t, 'MULTIPLY', step(t, n, .53, .64), foam), base, (.62, .72, .72))
     s = N(t, 'ShaderNodeBsdfPrincipled', i={'Base Color': c, 'Roughness': .07, 'Normal': N(t, 'ShaderNodeBump', i={'Strength': .5, 'Distance': .05, 'Height': noise(t, p, 3.0, 3.0)}).outputs[0]}); s.inputs['Specular IOR Level'].default_value = .9; return out(t, s.outputs[0], m)
 
 
 def lantern(name, colour, power):
     """The skin of a lit box: tubes behind it show as brighter bands, dirt has settled at its foot."""
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; z = N(t, 'ShaderNodeSeparateXYZ', i={0: p}).outputs[2]
+    paint_of(name, 'lantern', colour, power=power * 2.4); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; z = N(t, 'ShaderNodeSeparateXYZ', i={0: p}).outputs[2]
     band = mth(t, 'ADD', .62, mth(t, 'MULTIPLY', mth(t, 'SINE', mth(t, 'MULTIPLY', z, 9.0)), .22)); dirt = step(t, noise(t, p, 1.0, 5.0, stretch=(1.1, 1.1, .5)), .30, .62); dead = N(t, 'ShaderNodeSeparateColor', i={0: N(t, 'ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': .42}).outputs['Color']}).outputs[0]
     f = mth(t, 'MULTIPLY', mth(t, 'MULTIPLY', band, mth(t, 'ADD', .38, mth(t, 'MULTIPLY', dirt, .75))), mth(t, 'ADD', .45, mth(t, 'MULTIPLY', step(t, dead, .10, .30), .75)))
     c = mix(t, mth(t, 'MULTIPLY', dirt, .8), (colour[0] * .9, colour[1] * .62, colour[2] * .45), (colour[0], min(1, colour[1] * 1.35), colour[2] * 2.1)); e = N(t, 'ShaderNodeEmission', i={'Color': c, 'Strength': mth(t, 'MULTIPLY', f, power * 2.4)}); return out(t, e.outputs[0], m)
@@ -155,14 +174,14 @@ def card(at, wide, high, cam, m):
 
 def pane(name, colour, power):
     """A lit window: every room has a light of its own, a blind, a shape behind the glass."""
-    m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; room = N(t, 'ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': .36}).outputs['Color']; s3 = N(t, 'ShaderNodeSeparateColor', i={0: room})
+    paint_of(name, 'pane', colour, power=power); m, t = _tree(name); p = N(t, 'ShaderNodeNewGeometry').outputs['Position']; room = N(t, 'ShaderNodeTexVoronoi', i={'Vector': p, 'Scale': .36}).outputs['Color']; s3 = N(t, 'ShaderNodeSeparateColor', i={0: room})
     c = mix(t, s3.outputs[1], colour, (colour[0], colour[1] * .72, colour[2] * .42)); c = mix(t, step(t, s3.outputs[2], .80, .86), c, (.55, .85, .80)); z = N(t, 'ShaderNodeSeparateXYZ', i={0: p}).outputs[2]
     shape = step(t, noise(t, p, 1.5, 2.0, stretch=(1.4, 1.4, .8)), .50, .56); f = mth(t, 'MULTIPLY', mth(t, 'ADD', .35, mth(t, 'MULTIPLY', s3.outputs[0], .95)), mth(t, 'SUBTRACT', 1.0, mth(t, 'MULTIPLY', shape, .62)))
     e = N(t, 'ShaderNodeEmission', i={'Color': c, 'Strength': mth(t, 'MULTIPLY', f, power)}); g = N(t, 'ShaderNodeBsdfGlossy', i={'Roughness': .08, 'Color': (.12, .13, .14, 1)}); a = N(t, 'ShaderNodeAddShader', i={0: e.outputs[0], 1: g.outputs[0]}); return out(t, a.outputs[0], m)
 
 
 def glass(name):
-    m, t = _tree(name); s = N(t, 'ShaderNodeBsdfPrincipled', i={'Base Color': (.008, .012, .014, 1), 'Roughness': .12}); return out(t, s.outputs[0], m)
+    paint_of(name, 'glass', (.008, .012, .014), rough=.12); m, t = _tree(name); s = N(t, 'ShaderNodeBsdfPrincipled', i={'Base Color': (.008, .012, .014, 1), 'Roughness': .12}); return out(t, s.outputs[0], m)
 
 
 def shaft(name, colour, power):
@@ -174,24 +193,35 @@ def shaft(name, colour, power):
 
 # ---------------------------------------------------------------- masses
 
+def _volume(v, faces):
+    """Of a closed thing: more than nothing when its faces look outwards."""
+    c = [sum(p[i] for p in v) / len(v) for i in range(3)]; t = 0.0
+    for f in faces:
+        a = [v[f[0]][i] - c[i] for i in range(3)]
+        for j in range(1, len(f) - 1): b = [v[f[j]][i] - c[i] for i in range(3)]; d = [v[f[j + 1]][i] - c[i] for i in range(3)]; t += a[0] * (b[1] * d[2] - b[2] * d[1]) + a[1] * (b[2] * d[0] - b[0] * d[2]) + a[2] * (b[0] * d[1] - b[1] * d[0])
+    return t / 6
+
+
 class Part:
     """Gathers planes and makes one object of them."""
 
-    def __init__(s, name): s.name, s.v, s.f, s.m, s.mats, s.uv = name, [], [], [], [], []
+    def __init__(s, name): s.name, s.v, s.f, s.m, s.mats, s.uv, s.both = name, [], [], [], [], [], []
 
     def mat(s, m):
         if m not in s.mats: s.mats.append(m)
         return s.mats.index(m)
 
-    def add(s, verts, faces, m, uv=None):
-        k = len(s.v); s.v += [tuple(v) for v in verts]; i = s.mat(m)
-        for n, f in enumerate(faces): s.f.append([k + a for a in f]); s.m.append(i); s.uv.append(uv[n] if uv else None)
+    def add(s, verts, faces, m, uv=None, fine=None):
+        """One primitive. fine: how thick it is, metres; what is lit is seen from further away."""
+        if fine is not None and fine * (3.0 if m.name in PAINTS and PAINTS[m.name]['power'] else 1.0) < THIN[DETAIL]: return
+        k = len(s.v); verts = [tuple(v) for v in verts]; s.v += verts; i = s.mat(m); vol = _volume(verts, faces); both = abs(vol) < 1e-7
+        for n, f in enumerate(faces): s.f.append([k + a for a in (f if vol >= 0 or both else reversed(f))]); s.m.append(i); s.uv.append(uv[n] if uv else None); s.both.append(both)
 
     def box(s, x0, y0, z0, x1, y1, z1, m, at=None, skip=''):
         v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         if at is not None: v = [at @ Vector(p) for p in v]
         f = {'d': (0, 3, 2, 1), 'u': (4, 5, 6, 7), 'f': (0, 1, 5, 4), 'r': (1, 2, 6, 5), 'b': (2, 3, 7, 6), 'l': (3, 0, 4, 7)}
-        s.add(v, [q for k, q in f.items() if k not in skip], m)
+        s.add(v, [q for k, q in f.items() if k not in skip], m, fine=sorted((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)))[1])
 
     def prism(s, poly, a, b, m, at=None, axis='x', caps=True):
         """A profile (across, up) drawn along the street from a to b."""
@@ -200,33 +230,34 @@ class Part:
         if at is not None: v = [at @ Vector(p) for p in v]
         f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         if caps: f += [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-        s.add(v, f, m)
+        s.add(v, f, m, fine=sorted((abs(b - a), *(max(q[i] for q in poly) - min(q[i] for q in poly) for i in (0, 1))))[1])
 
     def tube(s, pts, r, m, at=None, n=10, flange=0.0, flange_mat=None):
-        pts = [Vector(p) for p in pts]
+        pts = [Vector(p) for p in pts]; n = max(4, round(n * SIDES[DETAIL])); flange = 0.0 if DETAIL else flange
         if at is not None: pts = [at @ p for p in pts]
         for a, b in zip(pts, pts[1:]):
             d = b - a; L = d.length
             if L < 1e-4: continue
             q = d.to_track_quat('Z', 'Y').to_matrix(); ring = [q @ Vector((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), 0)) for i in range(n)]
-            s.add([a + w for w in ring] + [b + w for w in ring], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))], m)
+            s.add([a + w for w in ring] + [b + w for w in ring], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))], m, fine=2 * r)
             if flange > 0.0:
                 c = max(1, int(L / flange))
                 for j in range(c + 1):
                     o = a + d * (j / c); R = r * 1.16; h = min(.05 + r * .12, .12); u = d.normalized() * h * .5; ring2 = [w * (R / r) for w in ring]
                     s.add([o - u + w for w in ring2] + [o + u + w for w in ring2], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))], flange_mat or m)
-        for p in pts[1:-1]: s.ball(p, r * 1.04, m)
+        if r > .03: [s.ball(p, r * 1.04, m) for p in pts[1:-1]]
 
     def ball(s, c, r, m, n=8, k=5):
+        n, k = max(4, round(n * SIDES[DETAIL])), max(3, round(k * SIDES[DETAIL]))
         v = [c + Vector((r * math.sin(math.pi * j / k) * math.cos(2 * math.pi * i / n), r * math.sin(math.pi * j / k) * math.sin(2 * math.pi * i / n), r * math.cos(math.pi * j / k))) for j in range(k + 1) for i in range(n)]
-        s.add(v, [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(k) for i in range(n)], m)
+        s.add(v, [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(k) for i in range(n)], m, fine=2 * r)
 
     def bar(s, a, b, w, m, at=None):
         """A square bar from a to b."""
         a, b = Vector(a), Vector(b)
         if at is not None: a, b = at @ a, at @ b
         d = b - a; q = d.to_track_quat('Z', 'Y').to_matrix(); c = [q @ Vector((i * w / 2, j * w / 2, 0)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        s.add([a + w for w in c] + [b + w for w in c], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)], m)
+        s.add([a + w for w in c] + [b + w for w in c], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)], m, fine=w)
 
     def rail(s, pts, m, at=None, high=1.05, every=1.5, w=.05):
         for a, b in zip(pts, pts[1:]):
@@ -238,6 +269,8 @@ class Part:
         a, b = Vector(a), Vector(b); s.tube([a.lerp(b, i / n) - Vector((0, 0, sag * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)], r, m, at, 4)
 
     def done(s, bevel=0.0, smooth=False):
+        HELD.append((GROUP, s.v, s.f, [s.mats[i].name for i in s.m], s.both))
+        if not DRAWS: return None
         me = bpy.data.meshes.new(s.name); me.from_pydata(s.v, [], s.f);
         for m in s.mats: me.materials.append(m)
         me.polygons.foreach_set('material_index', s.m)
@@ -269,6 +302,20 @@ class Kit:
         s.warm = glow('warm', (1.0, .55, .18), 3.6, uneven=.1); s.canopy = lantern('canopy', (1.0, .43, .10), 1.0); s.lamp = glow('lamp', (1.0, .72, .38), 40.0, uneven=0.0); s.tube = glow('tube', (.72, .95, 1.0), 16.0, uneven=0.0); s.sign_red = glow('sign_red', (1.0, .11, .05), 3.6, uneven=.3); s.sign_teal = glow('sign_teal', (.12, .80, .66), 2.6, uneven=.3); s.shopwall = pane('shopwall', (1.0, .66, .30), 3.4)
         s.lit = pane('lit', (1.0, .60, .24), 2.6); s.glass = glass('glass'); s.paving = slabs('paving'); s.floor = slabs('floor', base=(.095, .100, .096), wet=.2, long=.8, short=.8); s.water = flow('water', .35); s.fall = flow('fall', 1.0, (.30, .38, .38)); s.cloth = [paint('cloth%d' % i, c, rust=0.0, rough=.95, metal=0.0) for i, c in enumerate(((.26, .22, .17), (.20, .055, .040), (.055, .105, .115), (.30, .27, .24), (.10, .11, .10)))]
         s.faded = paint('faded', (.30, .27, .20), rust=.75, rough=.9, metal=0.0); s.fresh = random.Random(1); s.street_power = 900
+
+    def lamp_at(s, what, at, energy, colour, size):
+        """What gives light: a shop (a wide lamp under its ceiling), a door (a bulb over it), a street lamp (down)."""
+        LAMPS.append((GROUP, what, at.copy()))
+        if not DRAWS: return
+        L = bpy.data.lights.new(what, {'shop': 'AREA', 'door': 'POINT', 'street': 'SPOT'}[what]); L.energy = energy; L.color = colour
+        if what == 'shop': L.shape = 'RECTANGLE'; L.size, L.size_y = size
+        else: L.shadow_soft_size = size
+        if what == 'street': L.spot_size = math.radians(125); L.spot_blend = .6
+        o = bpy.data.objects.new(what, L); bpy.context.scene.collection.objects.link(o); o.matrix_world = at
+
+    def flood(s, kind, at, look, energy, colour, size, spot=60, blend=.5):
+        """Cold light from high up: the floodlights of the tower, and what the sky leaves of itself between two walls."""
+        if DRAWS: light(kind, at, look, energy, colour, size, spot, blend)['cold'] = True
 
     # -- openings: real depth, never a picture on a wall
     def window(s, p, x, z, w, h, at, lit, r, kind=0):
@@ -338,13 +385,17 @@ class Kit:
 
     def word(s, text, at, size, m, tilt=0.0, wide=None, deep=.03, vertical=False):
         """Letters that stand on a wall and look at the street (+y)."""
-        c = bpy.data.curves.new('word', 'FONT'); c.body = '\n'.join(text) if vertical else text; c.font = bpy.data.fonts.load(FONT, check_existing=True); c.size = size; c.extrude = deep; c.align_x = 'CENTER'; c.align_y = 'CENTER' if vertical else 'BOTTOM'; c.space_line = .82
+        if DETAIL == 2 and size < .5: return None
+        c = bpy.data.curves.new('word', 'FONT'); c.body = '\n'.join(text) if vertical else text; c.font = bpy.data.fonts.load(FONT, check_existing=True); c.size = size; c.extrude = 0.0 if DETAIL else deep; c.align_x = 'CENTER'; c.align_y = 'CENTER' if vertical else 'BOTTOM'; c.space_line = .82; c.resolution_u = (3, 2, 1)[DETAIL]
         o = bpy.data.objects.new('word', c); bpy.context.scene.collection.objects.link(o); c.materials.append(m); bpy.context.view_layer.update()
         k = 1.0 if wide is None or o.dimensions.x < wide else wide / o.dimensions.x
-        o.matrix_world = at @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Rotation(math.pi / 2 + tilt, 4, 'X') @ Matrix.Diagonal((k, k, 1, 1)); return o
+        o.matrix_world = at @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Rotation(math.pi / 2 + tilt, 4, 'X') @ Matrix.Diagonal((k, k, 1, 1)); bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); HELD.append((GROUP, [tuple(o.matrix_world @ v.co) for v in me.vertices], [list(q.vertices) for q in me.polygons], [m.name] * len(me.polygons), [False] * len(me.polygons))); bpy.data.meshes.remove(me)
+        if not DRAWS: bpy.data.objects.remove(o); bpy.data.curves.remove(c); return None
+        return o
 
     def column(s, p, x, y, z0, z1, at, r=.62, m=None):
-        m = m or s.heavy; n = 12
+        m = m or s.heavy; n = max(6, round(12 * SIDES[DETAIL]))
         def drum(R0, R1, a, b): p.add([at @ Vector((x + R * math.cos(2 * math.pi * i / n), y + R * math.sin(2 * math.pi * i / n), h)) for R, h in ((R0, a), (R1, b)) for i in range(n)], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))], m)
         h = z1 - z0; drum(r * 1.32, r * 1.32, z0, z0 + .32); drum(r * 1.32, r, z0 + .32, z0 + .62); drum(r, r * .94, z0 + .62, z1 - .85); drum(r * .94, r * 1.42, z1 - .85, z1 - .42); drum(r * 1.42, r * 1.42, z1 - .42, z1)
         for a in (.38, .5): drum(r * 1.13, r * 1.13, z0 + h * a, z0 + h * a + .13)
@@ -357,14 +408,14 @@ class Kit:
             p.box(x + .15, -.28, z, x + w - .15, .22, z + .98, r.choice([s.wood, s.tin[1], s.tin[0]]), at); p.box(x + .05, -.36, z + .98, x + w - .05, .42, z + 1.05, s.wood, at)
             for j in range(int(w / .55)): c = x + .4 + j * .55; q = r.random(); p.tube([(c, -.05, z + 1.05), (c, -.05, z + 1.05 + r.uniform(.12, .34))], r.uniform(.05, .13), r.choice([s.pale, s.red, s.dark, s.rust]), at, 8)
             p.box(x + .2, -.2, z + h - .5, x + w - .2, -.14, z + h - .02, r.choice([s.cloth[1], s.cloth[2]]), at); [p.box(x + .2 + i * (w - .4) / 5 + .02, -.19, z + h - 1.0, x + .2 + (i + 1) * (w - .4) / 5 - .02, -.15, z + h - .5, s.cloth[1], at) for i in range(5)]
-            L = bpy.data.lights.new('shop', 'AREA'); L.energy = 150; L.color = (1.0, .66, .34); L.shape = 'RECTANGLE'; L.size = w * .7; L.size_y = .8; o = bpy.data.objects.new('shop', L); bpy.context.scene.collection.objects.link(o); o.matrix_world = at @ Matrix.Translation((x + w / 2, -.7, z + h - .12)) @ Matrix.Rotation(math.radians(-24), 4, 'X')
+            s.lamp_at('shop', at @ Matrix.Translation((x + w / 2, -.7, z + h - .12)) @ Matrix.Rotation(math.radians(-24), 4, 'X'), 150, (1.0, .66, .34), (w * .7, .8))
         elif kind == 'hatch':
             back = -1.0; p.add([at @ Vector(v) for v in ((x, back, z), (x + w, back, z), (x + w, back, z + h), (x, back, z + h))], [(0, 1, 2, 3)], s.shopwall); p.box(x, back, z - .02, x + w, 0, z, s.pale, at); [p.box(x + .2 + j * .32, back + .04, z + .5, x + .2 + j * .32 + r.uniform(.12, .24), back + .2, z + .5 + r.uniform(.14, .42), r.choice([s.red, s.pale, s.pipe[2], s.dark]), at) for j in range(int((w - .4) / .32))]; p.box(x + .1, back, z + .46, x + w - .1, back + .24, z + .5, s.wood, at)
         elif kind == 'shut':
             p.box(x + .12, -.22, z, x + w - .12, -.12, z + h - .35, r.choice(s.tin), at); p.box(x, -.3, z + h - .4, x + w, .1, z + h, s.iron, at); [p.box(e, -.25, z, e + .12, .02, z + h, s.iron, at) for e in (x, x + w - .12)]
         else:
             p.box(x, -.3, z, x + w, -.02, z + h, s.wall[r.randrange(4)], at); p.box(x + w / 2 - .55, -.03, z, x + w / 2 + .55, .03, z + 2.15, s.pipe[2], at); p.box(x + w / 2 - .68, -.03, z + 2.15, x + w / 2 + .68, .12, z + 2.3, s.stone, at); p.box(x + w / 2 - .3, .0, z + 2.42, x + w / 2 + .3, .16, z + 2.56, s.lamp, at)
-            L = bpy.data.lights.new('door', 'POINT'); L.energy = 60; L.color = (1, .68, .36); L.shadow_soft_size = .15; o = bpy.data.objects.new('door', L); bpy.context.scene.collection.objects.link(o); o.matrix_world = at @ Matrix.Translation((x + w / 2, .5, z + 2.35))
+            s.lamp_at('door', at @ Matrix.Translation((x + w / 2, .5, z + 2.35)), 60, (1, .68, .36), .15)
         if name: p.box(x + .1, .0, z + h + .05, x + w - .1, .12, z + h + .55, s.dark, at); s.word(name, at @ place(x + w / 2, .125, z + h + .12), .36, s.warm, wide=w * .85)
 
     def guts(s, p, W, z0, z1, at, r, big=True):
@@ -421,7 +472,7 @@ class Kit:
 
     def lampost(s, p, x, y, at, h=5.4, arm=1.4):
         p.tube([(x, y, 0), (x, y, h), (x, y + arm, h + .25)], .07, s.iron, at, 8); p.box(x - .16, y + arm - .5, h + .12, x + .16, y + arm + .2, h + .24, s.dark, at); p.box(x - .11, y + arm - .45, h + .09, x + .11, y + arm + .15, h + .125, s.lamp, at)
-        L = bpy.data.lights.new('street', 'SPOT'); L.energy = s.street_power; L.color = (1.0, .66, .32); L.spot_size = math.radians(125); L.spot_blend = .6; L.shadow_soft_size = .2; o = bpy.data.objects.new('street', L); bpy.context.scene.collection.objects.link(o); o.matrix_world = at @ Matrix.Translation((x, y + arm - .15, h + .05))
+        s.lamp_at('street', at @ Matrix.Translation((x, y + arm - .15, h + .05)), s.street_power, (1.0, .66, .32), .2)
 
     def clutter(s, p, x, y, at, r, n=6, spread=1.3):
         for i in range(n):

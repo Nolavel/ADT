@@ -2,13 +2,13 @@
 # dump.gd: what the sketches of streets (README.md) take from the game: the heights of the
 # island, where its towers stand, and people of the crowd in the middle of a movement.
 #
-#   godot --headless --path . -s tools/street_sketch/dump.gd
+#   godot --headless --path . -s tools/street_kit/dump.gd
 #
-# Writes into tools/street_sketch/build/, which is not kept in the repository.
+# Writes into tools/street_kit/build/, which is not kept in the repository.
 # =============================================================================
 extends SceneTree
 
-const OUT: String = "res://tools/street_sketch/build/"
+const OUT: String = "res://tools/street_kit/build/"
 ## Metres between two heights, and how many of them along a side.
 const CELL: float = 5.0
 const COUNT: int = 701

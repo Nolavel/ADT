@@ -32,7 +32,7 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 | Pass | 2.7 km | over the lowest saddle, 240 m, up to 20 %, 14 m clear of every tower |
 | Stairs | 152 | down the fall line, every 80–130 m |
 
-The lines are data: `tools/street_sketch/island_streets.json`.
+The lines are data: `tools/street_kit/island_streets.json`.
 
 ## The slope across a street picks its profile
 
