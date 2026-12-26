@@ -34,3 +34,12 @@ ordinary parcels. Keep one dominant skyline landmark per station catchment.
 Run Blender 4.3 in background with study.py and ADT_STUDY set to a writable output folder.
 The saved scene contains the clay comparison. The last render switches to black silhouettes
 in memory. The individual parts are editable design geometry, without LOD or collision.
+
+## Maruyama
+
+Run `python3 tools/tower_study/summit.py` instead of the Blender export command
+above to bake only the summit. Each exporter replaces the intermediate file.
+Use the same Godot bake and check commands. Keep its local transitions near
+780 and 2280 m (world Y 1000 and 2500). The authored tower occupies the old
+3700 m scene paths, including a separate 30 m foundation below its origin.
+The surrounding traffic spirals limit all points to a radius of 51 m.

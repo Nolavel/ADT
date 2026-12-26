@@ -213,6 +213,12 @@ const SHUT: int = 2
 const HUB_HALF := Vector2(88, 53)
 
 
+func _authored_half(id: String) -> Vector2:
+	if id == "landmark":
+		return Vector2(44, 44)
+	return HUB_HALF if CityLayout.HUBS.has(id) else Vector2.ZERO
+
+
 ## Row by row along the city, column by column across it. Before, in and behind a tower
 ## the line goes straight. What it may not do is touch a corner.
 func _find_through_line(is_along_x: bool, is_high: bool, kept_off: Array[PackedFloat32Array]) -> Dictionary:
@@ -236,8 +242,9 @@ func _find_through_line(is_along_x: bool, is_high: bool, kept_off: Array[PackedF
 			continue
 		var half := _get_half(tower, height - foot.y)
 		var full: Vector2 = tower["footprint"] * 0.5
-		if CityLayout.HUBS.has(tower["id"]):
-			full = HUB_HALF
+		var authored := _authored_half(tower["id"])
+		if authored != Vector2.ZERO:
+			full = authored
 			half = Vector2.ZERO
 		var deep := full.x if is_along_x else full.y
 		var open := (half.y if is_along_x else half.x) - TowerPortals.SIZE.x * 0.5 - TowerPortals.LEAST_WALL if half != Vector2.ZERO else -1.0
@@ -500,10 +507,11 @@ func _add_line(title: String, stratum: int, middle: PackedVector3Array, is_ring:
 func _collect_boxes() -> void:
 	for t in _towers.size():
 		var tower := _towers[t]
-		if CityLayout.HUBS.has(tower["id"]):
-			var corner := Vector3(HUB_HALF.x, 20, HUB_HALF.y)
+		var authored := _authored_half(tower["id"])
+		if authored != Vector2.ZERO:
+			var corner := Vector3(authored.x, 30, authored.y)
 			_add_box(AABB((tower["position"] as Vector3) - corner,
-				Vector3(2 * HUB_HALF.x, tower["height"] + 20, 2 * HUB_HALF.y)), t)
+				Vector3(2 * authored.x, tower["height"] + 30, 2 * authored.y)), t)
 			continue
 		var footprint: Vector2 = tower["footprint"]
 		for part: Dictionary in _layout._build_mass_parts(Vector3(footprint.x, tower["height"], footprint.y),

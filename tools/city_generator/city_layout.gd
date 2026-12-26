@@ -551,7 +551,7 @@ func build_library(placements: Array[Dictionary], keep_built: bool = false) -> D
 		var content_path: String = "%s/%s.tscn" % [CONTENT_DIR, key]
 		var sil_path: String = "%s/%s_silhouette.tscn" % [SILHOUETTE_DIR, key]
 		library[key] = {"content": content_path, "silhouette": sil_path}
-		if key in HUBS.values():
+		if key in HUBS.values() or key == "twr_72x72_h3700_rock":
 			# The authored scenes own their mesh and collision even on a full rebuild.
 			if not FileAccess.file_exists(content_path) or not FileAccess.file_exists(sil_path):
 				push_error("Missing baked hub: " + key)
