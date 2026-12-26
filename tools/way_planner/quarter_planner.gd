@@ -14,6 +14,8 @@ class_name QuarterPlanner
 
 ## As steep as steps go that end on the ground, up for each metre ahead.
 const STEEPNESS: float = 0.55
+## How deep the masonry of a gate of the gallery is, metres.
+const GATE: float = 4.0
 ## A neighbour no farther up or down than this is walked over to, metres.
 const LEVEL_WITH: float = 0.55
 ## Ground farther down than that beside an edge gets a railing.
@@ -33,6 +35,10 @@ var _others: Array[WayLine] = []
 ## Flights that end on the ground: { head, ahead, width }. How long they are one knows only
 ## when the ground has been cut to everything else.
 var _descents: Array[Dictionary] = []
+## Edges where something of another quarter begins: the point and how far round it.
+var _left_open: Array[Vector4] = []
+## Floors that have no railing, whatever is beside them.
+var _bare: Dictionary[int, bool] = {}
 
 
 func _init(tree: SceneTree, title: String, others: Array[WayLine]) -> void:
@@ -53,6 +59,12 @@ func add_flight(foot: Vector3, head: Vector3, width: float, kind: DeckPlates.Kin
 	_add_flight(frame * foot, frame * head, width, kind)
 
 
+## No railing that near to a point: there a flight or a bridge of somebody else comes up.
+func leave_open(at: Vector3, reach: float) -> void:
+	var place := frame * at
+	_left_open.append(Vector4(place.x, place.y, place.z, reach))
+
+
 ## Down from there to wherever the ground is.
 func add_flight_down(head: Vector3, towards: Vector3, width: float) -> void:
 	_descents.append({"head": frame * head, "ahead": (frame.basis * towards).normalized(), "width": width})
@@ -68,7 +80,7 @@ func add_house(kit: StringName, at: Vector3, yaw: float = 0.0, sunk: float = 0.0
 
 
 func add_stall(at: Vector3, yaw: float) -> void:
-	plan.stalls.append(_place(at, yaw))
+	plan.stalls.append(_upright(_place(at, yaw)))
 
 
 func add_prop(kind: StringName, at: Vector3, yaw: float = 0.0) -> void:
@@ -80,7 +92,48 @@ func add_prop(kind: StringName, at: Vector3, yaw: float = 0.0) -> void:
 
 ## Somebody hangs about there and looks along +Z of it.
 func add_haunt(at: Vector3, yaw: float) -> void:
-	plan.haunts.append(_place(at, yaw))
+	plan.haunts.append(_upright(_place(at, yaw)))
+
+
+## Somebody works there from morning to evening, at what is before them along +Z.
+func add_job(at: Vector3, yaw: float) -> void:
+	plan.jobs.append(_upright(_place(at, yaw)))
+
+
+## The mouth of a tunnel: +Z of the place out of the mountain. The gate stands behind it, and
+## the ground is open there (GroundOpenings).
+func add_portal(title: String, at: Vector3, yaw: float) -> void:
+	plan.portals.append(_place(at, yaw))
+	plan.portal_titles.append(title)
+	_add_gate_block(&"gallery_mouth", frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -GATE * 0.5)))
+
+
+## Inside of the mountain, where one run of the gallery meets the next.
+func add_knee(middle: Vector3, ahead: Vector3) -> void:
+	_add_gate_block(&"gallery_gate", frame * Transform3D(Basis.looking_at(Vector3(ahead.x, 0.0, ahead.z), Vector3.UP), middle))
+
+
+## A run of the great gallery (Gallery) from a point on: `ahead` says where to and how steeply, the
+## light comes from the left. What is in its bays comes in turn from `kinds`. In the mountain
+## the ground over it stays as it is. Returns the frame of it: -Z along the walk.
+func add_gallery(from: Vector3, ahead: Vector3, bays: int, kinds: Array[StringName], is_open: bool = false) -> Transform3D:
+	const UNDER: float = 0.02
+	var was := frame
+	var run := was * Transform3D(Basis.looking_at(ahead.normalized(), Vector3.UP), from)
+	var long := bays * Gallery.BAY
+	frame = run
+	_bare[plan.places.size()] = true
+	if is_open:
+		add_floor(Rect2(-10.8, -long, 19.6, long), 0.0)
+	else:
+		add_floor(Rect2(-6.9, -long, 14.4, long), 0.0, DeckPlates.Kind.BORE)
+	for i in bays:
+		add_house(kinds[i % kinds.size()], Vector3(0.0, UNDER, -(i + 0.5) * Gallery.BAY))
+	plan.galleries.append(run)
+	plan.gallery_bays.append(bays)
+	plan.gallery_is_open.append(1 if is_open else 0)
+	frame = was
+	return run
 
 
 ## A row of the same thing on one floor: x, z, and which way it looks, degrees. Benches,
@@ -138,7 +191,7 @@ func finish() -> void:
 				break
 		_add_flight(foot, descent["head"], descent["width"], DeckPlates.Kind.STEPS)
 	for plate in plan.places.size():
-		if plan.kinds[plate] != DeckPlates.Kind.PAD:
+		if plan.kinds[plate] != DeckPlates.Kind.PAD and not _bare.has(plate):
 			_rail_in(plate)
 	print("[QuarterPlanner] %s: %d plates, %d houses, %d doors, %d stalls, %d m of railing" % [
 		plan.title, plan.places.size(), plan.houses.size(), plan.doors.size(), plan.stalls.size(), roundi(_get_rails())])
@@ -146,6 +199,18 @@ func finish() -> void:
 
 func _place(at: Vector3, yaw: float) -> Transform3D:
 	return frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
+
+
+## On a floor that goes downhill people and what they use stand upright.
+func _upright(place: Transform3D) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, atan2(place.basis.z.x, place.basis.z.z)), place.origin)
+
+
+func _add_gate_block(kit: StringName, place: Transform3D) -> void:
+	plan.houses.append(place)
+	plan.kits.append(kit)
+	_bare[plan.places.size()] = true
+	_add_plate(DeckPlates.Kind.BORE, place, Vector2(17.0, GATE))
 
 
 func _add_plate(kind: DeckPlates.Kind, place: Transform3D, size: Vector2) -> void:
@@ -161,14 +226,14 @@ func _add_flight(foot: Vector3, head: Vector3, width: float, kind: DeckPlates.Ki
 
 ## What the kit has, in the terms of the quarter.
 func _open(kit: DoggerlandKits.Kit, house: Transform3D, is_sunk: bool) -> void:
-	var out := Basis(Vector3.UP, PI * 0.5)
+	var out := Basis(Vector3.UP, kit.front)
 	if not is_sunk:
 		for door in kit.doors:
-			plan.doors.append(house * Transform3D(out, door))
+			plan.doors.append(_upright(house * Transform3D(out, door)))
 	if kit.counter != Vector3.INF:
-		plan.stalls.append(house * Transform3D(out, kit.counter))
+		plan.stalls.append(_upright(house * Transform3D(out, kit.counter)))
 	for job in kit.jobs:
-		plan.jobs.append(house * job)
+		plan.jobs.append(_upright(house * job))
 	for lamp in kit.lamps:
 		_add_lamp(house * lamp)
 	if kit.hover != Vector3.INF:
@@ -233,6 +298,9 @@ func _is_a_drop(plate: int, edge: Vector3, out: Vector3) -> bool:
 	var point := edge + out * BEYOND
 	if _is_built_on(point):
 		return false
+	for open in _left_open:
+		if Vector3(open.x, open.y, open.z).distance_to(edge) < open.w:
+			return false
 	var above := false
 	for other in plan.get_near(point):
 		if other == plate or plan.kinds[other] == DeckPlates.Kind.PAD:

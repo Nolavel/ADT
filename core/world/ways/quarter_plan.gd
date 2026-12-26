@@ -32,6 +32,15 @@ const REACH_UP: float = 1.2
 @export var gates: Array[Transform3D] = []
 @export var gate_titles: PackedStringArray = PackedStringArray()
 @export var gate_widths: PackedFloat32Array = PackedFloat32Array()
+## Mouths of tunnels: on the floor in the middle, +Z out of the mountain, and what is written
+## over them.
+@export var portals: Array[Transform3D] = []
+@export var portal_titles: PackedStringArray = PackedStringArray()
+## Runs of the great gallery (Gallery): where each begins, how many bays it has, and whether it
+## goes along the slope outside and not through the mountain.
+@export var galleries: Array[Transform3D] = []
+@export var gallery_bays: PackedInt32Array = PackedInt32Array()
+@export var gallery_is_open: PackedByteArray = PackedByteArray()
 ## Lines from house to house, two points each. On some of them washing hangs.
 @export var lines: PackedVector3Array = PackedVector3Array()
 @export var washing: PackedInt32Array = PackedInt32Array()

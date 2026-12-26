@@ -32,6 +32,11 @@ const SIGN_RANGE: float = 130.0
 const GATE_HEIGHT: float = 4.3
 ## One grate in so many steams.
 const STEAMING: int = 4
+## The ledge along the wall of the great gallery, where one can sit: there is no model of it.
+const LEDGE: String = "ledge"
+## Over the mouth of a tunnel, from the middle of its floor.
+const PORTAL_SIGN: Vector3 = Vector3(-0.1, 18.98, 0.56)
+const PORTAL_LETTERS: float = 1.15
 ## Of the bench: the slats, and how far from the middle one sits.
 const SEAT: float = 0.54
 const SEATS: Array[float] = [-1.15, -0.5, 0.5, 1.15]
@@ -40,12 +45,20 @@ const SEATS: Array[float] = [-1.15, -0.5, 0.5, 1.15]
 var benches: Array[Array] = []
 
 var _numbers: Dictionary[String, int] = {}
+var _wells := WellLights.new()
 
 
 func _ready() -> void:
 	name = "LowerDoggerland"
+	add_child(_wells)
 	for plan in WayMap.quarters:
 		_build(plan)
+
+
+func on_world_ready(context: WorldContext) -> void:
+	var lighting := context.get_system(EnvironmentLightingSystem) as EnvironmentLightingSystem
+	lighting.city_lights_changed.connect(_wells.set_brightness)
+	_wells.set_brightness(lighting.city_lights)
 
 
 func _build(plan: QuarterPlan) -> void:
@@ -60,7 +73,18 @@ func _build(plan: QuarterPlan) -> void:
 		things[kind].append(plan.props[i])
 		_put_down(kind, plan.props[i])
 	for kind in things:
-		DoggerlandKits.lay_out(kind, things[kind], self)
+		if kind != LEDGE:
+			DoggerlandKits.lay_out(kind, things[kind], self)
+	for i in plan.galleries.size():
+		var gallery := Gallery.new(plan.gallery_bays[i], plan.gallery_is_open[i] > 0)
+		gallery.name = "Gallery%d" % _number("gallery")
+		gallery.transform = plan.galleries[i]
+		add_child(gallery)
+		if not gallery.is_open:
+			for bay in gallery.bays:
+				_wells.add(plan.galleries[i] * gallery.get_bay(bay))
+	for i in plan.portals.size():
+		_write(self, plan.portal_titles[i], PORTAL_LETTERS, plan.portals[i] * Transform3D(Basis.IDENTITY, PORTAL_SIGN))
 	for i in plan.hoists.size():
 		var lift := Lift.new(plan.rises[i])
 		lift.name = "RoofLift%d" % _number("lift")
@@ -115,23 +139,32 @@ func _put_up_house(kind: String, place: Transform3D) -> void:
 
 ## What is solid of a thing that stands about, and what else there is to it.
 func _put_down(kind: StringName, place: Transform3D) -> void:
+	if kind == LEDGE:
+		_add_seats(self, place, 0.0)
+		return
 	var prop := _make_solid("%s%d" % [String(kind).to_pascal_case(), get_child_count()], place)
 	match kind:
 		&"plaza_bench":
 			## Higher than one steps: nobody walks over it.
 			DoggerlandKits.add_box(prop, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.31, 0.0)), Vector3(3.2, StepClimber.MAX_STEP + 0.12, 0.66))
-			var places: Array[Transform3D] = []
-			for x in SEATS:
-				places.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, SEAT, 0.08)))
-			var bench := Seats.new(places)
-			bench.height = SEAT
-			prop.add_child(bench)
-			benches[-1].append(bench)
+			_add_seats(prop, Transform3D.IDENTITY, 0.08)
 		&"lantern_bollard":
 			DoggerlandKits.add_box(prop, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.56, 0.0)), Vector3(0.34, 1.12, 0.34))
 		&"drain_channel":
 			if get_child_count() % STEAMING == 0:
 				_steam_at(prop, Vector3(0.0, 0.05, 0.6), Vector2(1.9, 2.4), Vector2(40.0, 70.0))
+
+
+## Four places in a row that look along +Z.
+func _add_seats(on: Node3D, place: Transform3D, ahead: float) -> void:
+	var places: Array[Transform3D] = []
+	for x in SEATS:
+		places.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, SEAT, ahead)))
+	var bench := Seats.new(places)
+	bench.height = SEAT
+	bench.transform = place
+	on.add_child(bench)
+	benches[-1].append(bench)
 
 
 ## Nothing lights it out there: it is no brighter than the dusk.

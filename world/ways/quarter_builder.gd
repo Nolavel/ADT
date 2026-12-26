@@ -63,6 +63,9 @@ func build(parent: Node3D) -> void:
 				_add_bridge(plate, is_tilted)
 			DeckPlates.Kind.PAD:
 				continue
+			DeckPlates.Kind.BORE:
+				## The bays of the gallery bring the floor one sees.
+				pass
 		var is_steel := _plan.kinds[plate] == DeckPlates.Kind.BRIDGE or is_tilted and _plan.sizes[plate].x < NARROW
 		var thick := 0.3 if is_tilted or is_steel else SLAB
 		DoggerlandKits.add_box(steel_body if is_steel else floor_body, _plan.places[plate].translated_local(Vector3.DOWN * thick * 0.5),
@@ -138,6 +141,8 @@ func _stand_on(place: Transform3D, size: Vector2, from: float, body: StaticBody3
 
 
 func _stand_house(house: int, body: StaticBody3D) -> void:
+	if not DoggerlandKits.get_kit(_plan.kits[house]).has_plinth:
+		return
 	var walls := DoggerlandKits.get_kit(_plan.kits[house]).walls
 	var all := walls[0]
 	for wall in walls:

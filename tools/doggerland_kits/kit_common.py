@@ -29,6 +29,18 @@ PALETTE = {
     "teal_trim":      ("336364", 1.00),
     "hazard_yel":     ("cca342", 1.00),
     "win_dark":       ("12191f", 1.00),
+    # The great gallery (build_gallery.py): stone, inlays, what grows there.
+    "basalt":         ("454c50", 1.00),
+    "basalt_dark":    ("2a3034", 1.00),
+    "stone_warm":     ("7c7468", 1.00),
+    "stone_pale":     ("948c7e", 1.00),
+    "inlay":          ("23292d", 1.00),
+    "earth":          ("2a221d", 1.00),
+    "leaf":           ("55703f", 1.00),
+    "leaf_dark":      ("33492f", 1.00),
+    "leaf_light":     ("8a9a52", 1.00),
+    "petal":          ("7d6ab0", 1.00),
+    "petal_pale":     ("c3b6d6", 1.00),
     # Emissive entries (alpha < 1.0 -> doggerland_kit.gdshader emission = rgb * (1-a) * 7.5)
     "win_warm":       ("f0b468", 0.72),
     "win_warm_dim":   ("d89b56", 0.80),
@@ -220,6 +232,22 @@ class KitBuilder:
             edges = [e for e in self.bm.edges if e.verts[0] in vset and e.verts[1] in vset]
             bev = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
             self._tag_faces(bev["faces"], mat_name)
+
+    def blade(self, foot, tip, width: float, mat_name: str, belly: float = 0.25):
+        """A leaf, seen from both sides: four faces, its ridge `belly` widths off the straight."""
+        a, b = Vector(foot), Vector(tip)
+        along = (b - a)
+        if along.length < 1e-3:
+            return
+        up = Vector((0.0, 1.0, 0.0)) if abs(along.normalized().y) < 0.9 else Vector((1.0, 0.0, 0.0))
+        aside = up.cross(along).normalized() * width * 0.5
+        lift = along.cross(aside).normalized() * width * belly
+        mid = a.lerp(b, 0.42)
+        verts = [self.bm.verts.new(self._put(*p)) for p in (a - lift * 0.2, mid - aside, mid + aside, b)]
+        ridge = self.bm.verts.new(self._put(*(mid + lift)))
+        faces = [self.bm.faces.new([verts[i] for i in f] + [ridge]) for f in ((0, 1), (1, 3), (3, 2), (2, 0))]
+        faces += [self.bm.faces.new([verts[i] for i in f]) for f in ((0, 2, 1), (1, 2, 3))]
+        self._tag_faces(faces, mat_name)
 
     # ── Reusable architectural details ────────────────────────────────────────
 

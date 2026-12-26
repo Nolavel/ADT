@@ -8,8 +8,9 @@
 extends Resource
 class_name DeckPlates
 
-## The last two only in a QuarterPlan: a flight of steps, and a roof somebody else draws.
-enum Kind { SQUARE, APRON, BRIDGE, PAD, DOCK, STEPS, ROOF }
+## The last three only in a QuarterPlan: a flight of steps, a roof somebody else draws, and
+## the floor of a bore through the mountain, whose ground stays as it is over it.
+enum Kind { SQUARE, APRON, BRIDGE, PAD, DOCK, STEPS, ROOF, BORE }
 
 const CELL: float = 60.0
 

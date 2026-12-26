@@ -74,6 +74,9 @@ static func _lay_market(to: QuarterPlanner) -> void:
 	to.add_line(Vector3(337.4, MARKET + 5.4, -224.0), Vector3(308.8, MARKET + 5.6, -218.0), false)
 	to.add_line(Vector3(353.6, MARKET + 6.4, -211.0), Vector3(353.6, MARKET + 5.4, -217.0), true)
 
+	## Steps go down there to the Narrows (NarrowsTable).
+	to.leave_open(Vector3(350.6, MARKET, -200.0), 1.35)
+
 	## North of it a yard over the hollow, and steps down to the next.
 	to.add_floor(Rect2(346.8, -247.5, 10.2, 19.5), MARKET)
 	to.add_row(&"stall", MARKET, [[347.9, -238.5, 90]])

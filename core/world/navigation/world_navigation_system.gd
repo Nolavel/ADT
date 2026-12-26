@@ -160,6 +160,9 @@ func _start_bake(chunk: Vector2i) -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	if _level == 0:
 		source.add_faces(_ground_faces(area), _terrain.global_transform)
+		var beside := GroundOpenings.get_faces(_terrain.shape as HeightMapShape3D)
+		if not beside.is_empty():
+			source.add_faces(beside, Transform3D.IDENTITY)
 	var decks := _deck_faces(area)
 	if not decks.is_empty():
 		source.add_faces(decks, Transform3D.IDENTITY)
@@ -259,7 +262,8 @@ func _project_box(at: Transform3D, size: Vector3) -> void:
 
 ## The triangles of the ground under an area, in the terrain collider's own
 ## space: two per cell of its grid, wound clockwise as add_faces() requires. The
-## grid simply carries on past the terrain's edge, where there is only the sea.
+## grid simply carries on past the terrain's edge, where there is only the sea. A corner that
+## is lost to the mouth of a tunnel has none (GroundOpenings).
 func _ground_faces(area: Rect2) -> PackedVector3Array:
 	var shape := _terrain.shape as HeightMapShape3D
 	var size := Vector2i(shape.map_width, shape.map_depth)
@@ -276,7 +280,8 @@ func _ground_faces(area: Rect2) -> PackedVector3Array:
 		for x in range(from.x, to.x + 1):
 			var height := low.y
 			if x >= 0 and z >= 0 and x < size.x and z < size.y:
-				height = maxf(height, heights[z * size.x + x])
+				var here := heights[z * size.x + x]
+				height = here if is_nan(here) else maxf(height, here)
 			points.append(Vector3(x - half.x, height, z - half.y))
 
 	var faces := PackedVector3Array()
@@ -285,9 +290,9 @@ func _ground_faces(area: Rect2) -> PackedVector3Array:
 		for x in to.x - from.x:
 			var a := z * row + x
 			var c := a + row
-			faces.append_array([
-				points[a], points[a + 1], points[c], points[a + 1], points[c + 1], points[c],
-			])
+			for triangle: Vector3i in [Vector3i(a, a + 1, c), Vector3i(a + 1, c + 1, c)]:
+				if not is_nan(points[triangle.x].y + points[triangle.y].y + points[triangle.z].y):
+					faces.append_array([points[triangle.x], points[triangle.y], points[triangle.z]])
 	return faces
 
 

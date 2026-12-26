@@ -64,6 +64,11 @@ const PIER_OVERLAP: float = 0.5
 ## On it, across: under the bell people get in at, and before the mouth they come out of.
 const PIER_BELL: float = -3.7
 const PIER_MOUTH: float = 3.9
+## Bridges ashore: from the walk round a tower to where a street of the island comes down to the
+## level of the decks, and how wide (docs/island_streets_plan.md).
+const ASHORE: Array[Array] = [
+	[Vector2(1292.4, -100.0), Vector2(1243.6, -100.0), 7.0],
+]
 const B3_CORE_DOCKS: Dictionary[int, String] = {60: "MARUYAMA SOUTH", 180: "MARUYAMA WEST", 268: "MARUYAMA NORTH"}
 
 var plates := DeckPlates.new()
@@ -164,6 +169,12 @@ func plan_glare() -> void:
 
 func _finish(name: String) -> void:
 	var bridged := _plan_bridges()
+	if level == WorldSystems.DECK_LEVEL:
+		for bridge in ASHORE:
+			var from: Vector2 = bridge[0]
+			var to: Vector2 = bridge[1]
+			_add(DeckPlates.Kind.BRIDGE, (from + to) * 0.5, (to - from).normalized(), Vector2(bridge[2], from.distance_to(to)))
+			_stops.append({"at": to, "reach": float(bridge[2]) * 0.55})
 	_plan_pads()
 	_plan_rails()
 	_plan_stalls()

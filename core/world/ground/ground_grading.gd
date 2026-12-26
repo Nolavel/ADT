@@ -1,6 +1,7 @@
 # =============================================================================
 # ground_grading.gd — GroundGrading: cuts the terrain to the ways laid on it and to the
-# floors of the quarters (QuarterPlan), and shows the very ground that people stand on.
+# floors of the quarters (QuarterPlan), opens it at the mouths of their tunnels
+# (GroundOpenings), and shows the very ground that people stand on.
 #
 # The collider is a grid of heights, the picture was a second one read from an
 # 8-bit image: on average 0.7 m lower and up to 4 m off, so everybody stood in the
@@ -21,12 +22,17 @@ const REACH: float = 16.0
 const STEP: float = 3.0
 ## The picture lies a little under the collider: a sole on it does not flicker.
 const PICTURE_UNDER: float = 0.03
+## Behind the mouth of a tunnel the mountain stands as it is, that far to either side.
+const BESIDE_A_MOUTH: float = 16.0
 
 
 static func lay(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPlan]) -> void:
 	var terrain := cut(tree, ways, quarters)
-	if terrain != null:
-		_show(terrain, terrain.shape as HeightMapShape3D, (terrain.shape as HeightMapShape3D).map_data)
+	if terrain == null:
+		return
+	var portals := _get_portals(quarters)
+	_show(terrain, terrain.shape as HeightMapShape3D, portals)
+	GroundOpenings.punch(terrain, portals)
 
 
 ## Without showing it: planners ask as well.
@@ -36,7 +42,8 @@ static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 		push_error("[GroundGrading] no HeightMapShape3D in group 'floor'")
 		return null
 	var shape := terrain.shape as HeightMapShape3D
-	var heights := shape.map_data
+	var heights := GroundOpenings.get_heights(shape)
+	var portals := _get_portals(quarters)
 	var on_land := ways.filter(func(way: WayLine) -> bool: return way.kind == WayLine.Kind.WALK)
 	for way: WayLine in on_land:
 		_cut(heights, shape, terrain.global_transform, way, true)
@@ -45,16 +52,33 @@ static func cut(tree: SceneTree, ways: Array[WayLine], quarters: Array[QuarterPl
 		_cut(heights, shape, terrain.global_transform, way, false)
 	for quarter in quarters:
 		for plate in quarter.places.size():
-			if quarter.kinds[plate] != DeckPlates.Kind.PAD and quarter.kinds[plate] != DeckPlates.Kind.ROOF:
-				_cut_under(heights, shape, terrain.global_transform, quarter, plate)
+			if not quarter.kinds[plate] in [DeckPlates.Kind.PAD, DeckPlates.Kind.ROOF, DeckPlates.Kind.BORE]:
+				_cut_under(heights, shape, terrain.global_transform, quarter, plate, portals)
 	shape.map_data = heights
+	shape.set_meta(GroundOpenings.WHOLE, heights)
 	return terrain
+
+
+static func _get_portals(quarters: Array[QuarterPlan]) -> Array[Transform3D]:
+	var portals: Array[Transform3D] = []
+	for quarter in quarters:
+		portals.append_array(quarter.portals)
+	return portals
+
+
+## A cell behind the mouth, so that what rises there rises behind the masonry of the gate.
+static func _is_in_the_mountain(point: Vector3, portals: Array[Transform3D], cell: float) -> bool:
+	for portal in portals:
+		var inside := portal.affine_inverse() * point
+		if inside.z < -cell and inside.z > -60.0 and absf(inside.x) < BESIDE_A_MOUTH:
+			return true
+	return false
 
 
 ## A floor stands on walls of its own where the ground is lower, so nothing is filled up. At
 ## the foot of a flight that ends on the ground it is level with that, or one could not get on.
 static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Transform3D,
-		quarter: QuarterPlan, plate: int) -> void:
+		quarter: QuarterPlan, plate: int, portals: Array[Transform3D]) -> void:
 	var cell := at.basis.get_scale().x
 	var place := quarter.places[plate]
 	var size := quarter.sizes[plate] * 0.5
@@ -67,6 +91,8 @@ static func _cut_under(heights: PackedFloat32Array, shape: HeightMapShape3D, at:
 	for z in range(maxi(from.y - span, 0), mini(from.y + span + 1, shape.map_depth)):
 		for x in range(maxi(from.x - span, 0), mini(from.x + span + 1, shape.map_width)):
 			var corner := at * Vector3(x - half.x, 0.0, z - half.y)
+			if _is_in_the_mountain(corner, portals, cell):
+				continue
 			corner.y = quarter.get_height(plate, corner)
 			var inside := place.affine_inverse() * corner
 			var nearest := place * Vector3(clampf(inside.x, -size.x, size.x), 0.0, clampf(inside.z, -size.y, size.y))
@@ -105,7 +131,7 @@ static func _cut(heights: PackedFloat32Array, shape: HeightMapShape3D, at: Trans
 
 
 ## In the place of the flat plane of the scene, which is what the editor shows.
-static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, heights: PackedFloat32Array) -> void:
+static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, portals: Array[Transform3D]) -> void:
 	var preview := terrain.get_parent().get_parent().get_node_or_null(^"TerrainVisual") as MeshInstance3D
 	var material := preview.material_override as ShaderMaterial if preview != null else null
 	if material == null:
@@ -114,6 +140,7 @@ static func _show(terrain: CollisionShape3D, shape: HeightMapShape3D, heights: P
 	preview.mesh = null
 	material.set_shader_parameter("heightmap", null)
 	material.set_shader_parameter("has_heights", true)
-	var picture := GroundPicture.new(heights, shape.map_width, terrain.global_transform, material)
+	GroundOpenings.tell(material, portals)
+	var picture := GroundPicture.new(GroundOpenings.get_heights(shape), shape.map_width, terrain.global_transform, material)
 	preview.add_child(picture)
 	picture.global_position.y = terrain.global_position.y - PICTURE_UNDER

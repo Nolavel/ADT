@@ -15,6 +15,8 @@ const FINISH: Material = preload("res://assets/tres/doggerland_kit.tres")
 
 ## Seen up to here, metres, nearest first.
 const HOUSE_RANGES: Array[float] = [90.0, 240.0, 1200.0]
+## A bay of the great gallery: one looks along a row of them.
+const BAY_RANGES: Array[float] = [52.0, 150.0, 900.0]
 ## Small things, from the middle of all of them.
 const PROP_RANGE: float = 260.0
 ## The slab under a roof one can stand on. The walls end below it.
@@ -50,6 +52,12 @@ class Kit:
 	## Middle of a sign over the street, and how high its letters are.
 	var sign_at := Vector3.INF
 	var sign_size: float = 0.42
+	## Which way its doors and its counter look, turned from +Z.
+	var front: float = PI * 0.5
+	## Up to where its three versions are seen, metres.
+	var ranges: Array[float] = HOUSE_RANGES
+	## Part of something that has a floor of its own under it.
+	var has_plinth: bool = true
 
 	func _init(of_model: PackedScene, of_walls: Array[AABB]) -> void:
 		model = of_model
@@ -62,13 +70,14 @@ static var _kits: Dictionary[StringName, Kit] = {}
 static func get_kit(kind: StringName) -> Kit:
 	if _kits.is_empty():
 		_fill()
+		_fill_gallery()
 	return _kits[kind]
 
 
 ## Puts up the model of a house. What is solid of it goes into `body`.
 static func put_up(kind: StringName, parent: Node3D, body: CollisionObject3D) -> void:
 	var kit := get_kit(kind)
-	_show(kit.model, parent, HOUSE_RANGES)
+	_show(kit.model, parent, kit.ranges)
 	for wall in kit.walls:
 		add_box(body, Transform3D(Basis.IDENTITY, wall.position + wall.size * 0.5), wall.size)
 
@@ -182,6 +191,36 @@ static func _fill() -> void:
 	stack.lamps = PackedVector3Array([Vector3(6.5, 3.1, -2.1), Vector3(6.5, 2.4, 3.05)])
 	stack.sign_at = Vector3(5.06, 3.32, -2.1)
 	stack.sign_size = 0.34
+
+
+## Bays of the great gallery and the gate at its ends (Gallery). One walks along -Z of them, the
+## wall is on the right, and doors and counters are in that.
+static func _fill_gallery() -> void:
+	for kind: StringName in [&"gallery_bay", &"gallery_bay_door", &"gallery_bay_stall", &"gallery_bay_sea"]:
+		var bay := _add(kind, [])
+		bay.front = -PI * 0.5
+		bay.ranges = BAY_RANGES
+		bay.has_plinth = false
+		bay.lamps.append(Vector3(5.5, 3.3, -3.0))
+	var door := get_kit(&"gallery_bay_door")
+	door.walls = [_box(6.4, 8.8, 0.0, 3.4, 0.05, 2.95)]
+	door.doors.append(Vector3(6.35, 0.0, 1.5))
+	var niche := get_kit(&"gallery_bay_stall")
+	niche.walls = [_box(5.7, 8.3, 0.0, 3.2, -0.52, -0.18), _box(5.7, 8.3, 0.0, 3.2, 3.58, 3.92)]
+	niche.counter = Vector3(6.15, 0.0, 1.7)
+
+	## The way through has three corners: what is solid of the gate goes up in steps.
+	const STEPS: int = 5
+	const HIGH: float = 17.2
+	for kind: StringName in [&"gallery_gate", &"gallery_mouth"]:
+		var masonry: Array[AABB] = []
+		for i in STEPS:
+			var from := HIGH * i / STEPS
+			var to := HIGH * (i + 1) / STEPS
+			masonry.append(_box(-15.6, lerpf(-9.3, -0.1, float(i) / STEPS), from, to, -2.0, 2.0))
+			masonry.append(_box(lerpf(7.7, -0.1, float(i) / STEPS), 15.6, from, to, -2.0, 2.0))
+		masonry.append(_box(-15.6, 15.6, HIGH, 20.8, -2.0, 2.0))
+		_add(kind, masonry).has_plinth = false
 
 
 static func _add(kind: StringName, walls: Array[AABB]) -> Kit:
