@@ -28,8 +28,9 @@ HOUSES = {
     'south_1': (south(12.9), 4, 3.25, 3, 10, 17, dict(shops=(('counter', 'WIRE'), ('shut', None), ('counter', 'SOUP')), canopy='RED EEL', lit=.45, pods=.35, cages=.35, cells=2, walk=UP, land=(3,), sides=(None, 0))),
     'south_2': (south(.6, M2, OUT_), 3, 3.0, 2, 10, 29, dict(shops=(('counter', 'BOOTS'), ('door', None)), canopy='ROOMS 40', lit=.55, cells=2)),
     'south_3': (south(9.9, M2), 5, 3.4, 2, 9, 41, dict(shops=(('counter', 'FISH'), ('shut', None), ('counter', 'COAL'), ('door', None)), canopy='DRY DOCK', lit=.5, cells=2, walk=UP, land=(0,))),
-    'south_4': (south(-1.2, M3), 4, 3.4, 1, 5.3, 52, dict(shops=(('shut', None), ('counter', 'TEA'), ('shut', None)), canopy=None, lit=.5, cells=1)),
-    'south_5': (south(12.8, M3), 4, 3.6, 1, 5.3, 60, dict(shops=(('counter', 'BROTH'), ('shut', None), ('shut', None)), canopy='LAUNDRY', lit=.5, cells=1)),
+    # they are nailed to the wall of the tower
+    'south_4': (south(-1.2, M3), 4, 3.4, 1, 5.3, 52, dict(room=.95, shops=(('shut', None), ('counter', 'TEA'), ('shut', None)), canopy=None, lit=.5, cells=1)),
+    'south_5': (south(12.8, M3), 4, 3.6, 1, 5.3, 60, dict(room=.95, shops=(('counter', 'BROTH'), ('shut', None), ('shut', None)), canopy='LAUNDRY', lit=.5, cells=1)),
 }
 
 
@@ -122,7 +123,7 @@ def lanes(k):
     for x in range(0, 90):
         a, b = middle(x), middle(x + 1); w = 4.7 * (slant if 30 <= x < 58 else 1)
         g.add([(x, a + w, -.02), (x + 1, b + w, -.02), (x + 1, 17.5, -.02), (x, 17.5, -.02)], [(0, 1, 2, 3)], k.floor); g.add([(x, T if x > 35 else -12.3, -.02), (x + 1, T if x > 35 else -12.3, -.02), (x + 1, b - w, -.02), (x, a - w, -.02)], [(0, 1, 2, 3)], k.floor)
-    k.retain(g, (-2.6, 17.5), (27.9, 17.5), slope); k.retain(g, (30.7, 17.5), (90, 17.5), slope); k.wall_at(36, -15.6, 0, 90, -15.2, 3, I); k.retain(g, (27.6, -9.7), (25.6, -9.7), slope, drips=False)
+    k.retain(g, (-2.6, 17.5), (27.9, 17.5), slope); k.retain(g, (30.7, 17.5), (90, 17.5), slope); k.wall_at(36, -15.8, 0, 90, -15.4, 3, I); k.retain(g, (27.6, -9.7), (25.6, -9.7), slope, drips=False)
     # a runnel at its foot
     for x0, x1 in ((-2.6, 27.8), (30.8, 58)): g.box(x0, 17.08, -.03, x1, 17.42, .03, k.stone); g.box(x0, 17.14, .03, x1, 17.36, .034, k.water)
     r = random.Random(77); k.clutter(g, 8, 17.14, I, r, 3, 1.5, .03); k.clutter(g, 14.6, 17.14, I, r, 3, 1.2, .03); k.clutter(g, 48, 15.6, I, r, 6, 1.6); k.clutter(g, 86, 12, I, r, 5, 1.2); k.clutter(g, 27.2, -8.2, I, r, 5, .6); g.done()
@@ -226,7 +227,10 @@ def machine(k, r):
     for i in range(5): v.box(.3 + i * .85, 1.60, 2.03, .95 + i * .85, 1.64, 2.34, k.cloth[1], w); v.tube([(.62 + i * .85, 1.35, 2.22), (.62 + i * .85, 1.35, 2.05)], .10, k.lamp if i % 2 else k.warm, w, 10)
     for i in range(3): k.stool(v, .3 + i * .65, 1.05, w)
     v.box(1.0, -.6, 2.95, 2.6, .6, 3.5, k.pale, q); v.tube([(3.6, .3, 2.9), (3.6, .3, 4.6)], .17, k.pipe[1], q, 10, .8, k.iron); v.box(.2, -1.42, 2.98, 4.6, -1.30, 3.62, k.dark, q); k.word('NOODLES', w @ place(2.25, .14, 3.06), .56, k.warm, wide=4.0); v.done()
-    [k.spot('seat', .3 + i * .65, 1.05, .64, PI, w) for i in range(3)]; k.spot('counter', 3.35, -.14, 0, 0, w, 'NOODLES|0'); k.wall_at(-.2, -1.5, 0, 7.0, 1.5, 2.95, q); k.wall_at(-.05, 0, 0, 4.55, .5, 1.3, w)
+    [k.spot('seat', .3 + i * .65, 1.05, .64, PI, w) for i in range(3)]; k.spot('counter', 3.35, -.14, 0, 0, w, 'NOODLES|0'); k.wall_at(-.05, 0, 0, 4.55, .5, 1.3, w)
+    # solid, but for the room behind the hatch: whoever cooks stands on the floor of the machine
+    for box in ((-.2, -.4, 0, 7.0, 1.5, 2.95), (-.2, -1.5, 0, .35, -.4, 2.95), (4.85, -1.5, 0, 7.0, -.4, 2.95), (.35, -1.5, 2.44, 4.85, -.4, 2.95)): k.wall_at(*box, q)
+    k.floor_at('stone', .35, -1.20, 4.85, -.40, .5, q)
     k.lamp_at('shop', w @ Matrix.Translation((2.2, .9, 2.25)) @ Matrix.Rotation(math.radians(-17), 4, 'X'), 130, (1.0, .60, .28), (1.6, 1.6))
 
 

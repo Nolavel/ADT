@@ -457,13 +457,13 @@ class Kit:
         h = z1 - z0; drum(r * 1.32, r * 1.32, z0, z0 + .32); drum(r * 1.32, r, z0 + .32, z0 + .62); drum(r, r * .94, z0 + .62, z1 - .85); drum(r * .94, r * 1.42, z1 - .85, z1 - .42); drum(r * 1.42, r * 1.42, z1 - .42, z1)
         for a in (.38, .5): drum(r * 1.13, r * 1.13, z0 + h * a, z0 + h * a + .13)
 
-    def shop(s, p, x, w, z, h, at, r, kind, name=None, gap=0.0):
-        """The ground floor behind the arcade. kind: counter, shut, door."""
+    def shop(s, p, x, w, z, h, at, r, kind, name=None, gap=0.0, room=1.9):
+        """The ground floor behind the arcade. kind: counter, shut, door. room: how far it is from the counter to the shelves."""
         if kind == 'counter': s.spot('counter', x + w / 2, -.24, z, 0, at, '%s|%.2f' % (name, gap))
         elif kind == 'door': s.spot('door', x + w / 2, .05, z, 0, at)
         if kind == 'counter':
-            back = -1.9; p.add([at @ Vector(v) for v in ((x + .1, back, z), (x + w - .1, back, z), (x + w - .1, back, z + h), (x + .1, back, z + h))], [(0, 1, 2, 3)], s.shopwall); p.box(x + .1, back, z + h - .02, x + w - .1, 0, z + h + .1, s.pale, at); p.box(x, back, z, x + .1, 0, z + h, s.wall[3], at); p.box(x + w - .1, back, z, x + w, 0, z + h, s.wall[3], at)
-            for i in range(3): p.box(x + .3, back + .02, z + 1.15 + i * .5, x + w - .3, back + .32, z + 1.19 + i * .5, s.wood, at); [p.box(x + .4 + j * .3, back + .06, z + 1.19 + i * .5, x + .4 + j * .3 + r.uniform(.1, .22), back + .24, z + 1.19 + i * .5 + r.uniform(.12, .36), r.choice([s.red, s.pale, s.pipe[2], s.wood, s.dark, s.yellow]), at) for j in range(int((w - .8) / .3))]
+            back = -room; shelf = .32 if room > 1.5 else .16; p.add([at @ Vector(v) for v in ((x + .1, back, z), (x + w - .1, back, z), (x + w - .1, back, z + h), (x + .1, back, z + h))], [(0, 1, 2, 3)], s.shopwall); p.box(x + .1, back, z + h - .02, x + w - .1, 0, z + h + .1, s.pale, at); p.box(x, back, z, x + .1, 0, z + h, s.wall[3], at); p.box(x + w - .1, back, z, x + w, 0, z + h, s.wall[3], at)
+            for i in range(3): p.box(x + .3, back + .02, z + 1.15 + i * .5, x + w - .3, back + shelf, z + 1.19 + i * .5, s.wood, at); [p.box(x + .4 + j * .3, back + .04, z + 1.19 + i * .5, x + .4 + j * .3 + r.uniform(.1, .22), back + shelf * .75, z + 1.19 + i * .5 + r.uniform(.12, .36), r.choice([s.red, s.pale, s.pipe[2], s.wood, s.dark, s.yellow]), at) for j in range(int((w - .8) / .3))]
             p.box(x + .15, -.16, z, x + w - .15, .22, z + .98, r.choice([s.wood, s.tin[1], s.tin[0]]), at); p.box(x + .05, -.22, z + .98, x + w - .05, .42, z + 1.05, s.wood, at)
             for j in range(int(w / .55)): c = x + .4 + j * .55; q = r.random(); p.tube([(c, .02, z + 1.05), (c, .02, z + 1.05 + r.uniform(.12, .34))], r.uniform(.05, .13), r.choice([s.pale, s.red, s.dark, s.rust]), at, 8)
             p.box(x + .2, -.2, z + h - .5, x + w - .2, -.14, z + h - .02, r.choice([s.cloth[1], s.cloth[2]]), at); [p.box(x + .2 + i * (w - .4) / 5 + .02, -.19, z + h - 1.0, x + .2 + (i + 1) * (w - .4) / 5 - .02, -.15, z + h - .5, s.cloth[1], at) for i in range(5)]
@@ -495,12 +495,12 @@ class Kit:
         for k in range(3): x = r.uniform(.5, W - .5); y = -r.uniform(1, D - .6); h = r.uniform(3, 7); p.tube([(x, y, z), (x, y, z + h)], .03, s.iron, at, 5); [p.bar((x - .4 + .1 * i, y, z + h - .3 - i * .22), (x + .4 - .1 * i, y, z + h - .3 - i * .22), .02, s.iron, at) for i in range(3)]
         x = r.uniform(1, W - 1); y = -r.uniform(1.6, D - 1.2); p.tube([(x, y, z + 1.4), (x, y, z + 3.4)], .85, r.choice((s.pipe[1], s.pipe[0])), at, 14, .9, s.iron); [p.bar((x + a, y + b, z), (x + a, y + b, z + 1.4), .1, s.rust, at) for a in (-.6, .6) for b in (-.6, .6)]
 
-    def house(s, at, bays, wide, floors, deep, seed, arcade=3.0, ground=4.1, high=2.9, shops=(), canopy=None, lit=.42, cells=2, pods=.22, cages=.3, name='house', big=True, sides=(0, 0), walk=None, land=None, back=False):
+    def house(s, at, bays, wide, floors, deep, seed, arcade=3.0, ground=4.1, high=2.9, shops=(), canopy=None, lit=.42, cells=2, pods=.22, cages=.3, name='house', big=True, sides=(0, 0), walk=None, land=None, back=False, room=1.9):
         """at: the left foot of the upper front, y towards the street. The arcade goes back under it."""
         r = random.Random(seed); p = Part(name); m = s.wall[r.randrange(4)]; W = bays * wide; z1 = ground + floors * high
-        s.wall_at(0, -deep, -.3, W, -arcade, ground, at); s.wall_at(0, -deep, ground + .35, W, .1, z1 + .9, at); s.floor_at('arcade', 0, -arcade, W, .55, .12, at)
+        s.wall_at(0, -deep, ground + .35, W, .1, z1 + .9, at); s.rooms(W, arcade, deep, ground, shops, at, room)
         # the arcade: a floor, a ceiling, columns, and rooms at its back
-        p.box(0, -deep, -.3, W, .55, .12, s.floor, at); p.box(0, -deep, ground - .35, W, -.3, ground, s.heavy, at); p.box(0, -deep, .12, W, -arcade - 2.0, ground - .35, m, at)
+        p.box(0, -deep, -.3, W, .55, .12, s.floor, at); p.box(0, -deep, ground - .35, W, -.3, ground, s.heavy, at); p.box(0, -deep, .12, W, -arcade - room - .1, ground - .35, m, at)
         k = max(2, round(W / 5.8)); w = W / max(1, len(shops) or 1); doors_ = [(i + .5) * w for i, (kind, nm) in enumerate(shops) if kind == 'door']; feet = []
         for i in range(k):
             x = W * (i + .5) / k
@@ -509,8 +509,8 @@ class Kit:
         q = at @ place(0, -arcade); w = W / max(1, len(shops) or 1)
         def gap(c):
             near = min(feet, key=lambda x: abs(x - c)); d = c - near; return 0.0 if abs(d) > 1.25 else (1.35 if d >= 0 else -1.35) - d
-        for i, (kind, nm) in enumerate(shops): s.shop(p, i * w, w, .12, 3.0, q, r, kind, nm, gap((i + .5) * w))
-        p.box(0, -arcade - .3, 3.12, W, -arcade - .02, ground - .3, m, at); [p.box(i * w - .16, -arcade - 2.0, .12, i * w + .16, -arcade + .16, ground - .35, s.stone, at) for i in range(len(shops) + 1)]
+        for i, (kind, nm) in enumerate(shops): s.shop(p, i * w, w, .12, 3.0, q, r, kind, nm, gap((i + .5) * w), room)
+        p.box(0, -arcade - .3, 3.12, W, -arcade - .02, ground - .3, m, at); [p.box(i * w - .16, -arcade - room - .1, .12, i * w + .16, -arcade + .16, ground - .35, s.stone, at) for i in range(len(shops) + 1)]
         for i in range(int(W / 3.4)): x = 1.7 + i * 3.4; p.box(x - .5, -arcade * .55 - .06, ground - .42, x + .5, -arcade * .55 + .06, ground - .35, s.tube if (i + seed) % 3 == 0 else s.lamp, at)
         # the old house over it
         p.box(0, -deep, ground, W, -.3, z1, m, at); s.front(p, bays, wide, floors, ground, high, at, r, m, lit=lit, pods=pods, cages=cages, walk=walk, land=land)
@@ -530,6 +530,16 @@ class Kit:
         s.guts(p, W, ground + 1.0 if walk is None or land else walk + 2.9, z1, at, r, big and walk is None)
         if back: s.behind(p, W, z1, high, ground, at @ place(W, -deep, 0, math.pi), random.Random(seed + 500), lit)
         s.roof(p, W, deep, z1, at, r, cells); return p.done(.0)
+
+    def rooms(s, W, arcade, deep, ground, shops, at, room):
+        """What is solid of a ground floor: all of it, but for a niche behind every counter for whoever sells there."""
+        inner = -arcade - room - .1; n = max(1, len(shops)); w = W / n; sells = [i < len(shops) and shops[i][0] == 'counter' for i in range(n)]
+        s.wall_at(0, -deep, -.3, W, inner, ground, at); s.floor_at('arcade', 0, inner if any(sells) else -arcade, W, .55, .12, at)
+        for i in range(n):
+            a, b = i * w, (i + 1) * w
+            if not sells[i]: s.wall_at(a, inner, -.3, b, -arcade, ground, at); continue
+            for c in (a, b - .12): s.wall_at(c, inner, -.3, c + .12, -arcade, ground, at)
+            s.wall_at(a, -arcade - .06, 0, b, -arcade + .32, 1.05, at); s.wall_at(a, inner, 3.12, b, -arcade, ground, at)
 
     def behind(s, p, W, z1, high, ground, at, r, lit):
         """The back of a house, seen from a lane: a door, small windows, what hums and drips."""

@@ -63,6 +63,7 @@ func look() -> Dictionary[String, Vector3]:
 	for quarter in WayMap.quarters:
 		_look_at_quarter(quarter, found)
 		_look_at_walls(quarter, found)
+		_look_behind_counters(quarter, found)
 	return found
 
 
@@ -485,7 +486,7 @@ func _is_floor(level: int, point: Vector3) -> bool:
 func _look_at_quarter(quarter: QuarterPlan, found: Dictionary[String, Vector3]) -> void:
 	var leads_to := _join_floors(quarter)
 	for plate in quarter.places.size():
-		if quarter.kinds[plate] != DeckPlates.Kind.PAD and leads_to[plate] != leads_to[0]:
+		if quarter.kinds[plate] != DeckPlates.Kind.PAD and leads_to[plate] != leads_to[0] and not _is_a_kitchen(quarter, plate):
 			found["%s: nothing leads to floor %d" % [quarter.title, plate]] = quarter.places[plate].origin
 	var stand: Dictionary[String, Array] = {
 		"a door": quarter.doors, "a stall": quarter.stalls, "a haunt": quarter.haunts, "a job": quarter.jobs, "a lift": quarter.hoists,
@@ -508,6 +509,31 @@ func _look_at_quarter(quarter: QuarterPlan, found: Dictionary[String, Vector3]) 
 			if quarter.kinds[plate] != DeckPlates.Kind.PAD and absf(inside.y) < 0.3 \
 					and absf(inside.x) < half.x - 0.5 and absf(inside.z) < half.y - 0.5:
 				found["%s: a railing across floor %d" % [quarter.title, plate]] = middle
+
+
+## Whoever sells at a counter in a wall has a room behind it that nobody gets into or out of.
+func _is_a_kitchen(quarter: QuarterPlan, plate: int) -> bool:
+	const LARGEST: float = 8.0
+	var size := quarter.sizes[plate]
+	return size.x * size.y < LARGEST and Array(quarter.counters).any(func(stall: int) -> bool:
+			var cook := quarter.places[plate].affine_inverse() * (quarter.stalls[stall] * Stall.COOK_AT_IN_A_WALL)
+			return absf(cook.x) < size.x * 0.5 and absf(cook.z) < size.y * 0.5 and absf(cook.y) < QuarterPlan.REACH_UP)
+
+
+## In a wall a body is pushed out of it, and then nobody minds the counter.
+func _look_behind_counters(quarter: QuarterPlan, found: Dictionary[String, Vector3]) -> void:
+	const BODY: float = 0.39
+	const KNEE: float = 0.3
+	const HEAD: float = 1.75
+	for stall in quarter.counters:
+		var cook := quarter.stalls[stall] * Stall.COOK_AT_IN_A_WALL
+		cook.y = quarter.get_floor(cook)
+		for i in quarter.walls.size():
+			var half := quarter.wall_sizes[i] * 0.5
+			var inside := quarter.walls[i].affine_inverse() * cook
+			var beside := Vector2(maxf(absf(inside.x) - half.x, 0.0), maxf(absf(inside.z) - half.z, 0.0)).length()
+			if beside < BODY and inside.y + HEAD > -half.y and inside.y + KNEE < half.y:
+				found["%s, counter %d: a wall where somebody sells" % [quarter.title, stall]] = cook
 
 
 ## A bench looks along +Z, and before it one needs room to walk to the seat.

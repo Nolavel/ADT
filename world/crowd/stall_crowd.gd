@@ -57,7 +57,7 @@ func look_after(now: float) -> void:
 		_is_open = true
 		_cook = crowd.make_somebody(COOK)
 		welcome(_cook)
-		_cook.place_at(_at(Stall.COOK_AT), _get_yaw(), now)
+		_cook.place_at(_at(stall.get_cook_at()), _get_yaw(), now)
 		while _get_guests() < _get_wanted():
 			var guest := crowd.make_citizen(Promenade.get_mix(stall.global_position.y))
 			welcome(guest)
@@ -79,6 +79,10 @@ func find_way_back(citizen: Citizen, _now: float) -> void:
 	if citizen != _cook:
 		_leave(citizen)
 		return
+	## Nobody gets out of a room behind a counter, and so nobody has to get in.
+	if stall.is_in_a_wall():
+		citizen.go(_at(stall.get_cook_at()))
+		return
 	var beside := Stall.SIZE.x * 0.5 + 0.55
 	for at: Vector3 in [Vector3(beside, 0.0, 1.4), Vector3(beside, 0.0, Stall.COOK_AT.z), Stall.COOK_AT]:
 		citizen.go(_at(at))
@@ -87,7 +91,7 @@ func find_way_back(citizen: Citizen, _now: float) -> void:
 func _is_at_the_pots(now: float) -> bool:
 	if _cook == null or _cook.venue != self or _cook.body != null and _cook.body.is_knocked_down():
 		return false
-	return _cook.get_position(now).distance_to(_at(Stall.COOK_AT)) < 1.0
+	return _cook.get_position(now).distance_to(_at(stall.get_cook_at())) < 1.0
 
 
 func _get_guests() -> int:

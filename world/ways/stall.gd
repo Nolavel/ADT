@@ -19,6 +19,8 @@ const BACK: float = 0.86
 const FRONT: float = 0.66
 const COUNTER: float = 1.02
 const COOK_AT: Vector3 = Vector3(0.0, 0.0, -0.18)
+## Behind a counter in a wall there is less room before one's knees.
+const COOK_AT_IN_A_WALL: Vector3 = Vector3(0.0, 0.0, -0.36)
 const EYE_AT: Vector3 = Vector3(-1.05, 0.0, FRONT + 0.4)
 const BOWL_AT: Vector3 = Vector3(1.15, 0.0, FRONT + 0.4)
 const DETAIL_RANGE: float = 280.0
@@ -46,7 +48,7 @@ var trade: String = ""
 ## How far to the side people come in to it, between the columns before it.
 var way_in: float = 0.0
 
-var _steam := Steam.new(Vector2(1.5, 1.5))
+var _steam: Steam
 var _reader := IrisAccess.new()
 ## Only where anybody takes tokens.
 var _bowl: IrisAccess = null
@@ -67,7 +69,13 @@ func _ready() -> void:
 			_built[FITTINGS] = MassBuilder.new()
 			_build_fittings(_built[FITTINGS])
 		_built[FITTINGS].furnish(self).visibility_range_end = DETAIL_RANGE
-	_steam.position = Vector3(-0.12, COUNTER + 0.24, FRONT - 0.26)
+	if is_in_a_wall():
+		## Under its awning there is no room for much.
+		_steam = Steam.new(Vector2(0.8, 0.95), 0.5, 0.42, Vector2(26.0, 44.0), Color(0.86, 0.76, 0.64))
+		_steam.position = Vector3(-0.12, COUNTER + 0.1, FRONT - 0.5)
+	else:
+		_steam = Steam.new(Vector2(1.5, 1.5))
+		_steam.position = Vector3(-0.12, COUNTER + 0.24, FRONT - 0.26)
 	add_child(_steam)
 	_reader.price = _get_price()
 	_reader.idle_text = str(_reader.price)
@@ -91,6 +99,10 @@ func _ready() -> void:
 ## Whether one can eat there.
 func feeds() -> bool:
 	return trade.is_empty() or FOOD.has(trade)
+
+
+func get_cook_at() -> Vector3:
+	return COOK_AT_IN_A_WALL if is_in_a_wall() else COOK_AT
 
 
 ## Whether it is part of a house.
