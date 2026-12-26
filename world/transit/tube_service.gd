@@ -6,13 +6,13 @@
 # Shift and F the other way; F on the way gets one out at the next stop. Round the ring the
 # end is where one got in. There the doors open, and one walks out or goes on.
 #
-# There is one pod for all stops, for there is one player. The others in the tubes are
-# TubeTraffic.
+# There is one pod for all stops, for there is one player, and a second one: nobody has to
+# wait at the next gate until the first is gone. The others in the tubes are TubeTraffic.
 # =============================================================================
 extends Node
 class_name TubeService
 
-enum Phase { PARKED, COMING, DOCKED, LEAVING, RIDING }
+enum Phase { PARKED, COMING, DOCKED, RIDING }
 
 ## From there on the pod comes, metres from the middle of a stop, and so much sooner for
 ## every metre between the gate and the line: it is there when one gets to the door.
@@ -37,7 +37,8 @@ const FROM_AFAR: float = 70.0
 const TURNED_BY: float = 25.0
 
 var phase: Phase = Phase.PARKED
-var pod := TubePod.new()
+## The one that serves the player.
+var pod: TubePod
 ## Where it stands, where it goes or, on a ride, where that began.
 var stop: TubeStation = null
 ## Metres a second, where along the line that is, and which way it goes there.
@@ -47,6 +48,12 @@ var way: float = 1.0
 
 var _network: TubeNetworkSystem
 var _player: CharacterBody3D
+var _pods: Array[TubePod] = [TubePod.new(), TubePod.new()]
+## The other one while it goes away empty: its way, how far along it is, how fast.
+var _away: TubePod = null
+var _away_path: TubePath
+var _away_at: float = 0.0
+var _away_speed: float = 0.0
 var _goal: TubeStation = null
 var _path: TubePath
 var _along: float = 0.0
@@ -70,12 +77,13 @@ func _init(network: TubeNetworkSystem) -> void:
 
 
 func _ready() -> void:
-	add_child(pod)
-	pod.visible = false
-	pod.place_at(Transform3D(Basis.IDENTITY, Vector3.DOWN * 200.0))
-	pod.spot.is_wanted = func() -> bool:
-		return phase == Phase.DOCKED and _goal == null and _doors >= 1.0 and pod.holds(_player)
-	pod.spot.used.connect(_on_go)
+	pod = _pods[0]
+	for each in _pods:
+		add_child(each)
+		_put_away(each)
+		each.spot.is_wanted = func() -> bool:
+			return each == pod and phase == Phase.DOCKED and _goal == null and _doors >= 1.0 and pod.holds(_player)
+		each.spot.used.connect(_on_go)
 
 
 func serve(player: CharacterBody3D) -> void:
@@ -92,6 +100,8 @@ func is_on(route_id: String) -> bool:
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
+	if _away != null:
+		_see_off(delta)
 	match phase:
 		Phase.PARKED:
 			if Engine.get_physics_frames() % LOOK_TICKS == 0:
@@ -128,7 +138,7 @@ func _wait(delta: float) -> void:
 				_move_doors(0.0, DOOR_TIME)
 				_park()
 				return
-			if _doors <= 0.0:
+			if _doors <= 0.0 and _away == null:
 				_leave()
 				return
 	_move_doors(1.0 if is_wanted else 0.0, delta)
@@ -200,28 +210,44 @@ func _come_to(wanted: TubeStation) -> void:
 	_joins_at = line_at
 	_set_path(_network.find_way_in(stop, line_at, way), 0.0, stop.leg.length)
 	_belong_to(stop)
-	pod.place_at(_get_place(stop.global_rotation.y))
-	_turn_cage(1.0)
+	pod.place_at(_get_place(_path, _along, stop.global_rotation.y))
+	_turn_cage(pod, _path, _along, 1.0)
 	pod.visible = true
 	phase = Phase.COMING
 	SoundSystems.play_at(&"tube_stop", stop.global_position)
 
 
-## On the way it came, or back where the line ends.
+## On the way it came, or back where the line ends. The other one is ready.
 func _leave() -> void:
-	way = _network.get_way_in(stop) * (1.0 if _network.goes_on(stop, FROM_AFAR) else -1.0)
-	line_at = stop.join_at
-	_joins_at = line_at
-	_set_path(_network.find_way_out(stop, way, FROM_AFAR), stop.leg.length, 0.0)
-	speed = 0.0
-	phase = Phase.LEAVING
+	var on := _network.get_way_in(stop) * (1.0 if _network.goes_on(stop, FROM_AFAR) else -1.0)
+	_away = pod
+	_away_path = TubePath.new(_network.find_way_out(stop, on, FROM_AFAR))
+	_away_at = 0.0
+	_away_speed = 0.0
+	pod = _pods[1] if pod == _pods[0] else _pods[0]
+	phase = Phase.PARKED
 	SoundSystems.play_at(&"tube_go", stop.global_position)
+
+
+func _see_off(delta: float) -> void:
+	_away_speed += (PULL + GROWS * _away_speed) * delta
+	_away_at += _away_speed * delta
+	if _away_at >= _away_path.length:
+		_put_away(_away)
+		_away = null
+		return
+	_away.move_to(_get_place(_away_path, _away_at, _away.global_rotation.y))
+	_turn_cage(_away, _away_path, _away_at, Smoothing.damp_factor(14.0, delta))
 
 
 func _park() -> void:
 	phase = Phase.PARKED
-	pod.visible = false
-	pod.place_at(Transform3D(Basis.IDENTITY, Vector3.DOWN * 200.0))
+	_put_away(pod)
+
+
+func _put_away(which: TubePod) -> void:
+	which.visible = false
+	which.place_at(Transform3D(Basis.IDENTITY, Vector3.DOWN * 200.0))
 
 
 func _go(delta: float) -> void:
@@ -238,8 +264,8 @@ func _go(delta: float) -> void:
 		var left := _path.length - _last_leg - TURNED_BY - _along
 		yaw += angle_difference(yaw, _goal.global_rotation.y) * clampf(step / maxf(left, step), 0.0, 1.0)
 	_along += step
-	pod.move_to(_get_place(yaw))
-	_turn_cage(Smoothing.damp_factor(14.0, delta))
+	pod.move_to(_get_place(_path, _along, yaw))
+	_turn_cage(pod, _path, _along, Smoothing.damp_factor(14.0, delta))
 	var on_line := clampf(_along - _first_leg, 0.0, _path.length - _last_leg - _first_leg)
 	line_at = _network.keep_on_line(stop, _joins_at + way * on_line)
 	if phase == Phase.RIDING:
@@ -247,9 +273,6 @@ func _go(delta: float) -> void:
 
 
 func _arrive() -> void:
-	if phase == Phase.LEAVING:
-		_park()
-		return
 	if phase == Phase.RIDING:
 		stop = _goal
 		InputSystems.release_interact(self)
@@ -284,7 +307,7 @@ func _change_speed(delta: float) -> void:
 	for bend in _bends:
 		if bend > _along and run - _get_run(minf(AT_A_BEND, speed)) >= bend - _along:
 			least = AT_A_BEND
-	if phase != Phase.LEAVING and run >= _path.length - _along:
+	if run >= _path.length - _along:
 		least = CREEP
 		if phase == Phase.RIDING and not _is_heard_braking:
 			_is_heard_braking = true
@@ -298,15 +321,15 @@ static func _get_run(from: float) -> float:
 	return from / GROWS - PULL / (GROWS * GROWS) * log(1.0 + from * GROWS / PULL)
 
 
-func _get_place(yaw: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, yaw), _path.get_point(_along) + Vector3.DOWN * TubePod.MIDDLE)
+static func _get_place(path: TubePath, at: float, yaw: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw), path.get_point(at) + Vector3.DOWN * TubePod.MIDDLE)
 
 
 ## Along the tube, its yokes level, or in a gate to either side of the door.
-func _turn_cage(part: float) -> void:
-	var ahead := _path.get_direction(_along)
-	var across := pod.global_basis.x if absf(ahead.y) > 0.98 else ahead.cross(Vector3.UP).normalized()
-	pod.turn_cage(ahead, across, part)
+static func _turn_cage(which: TubePod, path: TubePath, at: float, part: float) -> void:
+	var ahead := path.get_direction(at)
+	var across := which.global_basis.x if absf(ahead.y) > 0.98 else ahead.cross(Vector3.UP).normalized()
+	which.turn_cage(ahead, across, part)
 
 
 func _say_where(delta: float) -> void:

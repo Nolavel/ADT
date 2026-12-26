@@ -365,12 +365,12 @@ static func get_wells() -> PackedVector3Array:
 ## of a finger, which runs under them. `half` is half as wide as it is.
 static func step_aside(place: Vector3, half: float) -> Vector3:
 	var out := Vector2(place.x, place.z) - SUMMIT_XZ
+	var room := LEG_RADIUS + half + 0.2
 	for finger in FINGER_REACH.size():
 		var stops := get_finger_stops(finger)
 		var along := Vector2.from_angle(TAU * finger / SPOKE_COUNT)
-		if stops.is_empty() or out.dot(along) < STATION_FIRST_M * 0.5 or out.dot(along) > stops[-1] + LEG_RADIUS:
+		if stops.is_empty() or out.dot(along) < STATION_FIRST_M * 0.5 or out.dot(along) > stops[-1] + room:
 			continue
-		var room := LEG_RADIUS + half + 0.2
 		var aside := out.dot(along.orthogonal())
 		if absf(aside) < room:
 			var by := along.orthogonal() * (room * (1.0 if aside >= 0.0 else -1.0) - aside)

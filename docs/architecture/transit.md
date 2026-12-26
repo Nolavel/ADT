@@ -105,7 +105,7 @@ between its trains and its lift or stairs.
 | `TubePath` | A way in straight pieces, metres along it: a line is one, and so is a ride from gate to gate |
 | `TubeStation` | A platform with a gate on it, a drum of glass with doors. Its `leg` is the tube from there to the line |
 | `TubePod` | A `Carriage`, round and always upright. What turns with the tube is the cage round it |
-| `TubeService` | Sends the one pod there is for the player |
+| `TubeService` | Sends the player a pod, and the second one while the first is on its way off |
 | `TubeTraffic` | The pods other people ride in, some fifty |
 
 - **A pod comes to whoever walks up to a gate**, down from the line or up from under the deck. One
