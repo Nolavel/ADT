@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Tubes that suck people in
+
+Stand under a bell, the eye takes 6, the air takes you: head first through glass from Maruyama past the start and under
+the rim to Axis Gate and Tange, 2.4 km. A and D choose at a fork, F is out at the next stop, Space in time lands you on
+your feet. Others fly both ways, queue under the bells and walk off (`TubeCrowd`). `TubePlanner` finds the way,
+`check_ways_cli.gd` keeps it clear. Cabins, now rooms of glass one walks into, stay in the four shafts between the strata
+(`ShaftSystem`); `TUBE_TRANSIT` and its camera are gone. Contract: `docs/architecture/transit.md`.
+> *Первая настоящая труба: засасывает, несёт головой вперёд и выплёвывает на палубу. Кабины остались лифтами.*
+
 ## 2026-12-26 — Maruyama maintenance details (Codex)
 
 Add near-only worn treads, kick plates, fasteners and drain stains.

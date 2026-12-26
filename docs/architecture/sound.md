@@ -104,7 +104,8 @@ the bank compares one with another. What came out of it, headless, over six seco
 | in a metro car, just off / at 18 m/s with the hoops going by | −28 / −23 |
 | in a bus on its way | −29 |
 | in a taxi, idle / at 65 m/s | −35 / −23 |
-| up the tube | −22 |
+| up a shaft | −22 |
+| in the glass of a tube / thrown out of it | −24 / −21 |
 | the carbine, one metre away, loudest 400 ms | −8 |
 
 It costs 0.11 ms of a physics tick and 0.05 ms of a frame on a deck full of people.

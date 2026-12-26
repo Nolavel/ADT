@@ -148,6 +148,19 @@ def make_inside_tube() -> np.ndarray:
     return np.stack([left, right]) * swell(8.0, [83, 97], 1.4, 95) + 0.30 * rush * swell(8.0, [11, 17, 26], 1.5, 96)
 
 
+def make_inside_glass() -> np.ndarray:
+    """A tube with a person in it: the air close to the ears, the glass that answers, a beat for every ring."""
+    seconds = 8.0
+    voice = [(40, -20), (140, -2), (420, 0), (1400, -9), (5000, -26), (12000, -50)]
+    glass = np.stack([pipe(seconds, 104.0, 11, 7.0, voice, seed) for seed in (141, 142)])
+    rush = wide(seconds, [(120, -22), (500, -6), (1600, 0), (4200, -5), (9000, -18), (15000, -38)], 143, 0.25)
+    t = np.arange(count(seconds)) / SR
+    rings = (0.5 + 0.5 * np.cos(2.0 * np.pi * 44.0 * t / seconds)) ** 6
+    beat = noise(seconds, [(50, -12), (140, 0), (420, -8), (1200, -26), (6000, -60)], 144) * rings
+    return 0.45 * glass * swell(seconds, [61, 73], 1.2, 145) + 0.55 * rush * swell(seconds, [9, 14, 23], 1.8, 146) \
+            + 0.8 * beat
+
+
 # ------------------------------------------------------------------ people and their things
 
 def make_murmur() -> np.ndarray:
@@ -394,6 +407,27 @@ def make_tube(goes: bool) -> np.ndarray:
     return add(lock, 0.30 * rush) if goes else add(0.30 * rush, after(seconds - 0.16, lock))
 
 
+def make_tube_takes() -> np.ndarray:
+    """The bell draws breath and swallows."""
+    seconds = 0.95
+    t = np.arange(count(seconds)) / SR
+    way = np.minimum(t / 0.42, 1.0)
+    gulp = np.sin(2.0 * np.pi * np.cumsum(150.0 * 3.6 ** way) / SR) * np.exp(-((t - 0.27) / 0.17) ** 2)
+    voice = pipe(seconds, 90.0, 12, 10.0, [(40, -16), (150, 0), (700, -3), (2600, -9), (9000, -28)], 151)
+    at = np.cumsum(0.6 + 1.6 * way ** 1.5)
+    rush = np.interp(at % len(voice), np.arange(len(voice)), voice) * np.sin(np.pi * np.sqrt(t / seconds))
+    return add(0.55 * unit(rush), 0.75 * gulp)
+
+
+def make_tube_throws() -> np.ndarray:
+    """A cork, and the breath behind it."""
+    seconds = 0.8
+    t = np.arange(count(seconds)) / SR
+    cork = np.sin(2.0 * np.pi * np.cumsum(88.0 + 340.0 * np.exp(-t / 0.04)) / SR) * np.exp(-t / 0.085)
+    breath = burst(seconds, 0.012, [(80, -10), (300, 0), (1500, -5), (5000, -18), (12000, -42)], 152, 5.5)
+    return add(1.5 * cork, 0.5 * unit(breath) * np.exp(-t / 0.3))
+
+
 def tuned(notes: list[tuple[float, float]], seconds: float = 1.5) -> np.ndarray:
     return room(tune(notes, seconds, 0.8), 1.1, [(200, -8), (700, 0), (3000, -5), (8000, -26)], 0.35, 310)
 
@@ -406,7 +440,7 @@ LOOPS = {
     "ride/car": make_car, "ride/bus": make_bus, "ride/metro": make_metro, "ride/drone": make_drone,
     "ride/wail": make_wail,
     "ride/artery": make_artery, "inside/metro": make_inside_metro, "inside/bus": make_inside_bus,
-    "inside/car": make_inside_car, "inside/tube": make_inside_tube, "people/murmur": make_murmur,
+    "inside/car": make_inside_car, "inside/tube": make_inside_tube, "inside/glass": make_inside_glass, "people/murmur": make_murmur,
     "people/stall": make_stall, "city/station": make_station, "city/pump": make_pump, "city/vent": make_vent, "city/low": make_bed_low,
     "city/mid": make_bed_mid, "city/high": make_bed_high, "city/wind": make_wind,
 }
@@ -418,6 +452,7 @@ ONCE = {
     **{"ride/doors_open_%d" % i: (lambda i=i: make_doors(True, i)) for i in range(2)},
     **{"ride/doors_close_%d" % i: (lambda i=i: make_doors(False, i)) for i in range(2)},
     "ride/tube_go": lambda: make_tube(True), "ride/tube_stop": lambda: make_tube(False),
+    "ride/tube_takes": make_tube_takes, "ride/tube_throws": make_tube_throws,
     "sign/line_m1": lambda: tuned([(0.0, 659.3), (0.24, 523.3), (0.48, 392.0)]),
     "sign/line_m2": lambda: tuned([(0.0, 392.0), (0.20, 587.3), (0.40, 493.9), (0.60, 784.0)]),
     "sign/line_m3": lambda: tuned([(0.0, 880.0), (0.30, 1318.5)], 2.0),

@@ -1,6 +1,7 @@
 """What the hovers are put together from: the paints, and shapes in model space, which is Godot X,
 height, aft. build.py makes the car with it, freight.py the van and the truck, bus.py the bus,
-metro.py the cars of the metro, cruiser.py what the police fly and drone.py what flies by itself."""
+metro.py the cars of the metro, cruiser.py what the police fly, drone.py what flies by itself, shaft.py the lifts
+between the strata and tube.py what holds the tubes."""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from pathlib import Path
@@ -155,6 +156,47 @@ def pads(places, x, size, apart, outline, h=-.131):
                 half = d/2+(apart if outline else 0)
                 plate([(s*x+i*w/2,h,z+apart*j+k*half) for i,k in [(-1,-1),(-1,1),(1,1),(1,-1)]],
                       'LiftFar' if outline else 'Lift',(0,-1,0))
+
+# -- Round things: how far from the axis, how high, and how far round from the way in, degrees ----------
+
+def at(r, h, a):
+    a = math.radians(a)
+    return (r*math.sin(a),h,r*math.cos(a))
+
+def turns(a, b, step=15):
+    n = max(1,round((b-a)/step+.2))
+    return [a+(b-a)*i/n for i in range(n+1)]
+
+def hoop(line, mat, a=0, b=360, step=15, angle=34):
+    """A closed line of radius and height led round the axis, all the way or a piece of it."""
+    whole = b-a >= 360
+    rings = [[at(r,h,t) for r,h in line] for t in turns(a,b,step)]
+    if not whole:
+        return crisp(sweep(rings,mat,0,True),angle)
+    rings.pop()
+    n,k = len(line),len(rings)
+    return crisp(make(sum(rings,[]),[[i*n+j,i*n+(j+1)%n,(i+1)%k*n+(j+1)%n,(i+1)%k*n+j] for i in range(k) for j in range(n)],
+                      mat,0,True),angle)
+
+def turned(line, mat, step=15, angle=34):
+    """A body from its outline, bottom to top, closed below and above."""
+    return crisp(sweep([[at(r,h,t) for t in turns(0,360,step)[:-1]] for r,h in line],mat,0,True),angle)
+
+def shell(line, mat, a, b, inwards=False, step=15):
+    """A surface seen from outside, or from within."""
+    m = at(-1 if inwards else 1,0,(a+b)/2)
+    return patch([[at(r,h,t) for t in turns(a,b,step)] for r,h in line],mat,m)
+
+def flat(r, inner, h, mat, up=1, step=15):
+    """A disc, or a ring of one."""
+    if inner == 0:
+        return plate([at(r,h,t) for t in turns(0,360,step)[:-1]],mat,(0,up,0))
+    ts = turns(0,360,step)
+    ob = make([at(q,h,t) for t in ts[:-1] for q in [inner,r]],
+              [[2*i,2*i+1,2*((i+1)%(len(ts)-1))+1,2*((i+1)%(len(ts)-1))] for i in range(len(ts)-1)],mat)
+    if ob.data.polygons[0].normal.dot(xyz((0,up,0))) < 0:
+        ob.data.flip_normals()
+    return ob
 
 # -- Letters -------------------------------------------------------------
 

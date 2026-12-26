@@ -135,6 +135,9 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/menu/turn.wav" id="133_e4iuj"]
 [ext_resource type="AudioStream" path="res://assets/sounds/menu/pick.wav" id="134_ca44t"]
 [ext_resource type="AudioStream" path="res://assets/sounds/menu/tick.wav" id="135_nf876"]
+[ext_resource type="AudioStream" path="res://assets/sounds/inside/glass.ogg" id="136_glass"]
+[ext_resource type="AudioStream" path="res://assets/sounds/ride/tube_takes.wav" id="137_takes"]
+[ext_resource type="AudioStream" path="res://assets/sounds/ride/tube_throws.wav" id="138_throws"]
 
 [sub_resource type="Resource" id="Resource_av6qw"]
 script = ExtResource("2_kucic")
@@ -755,6 +758,33 @@ reach = 1.0
 spread = 0.03
 most = 2
 
+[sub_resource type="Resource" id="Resource_glass"]
+script = ExtResource("2_kucic")
+id = &"inside_glass"
+streams = Array[AudioStream]([ExtResource("136_glass")])
+bus = &"Cabin"
+loudness = -5.0
+
+[sub_resource type="Resource" id="Resource_takes"]
+script = ExtResource("2_kucic")
+id = &"tube_takes"
+streams = Array[AudioStream]([ExtResource("137_takes")])
+loudness = -7.0
+near = 6.0
+reach = 70.0
+spread = 0.08
+most = 2
+
+[sub_resource type="Resource" id="Resource_throws"]
+script = ExtResource("2_kucic")
+id = &"tube_throws"
+streams = Array[AudioStream]([ExtResource("138_throws")])
+loudness = -7.0
+near = 6.0
+reach = 70.0
+spread = 0.08
+most = 2
+
 [resource]
 script = ExtResource("1_0j746")
-sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he")])
+sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he"), SubResource("Resource_glass"), SubResource("Resource_takes"), SubResource("Resource_throws")])

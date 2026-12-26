@@ -4,7 +4,7 @@
 # =============================================================================
 extends Node
 
-enum Mode { ON_FOOT, HOVER, TUBE_TRANSIT, MENU }
+enum Mode { ON_FOOT, HOVER, MENU }
 ## Both values are THIRD PERSON. They differ only in framing — where the
 ## character sits in the picture — not in where the camera is: TPS centres
 ## them behind the shoulder, TPS_WIDE shifts the lens so they sit low and to

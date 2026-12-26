@@ -2,12 +2,13 @@
 # way_checker.gd — WayChecker: does anything stand where people walk or hovers fly?
 #
 # Fills every way, every bridge, every track of the metro and every lane of an airway, the
-# ways down to the docks included, with boxes that have to stay empty. Then it looks at every triangle drawn in
-# the finished world and asks the physics as well, whichever system put it there. Solid
-# things alone do not do: an arch or a sign may be nothing but a mesh.
+# ways down to the docks included, with boxes that have to stay empty, and the tubes as well.
+# Then it looks at every triangle drawn in the finished world and asks the physics as well,
+# whichever system put it there. Solid things alone do not do: an arch or a sign may be
+# nothing but a mesh.
 #
-# It follows every flight on the arteries from tower to tower. And of the decks themselves: is each of them joined to the others, and does no railing
-# stand across a passage.
+# It follows every flight on the arteries from tower to tower. And of the decks themselves:
+# is each of them joined to the others, and does no railing stand across a passage.
 #
 # RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
 #   godot --headless --script res://tools/way_planner/check_ways_cli.gd
@@ -30,9 +31,12 @@ const CELL: float = 40.0
 const AT_HOME: Array[String] = ["WaySystem", "AirTraffic", "CrowdSystem"]
 
 var _world: Node3D
-## What has to be empty: { place, half, what, is_ground }.
+## What has to be empty: { place, half, what, is_ground }. `of` is the system whose own
+## things may be there.
 var _boxes: Array[Dictionary] = []
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
+## Points of the tubes: no hover may come near one.
+var _flown := PackedVector3Array()
 
 
 func _init(world: Node3D) -> void:
@@ -61,7 +65,37 @@ func get_count() -> int:
 	return _boxes.size()
 
 
+## Does something that has to be empty reach that close to a point? For whoever plans.
+func is_wanted_empty(point: Vector3, room: float) -> bool:
+	for i in _cells.get(Vector2i(floori(point.x / CELL), floori(point.z / CELL)), PackedInt32Array()):
+		var out := (_boxes[i].into * point as Vector3).abs() - _boxes[i].half as Vector3
+		if Vector3(maxf(out.x, 0.0), maxf(out.y, 0.0), maxf(out.z, 0.0)).length() < room:
+			return true
+	return false
+
+
 # -- What has to be empty -------------------------------------------------
+
+## Inside the glass. Not for whoever plans where that goes.
+func fill_tubes() -> void:
+	const LONG: float = 2.0
+	const HALF: float = 0.86
+	var plan := TubeSystem.PLAN
+	var bore := (_world.find_children("*", "HoverMetroSystem", true, false)[0] as HoverMetroSystem).get_tubes_bore()
+	var under := bore[0].origin - bore[1].origin
+	for i in plan.pieces.size():
+		var way := TubeWay.new(plan.pieces[i], plan.headings[2 * i], plan.headings[2 * i + 1])
+		## At a bell it comes down to where people stand.
+		var from := 3.5 if plan.ways_in.has(i) else 0.0
+		for k in floori((way.length - from) / LONG):
+			var place := way.get_place(from + (k + 0.5) * LONG)
+			_add_box(place, Vector3(HALF, HALF, LONG * 0.5), "a tube, piece %d" % i, false)
+			_boxes[-1]["of"] = "TubeSystem"
+			var part := (place.origin - bore[1].origin).dot(under) / under.length_squared()
+			if part > -0.01 and part < 1.01 and place.origin.distance_to(bore[1].origin + under * part) < 3.0:
+				_boxes[-1]["mask"] = CollisionLayers.WALL
+			_flown.append(place.origin)
+
 
 func _fill_ways() -> void:
 	var up := (LOWEST + HIGHEST) * 0.5
@@ -144,7 +178,7 @@ func _follow_a_bus(lane: AirLane) -> void:
 
 func _add_box(place: Transform3D, half: Vector3, what: String, is_ground: bool) -> void:
 	var index := _boxes.size()
-	_boxes.append({"place": place, "half": half, "what": what, "is_ground": is_ground})
+	_boxes.append({"place": place, "into": place.affine_inverse(), "half": half, "what": what, "is_ground": is_ground})
 	var reach := Vector2(half.x, half.z).length()
 	_for_cells(place.origin.x - reach, place.origin.z - reach, place.origin.x + reach, place.origin.z + reach,
 			func(cell: Vector2i) -> void:
@@ -194,11 +228,19 @@ func _look_at(drawn: GeometryInstance3D, found: Dictionary[String, Vector3]) -> 
 			var box := _boxes[index]
 			## Where the rim rises over the rails there is a tunnel, and what hangs in it
 			## of the ground is not drawn (HoverMetroSystem).
-			if drawn.get_parent() is GroundPicture and box.has("mask"):
+			if drawn.get_parent() is GroundPicture and box.has("mask") or _is_part_of(drawn, box):
 				continue
 			if _is_in(faces, (box["place"] as Transform3D).affine_inverse() * place, box["half"]):
 				found["%s, in %s" % [_world.get_path_to(drawn), box["what"]]] = (box["place"] as Transform3D).origin
 				break
+
+
+func _is_part_of(node: Node, box: Dictionary) -> bool:
+	while box.has("of") and node != _world:
+		if String(node.name) == box["of"]:
+			return true
+		node = node.get_parent()
+	return false
 
 
 ## Boxes that may touch an upright one.
@@ -253,7 +295,7 @@ func _ask_physics(found: Dictionary[String, Vector3]) -> void:
 		query.collision_mask = box.get("mask", CollisionLayers.WALL if box["is_ground"] else CollisionLayers.WALL | CollisionLayers.FLOOR)
 		for hit in _world.get_world_3d().direct_space_state.intersect_shape(query, 16):
 			var body := hit["collider"] as Node
-			if not _is_at_home(body):
+			if not _is_at_home(body) and not _is_part_of(body, box):
 				found["%s, in %s" % [_world.get_path_to(body), box["what"]]] = query.transform.origin
 
 
@@ -269,12 +311,21 @@ func _follow_flights(found: Dictionary[String, Vector3]) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = ball
 	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
+	var tubes := {}
+	for point in _flown:
+		var cell := Vector3i((point / CELL).floor())
+		if not tubes.has(cell):
+			tubes[cell] = PackedVector3Array()
+		(tubes[cell] as PackedVector3Array).append(point)
 	for flight in network.flights.size():
 		var since := AT_HOME_FOR
 		var at := network.get_point(flight, since)
 		while since < network.lengths[flight] - 1 - AT_HOME_FOR:
 			since += STEP
 			var next := network.get_point(flight, since)
+			for point: Vector3 in tubes.get(Vector3i((next / CELL).floor()), PackedVector3Array()):
+				if point.distance_to(next) < ball.radius + TubeBuilder.RADIUS:
+					found["a tube, on flight %d" % flight] = next
 			query.transform = Transform3D(Basis.IDENTITY, at)
 			query.motion = next - at
 			if space.cast_motion(query)[0] < 1.0:

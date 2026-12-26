@@ -1,14 +1,13 @@
 # Riding, sitting, driving
 
-What carries people, how they sit in it and fly it: the metro, the decks and docks, the bus, cars.
-There are no wheels in this world and no roads (`CLAUDE.md`, Hard constraints).
-The plan and what comes next: `docs/living_city_plan.md`. Tubes: `player_and_camera.md`,
-Transport.
+What carries people, how they sit in it and fly it: the metro, the lifts, the tubes, the decks and
+docks, the bus, cars. There are no wheels in this world and no roads (`CLAUDE.md`, Hard constraints).
+The plan and what comes next: `docs/living_city_plan.md`.
 
 ## A room that moves: `Carriage` (`core/transport/carriage.gd`)
 
-A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a `room`
-(an `AABB` from the middle of the floor, -Z ahead).
+A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a
+`room` (an `AABB` from the middle of the floor, -Z ahead).
 
 - **Whoever moves it calls `move_to()` once every physics tick**, at
   `process_physics_priority = Carriage.BEFORE_PASSENGERS`, also while it stands still.
@@ -23,7 +22,8 @@ A metro car, a lift and a bus are a `StaticBody3D` with walls, a floor and a `ro
 - **The camera**: `camera_follow.gd` carries the state of the active component with
   `carry()` / `get_turn()` and draws it with `to_drawn()`, because the renderer shows the
   carriage between its last two ticks. Anything else that is placed every frame over
-  something moving reads `get_global_transform_interpolated()`, like `HoldPrompt`.
+  something moving reads `get_global_transform_interpolated()`, like `HoldPrompt`. A room smaller
+  than its arm keeps the camera in, the door open or not (`keeps_camera`).
 
 Measured on the live world: at 46 m/s the player standing still strays 0.3 mm in the car, the
 camera 2 mm against the walls at any frame rate.
@@ -90,12 +90,80 @@ ramp counts as a wall.
   clouds the hoops of M3 fly themselves, and its platforms hang on engines.
 
 **M3 runs over M1**, at y 1578, because the ring of radius 1650 is the only circle no tower stands
-on. The lift of each of its three stations comes down to the transfer bridge of the tube
-(`TubeNetworkSystem`, `METRO_GAP` in its rail). So the way up is: tube from the deck, F for the
-middle stop, across the bridge, lift.
+on. The lift of each of its three stations comes down to the transfer bridge of a shaft
+(`ShaftSystem`, `METRO_GAP` in its rail). So the way up is: the shaft from the deck, F for the
+Manifold, across the bridge, lift.
 
 **Every platform one enters from outside has a line of gates** (`FareGates`, `docs/architecture/money.md`)
 between its trains and its lift or stairs.
+
+## The lifts between the strata (`world/transit/shafts/`)
+
+| Class | Is |
+|---|---|
+| `ShaftSystem` | Four shafts, at Maruyama and beside three fingers, with a gate in every stratum, and what is built of them. Whoever looks for a way up asks it |
+| `HubDeck` | The deck at the foot of Maruyama where the tube ends and the lift begins |
+| `ShaftGate` | A platform with a gate on it, a drum of glass with doors |
+| `ShaftCabin` | A `Carriage`, round, all of glass |
+| `ShaftService` | Sends the player a cabin, and the second one while the first is on its way off |
+| `ShaftTraffic` | The cabins other people ride in, sixteen |
+
+- **A cabin comes to whoever walks up to a gate.** One walks in and holds F at the desk: the eye is
+  read, the doors shut, it goes to the end of the shaft, with Shift down. F on the way: out at the
+  next stratum. The player stays in `ON_FOOT` and may walk about in it.
+- It speeds up and brakes the harder the faster it is (`PULL`, `GROWS`): 11 s to the Manifold, 17 s
+  to the Glare.
+- **The others go in a row** one way along a shaft, each keeps its distance to the next, and the
+  player's cabin is one of them. At the end they begin again, never within 250 m of the player.
+- **Where a shaft goes on below a gate there is a well** through the platform, with four slides that
+  close it round a cabin while the doors are open.
+- The lamp that hangs over the player does not light the render layer `ShaftCabin.OWN_LAMPS`: under
+  a ceiling of two metres it burned a hole into it and stood in every pane. The glass of the tubes
+  is on it too.
+- The model from Blender follows the numbers here (`tools/coachwork/shaft.py`).
+
+## The tubes (`world/transit/tubes/`)
+
+They carry the person and no cabin, head first through glass, as in
+[Futurama](https://www.theinfosphere.org/TTS): **along a stratum, hardly up or down** (Stan,
+2026-12-26). Up and down is what lifts are for. The first line goes from Maruyama past the start of
+the game under the rim to Axis Gate and Tange, 2.4 km in 49 s.
+
+| Class | Is |
+|---|---|
+| `TubePlan` | Where they go, as data (`data/ways/tubes.tres`): pieces of one way each, which ones go on where, the stops |
+| `TubeWay` | A piece for whoever flies through it: every metre, what is up there, how fast one is and when |
+| `TubeSystem` | The pieces, their names, what forks where |
+| `TubeBuilder` | The glass, rings, masts, bells, boards at the forks |
+| `TubeFlight` | The player in it: a `Carriage` for one, without walls. `TubeSigns` is what it says in the air before them |
+| `TubeFliers` | Everybody else in there |
+| `TubeCrowd` (`world/crowd/`) | The people at a stop: who waits, who lands and walks off |
+
+- **To stand still under a bell is to get in**: the eye is read, the air takes one. No key. Before a
+  fork one leans with A or D, F is out at the next stop, V looks at it from outside. The way out
+  throws one onto the deck at 11 m/s: whoever jumps in the last 0.75 s or in the air lands running,
+  whoever does not tumbles and is on their feet again after two seconds.
+- **Everybody goes by one table** (`TubeWay.speeds`, `times`): a bend may press with 4 g, the air
+  pushes, the brakes hold, and where pieces meet all are equally fast. So nobody ever runs into
+  anybody, and where somebody is follows from the clock alone.
+- **The others have slots**, one every 1.6 s each way (`TubeFliers`). Who is in one follows from its
+  number, nothing is kept of those nobody sees. Next to the player they make room. Within 120 m of
+  the player nobody appears at a stop out of thin air: there somebody of the crowd steps under the
+  bell, and whoever flies out lands on their feet and walks to the nearest way, or along
+  `TubePlan.homes` where there is none.
+- **The two long ones wind round each other**, half a turn at every stop: beside it the lower one
+  sends a branch down to the way out and the upper one takes in what comes from the way in, so no
+  branch crosses another.
+- **`TubePlanner` finds the way through the finished world**: the line from cell to cell round the
+  towers, then wide sweeps, then for every branch the best of thousands. What it keeps clear of it
+  asks the world and `WayChecker`. A stop is one entry in `get_stops()`: where the bell and the mouth
+  are, which way one lands, where people line up. **Run it again after the city, a deck or a stop has
+  moved**: `godot --headless --script res://tools/way_planner/plan_tubes_cli.gd`, and then
+  `check_ways_cli.gd`, which holds the inside of the glass empty.
+- Under the rim they have a flat bore of their own over the two of the metro
+  (`HoverMetroSystem.get_tubes_bore()`).
+- What holds them comes from Blender (`tools/coachwork/tube.py`), the glass does not.
+- 45 to 105 draw calls and up to 39k triangles beside a stop, 0.15 ms of script a frame.
 
 ## What the police fly (`world/transit/brpd_cruiser.gd`, `city_traffic_and_patrol_system.gd`)
 
@@ -116,12 +184,13 @@ between its trains and its lift or stairs.
 ## Where people walk (`core/world/ways/`, `world/ways/`, `data/ways/`)
 
 - **One level in every stratum** (`WorldSystems.DECK_LEVELS`), all built alike. Doggerland `Y 82.5`,
-  at the feet of the towers that stand on the ice: the frozen sea itself is empty, the tubes run
-  just below the decks, M1 9.5 m above. The Manifold `Y 1547.5`, at the bridges of the tube: a ring
+  at the feet of the towers that stand on the ice: the frozen sea itself is empty, the tubes wind
+  over and under the decks, M1 runs 9.5 m above. The Manifold `Y 1547.5`, at the bridges of the
+  shafts: a ring
   through the core, a square beside every station of M3, bus B3 from one to the other. The Glare
   `Y 2697.5`, clear of the second clouds: a crown round Maruyama, a terrace at the head of every
   shaft, and no bus. Above the clouds engines carry the decks.
-- **How one gets up**: the shaft of the tube at Maruyama stops at all three, the shafts at the
+- **How one gets up**: the shaft at Maruyama stops at all three, the shafts at the
   fingers come up beside M3 and at the terraces. Or by car.
 - **`WayLine`** is a line people walk, as data. `Kind.PATH`: nothing is built, the ground is as it
   is (the ring through the caldera). `WALK`: slabs, and `GroundGrading` cuts the terrain to them
@@ -140,7 +209,7 @@ between its trains and its lift or stairs.
   open (`ArteryPlanner.HELIX_AT`), and no ramp of an artery comes near a deck. **Run it again after the city has been generated anew or a station has moved**:
   `godot --headless --script res://tools/way_planner/plan_ways_cli.gd`.
 - **Nothing stands in the way**: `tools/way_planner/check_ways_cli.gd` fills every way, bridge,
-  lane, way down to a dock and track of the metro with boxes and looks at every triangle drawn
+  lane, way down to a dock, track of the metro and tube with boxes and looks at every triangle drawn
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a
   passage. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
   through.

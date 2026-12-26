@@ -154,6 +154,9 @@ const CAMERA_COLLISION_MIN_DISTANCE: float = 0.70
 ## length, so this one does carry over from the orbit unchanged.
 const CAMERA_COLLISION_RESTORE_RATE: float = 2.5
 
+## The camera follows into a small room that slowly, seconds: it does not jump in.
+const CAMERA_COMES_IN: float = 0.45
+
 ## Extra clearance kept between the camera and the surface the probe hit, so
 ## the camera sits in front of the wall rather than touching it. The same
 ## 0.25 the old ray back-off used.
@@ -205,6 +208,10 @@ var _lean: float = 0.0
 ## yet", so the first frame adopts the real distance instead of easing out
 ## from zero with the camera sitting on the character's head.
 var _collision_distance: float = -1.0
+## The carriage the character is in, or null, and how far the camera has come after them
+## into one that keeps it (Carriage.keeps_camera), 0..1.
+var room: Carriage = null
+var _is_in_room: float = 0.0
 ## Reusable query and shape for the wall probe. Held rather than built per
 ## frame — this runs every frame and both objects are pure configuration.
 var _collision_shape := SphereShape3D.new()
@@ -635,7 +642,10 @@ func _apply_wall_clamp(delta: float, position: Vector3) -> Vector3:
 func _update_collision_distance(
 	delta: float, pivot: Vector3, direction: Vector3, desired: float
 ) -> float:
-	var safe := _probe_camera_distance(pivot, direction, desired)
+	var safe := minf(
+		_probe_camera_distance(pivot, direction, desired),
+		_get_distance_in_room(delta, pivot, direction, desired)
+	)
 
 	if _collision_distance < 0.0:
 		# First frame — adopt, do not ease in.
@@ -651,6 +661,19 @@ func _update_collision_distance(
 		)
 
 	return _collision_distance
+
+
+## The probe goes out at an open door. In a room of three metres the camera would stand
+## behind the door post, and jump in when the door shuts.
+func _get_distance_in_room(
+	delta: float, pivot: Vector3, direction: Vector3, desired: float
+) -> float:
+	var is_kept := room != null and room.keeps_camera
+	_is_in_room = move_toward(_is_in_room, 1.0 if is_kept else 0.0, delta / CAMERA_COMES_IN)
+	if not is_kept:
+		return desired
+	var free := room.get_way_out(pivot, direction) - CAMERA_COLLISION_RADIUS - CAMERA_COLLISION_SURFACE_MARGIN
+	return lerpf(desired, clampf(free, CAMERA_COLLISION_MIN_DISTANCE, desired), smoothstep(0.0, 1.0, _is_in_room))
 
 
 ## Sphere-casts from the pivot toward the camera and returns how far the

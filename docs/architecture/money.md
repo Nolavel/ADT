@@ -34,7 +34,7 @@ There are two kinds, and the difference is who remembers. What things cost is in
 | Metro M1, M2 | 4, the glass lanes | 1, the barred lane | Leap over the glass: it has seen who that was, 20 owed. Slip in behind somebody at the bars: nobody knows |
 | M3 | 8 | no | Leap |
 | Bus | 2, the front door | 1, the box at the rear door | The rear door, nobody looks |
-| Tube | 6, through the clouds 12 | no | no |
+| Tube, lift between the strata | 6, 12 | no | no |
 | Car | 4, then 1 for every 500 m | no | no |
 | A bowl at a stall | 3, in the Manifold 6, in the Glare 12 | 1, below the clouds | With the cook on the floor one helps oneself: a theft, if anybody sees it |
 | A bed | 10 | no | One sleeps and owes it |

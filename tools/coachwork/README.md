@@ -1,8 +1,8 @@
 # Coachwork
 
 The hovers that come from Blender: the car people get into, the van and the truck of the
-lanes, the bus, the cars of the metro, and what the police fly. `kit.py` holds the paints and
-shapes all of them are put together from.
+lanes, the bus, the cars of the metro, the lifts, what holds the tubes, and what the police fly. `kit.py`
+holds the paints and shapes all of them are put together from.
 
 ## Blackrock four-seat hover
 
@@ -133,3 +133,48 @@ The origin is the middle of the ball one hits, half a metre round
 as `EYE` and `HINGE` here). The hull sticks out of that ball by the engines and the brow.
 `DroneHull` turns the eye and the engines. `power` in coachwork.gdshader is for lamps that go out:
 the lens while nothing shines out of it, and all of them once it is shot down.
+
+## Shaft
+
+`shaft.py` builds the cabin of a lift between the strata and the gate it comes into, saves
+Shaft.blend and exports `assets/vehicles/shaft.glb`. It **overwrites the Blender source** too; after
+an edit by hand run export.py on Shaft.blend.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Pod | 2016 | glass all round, a glass eye in the floor, the desk and the board |
+| PodLeft, PodRight | 68 each | leaves, round the axis of the cabin |
+| Cage | 1344 | two rings and their yokes |
+| Gate | 1608 | the drum, the portal, the machine behind it |
+| GateLeft, GateRight | 68 each | leaves, round the axis of the gate |
+| Floor | 118 | under the lowest gate |
+| Well, Slide | 784, 128 | where it goes on below: a sleeve, and four times what closes it round a cabin |
+| Cap | 500 | on the highest gate |
+| Collar | 240 | round a shaft, its corners over those of the glass |
+| PodFar, CageFar, GateFar | 180, 264, 252 | closed outlines, from 90 m and 120 m |
+
+The origin of a cabin is the middle of its floor, of a gate the middle of the platform, of the cage
+and the collar the middle of the shaft, which goes along Y. The way in is at +Z. What a body or a
+collider has to find in its place is in `world/transit/shafts/shaft_cabin.gd` and `shaft_gate.gd`:
+the same numbers as here.
+
+## Tube
+
+`tube.py` builds what holds the tubes and where one gets in and out, saves Tube.blend and exports
+`assets/vehicles/tube.glb`. It **overwrites the Blender source** too; after an edit by hand run
+export.py on Tube.blend. The glass is made in the game, along the way of the tube.
+
+| Part | Triangles | |
+| --- | ---: | --- |
+| Ring | 504 | round one tube, a line of light on either side of the glass |
+| Pair | 1164 | two of them in one joint, the tube away from Maruyama at +X |
+| Hoop | 592 | round both, on a mast |
+| Mast, Saddle | 28, 120 | a metre of it, to be drawn out in Y, and what holds the hoop |
+| WayIn | 2104 | the bell, the plate one stands on, the machine with the eye, the board |
+| WayOut | 1996 | the bell one flies out of, on two legs |
+| Strip | 20 | on the floor before it: here people land |
+
+What goes round a tube has its origin in the middle of it, and the tube goes along Y. A way in and a
+way out stand on the floor, under the bell and under the mouth; the board of the one and the way out
+of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
+`tools/way_planner/tube_planner.gd`.

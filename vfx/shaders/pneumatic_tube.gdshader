@@ -11,6 +11,8 @@ uniform float base_alpha : hint_range(0.0, 1.0) = 0.38;
 uniform float rim_alpha : hint_range(0.0, 1.0) = 0.74;
 uniform float flow_speed = 1.8;
 uniform float ring_frequency = 0.14;
+/** Whoever rides in it looks out: near the eye the glass is clear, metres. */
+uniform vec2 clear_near = vec2(2.0, 18.0);
 
 void fragment() {
 	float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.4);
@@ -29,5 +31,6 @@ void fragment() {
 	ROUGHNESS = 0.22;
 	SPECULAR = 0.55;
 	EMISSION = pressure_color.rgb * band_mask * 0.22 + tube_tint.rgb * fresnel * 0.14;
-	ALPHA = clamp(mix(base_alpha, rim_alpha, fresnel) + band_mask * 0.16, 0.0, 0.88);
+	float away = smoothstep(clear_near.x, clear_near.y, length(VERTEX));
+	ALPHA = clamp(mix(base_alpha, rim_alpha, fresnel) + band_mask * 0.16, 0.0, 0.88) * mix(0.16, 1.0, away);
 }

@@ -161,8 +161,8 @@ func get_runs() -> Array[MetroRun]:
 func get_sky_gates(lift: Lift) -> PackedVector3Array:
 	if not lift.has_node(^"SkyLanding"):
 		return PackedVector3Array()
-	var over := Vector3(-TO_THE_BRIDGE - TubeNetworkSystem.BRIDGE_WIDTH * 0.5, 0.0, LANDING_AT)
-	var half := TubeNetworkSystem.SHAFT_ASIDE_M * 0.5
+	var over := Vector3(-TO_THE_BRIDGE - ShaftSystem.BRIDGE_WIDTH * 0.5, 0.0, LANDING_AT)
+	var half := ShaftSystem.SHAFT_ASIDE_M * 0.5
 	return PackedVector3Array([over, over + Vector3(0.0, 0.0, half), over - Vector3(0.0, 0.0, half)])
 
 
@@ -247,12 +247,12 @@ func _define_axis_express() -> void:
 
 
 func _define_sky_ring() -> void:
-	var bridge_y := TubeNetworkSystem.MANIFOLD_RING_Y - TubeNetworkSystem.TUBE_OVER_PLATFORM
+	var bridge_y := ShaftSystem.MANIFOLD_RING_Y - ShaftSystem.LINE_OVER_DECK
 	var axis := MetroAxis.ring(SUMMIT_XZ, BOULEVARD_RADIUS, bridge_y + SKY_LIFT)
 	var line := _add_line("M3", "MANIFOLD", Color("3dc7e0"), axis)
 	for way: bool in [false, true]:
 		line["runs"].append(MetroRun.new(axis, way, MetroStation.GAUGE, 58.0))
-	for finger in TubeNetworkSystem.TRANSFER_FINGERS:
+	for finger in ShaftSystem.TRANSFER_FINGERS:
 		_add_station(line, "SKY %s" % FINGER_NAMES[finger],
 				axis.length * finger / SPOKE_COUNT + SKY_STATION_AHEAD).fare = IrisRecords.FARES.sky
 	_open_stations(line)
@@ -667,6 +667,10 @@ func _add_lifters(line: Dictionary) -> void:
 const BORE_HALF_WIDTH: float = 3.3
 const BORE_TOP: float = 4.4
 const BORE_FLOOR: float = -2.2
+## Over the two bores of the trains a flat one for the tubes (TubeSystem): half as wide and
+## half as high as it is, and its middle over the rails.
+const TUBES_HALF: Vector2 = Vector2(2.75, 1.5)
+const TUBES_OVER: float = BORE_TOP + 0.4 + TUBES_HALF.y
 
 
 func _is_in_tunnel(line: Dictionary, along: float) -> bool:
@@ -698,6 +702,8 @@ func _build_tunnel(line: Dictionary) -> void:
 		for side: float in [-1.0, 1.0]:
 			lining.frame = origin.affine_inverse() * axis.place(middle, side * MetroStation.GAUGE)
 			_build_bore(lining, long + 0.02)
+		lining.frame = origin.affine_inverse() * axis.place(middle)
+		_build_tubes_bore(lining, long + 0.02)
 	for end: float in [from, to]:
 		lining.frame = origin.affine_inverse() * axis.place(end)
 		_build_portal(lining)
@@ -708,7 +714,7 @@ func _build_tunnel(line: Dictionary) -> void:
 	var dark := ReflectionProbe.new()
 	dark.name = "TunnelDark"
 	dark.transform = axis.place((from + to) * 0.5)
-	dark.size = Vector3((MetroStation.GAUGE + BORE_HALF_WIDTH) * 2.0 + 1.0, 12.0, to - from - 4.0)
+	dark.size = Vector3((MetroStation.GAUGE + BORE_HALF_WIDTH) * 2.0 + 1.0, 20.0, to - from - 4.0)
 	dark.interior = true
 	dark.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	dark.intensity = 0.0
@@ -721,11 +727,22 @@ func _build_tunnel(line: Dictionary) -> void:
 	if material == null:
 		push_warning("[HoverMetroSystem] no terrain material: the rim will show inside the tunnel")
 		return
-	var middle_up := (BORE_TOP + BORE_FLOOR) * 0.5
+	var top := TUBES_OVER + TUBES_HALF.y
+	var middle_up := (top + BORE_FLOOR) * 0.5
 	material.set_shader_parameter("tunnel_from", axis.place(from - 6.0, 0.0, middle_up).origin)
 	material.set_shader_parameter("tunnel_to", axis.place(to + 6.0, 0.0, middle_up).origin)
 	material.set_shader_parameter("tunnel_half", Vector2(
-			MetroStation.GAUGE + BORE_HALF_WIDTH, (BORE_TOP - BORE_FLOOR) * 0.5))
+			MetroStation.GAUGE + BORE_HALF_WIDTH, (top - BORE_FLOOR) * 0.5))
+
+
+## Both ends of the bore for the tubes, the middle of it, out along the line. For whoever
+## plans them.
+func get_tubes_bore() -> Array[Transform3D]:
+	for line in _lines:
+		if line.has("tunnel"):
+			var axis: MetroAxis = line["axis"]
+			return [axis.place(line["tunnel"].x, 0.0, TUBES_OVER), axis.place(line["tunnel"].y, 0.0, TUBES_OVER)]
+	return []
 
 
 ## A ring of the lining with its lamps: at 40 m/s they beat past the windows.
@@ -742,15 +759,36 @@ func _build_bore(to: MassBuilder, long: float) -> void:
 	to.box(Vector3(BORE_HALF_WIDTH * 2.0 + 0.8, 0.4, long), Vector3(0.0, BORE_FLOOR - 0.2, 0.0), DARK)
 
 
+## As wide outside as both bores below: the hill is cut away over all of it.
+func _build_tubes_bore(to: MassBuilder, long: float) -> void:
+	var out := MetroStation.GAUGE + BORE_HALF_WIDTH + 0.4
+	var high := TUBES_HALF.y * 2.0
+	for side: float in [-1.0, 1.0]:
+		to.box(Vector3(out - TUBES_HALF.x, high, long), Vector3(side * (out + TUBES_HALF.x) * 0.5, TUBES_OVER, 0.0),
+				CONCRETE.darkened(0.4))
+		to.box(Vector3(0.24, high, 0.5), Vector3(side * (TUBES_HALF.x - 0.1), TUBES_OVER, long * 0.5), STEEL)
+		to.lamp(Vector3(0.12, 0.12, long * 0.45), Vector3(side * (TUBES_HALF.x - 0.08), TUBES_OVER - 1.3, 0.0), GUIDE, 3.0)
+	to.box(Vector3(out * 2.0, 0.4, long), Vector3(0.0, TUBES_OVER + TUBES_HALF.y + 0.2, 0.0), CONCRETE.darkened(0.4))
+	## Its floor are the roofs of the two below, and this between them.
+	to.box(Vector3((MetroStation.GAUGE - BORE_HALF_WIDTH) * 2.0, 0.4, long), Vector3(0.0, BORE_TOP + 0.19, 0.0), DARK)
+	to.lamp(Vector3(TUBES_HALF.x * 2.0, 0.1, 0.16), Vector3(0.0, TUBES_OVER + TUBES_HALF.y - 0.06, long * 0.5 - 0.4), WARM, 6.0)
+
+
 func _build_portal(to: MassBuilder) -> void:
 	var out := MetroStation.GAUGE + BORE_HALF_WIDTH
 	var between := MetroStation.GAUGE - BORE_HALF_WIDTH
-	to.box(Vector3(between * 2.0, 13.0, 4.0), Vector3(0.0, BORE_TOP - 4.0, 0.0), CONCRETE)
+	to.box(Vector3(between * 2.0, 10.5, 4.0), Vector3(0.0, BORE_TOP - 5.25, 0.0), CONCRETE)
 	for side: float in [-1.0, 1.0]:
 		to.box(Vector3(5.0, 15.0, 4.0), Vector3(side * (out + 2.5), BORE_TOP - 4.5, 0.0), CONCRETE)
 		to.box(Vector3(1.0, 17.0, 5.0), Vector3(side * (out + 0.9), BORE_TOP - 4.5, 0.0), STEEL)
-	to.box(Vector3(out * 2.0 + 10.0, 3.6, 4.0), Vector3(0.0, BORE_TOP + 1.8, 0.0), CONCRETE)
-	to.box(Vector3(out * 2.0 + 2.8, 0.7, 5.0), Vector3(0.0, BORE_TOP + 0.6, 0.0), STEEL)
+	var high := TUBES_HALF.y * 2.0 + 0.4
+	var wing := out + 5.0 - TUBES_HALF.x
+	for side: float in [-1.0, 1.0]:
+		to.box(Vector3(wing, high, 4.0), Vector3(side * (TUBES_HALF.x + wing * 0.5), BORE_TOP + high * 0.5, 0.0), CONCRETE)
+		to.box(Vector3(0.5, high, 5.0), Vector3(side * (TUBES_HALF.x + 0.25), BORE_TOP + high * 0.5, 0.0), STEEL)
+	to.box(Vector3(out * 2.0 + 10.0, 1.8, 4.0), Vector3(0.0, BORE_TOP + high + 0.9, 0.0), CONCRETE)
+	to.box(Vector3(TUBES_HALF.x * 2.0 + 1.4, 0.6, 5.0), Vector3(0.0, BORE_TOP + high + 0.3, 0.0), STEEL)
+	to.box(Vector3(out * 2.0 + 2.8, 0.4, 5.0), Vector3(0.0, BORE_TOP + 0.2, 0.0), STEEL)
 	for z: float in [-2.53, 2.53]:
 		to.lamp(Vector3(out * 2.0, 0.18, 0.08), Vector3(0.0, BORE_TOP + 0.1, z), GUIDE, 5.0)
 

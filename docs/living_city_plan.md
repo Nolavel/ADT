@@ -28,7 +28,7 @@ hovers need arteries, a metro that flies needs no track but supports at interval
 stands in `CLAUDE.md`, Hard constraints. The picture:
 
 - **Three strata, one logic.** Each has a level where people walk, with decks, doors and docks:
-  Doggerland at the feet of the towers (`Y 82.5`), the Manifold where the ring of the tube and M3
+  Doggerland at the feet of the towers (`Y 82.5`), the Manifold where the bridges of the shafts and M3
   are (`Y ~1550`), the Glare at the heads of the shafts (`Y ~2700`, over the second clouds).
 - **Arteries** for hovers: a ring and the fingers in every stratum, and straight ones across the
   city that go through the towers in their way, by portals cut into them.
@@ -39,7 +39,7 @@ stands in `CLAUDE.md`, Hard constraints. The picture:
 The order of work:
 
 1. [x] **Decks over the ice**, 37 m up: a promenade along the metro ring, ways out along the
-   fingers, bridges to 166 towers and round them. The lifts of the metro and the stops of the tube
+   fingers, bridges to 166 towers and round them. The lifts of the metro and the stops of the tubes
    stand on them. Nothing is left on the ice but piles.
 2. [x] **Traffic in the air**, buses come down to docks, cars stand on landing pads and have
    engines. The caldera has no street: people walk the ground between the towers.
@@ -54,7 +54,7 @@ The order of work:
 
 - [x] **1. Metro** (2026-12-25). M1 round the island with six stops and lifts to the ice, M2 from
   the Caldera, 100 m from the spawn, through the rim and out to the skyline on the sea. Seats,
-  a cab one can drive from. M3 above the clouds, a lift away from the bridges of the tube.
+  a cab one can drive from. M3 above the clouds, a lift away from the bridges of the shafts.
 - [x] **2. Buses** (2026-12-25). B1 through the caldera, B2 round the ring over the ice, a seat at the
   controls. **3. Cars** that keep their distance (IDM, the Intelligent Driver Model that SUMO uses),
   and some to get into. Both were built on streets first and have been in the air since the evening.

@@ -76,6 +76,10 @@ const ASIDE_AT_MOST: float = 0.6
 const AIM_SMOOTH: float = 14.0
 const FALLS: StringName = &"all/jump_air"
 const DIES: StringName = &"all/die_1"
+const FLIES: StringName = &"all/ledge_hang"
+const LANDS: StringName = &"all/jump_land"
+const ROLLS: StringName = &"all/roll"
+const SCRAMBLES_UP: StringName = &"all/get_up"
 const SITS_DOWN: StringName = &"own/sit_down"
 const STANDS_UP: StringName = &"own/stand_up"
 
@@ -157,6 +161,9 @@ var _idle: int = 0
 var _idle_blend: float = 0.0
 var _restless: float = 20.0
 var _state: StringName = &""
+
+## What the body does while something else has hold of it, or nothing.
+var _carried_as: StringName = &""
 
 ## Latches true the moment play_death() fires: there is no way back.
 var _is_dead: bool = false
@@ -283,6 +290,8 @@ func _update_state() -> void:
 	var state := &"on_feet"
 	if _is_dead:
 		state = &"dead"
+	elif _carried_as != &"":
+		state = _carried_as
 	else:
 		var sitting := Sitting.of(_player)
 		if sitting.is_on_the_way():
@@ -367,6 +376,13 @@ func is_gesture_active() -> bool:
 ## what is in the hands.
 func set_weapon_locomotion(carrying: bool) -> void:
 	_carry_target = 1.0 if carrying else 0.0
+
+
+## Something carries the player and says how: "flying", "landing", "tumbling" or
+## "scrambling_up". Nothing gives the body back to its own feet.
+func carry_as(state: StringName) -> void:
+	_carried_as = state
+	_update_state()
 
 
 ## One-way: the last frame of the fall holds. Idempotent.
@@ -454,19 +470,24 @@ func _setup_animation_tree() -> void:
 	_add_clip(tree, "sits", &"own/sit_1")
 	_add_clip(tree, "drives", &"all/drive")
 	_add_clip(tree, "dies", DIES)
+	_add_clip(tree, "flies", FLIES)
+	_add_timed(tree, "lands", LANDS, 0.6)
+	_add_timed(tree, "rolls", ROLLS, TubeFlight.ROLLS)
+	_add_timed(tree, "scrambles", SCRAMBLES_UP, TubeFlight.GETS_UP)
 	## Inputs are set via input_count/set_input_name, NOT add_input(): that one does
 	## nothing useful on a transition, and an unconnected one is a T-pose and no error.
 	var state := AnimationNodeTransition.new()
 	state.xfade_time = 0.3
 	var inputs: Array[Array] = [
 		["on_feet", "punch"], ["sitting_down", "sits_down_clock"], ["seated", "sits"], ["at_controls", "drives"],
-		["getting_up", "stands_up_clock"], ["dead", "dies"],
+		["getting_up", "stands_up_clock"], ["dead", "dies"], ["flying", "flies"], ["landing", "lands_clock"],
+		["tumbling", "rolls_clock"], ["scrambling_up", "scrambles_clock"],
 	]
 	state.input_count = inputs.size()
 	tree.add_node(&"state", state)
 	for i in inputs.size():
 		state.set_input_name(i, inputs[i][0])
-		state.set_input_reset(i, inputs[i][0] in ["sitting_down", "getting_up", "dead"])
+		state.set_input_reset(i, inputs[i][0] not in ["on_feet", "seated", "at_controls", "flying"])
 		tree.connect_node(&"state", i, inputs[i][1])
 	tree.connect_node(&"output", 0, &"state")
 

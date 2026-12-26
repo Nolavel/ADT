@@ -35,8 +35,8 @@ func _ready() -> void:
 	var ground := GroundHeight.new(get_tree())
 	_lights = LampLights.new()
 	add_child(_lights)
-	var on_ground := _make_material(false)
-	var on_deck := _make_material(true)
+	var on_ground := make_material(false)
+	var on_deck := make_material(true)
 	for way in WayMap.WAYS:
 		var root := Node3D.new()
 		root.name = way.title.to_pascal_case()
@@ -108,7 +108,8 @@ func _add_stall(place: Transform3D) -> void:
 	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)))
 
 
-func _make_material(is_deck: bool) -> ShaderMaterial:
+## Of what one walks on, for whoever builds a deck of their own as well.
+static func make_material(is_deck: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = WAY_SHADER
 	material.set_shader_parameter("is_deck", 1.0 if is_deck else 0.0)

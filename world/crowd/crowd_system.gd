@@ -133,6 +133,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_ground = GroundHeight.new(get_tree())
 	_open_ways(context.get_system(WaySystem) as WaySystem)
 	_open_metro()
+	_open_tubes(context.get_system(TubeSystem) as TubeSystem)
 	inspection = Inspection.new(self)
 	_venues.append(inspection)
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
@@ -226,6 +227,12 @@ func _open_metro() -> void:
 					platform.way_out = StairsCrowd.new(self, platform, way, get_promenade(way.get_point(INF)))
 		if platform.way_out != null:
 			_venues.append(platform.way_out)
+
+
+func _open_tubes(tubes: TubeSystem) -> void:
+	for stop in tubes.bells.size():
+		_venues.append(TubeCrowd.new(self, tubes, stop))
+	tubes.fliers.serve(self)
 
 
 ## Everything one can ride in near the player has people in it.
@@ -427,6 +434,11 @@ func make_somebody(kind: NPCArchetypeData, nature: ActorBase.Nature = ActorBase.
 	var citizen := Citizen.new(kind, random.randi(), nature)
 	_people.append(citizen)
 	return citizen
+
+
+## Somebody who has been elsewhere so far, in a tube.
+func take_in(citizen: Citizen) -> void:
+	_people.append(citizen)
 
 
 ## Somebody new, or an old acquaintance.

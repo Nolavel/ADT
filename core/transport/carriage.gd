@@ -43,6 +43,8 @@ const SLACK: float = 0.6
 
 ## The space inside, from the middle of the floor. -Z is the front.
 @export var room: AABB = AABB(Vector3(-2.0, 0.0, -8.0), Vector3(4.0, 2.6, 16.0))
+## A room smaller than the arm of the camera keeps it in, its door open or not.
+@export var keeps_camera: bool = false
 
 ## Nobody gets in or out while this is false.
 var is_open: bool = true:
@@ -110,6 +112,19 @@ func admit(body: CharacterBody3D) -> void:
 func release(body: CharacterBody3D) -> void:
 	if carrying(body) == self:
 		_let_go(body.get_instance_id())
+
+
+## From a place in the room to its wall on that way, metres. A door is a wall here.
+func get_way_out(from: Vector3, way: Vector3) -> float:
+	var into := global_transform.affine_inverse()
+	var at := into * from
+	var along := into.basis * way
+	var least := INF
+	for axis in 3:
+		if absf(along[axis]) > 0.001:
+			var wall := room.end[axis] if along[axis] > 0.0 else room.position[axis]
+			least = minf(least, maxf((wall - at[axis]) / along[axis], 0.0))
+	return least
 
 
 ## Takes the room and everyone in it to a new place.

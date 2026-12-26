@@ -155,15 +155,11 @@ stateDiagram-v2
 
     ON_FOOT --> HOVER: enter a hover
     HOVER --> ON_FOOT: exit
-    ON_FOOT --> TUBE_TRANSIT: enter a tube
-    TUBE_TRANSIT --> ON_FOOT: arrive
 
     ON_FOOT --> MENU: open_menu()
     HOVER --> MENU: open_menu()
-    TUBE_TRANSIT --> MENU: open_menu()
     MENU --> ON_FOOT: close_menu()
     MENU --> HOVER: close_menu()
-    MENU --> TUBE_TRANSIT: close_menu()
 
     note right of MENU
         Entered and left ONLY via
@@ -174,7 +170,7 @@ stateDiagram-v2
     end note
 ```
 
-- **`Mode`** — `ON_FOOT`, `HOVER`, `TUBE_TRANSIT`, `MENU`. What the player
+- **`Mode`** — `ON_FOOT`, `HOVER`, `MENU`. What the player
   is doing with their body.
 - **`ViewMode`** — `TPS`, `TPS_WIDE`. Camera FRAMING while on foot, not two cameras: both are third person at the same distance, differing only in a lens shift that pushes the character toward the lower-left of frame. The isometric orbit that used to be the second value was removed on 2026-09-02.
   `V` switches between them at the edges of the zoom range.
@@ -338,7 +334,6 @@ which behaviour component is active based on `PlayerState.mode`:
   combat lock-on sub-states
 - `hover_camera_component` — chase and cockpit views, persisting across
   entering and leaving a vehicle
-- `tube_transit_camera_component` — observer
 
 Shake is a separate component with a specific structural property: it never
 writes to the camera. It exposes pure getters, and the host adds their
