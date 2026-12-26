@@ -73,10 +73,10 @@ func _build_five_kit_block() -> void:
 	_add_retaining_base(Vector3(7.2, y0 - 0.1, -11.0), Vector3(9.4, 0.6, 13.4))
 
 	var t1l_xf := Transform3D(face_right, Vector3(-7.75, y0, -11.0))
-	_register_kit(DoggerlandKits.build_utility_pump_house(_mb, t1l_xf, Vector2(9.2, 12.6)), t1l_xf)
+	_register_kit(DoggerlandKits.spawn_kit(self, "utility_pump_house", t1l_xf, "T1L_PumpHouse"), t1l_xf)
 
 	var t1r_xf := Transform3D(face_left, Vector3(7.2, y0, -11.0))
-	_register_kit(DoggerlandKits.build_market_arcade(_mb, t1r_xf, Vector2(8.8, 13.0)), t1r_xf)
+	_register_kit(DoggerlandKits.spawn_kit(self, "market_arcade", t1r_xf, "T1R_MarketArcade"), t1r_xf)
 
 	# ── Walkable ramp T1 -> T2 (20.8 deg <= 24 deg for StepClimber) ──
 	_add_walk_ramp("Alley_Ramp_T1_T2", Vector3(0.0, y0, -4.2), Vector3(0.0, y1, 5.8), 3.4, P.CONCRETE_WORN)
@@ -87,10 +87,10 @@ func _build_five_kit_block() -> void:
 	_add_retaining_base(Vector3(7.4, y1 - 0.1, 11.8), Vector3(10.0, 0.6, 13.4))
 
 	var t2l_xf := Transform3D(face_right, Vector3(-7.2, y1, 11.4))
-	_register_kit(DoggerlandKits.build_tenement_hive(_mb, t2l_xf, 9.6, Vector2(8.8, 12.6), 1), t2l_xf)
+	_register_kit(DoggerlandKits.spawn_kit(self, "tenement_hive", t2l_xf, "T2L_TenementHive"), t2l_xf)
 
 	var t2r_xf := Transform3D(face_left, Vector3(7.4, y1, 11.8))
-	_register_kit(DoggerlandKits.build_hover_repair_dock(_mb, t2r_xf, Vector2(9.6, 13.0)), t2r_xf)
+	_register_kit(DoggerlandKits.spawn_kit(self, "hover_repair_dock", t2r_xf, "T2R_RepairDock"), t2r_xf)
 	_add_walk_slab("T2_Pad1Roof", Vector3(7.4, y1 + 5.8, 11.8), Vector3(9.6, 0.45, 13.0), P.CONCRETE, false)
 	# Exterior steel stair connecting Pad #1 roof to Tier 3 sidewalk via a concrete landing
 	_add_walk_ramp("T2_DockStair", Vector3(10.4, y1 + 5.75, 17.6), Vector3(10.4, y2 + 0.05, 26.2), 1.5, P.RUST_DARK)
@@ -100,7 +100,7 @@ func _build_five_kit_block() -> void:
 	# ── Walkable ramp T2 -> T3 (20.8 deg) ──
 	_add_walk_ramp("Alley_Ramp_T2_T3", Vector3(0.0, y1, 18.2), Vector3(0.0, y2, 28.2), 3.4, P.CONCRETE_WORN)
 
-	# ── Tier 3 (Z = +28.2 .. +41.0 m): Kit 05 Freight & Taxi (L) vs Kit 01 Variant (R) ──
+	# ── Tier 3 (Z = +28.2 .. +41.0 m): Kit 05 Freight & Taxi (L) vs Kit 01 2-storey Variant (R) ──
 	_add_walk_slab("T3_Sidewalk", Vector3(0.0, y2, 34.4), Vector3(7.0, 0.5, 12.6), P.CONCRETE_WORN, true)
 	_add_retaining_base(Vector3(-7.3, y2 - 0.1, 34.4), Vector3(9.8, 0.6, 13.2))
 	_add_retaining_base(Vector3(7.2, y2 - 0.1, 34.4), Vector3(9.4, 0.6, 12.8))
@@ -108,11 +108,12 @@ func _build_five_kit_block() -> void:
 	_add_wall_box(Vector3(0.0, y2 + 5.0, 42.4), Vector3(24.0, 10.6, 3.2), P.CONCRETE_DARK)
 
 	var t3l_xf := Transform3D(face_right, Vector3(-7.3, y2, 34.4))
-	_register_kit(DoggerlandKits.build_freight_taxi_transfer(_mb, t3l_xf, Vector2(9.4, 12.6)), t3l_xf)
+	_register_kit(DoggerlandKits.spawn_kit(self, "freight_taxi_transfer", t3l_xf, "T3L_FreightTaxi"), t3l_xf)
 	_add_walk_slab("T3_Pad2Roof", Vector3(-7.3, y2 + 5.6, 35.9), Vector3(9.4, 0.45, 9.6), P.CONCRETE, false)
 
-	var t3r_xf := Transform3D(face_left, Vector3(7.2, y2, 34.4))
-	_register_kit(DoggerlandKits.build_tenement_hive(_mb, t3r_xf, 6.8, Vector2(8.8, 12.2), 4), t3r_xf)
+	# Seat the corner tenement 2.8 m lower into the retaining plinth so windows keep 1:1 scale as a 2-storey block
+	var t3r_xf := Transform3D(face_left, Vector3(7.2, y2 - 2.8, 34.4))
+	_register_kit(DoggerlandKits.spawn_kit(self, "tenement_hive", t3r_xf, "T3R_TenementLow"), t3r_xf)
 
 	# ── High overhead catwalk & sagging utility cables (clear of hover-pad descent cones!) ──
 	_add_visual_catwalk(Vector3(0.0, y1 + 5.4, 5.0), 5.6)

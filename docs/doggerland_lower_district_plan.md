@@ -1,6 +1,6 @@
 # Lower Doggerland — Five Functional Terraced Kits Plan
 
-Status: **Approved 5-kit direction (`world-10km-strata`) — GDScript MassBuilder pilot implemented; Blender game-ready + LOD pass planned next**
+Status: **Blender game-ready kits with LOD0/1/2 integrated (`world-10km-strata`) — next: Phase 2 expansion ([doggerland_expansion_study.md](doggerland_expansion_study.md))**
 
 ## Concept & Blueprint References
 

@@ -1,0 +1,35 @@
+# Lower Doggerland Architectural Kits (Blender → Godot LOD0/1/2)
+
+Game-ready modular source pipeline for the five distinct functional Lower Doggerland
+building kits (`docs/doggerland_lower_district_plan.md`, `docs/3D_ART_BIBLE.md`).
+
+## Layout
+
+- `kit_common.py` — shared `bpy` geometry builder (`bmesh` bevels, gusseted I-beam brackets, smooth cylinders, metre-scale box UVs, linear `Paint` vertex color attribute encoding).
+- `build_kits.py` — generates editable `.blend` sources with `LOD0`, `LOD1`, `LOD2` collections. **Overwrites `.blend` sources.**
+- `export_kits.py` — exports any `.blend` (preserving hand edits!) to `assets/buildings/doggerland/<snake_name>.glb` with a single carrier material (`DoggerlandKit`), `UVMap`, and `COLOR_0` (`Paint`).
+
+## Commands (from repo root)
+
+```sh
+blender -b --python-exit-code 1 -P tools/doggerland_kits/build_kits.py
+for b in tools/doggerland_kits/*.blend; do
+    blender -b "$b" --python-exit-code 1 -P tools/doggerland_kits/export_kits.py
+done
+```
+
+## Asset Budgets (verified export)
+
+| Kit | GLB | LOD0 (0–90 m) | LOD1 (90–240 m) | LOD2 (240–1200 m) |
+| --- | ---: | ---: | ---: | ---: |
+| `01 Tenement Hive` (`tenement_hive.glb`) | 407 KB | 4 028 tris | 548 tris | 160 tris |
+| `02 Market Arcade` (`market_arcade.glb`) | 243 KB | 2 296 tris | 332 tris | 132 tris |
+| `03 Hover Repair Dock` (`hover_repair_dock.glb`) | 247 KB | 2 100 tris | 536 tris | 312 tris |
+| `04 Utility Pump House` (`utility_pump_house.glb`) | 248 KB | 2 240 tris | 536 tris | 240 tris |
+| `05 Freight & Taxi Transfer` (`freight_taxi_transfer.glb`) | 212 KB | 1 452 tris | 644 tris | 344 tris |
+
+## Coordinate & Material Contract
+
+- Authoring functions take Godot metres (`+X` street facade outward, `+Y` up, `+Z` along street) and convert to Blender Z-up via `(x, -z, y)` so glTF export (`+Y` up) aligns 1:1 with Godot.
+- Runtime material: `res://assets/tres/doggerland_kit.tres` (`vfx/shaders/doggerland_kit.gdshader`) — single surface, zero textures, object-local painterly washes, vertical rain/soot drips, basal dampness, rooftop weathering, and emissive alpha channel (`COLOR.a < 1.0`).
+- Every kit includes clean box-projected `UVMap` UVs in metres for future texture atlas baking if needed.

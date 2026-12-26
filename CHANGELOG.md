@@ -12,6 +12,20 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-26 - Lower Doggerland Blender kits (LOD0/1/2) & expansion study (`world-10km-strata`)
+
+Authored all five functional Lower Doggerland kits in Blender 4.0.2 (`tools/doggerland_kits/` —
+`kit_common.py`, `build_kits.py`, `export_kits.py`, `.blend` sources with `LOD0/LOD1/LOD2`, `UVMap`,
+and linear `Paint` vertex colors) and exported single-surface runtime GLBs to
+`assets/buildings/doggerland/*.glb` (1.4 MB total, LOD0 1452–4028 tris → LOD2 132–344 tris). Added
+painterly shader `vfx/shaders/doggerland_kit.gdshader` (`assets/tres/doggerland_kit.tres`) with
+vertical soot/rain drips, basal volcanic dampness, rooftop puddles, and night lamps. Switched
+`DoggerlandKits` + `LowerDoggerlandPilot` to the GLBs with native `visibility_range` LOD switching
+(5/5 `on_floor=true`, `0` orphans/errors). Documented the contour-, hydrology-, and engineering-driven
+Phase 2 expansion proposal in `docs/doggerland_expansion_study.md` before building further.
+
+> *Собраны 5 game-ready китов в Blender (`tools/doggerland_kits/*.blend` → `assets/buildings/doggerland/*.glb`) с bevel-фасками, I-балками, вентилями, UV и LOD0/1/2, добавлен шейдер `doggerland_kit.gdshader`. Пилот переведён на `.glb` (`5/5 on_floor=true`, `0` ошибок). Подготовлено ландшафтно-архитектурно-инженерное обоснование расширения `docs/doggerland_expansion_study.md` на реальных отметках Аогасимы.*
+
 ## 2026-12-26 - Lower Doggerland 5 distinct functional kits (`world-10km-strata`)
 
 Saved two new concept sheets (`doggerland_5_kits_lineup.jpg`, `doggerland_mixed_street_detail.jpg`)
