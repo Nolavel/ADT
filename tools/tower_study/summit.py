@@ -15,7 +15,12 @@ def loft(name, base, top, w, d, face, x=0, z=0, taper=1, cut=.31, lod=2):
     for i in range(8):
         j = (i+1) % 8
         faces.append([i, i+8, j+8, j])
-    assert all(a*a+b*b < 51**2 for a,_,b in verts)
+    if base < 2680:
+        assert all(a*a+b*b < 51**2 for a,_,b in verts)
+    elif base < 3100:
+        assert all(abs(a) <= 88 and abs(b) <= 80 for a,_,b in verts)
+    else:
+        assert all(abs(a) <= 248 and abs(b) <= 192 for a,_,b in verts)
     parts.append([name, face, lod, verts, faces])
 
 
@@ -50,19 +55,49 @@ for i,y in enumerate([926, 1230, 1650, 1986, 2216]):
     loft('Truss', y-22, y, 33, 19, 2, taper=1.15)
     loft('Roof', y+46, y+53, 40, 27, 7, z=(-1)**i*6, cut=.53, lod=1)
 
-# Glare. Reversed shoulders, quiet axial lantern and stepped needle.
-loft('Upper lock', 2262, 2410, 35, 30, 7, taper=.72)
-loft('Lantern', 2410, 3360, 24, 22, 10, taper=.61)
+# Glare. Load paths widen after the spiral, then clear the neighbouring roofs.
+loft('Upper lock', 2262, 2680, 34, 30, 9, taper=1.15)
 for sign in [-1, 1]:
     for side in [-1, 1]:
-        loft('Fin', 2360, 3130, 8, 8, 7, sign*19, side*15, .25)
-        loft('Gilt', 2390, 3100, 1.6, 2, 8, sign*19, side*19, .35, lod=1)
-for y,r in [(2520,30), (2860,26), (3110,22)]:
-    loft('Chalice', y, y+74, r, r, 9, taper=1.21, cut=.72)
-    loft('Gallery', y+74, y+101, r*1.25, r*1.25, 11, cut=.72)
-    for j in range(4):
-        loft('Eave', y+75+j*7, y+76+j*7, r*1.3, r*1.3, 8, cut=.72, lod=0)
-for y,r in [(3320,20), (3390,15), (3460,11), (3530,8)]:
-    loft('Diadem', y, y+70, r, r, 1, taper=.78)
-loft('Needle', 3600, 3700, 6, 6, 8, taper=.19)
+        loft('Stay', 2260, 2680, 7, 6, 7, sign*26, side*23, 1.28)
+loft('Flared base', 2680, 2940, 39, 34, 7, taper=2)
+loft('Archives', 2940, 3100, 76, 66, 1)
+for y in range(2950, 3100, 32):
+    loft('Brise soleil', y, y+6, 84, 72, 9, lod=1)
+for sign in [-1, 1]:
+    for side in [-1, 1]:
+        loft('Bearing', 2840, 3100, 17, 14, 8, sign*53, side*46, 2)
+
+# A continuous haunch, stepped shadow joints and a deep inhabited cornice.
+loft('Haunch', 3100, 3270, 88, 72, 7, taper=2.48, cut=.48)
+for i in range(1, 6):
+    y = 3100+i*27
+    r = 88*(1+1.48*(i*27+7)/170)
+    loft('Reveal', y, y+7, r+5, r*.82+4, 9, cut=.48, lod=1)
+loft('Soffit', 3270, 3292, 244, 188, 9, cut=.49)
+loft('Exchange', 3292, 3350, 229, 174, 1, cut=.45)
+loft('Coping', 3350, 3362, 248, 192, 8, cut=.48)
+for sign in [-1, 1]:
+    for x in range(-140, 141, 20):
+        loft('Fin', 3292, 3350, 2, 9, 7, x, sign*177, lod=0)
+    for z in range(-80, 81, 20):
+        loft('Fin', 3292, 3350, 9, 2, 7, sign*232, z, lod=0)
+
+# A monumental open court between paired chancelleries, bridged at the roof.
+for sign in [-1, 1]:
+    for i in range(4):
+        y = 3362 + i*60
+        x = sign*(126-i*11)
+        w, d = 91-i*11, 152-i*16
+        loft('Chancery', y, y+48, w, d, 7, x, taper=.9, cut=.48)
+        loft('Recess', y+48, y+60, w*.86, d*.86, 11, x, cut=.4)
+        for side in [-1, 1]:
+            for j in range(-2, 3):
+                loft('Flute', y, y+45, 2, 5, 8, x+j*w*.22, side*(d-5), lod=0)
+    loft('Portal jamb', 3362, 3602, 6, 99, 9, sign*36)
+    loft('Inner blade', 3362, 3602, 2, 3, 8, sign*31, 94, lod=1)
+loft('Lintel', 3602, 3630, 157, 106, 9)
+loft('Upper council', 3630, 3656, 132, 89, 1)
+loft('Parapet', 3656, 3665, 142, 96, 8)
+loft('Cella', 3665, 3700, 89, 56, 7, taper=.74)
 Path('.godot/tower_faces.tmp').write_text(json.dumps({'twr_72x72_h3700_rock': parts}))

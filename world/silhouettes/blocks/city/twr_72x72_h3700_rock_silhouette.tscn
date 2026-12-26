@@ -4,19 +4,19 @@
 [ext_resource type="Material" path="res://assets/tres/tower_facade_silhouette.tres" id="2_4twfb"]
 [ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/twr_72x72_h3700_rock.res" id="3_jbj7r"]
 
-[node name="Twr 72x 72 H 3700 Rock" type="Node3D" unique_id=46623661]
-metadata/gbx_size = Vector3(88, 3700, 88)
+[node name="Twr 72x 72 H 3700 Rock" type="Node3D" unique_id=1347220440]
+metadata/gbx_size = Vector3(496, 3700, 384)
 metadata/gbx_kind = "silhouette"
 metadata/gbx_foundation = "rock"
 
-[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1114544789 groups=["wall"]]
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=640536518 groups=["wall"]]
 collision_layer = 4
 collision_mask = 0
 
-[node name="Col_Shell" type="CollisionShape3D" parent="StaticBody3D" unique_id=1829390274]
+[node name="Col_Shell" type="CollisionShape3D" parent="StaticBody3D" unique_id=1559812855]
 shape = ExtResource("1_4s3ft")
 metadata/navigation_boxes = Array[AABB]([AABB(-37.44, -30, -37.44, 74.880005, 62, 74.88), AABB(-31, 32, -31, 62, 748, 62), AABB(-41, 32, -41, 82, 94, 82), AABB(-15, 22, -44, 12, 724, 24), AABB(-44, 28, -14, 20, 490, 10), AABB(3, 22, -44, 12, 724, 24), AABB(-44, 28, 4, 20, 490, 10), AABB(-15, 22, 20, 12, 724, 24), AABB(24, 28, -14, 20, 490, 10), AABB(3, 22, 20, 12, 724, 24), AABB(24, 28, 4, 20, 490, 10)])
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=789859235]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1710397893]
 material_override = ExtResource("2_4twfb")
 mesh = ExtResource("3_jbj7r")

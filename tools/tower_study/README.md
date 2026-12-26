@@ -42,4 +42,7 @@ above to bake only the summit. Each exporter replaces the intermediate file.
 Use the same Godot bake and check commands. Keep its local transitions near
 780 and 2280 m (world Y 1000 and 2500). The authored tower occupies the old
 3700 m scene paths, including a separate 30 m foundation below its origin.
-The surrounding traffic spirals limit all points to a radius of 51 m.
+Stay inside the 51 m radius up to local Y 2680 to clear the spiral.
+From 2680 to 3100, the bearings fit within 176 × 160 m between the neighbouring
+roofs. Above 3100 the citadel spans up to 496 × 384 m. Mirror these bounds in
+ArteryPlanner._collect_boxes. The central court opens along Z at local Y 3362–3602.

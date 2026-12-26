@@ -507,6 +507,13 @@ func _add_line(title: String, stratum: int, middle: PackedVector3Array, is_ring:
 func _collect_boxes() -> void:
 	for t in _towers.size():
 		var tower := _towers[t]
+		# Keep the spiral clear beneath the two elevated cantilevers.
+		if tower["id"] == "landmark":
+			var foot: Vector3 = tower["position"]
+			_add_box(AABB(foot + Vector3(-44, -30, -44), Vector3(88, 2710, 88)), t)
+			_add_box(AABB(foot + Vector3(-88, 2680, -80), Vector3(176, 420, 160)), t)
+			_add_box(AABB(foot + Vector3(-248, 3100, -192), Vector3(496, 600, 384)), t)
+			continue
 		var authored := _authored_half(tower["id"])
 		if authored != Vector2.ZERO:
 			var corner := Vector3(authored.x, 30, authored.y)

@@ -3,13 +3,13 @@
 [ext_resource type="Material" path="res://assets/tres/tower_facade_content.tres" id="1_4ua0d"]
 [ext_resource type="ArrayMesh" path="res://world/city_lights/hubs/twr_72x72_h3700_rock.res" id="2_bm8h0"]
 
-[node name="Twr 72x 72 H 3700 Rock" type="Node3D" unique_id=501927396]
-metadata/gbx_size = Vector3(88, 3700, 88)
+[node name="Twr 72x 72 H 3700 Rock" type="Node3D" unique_id=1949966212]
+metadata/gbx_size = Vector3(496, 3700, 384)
 metadata/gbx_kind = "content"
 metadata/gbx_foundation = "rock"
 
-[node name="Shared" type="Node3D" parent="." unique_id=423843811]
+[node name="Shared" type="Node3D" parent="." unique_id=1184816385]
 
-[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=1808311835]
+[node name="Mesh" type="MeshInstance3D" parent="Shared" unique_id=219420269]
 material_override = ExtResource("1_4ua0d")
 mesh = ExtResource("2_bm8h0")
