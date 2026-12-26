@@ -41,10 +41,24 @@ def service_bay(x, side, number):
 
     # Two independently sized air returns on the equipment side.
     hand = 1 if number in (1, 4) else -1
+    # Recessed threshold insert and two separately replaceable kick plates.
+    box('Tread', 0, .018, 1.88, 3.55, .036, 3.3, 19)
+    for s in (-1, 1):
+        box('Kick plate', s*.78, .285, .256, 1.47, .32, .036, 20)
+        box('Grip', s*.17, 1.13, .29, .055, .44, .12, 20)
+        for dx in (-.64, .64):
+            box('Stud', s*.78+dx, .37, .287, .048, .048, .03, 20)
     for u, count in [(4.15, 9), (6.05, 6)]:
         box('Intake', hand*u, 1.77, .07, 1.75, 1.92, .2, 14)
+        box('Drain stain', hand*u, .414, .013, 1.68, .804, .034, 22)
+        box('Drip rail', hand*u, .825, .155, 1.83, .09, .22, 20)
+        for dx in (-.835, .835):
+            box('Retainer', hand*u+dx, 1.77, .185, .083, 1.86, .073, 20)
+            for y in (.94, 2.59):
+                box('Bolt', hand*u+dx, y, .239, .056, .056, .041, 20)
         for i in range(count):
-            box('Slat', hand*u, .99+i*1.58/(count-1), .195, 1.59, .084, .15, 12)
+            box('Slat', hand*u, .99+i*1.58/(count-1), .195, 1.59, .084, .15,
+                21 if number == 1 and count == 9 and i == 3 else 20)
     for i in range(3):
         u = hand*(2.32+i*.19)
         finish = 13 if i == 1 else 12
@@ -53,7 +67,14 @@ def service_bay(x, side, number):
     for y in (.35, 1.42, 2.72):
         box('Clamp', hand*2.51, y, .205, .68, .08, .125, 14)
     box('Junction', hand*2.51, 1.93, .19, .78, .74, .32, 14)
-    box('Pilot', hand*2.51, 2.11, .36, .25, .055, .04, 16)
+    # The repaired intake and its cabinet share a batch of replacement paint.
+    box('Access cover', hand*2.51, 1.93, .359, .72, .675, .028, 21 if number == 1 else 20)
+    for dx in (-.293, .293):
+        for y in (1.66, 2.2):
+            box('Fastener', hand*2.51+dx, y, .385, .054, .054, .034, 20)
+    box('Latch', hand*2.73, 1.9, .401, .078, .19, .09, 20)
+    box('Inspection tag', hand*2.41, 1.81, .381, .235, .104, .022, 17)
+    box('Pilot', hand*2.51, 2.11, .39, .25, .055, .04, 16)
     for s in [-1, 1]:
         box('Door jamb', s*1.72, 1.65, .16, .16, 3.3, .38, 12)
         box('Warning', s*1.72, 1.2, .36, .145, .28, .04, 17)

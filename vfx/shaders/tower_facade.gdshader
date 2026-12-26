@@ -34,6 +34,10 @@ const int FACE_HATCH = 15;
 const int FACE_DIFFUSER = 16;
 const int FACE_WARNING = 17;
 const int FACE_STENCIL = 18;
+const int FACE_TREAD = 19;
+const int FACE_TOOL_STEEL = 20;
+const int FACE_REPAIR = 21;
+const int FACE_SUMP = 22;
 
 const float BAY = 4.0;
 const float STOREY = 4.0;
@@ -163,6 +167,13 @@ float washed(float along, float up, float reach) {
 	return exp(-up / reach) * mix(mix(1.0, beam, exp(-up / (reach * 1.5))), 0.7, soft);
 }
 
+float wear_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	return mix(mix(hash(cell, seed), hash(cell + vec2(1,0), seed), f.x),
+			mix(hash(cell + vec2(0,1), seed), hash(cell + vec2(1,1), seed), f.x), f.y);
+}
+
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	face = int(round(COLOR.r * 255.0));
@@ -271,6 +282,41 @@ void fragment() {
 		navigation = sodium * slot * joint.x * (1.0 - pier) * smoothstep(0.25, 0.8, occupied) * (0.5 + dusk);
 		day *= 0.52 + 0.48 * smoothstep(0.32, 0.48, height);
 		rough = 0.68;
+	} else if (face >= FACE_TREAD && face <= FACE_SUMP) {
+		// Equipment is LOD0 only. Filter the small scratches before they alias.
+		vec2 px = max(fwidth(UV), vec2(0.0001));
+		float fine = 1.0 - smoothstep(0.009, 0.052, max(px.x, px.y));
+		// Different elevations break up repetition between stacked louvres.
+		vec2 sample_uv = UV + vec2(fract(foot * 0.381), fract(foot * 0.177)) * 6.0;
+		float dirt = wear_noise(sample_uv * vec2(7.0, 4.0));
+		float grit = mix(0.5, wear_noise(sample_uv * 47.0), fine);
+		vec2 edge = min(UV, extent - UV);
+		float exposed_edge = 1.0 - smoothstep(0.003, 0.018, min(edge.x, edge.y));
+		vec3 alloy = vec3(0.32, 0.33, 0.30);
+		if (face == FACE_TREAD) {
+			float across = UV.x - extent.x * 0.5;
+			float track = abs(across + 0.18 * sin(UV.y * 2.1) + (dirt - 0.5) * 0.6);
+			float polished = 1.0 - smoothstep(0.36, 1.36, track + (grit - 0.5) * 0.4);
+			float groove = 1.0 - smoothstep(0.002, 0.014, abs(fract(UV.y * 6.0) - 0.5) / 6.0);
+			float stripe = 1.0 - smoothstep(0.035, 0.043, abs(edge.x - 0.17));
+			day = mix(iron, alloy, polished * (0.13 + 0.29 * grit));
+			day = mix(day, vec3(0.58,0.29,0.06), stripe * smoothstep(0.28,0.52,dirt + grit * 0.15));
+			day *= 1.0 - groove * fine * (0.72 - 0.47 * polished);
+			rough = 0.86 - 0.25 * polished + 0.08 * grit;
+		} else if (face == FACE_SUMP) {
+			float flow = wear_noise(UV * vec2(29.0, 1.4));
+			float stain = smoothstep(0.24, 0.88, flow + 0.54 * UV.y + dirt * 0.18);
+			day = mix(iron, vec3(0.082,0.039,0.018), stain * 0.72);
+			day *= 1.0 - stain * 0.62;
+			rough = 0.83 - stain * 0.42;
+		} else {
+			float scratch = wear_noise(sample_uv * vec2(7.0, 95.0));
+			float chips = smoothstep(0.71, 0.96, grit * 0.6 + scratch * 0.4 + exposed_edge * 0.29);
+			chips *= face == FACE_REPAIR ? 0.13 : 0.79;
+			vec3 paint = face == FACE_REPAIR ? vec3(0.11,0.19,0.175) : vec3(0.073,0.091,0.105);
+			day = mix(paint * (0.63 + dirt * 0.55), alloy, chips * fine);
+			rough = 0.67 - chips * fine * 0.31;
+		}
 	} else if (face == FACE_DIFFUSER) {
 		day = vec3(0.83, 0.62, 0.33);
 		navigation = vec3(3.0, 1.94, 0.81);
@@ -315,6 +361,9 @@ void fragment() {
 			float port = 1.0 - smoothstep(0.0, 0.045 + px.x,
 					max(abs(door.x - 0.77) - 0.41, abs(door.y - 1.62) - 0.26));
 			day = mix(stone, iron, max(split, port));
+			float scuff = wear_noise(UV * vec2(6.0, 32.0));
+			float kick = (1.0 - smoothstep(0.08, 0.57, UV.y)) * smoothstep(0.39, 0.83, scuff);
+			day = mix(day, vec3(0.29,0.26,0.22), kick * (1.0 - split) * fade.x);
 			day *= 1.0 - 0.63 * (1.0 - smoothstep(0.16, 0.21, UV.y));
 			float strip = 1.0 - smoothstep(0.055, 0.11 + px.y, abs(cap - 0.34));
 			navigation = cold_white * port * 0.12 + sodium * strip * min(1.0, 0.18 / px.y) * (0.55 + dusk);

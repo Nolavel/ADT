@@ -57,3 +57,7 @@ Bay trim uses 16 for diffusers, 17 for warning paint and 18 for stencil strokes.
 Each trim record ends with false to exclude small parts from shell collision.
 One downward light per diffuser lives in the streamed content scene, with no
 shadows and a 48–80 m fade. The entrance numbers read from outside the building.
+
+Near-only finishes 19–22 cover the tread, scratched steel, replacement paint
+and staining under the air returns. Only 01 has the paired green repairs.
+The 36 mm tread is visual only. Doors and handles have no interaction.
