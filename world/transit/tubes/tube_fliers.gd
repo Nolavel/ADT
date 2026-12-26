@@ -20,8 +20,11 @@ class_name TubeFliers
 
 const MIX: CrowdMix = preload("res://data/crowd/transit_mix.tres")
 const MIX_HIGH: CrowdMix = preload("res://data/crowd/transit_high_mix.tres")
-## Somebody wants to get in, once in so many seconds at the busiest hour.
+## Somebody wants to get in at a stop, once in so many seconds at the busiest hour. Where
+## there are fewer stops than that they come more often, up to twice as often, so that it is
+## not lonely in there.
 const COMES_EVERY: float = 2.4
+const MANY_STOPS: float = 13.0
 ## Nobody follows anybody closer than that, and nobody waits longer than that for a gap.
 const APART: float = 1.4
 const WAITS: float = 3.0
@@ -161,7 +164,8 @@ func _fill() -> void:
 			return
 		var share := maxf(_crowd.get_share(CrowdSystem.RHYTHM.travellers), 0.02)
 		_send(first, _next_comes[first])
-		_next_comes[first] += COMES_EVERY / share * _random.randf_range(0.4, 1.6)
+		_next_comes[first] += COMES_EVERY * clampf(_stops.size() / MANY_STOPS, 0.5, 1.0) / share \
+				* _random.randf_range(0.4, 1.6)
 
 
 func _send(from: int, at: float) -> void:
