@@ -1,4 +1,4 @@
-"""PO-12. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-13. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO12')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO13')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -30,9 +30,9 @@ stations=[
 (0.79, 0.997, 1.258, 1.236, 1.175, 1.014, 0.978, 0.981, 0.94, 0.728, 0),
 (1.018, 1.042, 1.175, 1.156, 1.09, 0.975, 0.961, 0.99, 0.937, 0.716, 0),
 (1.264, 1.087, 1.084, 1.061, 1.004, 0.95, 0.946, 1.003, 0.948, 0.706, 0),
-(1.483, 1.096, 1.009, 1.0, 0.963, 0.928, 0.933, 0.988, 0.917, 0.668, -0.017),
-(1.682, 1.082, 0.94, 0.934, 0.919, 0.909, 0.904, 0.947, 0.874, 0.606, -0.06),
-(1.916, 1.05, 0.866, 0.857, 0.845, 0.837, 0.85, 0.857, 0.79, 0.551, -0.158),
+(1.483, 1.096, 1.009, 1.0, 0.963, 0.952, 0.966, 0.982, 0.91, 0.668, -0.017),
+(1.682, 1.082, 0.94, 0.934, 0.919, 0.921, 0.919, 0.919, 0.837, 0.606, -0.06),
+(1.916, 1.05, 0.866, 0.857, 0.845, 0.823, 0.815, 0.801, 0.726, 0.551, -0.158),
 (2.103, 0.993, 0.771, 0.769, 0.763, 0.751, 0.75, 0.737, 0.671, 0.488, -0.24),
 (2.246, 0.983, 0.645, 0.643, 0.63, 0.607, 0.606, 0.573, 0.527, 0.412, -0.285),
 (2.275, 0.984, 0.523, 0.524, 0.526, 0.52, 0.511, 0.501, 0.479, 0.36, -0.297)]
@@ -94,7 +94,7 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     for x,zz in rail:
         zz+=.047*min(1,max(0,(zz-.965)/.31))
         zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
-        depth=y+s*(x/w)**(3.5 if y>0 else 2.6)
+        depth=y+s*(x/w)**(2.15 if y>0 else 2.6)
         j=len(verts)%15
         # Stretch the last part of the bonnet into a ramp, fading to zero
         # before the headlamp. Leave the undertray and inlet walls alone.
@@ -133,7 +133,7 @@ for row in [0,len(stations)-1]:
             for j in range(9):
                 t=verts[start+j][0]/stations[row][1]
                 ring.append(len(verts))
-                verts.append((width*t,-depth+sweep*t**3.5,z))
+                verts.append((width*t,-depth+sweep*t**2.15,z))
             ring.append(edge+step)
             for j in range(9):
                 faces.append((ring[j],ring[j+1],prev[j+1],prev[j]))
@@ -165,8 +165,21 @@ for row in [0,len(stations)-1]:
         upper=ring
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
+# Turn the quarter into the bumper after the module well. Apply the
+# same continuous taper across the closure rings and the deck edges.
+for idx,(x,y,z) in enumerate(verts):
+    t=min(1,max(0,(-y-1.46)/.64))
+    tuck=t*t*(3-2*t)
+    x*=1-tuck*(.068+.05*max(0,.53-z))
+    if y < -1.4:
+        # Fair the high-curvature bumper corners on a common oval.
+        r=((x/1.137)**2+((-y-1.4)/.91)**2)**.5
+        factor=1-tuck*(1-(1+r**28)**(-1/28))
+        x*=factor
+        y=-1.4+(y+1.4)*factor
+    verts[idx]=(x,y-.055*tuck*(1-x*x),z+.058*tuck*max(0,1-z/.49))
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-12',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-13',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -342,6 +355,53 @@ sc.collection.children.link(guides)
 glass=material('Glazing study',(.085,.136,.185))
 seam=material('Panel guide',(.03,.042,.058))
 skin=body.evaluated_get(b.context.evaluated_depsgraph_get())
+# Project the pocket and ribs on the uninterrupted deck before cutting it.
+deck=b.data.collections.new('Rear deck')
+sc.collection.children.link(deck)
+def vent_limits(x):
+    u=abs(x)/.577
+    start=1.503-.104*u*u+.042*u**14
+    end=1.54+.498*(1-u**2.25)**.51-.086*u*u
+    return start,end
+
+def deck_z(x,d):
+    ok,p,_,_=skin.ray_cast((x,-d,2),(0,0,-1))
+    if not ok:raise ValueError((x,d))
+    return p.z
+
+# Closed cutter with a curved floor 23 mm below the outer skin.
+sections=[]
+for i in range(-44,45):
+    x=.577*sin(i*pi/88)
+    start,end=vent_limits(x)
+    floor=[]
+    for j in range(17):
+        d=start+(end-start)*j/16
+        floor.append((x,-d,deck_z(x,d)-.023))
+    sections.append(floor+[(x,-end,1.24),(x,-start,1.24)])
+pocket_mesh=loft('Deck recess',sections,inner,0,cutters)
+pocket_mesh.hide_render=True
+pocket_mesh.hide_set(True)
+pocket_mesh.display_type='WIRE'
+for i in range(-23,24):
+    x=.024*i
+    start,end=vent_limits(abs(x)+.006)
+    ribs=[]
+    for j in range(21):
+        d=start+.007+(end-start-.014)*j/20
+        z=deck_z(x,d)
+        ribs.append([(x+dx,-d,z+dz) for dx,dz in
+                     [(-.006,-.025),(-.006,-.006),(-.004,-.003),
+                      (.004,-.003),(.006,-.006),(.006,-.025)]])
+    loft('Deck fin',ribs,clay,.0007,deck)
+mod=body.modifiers.new('Deck pocket','BOOLEAN')
+mod.operation='DIFFERENCE'
+mod.solver='FAST'
+mod.object=pocket_mesh
+mod.material_mode='TRANSFER'
+b.context.view_layer.update()
+skin=body.evaluated_get(b.context.evaluated_depsgraph_get())
+
 def on_skin(x,y):
     ok,p,n,_=skin.ray_cast((x,y,3),(0,0,-1))
     if not ok:raise ValueError((x,y))
@@ -377,7 +437,7 @@ def screen(u,v):
     width=.569+.153*v-.081*(1-v)**6-.042*v**9
     return u*width,(.071+.046*u**2+.064*u**8)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
-    return u*(.598-.18*(1-v)**6),-(.836+.102*u**4+v*(.459-.134*u**4))
+    return u*(.617-.234*(1-v)**4),-(.691+.113*u**4+v*(.627-.094*u*u-.113*u**4))
 patch('Windscreen',screen)
 patch('Backlight',backlight)
 # Meet both shut lines at the same projected points on the leading edge.
@@ -401,13 +461,30 @@ for side in (-1,1):
 edge_x,edge_y=hood_edge(.9)
 line('Nose shut',[on_skin(edge_x*u,edge_y+.078*(1-u*u))
                   for u in (i/60 for i in range(-60,61))])
-def tail(u):
-    ok,p,n,_=skin.ray_cast((.987*u,-3,.603+.004*u*u),(0,1,0))
-    if not ok:raise ValueError(u)
-    return p+n*.002
-line('Tail reveal',[tail(i/120) for i in range(-120,121)],.006)
+# Sweep the light and its gasket along the rounded rear edge.
+def strip(name,mat,width,offset):
+    d=b.data.curves.new(name,'CURVE')
+    d.dimensions='3D'
+    d.bevel_depth=width
+    d.bevel_resolution=4
+    spline=d.splines.new('POLY')
+    spline.points.add(320)
+    for i,v in enumerate(spline.points):
+        u=(i-160)/160
+        ok,p,n,_=skin.ray_cast((.929*u,-3,.595+.062*u**2),(0,1,0))
+        if not ok:raise ValueError(u)
+        v.co=(*(p+n*offset),1)
+        v.radius=min(1,(160-abs(i-160))/5)
+    d.materials.append(mat)
+    deck.objects.link(b.data.objects.new(name,d))
+ruby=material('Rear light',(.48,.013,.006))
+node=ruby.node_tree.nodes.get('Principled BSDF')
+node.inputs['Emission Color'].default_value=(1,.112,.046,1)
+node.inputs['Emission Strength'].default_value=3.7
+strip('Light seal',lens,.009,0)
+strip('Tail ribbon',ruby,.0029,.009)
 def valance(u):
-    ok,p,n,_=skin.ray_cast((.91*u,-3,.415-.013*u**4),(0,1,0))
+    ok,p,n,_=skin.ray_cast((.827*u,-3,.41-.014*u**4),(0,1,0))
     if not ok:raise ValueError(u)
     return p+n*.002
 line('Valance split',[valance(i/120) for i in range(-120,121)],.0025)
@@ -429,7 +506,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO12.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO13.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
@@ -483,7 +560,7 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
     splitter.data.materials[0]=rim
     # Dedicated side inspections share the same studio and strip reflection.
-    for view in ('Three','Front','Detail','Shoulder','Haunch','Plan','Flank'):
+    for view in ('Three','Front','Detail','Shoulder','Haunch','Plan','Flank','Deck','Tail'):
         if view=='Haunch':
             area((4,-2,1.65),.5,5,100)
         if view=='Plan':
@@ -496,6 +573,12 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
             cam.location=(6.45,3.25,1.62)
             cam.rotation_euler=(V((.32,0,.71))-cam.location).to_track_quat('-Z','Y').to_euler()
             cam.data.lens=46
+        elif view=='Deck':
+            cam.location=(-1.12,-4.59,2.54)
+            cam.rotation_euler=(V((0,-1.59,.82))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=51
+        elif view=='Tail':
+            setcam((0,-6.7,1.96),63)
         elif view=='Haunch':
             setcam((-3.55,-8.55,3.36),71)
         elif view=='Shoulder':

@@ -181,28 +181,31 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-12 clay
+## pipilazio ordinata PO-13 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO12" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO13" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO12.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO13.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
 and Zebra. Paint renders Three, Front, Detail, Shoulder,
-Haunch, Plan (orthographic) and Flank with the optical mockups
+Haunch, Plan (orthographic), Flank, Deck and Tail with the optical mockups
 enabled. The saved clay has Optical study disabled for viewport and rendering.
 Toggle both flags to inspect the projectors. Inlet vanes contains the dividers and the continuous front undertray lip.
+Rear deck contains the fins and rear lamp. Hide that collection and disable
+Deck pocket to see the uninterrupted rear surface. The 23 mm recess is a blind
+pocket. Fins and light follow the evaluated skin, so regenerate after edits.
 Three and Front retain the PO-08 cameras. PaintShoulder adds a narrow
 reflection across the front arch to inspect the transition into the flank.
 The clay shell check below excludes these inserts and styling guides.
 Run the shell regression after generation with:
 
 ```sh
-blender -b "$PWD/../PO12/PO12.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+blender -b "$PWD/../PO13/PO13.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
 ```
 
 The check samples both shoulders every 5 mm against a chord between the
