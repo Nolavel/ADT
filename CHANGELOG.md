@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-10 (Codex)
+
+Ease the bonnet into the leading edge and soften the outboard fender roll.
+Check the nose slope in the evaluated mesh. Offline clay only.
+
+*Сглажены спуск капота и наружный радиус крыльев. Добавлена проверка наклона носа.*
+
 ## 2026-12-27 — pipilazio ordinata PO-09 (Codex)
 
 Reprofile the hood centre and shut lines, shape the front arch into the flank
