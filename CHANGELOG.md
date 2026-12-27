@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-07 (Codex)
+
+Shape the channels along the bonnet and carry each inlet around a projector.
+Separate the bolt-in wings and optical mockups from the clay. No runtime swap.
+
+*Изменены переходы от капота к фарам. Добавлены боковые каналы и съёмные макеты оптики.*
+
 ## 2026-12-27 - The Bimini Line, first piece
 
 A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot
