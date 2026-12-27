@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-08 (Codex)
+
+Refit the projector pair and their recesses, tighten the fender crowns and
+sweep the undertray lip around the corners. Keep the passenger hover unchanged.
+
+*Уточнены посадка фар, передние крылья и нижняя кромка бампера.*
+
 ## 2026-12-27 — pipilazio ordinata PO-07 (Codex)
 
 Shape the channels along the bonnet and carry each inlet around a projector.
