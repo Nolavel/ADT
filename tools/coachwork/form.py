@@ -1,4 +1,4 @@
-"""PO-11. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-12. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO11')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO12')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -76,6 +76,15 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
                         (12,-.054,.018),(13,0,.009),(14,0,.009)):
             x0,z0=rail[j]
             rail[j]=(x0+dx*tuck,z0+dz*tuck)
+    # Sweep the waist in below the shoulder and recover volume ahead of
+    # the rear well. Leave both the rocker and glasshouse rails attached.
+    if 7<=i<=20:
+        waist=(.04,.25,.55,.87,1,.96,.67,.25,.03,0,0,0,0,0)[i-7]
+        hip=(0,0,0,0,0,0,.02,.13,.36,.69,.99,1,.64,.18)[i-7]
+        for j,pinch,flare_out,rise in ((7,.002,.014,.004),(8,.012,.038,.016),
+                                      (9,.048,.054,.066),(10,.018,.006,.008)):
+            x0,z0=rail[j]
+            rail[j]=(x0-pinch*waist+flare_out*hip,z0+rise*hip)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
@@ -157,7 +166,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-11',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-12',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -365,7 +374,7 @@ def patch(name,fn):
     rim=vs[:m]+vs[m::m+1]+vs[-2:-m-2:-1]+vs[-2*m-2::-m-1]
     line(name+' seal',rim,.004)
 def screen(u,v):
-    width=.552+.161*v-.087*(1-v)**6-.046*v**9
+    width=.569+.153*v-.081*(1-v)**6-.042*v**9
     return u*width,(.071+.046*u**2+.064*u**8)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
     return u*(.598-.18*(1-v)**6),-(.836+.102*u**4+v*(.459-.134*u**4))
@@ -380,7 +389,7 @@ for side in (-1,1):
         t=(u+1)/2
         width=.003+.179*(1-u*u)**.72*(1+.24*u)
         x=.753+.023*t+.008*(1-u*u)-width*(1-v)
-        return side*x,.765-1.785*t-.036*(1-v)
+        return side*x,.796-1.816*t-.036*(1-v)
     patch('Side daylight',quarter)
     shut=[on_skin(side*x,y) for x,y in (hood_edge(i/100) for i in range(101))]
     start_z=shut[-1].z
@@ -420,7 +429,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO11.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO12.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
@@ -473,8 +482,23 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     area((-4,-3,2),6,.6,160)
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
     splitter.data.materials[0]=rim
-    for view in ('Three','Front','Detail','Shoulder'):
-        if view=='Shoulder':
+    # Dedicated side inspections share the same studio and strip reflection.
+    for view in ('Three','Front','Detail','Shoulder','Haunch','Plan','Flank'):
+        if view=='Haunch':
+            area((4,-2,1.65),.5,5,100)
+        if view=='Plan':
+            cam.data.type='ORTHO'
+            cam.data.ortho_scale=4.96
+            cam.location=(0,0,9)
+            cam.rotation_euler=(0,0,pi/2)
+        elif view=='Flank':
+            cam.data.type='PERSP'
+            cam.location=(6.45,3.25,1.62)
+            cam.rotation_euler=(V((.32,0,.71))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=46
+        elif view=='Haunch':
+            setcam((-3.55,-8.55,3.36),71)
+        elif view=='Shoulder':
             # Grazing light to read the crown over the wheel arch.
             area((3.7,0,1.85),.32,6,98)
             cam.location=(4.58,3.9,1.72)

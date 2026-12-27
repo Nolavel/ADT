@@ -51,4 +51,12 @@ for side in (-1, 1):
 for y in range(-100, 451, 5):
     sag = height(0, y) - (height(0, y-100) + height(0, y+100))/2
     assert 0 < sag < 4.5, f"Check screen to roof transition at Y={y} mm"
+
+# PO-12. Compare the same horizontal cut through the door and rear arch.
+for side in (-1, 1):
+    def beam(y):
+        point, _, _, _ = tree.ray_cast((3*side, y, .82), (-side, 0, 0))
+        assert point is not None
+        return side*point.x
+    assert .205 < beam(-1.38) - beam(0) < .235, "Check door to rear arch sweep"
 mesh.free()
