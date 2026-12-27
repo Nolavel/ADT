@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 // Steam over a pot or a drain (vfx/steam.gd): one upright sheet that turns towards the eye.
-// It rises, sways, thins out towards the top and the edges, and is gone from afar.
+// It rises, sways, thins out towards the top and the edges, and is gone from afar. Whoever walks through it
+// sees less of it the nearer it is: right before the eye a sheet is a grey pane.
 
 uniform vec3 tint : source_color = vec3(0.74, 0.72, 0.68);
 uniform float thickness = 0.42;
@@ -47,6 +48,6 @@ void fragment() {
 	float side = 1.0 - abs(UV.x + sway - 0.5) * mix(2.9, 2.05, up);
 	float shape = smoothstep(0.0, 0.5, side) * smoothstep(0.0, 0.12, up) * (1.0 - smoothstep(0.35, 1.0, up));
 	ALPHA = thickness * shape * smoothstep(0.24, 0.92, body) * (1.0 - smoothstep(seen.x, seen.y, away))
-			* smoothstep(0.5, 1.4, away);
+			* smoothstep(0.7, 2.6, length(VERTEX));
 	ALBEDO = tint;
 }

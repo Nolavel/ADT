@@ -74,6 +74,9 @@ static func _lay_market(to: QuarterPlanner) -> void:
 	to.add_line(Vector3(337.4, MARKET + 5.4, -224.0), Vector3(308.8, MARKET + 5.6, -218.0), false)
 	to.add_line(Vector3(353.6, MARKET + 6.4, -211.0), Vector3(353.6, MARKET + 5.4, -217.0), true)
 
+	## Steps go down there to the Bimini Line.
+	to.leave_open(Vector3(BiminiLineTable.MARKET_STEPS.x, MARKET, BiminiLineTable.MARKET_STEPS.z), 1.4)
+
 	## North of it a yard over the hollow, and steps down to the next.
 	to.add_floor(Rect2(346.8, -247.5, 10.2, 19.5), MARKET)
 	to.add_row(&"stall", MARKET, [[347.9, -238.5, 90]])
@@ -154,6 +157,8 @@ static func _lay_swale(to: QuarterPlanner) -> void:
 	to.add_floor(Rect2(362.6, -230.0, 4.4, 12.0), MARKET)
 	to.add_flight(Vector3(379.4, SWALE, -226.0), Vector3(367.0, MARKET, -226.0), 3.6)
 	to.add_floor(Rect2(379.0, -238.0, 26.0, 22.0), SWALE)
+	## Out over the hollow to the far end of the Bimini Line.
+	to.add_flight_down(Vector3(405.0, SWALE, -218.7), Vector3.RIGHT, 2.8)
 	## Level with the market lies the pad of the dock down there.
 	to.add_flight(Vector3(367.0, MARKET, -218.9), Vector3(377.6, SWALE + 5.8, -218.9), 1.8, DeckPlates.Kind.BRIDGE)
 	to.add_house(&"utility_pump_house", Vector3(404.0, SWALE, -228.0), 180.0)

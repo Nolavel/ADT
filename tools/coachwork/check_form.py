@@ -1,0 +1,38 @@
+"""Measure the evaluated clay without styling guides. See README for invocation."""
+import bpy
+import bmesh
+from mathutils.bvhtree import BVHTree
+
+scene = bpy.context
+shell = next(o for o in scene.scene.objects if o.name.startswith("pipilazio ordinata  |  PO-"))
+obj = shell.evaluated_get(scene.evaluated_depsgraph_get())
+mesh = bmesh.new()
+mesh.from_mesh(obj.data)
+mesh.faces.ensure_lookup_table()
+assert all(e.is_manifold and e.is_contiguous for e in mesh.edges), "Open or reversed edge"
+tree = BVHTree.FromBMesh(mesh)
+for i, j in tree.overlap(tree):
+    if i < j and set(mesh.faces[i].verts).isdisjoint(mesh.faces[j].verts):
+        raise ValueError(f"Overlapping nonadjacent faces {i} and {j}")
+
+
+def height(x, y):
+    point, _, _, _ = tree.ray_cast((x / 1000, y / 1000, 3), (0, 0, -1))
+    if point is None:
+        raise ValueError(f"Missing surface at {x}, {y} mm")
+    return 1000 * point.z
+
+
+# Regression limits reference this study, not physical measurements of the concept.
+rear, front = -1380, 1415
+for side in (-1, 1):
+    for lateral in (780, 820, 850, 870):
+        x = side * lateral
+        a, b = height(x, rear), height(x, front)
+        worst = min(height(x, y) - (a + (b-a)*(y-rear)/(front-rear))
+                    for y in range(rear, front+1, 5))
+        print(f"Shoulder X={x} mm, minimum offset {worst:.2f} mm")
+        assert worst >= -8, "Waist drops below shoulder tolerance"
+    for y in range(1415, 1801, 5):
+        assert height(0, y) >= height(side*850, y) - 2, "Hood centre below fender"
+mesh.free()

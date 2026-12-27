@@ -46,3 +46,7 @@ Thumbs.db
 
 # What Blender keeps of the save before
 *.blend1
+
+# What tools/street_kit takes from the game and draws; dump.gd and the scenes make it again.
+tools/street_kit/build/
+tools/street_kit/__pycache__/

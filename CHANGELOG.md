@@ -12,6 +12,57 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 - The Bimini Line, first piece
+
+A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot
+90 m long at the foot of a tower, a lane behind it, a second walk over the canopies, steps to the market. It is drawn once in Blender
+(`tools/street_kit/`): houses, baked light, floors, walls, counters, what wet stone mirrors. New: `StreetPiece`, `IslandStreets`,
+`StreetLights`, `StreetAir`, `GroundOpenings` (holes in the terrain). The ring is called Panama Circle now. The player's camera no
+longer looks into a wall beside it, and steam is no grey pane before the eye.
+> *Первый кусок Bimini Line: ворота от Panama Circle, щель у ноги башни, переулок, второй ярус над козырьками, лавки и очереди, мокрый камень. Дома и свет сделаны в Blender.*
+
+## 2026-12-27 — pipilazio ordinata PO-06 (Codex)
+
+Raise the waist and hood, reshape lamp surrounds and quarter glass, and carry
+deck loops below the bumper. Check shoulder sections and shell topology in Blender.
+
+*Подняты борт и капот. Перестроены гнёзда фар, боковое окно и низ кормы.*
+
+## 2026-12-27 — pipilazio ordinata PO-05 (Codex)
+
+Revise the nose, canopy and tail. Match the study cameras to reference views
+and add removable glazing and panel guides. No runtime changes.
+
+*Уточнены силуэт кузова, границы остекления и ракурсы. В игре остаётся Blackrock.*
+
+## 2026-12-27 — pipilazio ordinata PO-04 (Codex)
+
+Raise the hood centre and belt between the arches. Ease the rear trough.
+Keep the cameras and opening cutters fixed for comparison with PO-03.
+
+*Подняты середина капота и линия борта, смягчён переход к задним крыльям.*
+
+## 2026-12-27 — pipilazio ordinata PO-03 (Codex)
+
+Build a separate editable clay shell with a recessed rear shoulder, wheel wells,
+lamp pockets and a lower inlet. Render five views and a reflection test offline.
+
+*У купе новая базовая форма. Игровой ховер и предыдущая версия сохранены.*
+
+## 2026-12-26 — pipilazio ordinata (Codex)
+
+Reshape the coupe fenders and tail, inset the lift pods and replace the badges.
+Project the new lettering onto the deck. Keep the passenger vehicle unchanged.
+
+*У купе изменены крылья, корма, посадка модулей и надпись на кузове.*
+
+## 2026-12-26 — Revival hover coupe (Codex)
+
+Add a Blender generator for a separate exterior study with four canted lift
+ducts. Preserve the editable shell before merging the static GLB. No runtime swap.
+
+*Купе с наклонными подъёмными модулями собрано отдельно от игрового такси.*
+
 ## 2026-12-26 - Lower Doggerland Kits 07–09: Heavy Repair, Med Clinic & Capsule Hotel (`world-10km-strata`)
 
 Authored three new game-ready Blender LOD0/1/2 kits via `tools/doggerland_kits/build_kits_07_09.py`
