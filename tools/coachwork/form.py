@@ -1,4 +1,4 @@
-"""PO-09. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-10. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO09')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO10')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -57,6 +57,11 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
                     (10,-.036,.075),(11,-.018,.005)):
         x0,z0=rail[j]
         rail[j]=(x0+flare*dx,z0+flare*dz)
+    # Broader outside radius. Ease off before the optical bucket and A pillar.
+    roll=(0,0,.08,.46,.9,1,.89,.44,.11,0)[i] if i<10 else 0
+    for j,dx,dz in ((6,-.008,0),(7,-.012,-.016),(8,-.009,-.038),(9,.003,-.007)):
+        x0,z0=rail[j]
+        rail[j]=(x0+roll*dx,z0+roll*dz)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
@@ -68,6 +73,12 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
         zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
         depth=y+s*(x/w)**(3.5 if y>0 else 2.6)
         j=len(verts)%15
+        # Stretch the last part of the bonnet into a ramp, fading to zero
+        # before the headlamp. Leave the undertray and inlet walls alone.
+        if i<5 and j<6:
+            weight=(1,1,.96,.84,.46,.11)[j]
+            depth+=weight*(-.016,.015,.022,.023,.004)[i]
+            zz-=weight*(0,.024,.023,.021,0)[i]
         if i==len(stations)-1 and j>=9:
             break
         if i in (19,20,21) and j>=10:
@@ -132,7 +143,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-09',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-10',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -395,7 +406,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO09.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO10.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):

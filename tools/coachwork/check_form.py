@@ -35,4 +35,10 @@ for side in (-1, 1):
         assert worst >= -8, "Waist drops below shoulder tolerance"
     for y in range(1415, 1801, 5):
         assert height(0, y) >= height(side*850, y) - 2, "Hood centre below fender"
+
+# Keep the leading edge from standing upright again. Sample short chords
+# above the inlet, clear of the bevel where the skin turns underneath.
+for y in range(2190, 2250, 5):
+    drop = height(0, y) - height(0, y + 5)
+    assert 0 < drop <= 5 * 2.1, f"Unexpected bonnet slope at Y={y} mm"
 mesh.free()
