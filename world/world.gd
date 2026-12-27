@@ -69,6 +69,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
 	WaySystem,                   # ← paths, decks over the ice, docks; cuts the ground, so it stands before everyone who asks how high that is
+	IslandStreets,               # ← the streets of the island as one sees them: houses, their lights, the air between them
 	LowerDoggerland,             # ← the poorest quarter, on the slope by the first station: houses, lifts to their roofs
 	ShaftSystem,                 # ← the lifts between the strata, and the deck at Maruyama
 	TubeSystem,                  # ← what sucks people in and carries them along a stratum

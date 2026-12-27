@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-27 by Codex (`codex/ordinata-shoulder` on `main`)
+Last updated: 2026-12-27 by Claude (`first-street`)
 
 ## Current task
 pipilazio ordinata PO-06 clay study in tools/coachwork/form.py. Blackrock stays in service.
@@ -8,7 +8,8 @@ pipilazio ordinata PO-06 clay study in tools/coachwork/form.py. Blackrock stays 
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
 taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
-greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line** (branch `first-street`): the first
+130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); next the tunnel, Darwin's Gate. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
 minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 
@@ -57,9 +58,8 @@ Counters and camera positions in `docs/postmortems/tower_shells.md`.
   frees it. It sleeps when the player is far away.
 - **`queue_free()` on a live NPC mid-reaction segfaults the engine** — three
   runs, no stack. Nothing in the game does it; streaming frees whole cells.
-- `StreamingSystems` is an autoload with a default `process_mode`, so its
-  polling halts under menu pause. Correct today; wrong once an inventory has to
-  run over a live world. Design question, not a bug.
+- `StreamingSystems` is an autoload with a default `process_mode`: its polling halts under menu
+  pause. Correct today; wrong once an inventory has to run over a live world. A design question.
 - `ShotEffectSystem.flash_light_energy` ships at 0.0 — unreviewed on Forward+.
 - The tick is only visible in a 0.5 m band between `intent_radius` (2.5 m) and
   `prompt_distance` (2.0 m), and the knock waits 5 s.

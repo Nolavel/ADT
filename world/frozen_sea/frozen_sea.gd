@@ -111,7 +111,7 @@ func _bind_coast(material: ShaderMaterial, terrain: CollisionShape3D) -> void:
 	var shape := terrain.shape as HeightMapShape3D
 	var w := shape.map_width
 	var h := shape.map_depth
-	var data := shape.map_data
+	var data := GroundOpenings.get_heights(shape)
 	var level := terrain.to_local(Vector3.UP * WorldSystems.SEA_LEVEL).y
 	var coast := Image.create_empty(w, h, false, Image.FORMAT_R8)
 	for y in h - 1:
