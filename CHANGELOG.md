@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-12 (Codex)
+
+Draw the waist inward and flare the rear quarters. Narrow the painted A-pillar
+between glazing guides. Add plan, rear quarter and side views. Offline only.
+
+*Сужена талия, усилены задние крылья и уменьшен промежуток между стёклами.*
+
 ## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
 
 Raise the channels inboard of the headlamps, blend the screen into the roof
