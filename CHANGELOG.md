@@ -12,6 +12,41 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
+
+Raise the channels inboard of the headlamps, blend the screen into the roof
+and taper the lower flank. Check all three sections on the offline shell.
+
+*Подняты впадины у фар, сглажен переход стекла в крышу, сужен низ борта.*
+
+## 2026-12-27 — pipilazio ordinata PO-10 (Codex)
+
+Ease the bonnet into the leading edge and soften the outboard fender roll.
+Check the nose slope in the evaluated mesh. Offline clay only.
+
+*Сглажены спуск капота и наружный радиус крыльев. Добавлена проверка наклона носа.*
+
+## 2026-12-27 — pipilazio ordinata PO-09 (Codex)
+
+Reprofile the hood centre and shut lines, shape the front arch into the flank
+and add a grazing-light view. Keep the PO-08 optical layout. Offline only.
+
+*Уточнены профиль капота, стыки панелей и переход крыла в борт. Посадка фар сохранена.*
+
+## 2026-12-27 — pipilazio ordinata PO-08 (Codex)
+
+Refit the projector pair and their recesses, tighten the fender crowns and
+sweep the undertray lip around the corners. Keep the passenger hover unchanged.
+
+*Уточнены посадка фар, передние крылья и нижняя кромка бампера.*
+
+## 2026-12-27 — pipilazio ordinata PO-07 (Codex)
+
+Shape the channels along the bonnet and carry each inlet around a projector.
+Separate the bolt-in wings and optical mockups from the clay. No runtime swap.
+
+*Изменены переходы от капота к фарам. Добавлены боковые каналы и съёмные макеты оптики.*
+
 ## 2026-12-27 - The Bimini Line, first piece
 
 A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot

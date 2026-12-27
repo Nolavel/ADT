@@ -35,4 +35,20 @@ for side in (-1, 1):
         assert worst >= -8, "Waist drops below shoulder tolerance"
     for y in range(1415, 1801, 5):
         assert height(0, y) >= height(side*850, y) - 2, "Hood centre below fender"
+
+# Keep the leading edge from standing upright again. Sample short chords
+# above the inlet, clear of the bevel where the skin turns underneath.
+for y in range(2190, 2250, 5):
+    drop = height(0, y) - height(0, y + 5)
+    assert 0 < drop <= 5 * 2.1, f"Unexpected bonnet slope at Y={y} mm"
+
+# PO-11 section limits in mm. Test the actual subdivided skin.
+for side in (-1, 1):
+    channel = min(height(side*x, 1950) for x in range(400, 681, 5))
+    assert 820 <= channel <= 842, "Lamp channel lost its shallow relief"
+    point, _, _, _ = tree.ray_cast((3*side, 0, .38), (-side, 0, 0))
+    assert point is not None and .83 < side*point.x < .87, "Check rocker taper"
+for y in range(-100, 451, 5):
+    sag = height(0, y) - (height(0, y-100) + height(0, y+100))/2
+    assert 0 < sag < 4.5, f"Check screen to roof transition at Y={y} mm"
 mesh.free()
