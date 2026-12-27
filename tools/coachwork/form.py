@@ -1,4 +1,4 @@
-"""PO-08. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-09. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,21 +7,21 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO08')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO09')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
 stations=[
-(-2.265, 0.838, 0.432, 0.437, 0.439, 0.399, 0.588, 0.748, 0.653, 0.35, 0.169),
-(-2.233, 0.885, 0.585, 0.585, 0.568, 0.518, 0.763, 0.849, 0.734, 0.401, 0.175),
-(-2.185, 0.923, 0.709, 0.711, 0.68, 0.588, 0.842, 0.924, 0.802, 0.455, 0.166),
-(-2.08, 0.976, 0.855, 0.851, 0.8, 0.7, 0.842, 0.944, 0.842, 0.53, 0.16),
-(-1.87, 1.006, 0.946, 0.941, 0.895, 0.803, 0.853, 0.954, 0.851, 0.609, 0.087),
-(-1.58, 1.02, 0.975, 0.968, 0.933, 0.879, 0.921, 0.97, 0.9, 0.66, 0.01),
-(-1.29, 1.006, 0.969, 0.963, 0.939, 0.915, 0.921, 0.958, 0.909, 0.68, 0),
-(-1.09, 0.971, 0.97, 0.966, 0.927, 0.935, 0.949, 0.962, 0.918, 0.695, 0),
-(-0.94, 0.952, 0.979, 0.972, 0.952, 0.95, 0.965, 0.971, 0.927, 0.703, 0),
-(-0.81, 0.941, 1.029, 1.015, 0.987, 0.97, 0.975, 0.974, 0.933, 0.714, 0),
+(-2.265, 0.838, 0.432, 0.43, 0.425, 0.401, 0.588, 0.748, 0.653, 0.35, 0.169),
+(-2.233, 0.885, 0.562, 0.559, 0.543, 0.507, 0.763, 0.849, 0.734, 0.401, 0.175),
+(-2.185, 0.923, 0.671, 0.664, 0.639, 0.584, 0.842, 0.924, 0.802, 0.455, 0.166),
+(-2.08, 0.976, 0.828, 0.811, 0.772, 0.692, 0.842, 0.944, 0.842, 0.53, 0.16),
+(-1.87, 1.006, 0.95, 0.931, 0.896, 0.818, 0.852, 0.954, 0.851, 0.609, 0.087),
+(-1.58, 1.02, 0.982, 0.967, 0.939, 0.868, 0.919, 0.97, 0.9, 0.66, 0.01),
+(-1.29, 1.006, 0.987, 0.974, 0.95, 0.905, 0.927, 0.958, 0.909, 0.68, 0),
+(-1.09, 0.971, 0.988, 0.979, 0.958, 0.936, 0.951, 0.962, 0.918, 0.695, 0),
+(-0.94, 0.952, 0.994, 0.986, 0.97, 0.957, 0.967, 0.971, 0.927, 0.703, 0),
+(-0.81, 0.941, 1.032, 1.021, 0.999, 0.98, 0.977, 0.974, 0.933, 0.714, 0),
 (-0.57, 0.934, 1.163, 1.149, 1.082, 0.993, 0.979, 0.977, 0.934, 0.719, 0),
 (-0.332, 0.932, 1.271, 1.249, 1.188, 1.011, 0.98, 0.978, 0.937, 0.724, 0),
 (-0.085, 0.934, 1.341, 1.309, 1.231, 1.025, 0.984, 0.982, 0.937, 0.727, 0),
@@ -47,6 +47,16 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     blend=min(1,max(0,(6-i)/3))
     for j,dx in ((3,-.033),(4,-.068),(5,-.058),(6,.001),(7,-.029)):
         rail[j]=(rail[j][0]+blend*dx,rail[j][1])
+    # Relax the flat centre rail and continue the crown along the arch.
+    if i<10:
+        rail[1]=(rail[1][0],c+(r-c)*.31)
+    # The belt reaches maximum beam over the arch. Fade the undercut before
+    # the middle of the door, preserving the station heights on the upper skin.
+    flare=(0,0,0,.1,.56,.95,1,.88,.68,.46,.22,.06,0)[i] if i<=12 else 0
+    for j,dx,dz in ((7,.006,.001),(8,.013,-.015),(9,.027,.058),
+                    (10,-.036,.075),(11,-.018,.005)):
+        x0,z0=rail[j]
+        rail[j]=(x0+flare*dx,z0+flare*dz)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
@@ -122,7 +132,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-08',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-09',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -336,6 +346,10 @@ def backlight(u,v):
     return u*(.598-.18*(1-v)**6),-(.836+.102*u**4+v*(.459-.134*u**4))
 patch('Windscreen',screen)
 patch('Backlight',backlight)
+# Meet both shut lines at the same projected points on the leading edge.
+def hood_edge(t):
+    return .638-.205*t+.014*t*(1-t),.972+1.187*t
+
 for side in (-1,1):
     def quarter(u,v):
         t=(u+1)/2
@@ -343,14 +357,16 @@ for side in (-1,1):
         x=.753+.023*t+.008*(1-u*u)-width*(1-v)
         return side*x,.742-1.707*t-.036*(1-v)
     patch('Side daylight',quarter)
-    shut=[on_skin(side*(.648-.214*t),.918+1.255*t) for t in (i/100 for i in range(101))]
+    shut=[on_skin(side*x,y) for x,y in (hood_edge(i/100) for i in range(101))]
     start_z=shut[-1].z
     for j in range(1,41):
-        ok,p,n,_=skin.ray_cast((side*(.434-.046*j/40),3,start_z-(start_z-.445)*j/40),(0,-1,0))
+        ok,p,n,_=skin.ray_cast((side*(.433-.045*j/40),3,start_z-(start_z-.445)*j/40),(0,-1,0))
         if not ok:raise ValueError(j)
         shut.append(p+n*.002)
     line('Bonnet shut',shut)
-line('Nose shut',[on_skin(.455*u,2.146-.05*u*u) for u in (i/60 for i in range(-60,61))])
+edge_x,edge_y=hood_edge(.9)
+line('Nose shut',[on_skin(edge_x*u,edge_y+.078*(1-u*u))
+                  for u in (i/60 for i in range(-60,61))])
 def tail(u):
     ok,p,n,_=skin.ray_cast((.987*u,-3,.603+.004*u*u),(0,1,0))
     if not ok:raise ValueError(u)
@@ -379,7 +395,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO08.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO09.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
@@ -432,8 +448,14 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     area((-4,-3,2),6,.6,160)
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
     splitter.data.materials[0]=rim
-    for view in ('Three','Front','Detail'):
-        if view=='Detail':
+    for view in ('Three','Front','Detail','Shoulder'):
+        if view=='Shoulder':
+            # Grazing light to read the crown over the wheel arch.
+            area((3.7,0,1.85),.32,6,98)
+            cam.location=(4.58,3.9,1.72)
+            cam.rotation_euler=(V((.56,1.02,.76))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=68
+        elif view=='Detail':
             cam.location=(2.25,4.44,1.33)
             cam.rotation_euler=(V((.598,2.07,.61))-cam.location).to_track_quat('-Z','Y').to_euler()
             cam.data.lens=85
