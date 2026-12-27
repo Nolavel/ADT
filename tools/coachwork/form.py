@@ -1,4 +1,4 @@
-"""PO-06. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-07. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,18 +7,18 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO06')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO07')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
 stations=[
-(-2.265, 0.838, 0.432, 0.437, 0.44, 0.437, 0.59, 0.716, 0.59, 0.35, 0.169),
-(-2.257, 0.885, 0.585, 0.585, 0.572, 0.569, 0.711, 0.812, 0.697, 0.401, 0.175),
-(-2.21, 0.923, 0.709, 0.711, 0.696, 0.683, 0.778, 0.866, 0.763, 0.455, 0.166),
-(-2.08, 0.976, 0.843, 0.84, 0.82, 0.796, 0.82, 0.906, 0.823, 0.53, 0.16),
-(-1.87, 1.006, 0.929, 0.927, 0.906, 0.883, 0.892, 0.942, 0.858, 0.609, 0.087),
-(-1.58, 1.02, 0.967, 0.962, 0.941, 0.918, 0.93, 0.972, 0.9, 0.66, 0.01),
-(-1.29, 1.006, 0.969, 0.963, 0.944, 0.923, 0.921, 0.958, 0.909, 0.68, 0),
+(-2.265, 0.838, 0.432, 0.437, 0.439, 0.412, 0.555, 0.707, 0.631, 0.35, 0.169),
+(-2.233, 0.885, 0.585, 0.585, 0.568, 0.528, 0.705, 0.805, 0.713, 0.401, 0.175),
+(-2.185, 0.923, 0.709, 0.711, 0.68, 0.603, 0.794, 0.898, 0.789, 0.455, 0.166),
+(-2.08, 0.976, 0.855, 0.851, 0.8, 0.72, 0.815, 0.926, 0.843, 0.53, 0.16),
+(-1.87, 1.006, 0.946, 0.941, 0.895, 0.817, 0.852, 0.947, 0.858, 0.609, 0.087),
+(-1.58, 1.02, 0.975, 0.968, 0.933, 0.884, 0.924, 0.972, 0.9, 0.66, 0.01),
+(-1.29, 1.006, 0.969, 0.963, 0.939, 0.915, 0.921, 0.958, 0.909, 0.68, 0),
 (-1.09, 0.971, 0.97, 0.966, 0.927, 0.935, 0.949, 0.962, 0.918, 0.695, 0),
 (-0.94, 0.952, 0.979, 0.972, 0.952, 0.95, 0.965, 0.971, 0.927, 0.703, 0),
 (-0.81, 0.941, 1.029, 1.015, 0.987, 0.97, 0.975, 0.974, 0.933, 0.714, 0),
@@ -43,6 +43,10 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     rail=[(0,c),(.22*w,c-.006*u),(.4*w,r),(.516*w,g),(.615*w,v),
           (.695*w,h),(.794*w,a),(.906*w,a*.81+k*.19),(.977*w,k),
           (w*1.006,z),(w*.997,.335),(.94*w,.221),(.74*w,.175),(.28*w,.17),(0,.17)]
+    # Pull the hood channel inboard and concentrate the outer crown above the lamp.
+    blend=min(1,max(0,(6-i)/3))
+    for j,dx in ((3,-.033),(4,-.061),(5,-.063),(6,.018),(7,-.014)):
+        rail[j]=(rail[j][0]+blend*dx,rail[j][1])
     # Shift the outer glass rail outboard in the cabin.
     rail=[(x+w*u*dx,zz) for (x,zz),dx in zip(rail,[0,.05,.134,.137,.131,.083,.042,.011,0,0,0,0,0,0,0])]
     for x,zz in rail:
@@ -113,7 +117,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-06',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-07',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -135,17 +139,17 @@ def pocket(name,p,rot,r,length):
 for side in [-1,1]:
     for y in [1.414,-1.38]:
         pocket('Module well',(side*1.074,y,.341),(0,pi/2,0),.446,.824)
-    pocket('Lamp well',(side*.758,2.171,.708),(radians(98),0,0),.133,.48)
-# One continuous lower mouth, with raised corners under each lamp.
-outline=[(0,.348),(.36,.362),(.41,.39),(.47,.455),(.54,.476),
-         (.76,.49),(.836,.513),(.872,.453),(.846,.344),
-         (.805,.282),(.71,.246),(.46,.217),(0,.21)]
+# The side ducts rise continuously around the optical buckets.
+outline=[(0,.406),(.327,.41),(.398,.418),(.424,.46),(.447,.536),
+         (.505,.572),(.595,.6),(.611,.68),(.624,.757),(.676,.813),
+         (.751,.837),(.836,.816),(.895,.758),(.91,.655),(.901,.459),
+         (.884,.35),(.833,.276),(.728,.229),(.468,.205),(0,.195)]
 outline+= [(-x,z) for x,z in outline[-2:0:-1]]
 for _ in range(3):
     outline=[(x*(1-t)+xx*t,z*(1-t)+zz*t)
              for (x,z),(xx,zz) in zip(outline,outline[1:]+outline[:1]) for t in [.25,.75]]
 n=len(outline)
-points=[(x,y,z) for y in [1.917,2.5] for x,z in outline]
+points=[(x,y,z) for y in [1.927,2.5] for x,z in outline]
 polys=[tuple(reversed(range(n))),tuple(range(n,2*n))]
 polys.extend((j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n))
 duct=b.data.meshes.new('Lower inlet')
@@ -164,6 +168,96 @@ mod.object=o
 mod.material_mode='TRANSFER'
 for modifier in body.modifiers:modifier.show_viewport=True
 bev=body.modifiers.new('Rolled reveals','BEVEL');bev.width=.012;bev.segments=4;bev.limit_method='ANGLE';bev.angle_limit=.43
+# Bolt-in dividers. The distance to the throat increases toward the centre.
+ducts=b.data.collections.new('Inlet vanes')
+sc.collection.children.link(ducts)
+lamps=b.data.collections.new('Optical study | hide for clay')
+sc.collection.children.link(lamps)
+def solid(name,pts,faces,mat,bevel=0,group=ducts):
+    data=b.data.meshes.new(name)
+    data.from_pydata(pts,[],faces)
+    data.update()
+    import bmesh
+    bm=bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    bm.to_mesh(data)
+    bm.free()
+    data.materials.append(mat)
+    obj=b.data.objects.new(name,data)
+    group.objects.link(obj)
+    if bevel:
+        mod=obj.modifiers.new('Edge radius','BEVEL')
+        mod.width=bevel
+        mod.segments=4
+        mod.harden_normals=True
+        obj.modifiers.new('Weighted shading','WEIGHTED_NORMAL')
+    return obj
+
+def loft(name,rings,mat,radius=0,group=ducts):
+    n=len(rings[0])
+    end=(len(rings)-1)*n
+    faces=[list(range(n)),list(range(end,end+n))]
+    for i in range(0,end,n):
+        for j in range(n):
+            a=i+j
+            k=i+(j+1)%n
+            faces.append((a,k,k+n,a+n))
+    return solid(name,[p for ring in rings for p in ring],faces,mat,radius,group)
+
+for side in (-1,1):
+    sections=[]
+    for x,y,z,t in [(.401,2.17,.436,.031),(.49,2.174,.445,.049),
+                    (.634,2.157,.466,.066),(.769,2.115,.476,.076),
+                    (.868,2.061,.468,.068),(.91,2.014,.453,.05)]:
+        sections.append([(x*side,depth,height) for depth,height in
+                         [(1.93,z-t),(y-.027,z-t),(y,z-.007),(y-.004,z+.009),
+                          (y-.051,z+.027),(1.93,z+.036)]])
+    loft('Inlet wing',sections,clay,.009)
+    for x,top,bottom,y in [(.284,.42,.195,2.212),(.455,.461,.201,2.156)]:
+        ring=[(x*side,1.925,top),(x*side,y-.039,top),
+              ((x+.024)*side,y,bottom),((x+.024)*side,1.925,bottom)]
+        loft('Duct fence',[[(a+u,b,c) for a,b,c in ring] for u in [-.008,.008]],inner,.004)
+# Taper the optical housings with the swept fenders, keeping the hood clear.
+rim=material('Satin rim',(.105,.134,.158))
+lens=material('Smoked optical cover',(.006,.012,.022))
+lens.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.18
+light=material('Study light',(.6,.84,1))
+led=light.node_tree.nodes.get('Principled BSDF')
+led.inputs['Emission Color'].default_value=(.61,.84,1,1)
+led.inputs['Emission Strength'].default_value=4
+for side in (-1,1):
+    def optic(name,x,y,z,size):
+        def pos(u,v,d):
+            return (side*(x+u),y+d-.445*u-.09*v,z+v)
+        def circles(profile):
+            return [[pos(size*r*cos(i*pi/40),size*r*sin(i*pi/40),size*d)
+                     for i in range(80)] for r,d in profile]
+        shell=loft(name,circles([(1,-.67),(1,-.094),(.976,-.025),(.932,0),
+                                 (.894,-.009),(.85,-.055),(.847,-.108)]),rim,0,lamps)
+        for f in shell.data.polygons:
+            f.use_smooth=len(f.vertices)==4
+        cover=loft(name+' lens',circles([(.845,-.107),(.829,-.069),(.73,-.055),
+                         (.50,-.03),(.27,-.02),(.09,-.019)]),lens if size>.1 else light,0,lamps)
+        for f in cover.data.polygons:
+            f.use_smooth=len(f.vertices)==4
+        if size>.1:
+            strip=[]
+            for j in range(-18,19):
+                t=j/18
+                strip.append([pos(.098*t,.006*t+.004*t*t+dz,-.002-.006*t*t+d)
+                              for dz,d in [(-.003,-.004),(-.003,.001),(.003,.001),(.003,-.004)]])
+            loft('Daylight strip',strip,light,.001,lamps)
+    optic('Main projector',.757,2.108,.682,.129)
+    optic('Auxiliary projector',.75,2.143,.426,.046)
+    for i in range(21):
+        x=.502+i*.0175
+        top=min(.68,.528+(x-.502)*.92)
+        rings=[[(side*(x+dx),y,z) for dx,y in [(-.003,1.93),(.003,1.93),
+                    (.003,2.049-.35*(x-.502)),(-.003,2.049-.35*(x-.502))]]
+               for z in [.491,top]]
+        loft('Cooling vane',rings,inner,.001,lamps)
+
 # Removable styling bucks. Project each patch down to the evaluated skin.
 guides=b.data.collections.new('Surface guides | hide to inspect clay')
 sc.collection.children.link(guides)
@@ -218,11 +312,11 @@ for side in (-1,1):
     shut=[on_skin(side*(.648-.214*t),.918+1.255*t) for t in (i/100 for i in range(101))]
     start_z=shut[-1].z
     for j in range(1,41):
-        ok,p,n,_=skin.ray_cast((side*(.434-.046*j/40),3,start_z-(start_z-.407)*j/40),(0,-1,0))
+        ok,p,n,_=skin.ray_cast((side*(.434-.046*j/40),3,start_z-(start_z-.445)*j/40),(0,-1,0))
         if not ok:raise ValueError(j)
         shut.append(p+n*.002)
     line('Bonnet shut',shut)
-line('Nose shut',[on_skin(.457*u,2.045-.032*u*u) for u in (i/60 for i in range(-60,61))])
+line('Nose shut',[on_skin(.457*u,2.082-.071*u*u) for u in (i/60 for i in range(-60,61))])
 def tail(u):
     ok,p,n,_=skin.ray_cast((.987*u,-3,.603+.004*u*u),(0,1,0))
     if not ok:raise ValueError(u)
@@ -249,12 +343,16 @@ def setcam(p,lens):
     cam.location=p;cam.data.lens=lens;cam.rotation_euler=(V((0,0,.679))-cam.location).to_track_quat('-Z','Y').to_euler()
 setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO06.blend'),compress=True)
+lamps.hide_render=True
+lamps.hide_viewport=True
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO07.blend'),compress=True)
 for name,params in views.items():
+    lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
         setcam(*params)
         sc.render.filepath=str(out/(name+'.png'));b.ops.render.render(write_still=True)
 if 'Zebra' in os.getenv('VIEWS','Zebra'):
+    lamps.hide_render=True
     guides.hide_render=True
     setcam(*views['Rear'])
     nodes=clay.node_tree.nodes
@@ -278,6 +376,8 @@ if 'Zebra' in os.getenv('VIEWS','Zebra'):
 
 # Evaluate highlights without baking a finish into the saved clay model.
 if 'Paint' in os.getenv('VIEWS','Paint'):
+    lamps.hide_render=False
+    lamps.hide_viewport=False
     guides.hide_render=False
     output=clay.node_tree.nodes.get('Material Output')
     shader=clay.node_tree.nodes.get('Principled BSDF')
@@ -291,10 +391,18 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     pane.inputs['Base Color'].default_value=(.009,.019,.036,1)
     pane.inputs['Roughness'].default_value=.24
     inner.node_tree.nodes.get('Principled BSDF').inputs[0].default_value=(.008,.012,.019,1)
-    area((1,0,6),8,3,630)
-    area((-4,-3,2),6,.6,360)
+    # Soft reflections trace the two channels without blowing out the screen.
+    for lamp in (o for o in sc.objects if o.type=='LIGHT'):
+        lamp.data.energy*=.46
+    area((1,0,6),8,3,290)
+    area((-4,-3,2),6,.6,160)
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
-    for view in ('Three','Rear','Profile'):
-        setcam(*views[view])
+    for view in ('Three','Front','Detail'):
+        if view=='Detail':
+            cam.location=(2.25,4.44,1.33)
+            cam.rotation_euler=(V((.598,2.07,.61))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=85
+        else:
+            setcam(*views[view])
         sc.render.filepath=str(out/('Paint'+view+'.png'))
         b.ops.render.render(write_still=True)
