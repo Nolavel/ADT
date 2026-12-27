@@ -52,7 +52,7 @@ func build(parent: Node3D) -> void:
 	wall_body.add_to_group(&"wall")
 	for plate in _plan.places.size():
 		var is_tilted := _plan.places[plate].basis.y.y < 0.9999
-		match _plan.kinds[plate]:
+		match -1 if _plan.dressed.has(plate) else _plan.kinds[plate]:
 			DeckPlates.Kind.SQUARE:
 				_add_floor(plate, SLAB, false)
 				_stand_on(_plan.places[plate], _plan.sizes[plate], SLAB, wall_body)
@@ -69,6 +69,8 @@ func build(parent: Node3D) -> void:
 				Vector3(_plan.sizes[plate].x, thick, _plan.sizes[plate].y))
 	for i in _plan.houses.size():
 		_stand_house(i, wall_body)
+	for i in _plan.walls.size():
+		DoggerlandKits.add_box(wall_body, _plan.walls[i], _plan.wall_sizes[i])
 	_add_buttresses()
 	parent.add_child(floor_body)
 	parent.add_child(steel_body)
@@ -287,12 +289,16 @@ func _build_rails(parent: Node3D) -> void:
 		var count := maxi(roundi(long / POST_STEP), 1)
 		for k in count + 1:
 			_rails.box(Vector3(0.07, RAILING, 0.07), from.lerp(to, float(k) / count) + up * 0.5, RUST_DARK)
+	if not _plan.rails.is_empty():
+		var instance := _rails.furnish(parent)
+		instance.name = "Rails"
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.visibility_range_end = RAIL_RANGE
+	for i in range(0, _plan.guards.size(), 2):
+		var up := Vector3.UP * RAILING
+		faces.append_array([_plan.guards[i], _plan.guards[i + 1], _plan.guards[i + 1] + up, _plan.guards[i], _plan.guards[i + 1] + up, _plan.guards[i] + up])
 	if faces.is_empty():
 		return
-	var instance := _rails.furnish(parent)
-	instance.name = "Rails"
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.visibility_range_end = RAIL_RANGE
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(faces)

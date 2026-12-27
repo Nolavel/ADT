@@ -61,6 +61,8 @@ func _build(plan: QuarterPlan) -> void:
 		_put_down(kind, plan.props[i])
 	for kind in things:
 		DoggerlandKits.lay_out(kind, things[kind], self)
+	if not plan.stools.is_empty():
+		_put_down_stools(plan.stools)
 	for i in plan.hoists.size():
 		var lift := Lift.new(plan.rises[i])
 		lift.name = "RoofLift%d" % _number("lift")
@@ -132,6 +134,17 @@ func _put_down(kind: StringName, place: Transform3D) -> void:
 		&"drain_channel":
 			if get_child_count() % STEAMING == 0:
 				_steam_at(prop, Vector3(0.0, 0.05, 0.6), Vector2(1.9, 2.4), Vector2(40.0, 70.0))
+
+
+## At a counter: one gets up onto them from behind.
+func _put_down_stools(places: Array[Transform3D]) -> void:
+	const HIGH: float = 0.64
+	var stools := Seats.new(places)
+	stools.height = HIGH
+	stools.beside = Vector3(0.0, 0.0, 0.5)
+	stools.name = "Stools%d" % _number("stools")
+	add_child(stools)
+	benches[-1].append(stools)
 
 
 ## Nothing lights it out there: it is no brighter than the dusk.

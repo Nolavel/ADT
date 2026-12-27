@@ -162,6 +162,9 @@ const CAMERA_COMES_IN: float = 0.45
 ## 0.25 the old ray back-off used.
 const CAMERA_COLLISION_SURFACE_MARGIN: float = 0.25
 
+## Room the eye keeps to a wall beside it, where the lens shift takes it.
+const LENS_SHIFT_RADIUS: float = 0.35
+
 
 ## Runtime pitch accumulated from mouse look. Base tps_angle is the starting offset.
 var _tps_pitch_deg: float = -10.0
@@ -607,6 +610,19 @@ func _update_camera_position(delta: float) -> void:
 
 	camera.global_position = camera_current_pos
 	camera.global_rotation = Vector3(deg_to_rad(camera_current_pitch), camera_current_yaw, 0.0)
+	_shift_within_walls()
+
+
+## A lens shift moves the eye itself, and it does so after everything that keeps the camera out of
+## walls. In a lane two metres wide half a metre to the side is within a house. In at once, and
+## out again as slowly as the shift itself.
+func _shift_within_walls() -> void:
+	var aside := camera.global_basis.x * camera.h_offset + camera.global_basis.y * camera.v_offset
+	if aside.is_zero_approx():
+		return
+	var share := _sweep(camera.global_position, aside, LENS_SHIFT_RADIUS)
+	camera.h_offset *= share
+	camera.v_offset *= share
 
 
 func _apply_wall_clamp(delta: float, position: Vector3) -> Vector3:
@@ -698,23 +714,7 @@ func _probe_camera_distance(pivot: Vector3, direction: Vector3, desired: float) 
 	if not camera or desired <= CAMERA_COLLISION_MIN_DISTANCE:
 		return desired
 
-	var space_state := camera.get_world_3d().direct_space_state
-	if space_state == null:
-		return desired
-
-	_collision_shape.radius = CAMERA_COLLISION_RADIUS
-	_collision_query.shape = _collision_shape
-	_collision_query.transform = Transform3D(Basis.IDENTITY, pivot)
-	_collision_query.motion = direction * desired
-	_collision_query.collision_mask = CollisionLayers.CAMERA_OCCLUSION
-	_collision_query.collide_with_areas = false
-	_collision_query.exclude = [target.get_rid()] if target is CollisionObject3D else []
-
-	var result := space_state.cast_motion(_collision_query)
-	if result.is_empty():
-		return desired
-
-	var safe_fraction: float = result[0]
+	var safe_fraction := _sweep(pivot, direction * desired, CAMERA_COLLISION_RADIUS)
 	if safe_fraction >= 1.0:
 		return desired
 
@@ -722,6 +722,24 @@ func _probe_camera_distance(pivot: Vector3, direction: Vector3, desired: float) 
 		desired * safe_fraction - CAMERA_COLLISION_SURFACE_MARGIN,
 		CAMERA_COLLISION_MIN_DISTANCE
 	)
+
+
+## What part of a way a ball of that radius goes before it touches a floor or a wall, 1 for all of it.
+func _sweep(from: Vector3, motion: Vector3, radius: float) -> float:
+	var space_state := camera.get_world_3d().direct_space_state
+	if space_state == null:
+		return 1.0
+
+	_collision_shape.radius = radius
+	_collision_query.shape = _collision_shape
+	_collision_query.transform = Transform3D(Basis.IDENTITY, from)
+	_collision_query.motion = motion
+	_collision_query.collision_mask = CollisionLayers.CAMERA_OCCLUSION
+	_collision_query.collide_with_areas = false
+	_collision_query.exclude = [target.get_rid()] if target is CollisionObject3D else []
+
+	var result := space_state.cast_motion(_collision_query)
+	return 1.0 if result.is_empty() else result[0]
 
 
 ## V swaps the framing. There is no zoom edge to reach first any more — the

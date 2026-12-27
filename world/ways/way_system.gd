@@ -63,8 +63,12 @@ func _ready() -> void:
 		add_child(root)
 		QuarterBuilder.new(quarter, ground).build(root)
 		plates_count += quarter.places.size()
-		for place in quarter.stalls:
-			_add_stall(place, true)
+		for i in quarter.stalls.size():
+			var counter := quarter.counters.find(i)
+			if counter < 0:
+				_add_stall(quarter.stalls[i], true)
+			else:
+				_add_counter(quarter.stalls[i], quarter.trades[counter], quarter.ways_in[counter])
 		for place in quarter.lamps:
 			_lights.add(place, true)
 	var count := 0
@@ -111,11 +115,23 @@ func _physics_process(_delta: float) -> void:
 func _add_stall(place: Transform3D, burns_by_day: bool = false) -> void:
 	var stall := Stall.new()
 	stall.kind = absi(roundi(place.origin.x * 0.13) + roundi(place.origin.z * 0.29))
+	_put_down(stall, place)
+	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)), burns_by_day)
+
+
+## In the wall of a house, which has a lamp over it.
+func _add_counter(place: Transform3D, trade: String, way_in: float) -> void:
+	var stall := Stall.new()
+	stall.trade = trade
+	stall.way_in = way_in
+	_put_down(stall, place)
+
+
+func _put_down(stall: Stall, place: Transform3D) -> void:
 	stall.name = "Stall%d" % _stalls.size()
 	stall.transform = place
 	add_child(stall)
 	_stalls.append(stall)
-	_lights.add(place * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.3, 1.1)), burns_by_day)
 
 
 ## Of what one walks on, for whoever builds a deck of their own as well.
