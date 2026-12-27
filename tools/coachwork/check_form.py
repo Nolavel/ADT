@@ -60,3 +60,19 @@ for side in (-1, 1):
         return side*point.x
     assert .205 < beam(-1.38) - beam(0) < .235, "Check door to rear arch sweep"
 mesh.free()
+
+# Compare the pocket floor with the same shell before the cut.
+samples = [(x, y) for x in (-360, 0, 360) for y in (-1620, -1780)]
+floor = [height(x, y) for x, y in samples]
+cut = shell.modifiers['Deck pocket']
+enabled = cut.show_viewport
+try:
+    cut.show_viewport = False
+    scene.view_layer.update()
+    skin = shell.evaluated_get(scene.evaluated_depsgraph_get())
+    for (x, y), z in zip(samples, floor):
+        hit, point, _, _ = skin.ray_cast((x/1000, y/1000, 3), (0, 0, -1))
+        assert hit and 22 < point.z*1000 - z < 24, "Check deck pocket depth"
+finally:
+    cut.show_viewport = enabled
+    scene.view_layer.update()

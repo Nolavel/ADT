@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-13 (Codex)
+
+Round the rear quarters into the bumper and enlarge the rear glass.
+Add a recessed grille, 47 fins and a continuous rear lamp. Offline study.
+
+*Скруглена корма, увеличено стекло, добавлены утопленная решётка и световая полоса.*
+
 ## 2026-12-27 — pipilazio ordinata PO-12 (Codex)
 
 Draw the waist inward and flare the rear quarters. Narrow the painted A-pillar
