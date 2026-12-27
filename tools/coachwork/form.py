@@ -1,4 +1,4 @@
-"""PO-07. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-08. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,17 +7,17 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO07')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO08')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
 stations=[
-(-2.265, 0.838, 0.432, 0.437, 0.439, 0.412, 0.555, 0.707, 0.631, 0.35, 0.169),
-(-2.233, 0.885, 0.585, 0.585, 0.568, 0.528, 0.705, 0.805, 0.713, 0.401, 0.175),
-(-2.185, 0.923, 0.709, 0.711, 0.68, 0.603, 0.794, 0.898, 0.789, 0.455, 0.166),
-(-2.08, 0.976, 0.855, 0.851, 0.8, 0.72, 0.815, 0.926, 0.843, 0.53, 0.16),
-(-1.87, 1.006, 0.946, 0.941, 0.895, 0.817, 0.852, 0.947, 0.858, 0.609, 0.087),
-(-1.58, 1.02, 0.975, 0.968, 0.933, 0.884, 0.924, 0.972, 0.9, 0.66, 0.01),
+(-2.265, 0.838, 0.432, 0.437, 0.439, 0.399, 0.588, 0.748, 0.653, 0.35, 0.169),
+(-2.233, 0.885, 0.585, 0.585, 0.568, 0.518, 0.763, 0.849, 0.734, 0.401, 0.175),
+(-2.185, 0.923, 0.709, 0.711, 0.68, 0.588, 0.842, 0.924, 0.802, 0.455, 0.166),
+(-2.08, 0.976, 0.855, 0.851, 0.8, 0.7, 0.842, 0.944, 0.842, 0.53, 0.16),
+(-1.87, 1.006, 0.946, 0.941, 0.895, 0.803, 0.853, 0.954, 0.851, 0.609, 0.087),
+(-1.58, 1.02, 0.975, 0.968, 0.933, 0.879, 0.921, 0.97, 0.9, 0.66, 0.01),
 (-1.29, 1.006, 0.969, 0.963, 0.939, 0.915, 0.921, 0.958, 0.909, 0.68, 0),
 (-1.09, 0.971, 0.97, 0.966, 0.927, 0.935, 0.949, 0.962, 0.918, 0.695, 0),
 (-0.94, 0.952, 0.979, 0.972, 0.952, 0.95, 0.965, 0.971, 0.927, 0.703, 0),
@@ -45,8 +45,12 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
           (w*1.006,z),(w*.997,.335),(.94*w,.221),(.74*w,.175),(.28*w,.17),(0,.17)]
     # Pull the hood channel inboard and concentrate the outer crown above the lamp.
     blend=min(1,max(0,(6-i)/3))
-    for j,dx in ((3,-.033),(4,-.061),(5,-.063),(6,.018),(7,-.014)):
+    for j,dx in ((3,-.033),(4,-.068),(5,-.058),(6,.001),(7,-.029)):
         rail[j]=(rail[j][0]+blend*dx,rail[j][1])
+    # Flatten the middle of the front lip, carrying its turn closer to the corners.
+    lip=max(0,1-i/4)
+    for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
+        rail[j]=(rail[j][0]+lip*dx,rail[j][1]+lip*dz)
     # Shift the outer glass rail outboard in the cabin.
     rail=[(x+w*u*dx,zz) for (x,zz),dx in zip(rail,[0,.05,.134,.137,.131,.083,.042,.011,0,0,0,0,0,0,0])]
     for x,zz in rail:
@@ -105,6 +109,7 @@ for row in [0,len(stations)-1]:
             low=V(verts[lower[k]]).lerp(V(verts[lower[k+1]]),t-k)
             point=a.lerp(low,step/4)
             point.y+=.016*(1-j/9)*sin(step*pi/4)
+            point.y+=.032*(1-(j/9)**2)*(step/4)**3
             ring.append(len(verts))
             verts.append(tuple(point))
         ring.append(start+9)
@@ -117,7 +122,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-07',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-08',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -141,9 +146,9 @@ for side in [-1,1]:
         pocket('Module well',(side*1.074,y,.341),(0,pi/2,0),.446,.824)
 # The side ducts rise continuously around the optical buckets.
 outline=[(0,.406),(.327,.41),(.398,.418),(.424,.46),(.447,.536),
-         (.505,.572),(.595,.6),(.611,.68),(.624,.757),(.676,.813),
-         (.751,.837),(.836,.816),(.895,.758),(.91,.655),(.901,.459),
-         (.884,.35),(.833,.276),(.728,.229),(.468,.205),(0,.195)]
+         (.486,.562),(.567,.607),(.581,.696),(.598,.768),(.648,.825),
+         (.727,.846),(.808,.829),(.865,.766),(.884,.674),(.876,.457),
+         (.86,.339),(.825,.272),(.751,.218),(.574,.194),(0,.19)]
 outline+= [(-x,z) for x,z in outline[-2:0:-1]]
 for _ in range(3):
     outline=[(x*(1-t)+xx*t,z*(1-t)+zz*t)
@@ -205,39 +210,52 @@ def loft(name,rings,mat,radius=0,group=ducts):
             faces.append((a,k,k+n,a+n))
     return solid(name,[p for ring in rings for p in ring],faces,mat,radius,group)
 
+# Sweep one continuous undertray lip. The last two sections return into the corners.
+lip_profile=[
+    (0,2.292,.167),(.22,2.287,.167),(.44,2.273,.167),
+    (.57,2.254,.168),(.66,2.232,.171),(.735,2.205,.178),
+    (.786,2.17,.19),(.816,2.133,.208),(.835,2.106,.226),
+    (.842,2.077,.242),(.843,2.042,.25)]
+lip_rings=[]
+for x,y,z in [(-x,y,z) for x,y,z in lip_profile[:0:-1]]+lip_profile:
+    lip_rings.append([(x,y+dy,z+dz) for dy,dz in
+                      [(-.164,.002),(-.009,0),(0,.006),(-.004,.014),
+                       (-.026,.019),(-.164,.019)]])
+splitter=loft('Front undertray',lip_rings,inner,.003)
+
 for side in (-1,1):
     sections=[]
-    for x,y,z,t in [(.401,2.17,.436,.031),(.49,2.174,.445,.049),
-                    (.634,2.157,.466,.066),(.769,2.115,.476,.076),
-                    (.868,2.061,.468,.068),(.91,2.014,.453,.05)]:
+    for x,y,z,t in [(.409,2.17,.406,.032),(.49,2.174,.431,.054),
+                    (.634,2.157,.459,.07),(.747,2.131,.469,.073),
+                    (.833,2.078,.465,.073),(.892,2.036,.464,.061)]:
         sections.append([(x*side,depth,height) for depth,height in
                          [(1.93,z-t),(y-.027,z-t),(y,z-.007),(y-.004,z+.009),
                           (y-.051,z+.027),(1.93,z+.036)]])
     loft('Inlet wing',sections,clay,.009)
-    for x,top,bottom,y in [(.284,.42,.195,2.212),(.455,.461,.201,2.156)]:
+    for x,top,bottom,y in [(.267,.42,.181,2.239),(.447,.448,.186,2.156)]:
         ring=[(x*side,1.925,top),(x*side,y-.039,top),
               ((x+.024)*side,y,bottom),((x+.024)*side,1.925,bottom)]
         loft('Duct fence',[[(a+u,b,c) for a,b,c in ring] for u in [-.008,.008]],inner,.004)
 # Taper the optical housings with the swept fenders, keeping the hood clear.
-rim=material('Satin rim',(.105,.134,.158))
+rim=material('Graphite rim',(.038,.05,.068))
 lens=material('Smoked optical cover',(.006,.012,.022))
 lens.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.18
-light=material('Study light',(.6,.84,1))
+light=material('Study light',(.38,.65,1))
 led=light.node_tree.nodes.get('Principled BSDF')
-led.inputs['Emission Color'].default_value=(.61,.84,1,1)
-led.inputs['Emission Strength'].default_value=4
+led.inputs['Emission Color'].default_value=(.40,.70,1,1)
+led.inputs['Emission Strength'].default_value=2.2
 for side in (-1,1):
     def optic(name,x,y,z,size):
         def pos(u,v,d):
-            return (side*(x+u),y+d-.445*u-.09*v,z+v)
+            return (side*(x+u),y+d-.375*u-.137*v,z+v)
         def circles(profile):
             return [[pos(size*r*cos(i*pi/40),size*r*sin(i*pi/40),size*d)
                      for i in range(80)] for r,d in profile]
-        shell=loft(name,circles([(1,-.67),(1,-.094),(.976,-.025),(.932,0),
-                                 (.894,-.009),(.85,-.055),(.847,-.108)]),rim,0,lamps)
+        shell=loft(name,circles([(1,-.67),(1,-.094),(.976,-.025),(.94,0),
+                                 (.915,-.009),(.892,-.055),(.886,-.108)]),rim,0,lamps)
         for f in shell.data.polygons:
             f.use_smooth=len(f.vertices)==4
-        cover=loft(name+' lens',circles([(.845,-.107),(.829,-.069),(.73,-.055),
+        cover=loft(name+' lens',circles([(.885,-.107),(.869,-.069),(.73,-.055),
                          (.50,-.03),(.27,-.02),(.09,-.019)]),lens if size>.1 else light,0,lamps)
         for f in cover.data.polygons:
             f.use_smooth=len(f.vertices)==4
@@ -245,13 +263,29 @@ for side in (-1,1):
             strip=[]
             for j in range(-18,19):
                 t=j/18
-                strip.append([pos(.098*t,.006*t+.004*t*t+dz,-.002-.006*t*t+d)
+                strip.append([pos(.092*t,.002*t+.005*t*t+dz,-.002-.006*t*t+d)
                               for dz,d in [(-.003,-.004),(-.003,.001),(.003,.001),(.003,-.004)]])
             loft('Daylight strip',strip,light,.001,lamps)
-    optic('Main projector',.757,2.108,.682,.129)
-    optic('Auxiliary projector',.75,2.143,.426,.046)
+    # Recessed secondary light bezel, swept with the cross-vane.
+    bezel=[]
+    for j in range(64):
+        angle=j*2*pi/64
+        bezel.append([((.72+radius*cos(angle))*side,
+                       2.141+depth-.375*radius*cos(angle)-.137*radius*sin(angle),
+                       .416+radius*sin(angle))
+                      for radius,depth in ((.034,-.021),(.041,-.019),(.042,-.006),
+                                           (.039,-.002),(.034,-.003))])
+    # Join both loops without overlapping end caps.
+    frames=bezel
+    faces=[(5*j+i,5*j+(i+1)%5,5*((j+1)%64)+(i+1)%5,5*((j+1)%64)+i)
+           for i in range(5) for j in range(64)]
+    trim=solid('Auxiliary bezel',[p for ring in frames for p in ring],faces,rim,0,lamps)
+    for f in trim.data.polygons:
+        f.use_smooth=True
+    optic('Main projector',.726,2.087,.691,.124)
+    optic('Auxiliary projector',.72,2.141,.416,.035)
     for i in range(21):
-        x=.502+i*.0175
+        x=.502+i*.016
         top=min(.68,.528+(x-.502)*.92)
         rings=[[(side*(x+dx),y,z) for dx,y in [(-.003,1.93),(.003,1.93),
                     (.003,2.049-.35*(x-.502)),(-.003,2.049-.35*(x-.502))]]
@@ -316,7 +350,7 @@ for side in (-1,1):
         if not ok:raise ValueError(j)
         shut.append(p+n*.002)
     line('Bonnet shut',shut)
-line('Nose shut',[on_skin(.457*u,2.082-.071*u*u) for u in (i/60 for i in range(-60,61))])
+line('Nose shut',[on_skin(.455*u,2.146-.05*u*u) for u in (i/60 for i in range(-60,61))])
 def tail(u):
     ok,p,n,_=skin.ray_cast((.987*u,-3,.603+.004*u*u),(0,1,0))
     if not ok:raise ValueError(u)
@@ -345,7 +379,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO07.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO08.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
@@ -394,9 +428,10 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     # Soft reflections trace the two channels without blowing out the screen.
     for lamp in (o for o in sc.objects if o.type=='LIGHT'):
         lamp.data.energy*=.46
-    area((1,0,6),8,3,290)
+    area((1,0,6),8,3,185)
     area((-4,-3,2),6,.6,160)
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
+    splitter.data.materials[0]=rim
     for view in ('Three','Front','Detail'):
         if view=='Detail':
             cam.location=(2.25,4.44,1.33)
