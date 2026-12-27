@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-09 (Codex)
+
+Reprofile the hood centre and shut lines, shape the front arch into the flank
+and add a grazing-light view. Keep the PO-08 optical layout. Offline only.
+
+*Уточнены профиль капота, стыки панелей и переход крыла в борт. Посадка фар сохранена.*
+
 ## 2026-12-27 — pipilazio ordinata PO-08 (Codex)
 
 Refit the projector pair and their recesses, tighten the fender crowns and
