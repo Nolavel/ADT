@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
+
+Raise the channels inboard of the headlamps, blend the screen into the roof
+and taper the lower flank. Check all three sections on the offline shell.
+
+*Подняты впадины у фар, сглажен переход стекла в крышу, сужен низ борта.*
+
 ## 2026-12-27 — pipilazio ordinata PO-10 (Codex)
 
 Ease the bonnet into the leading edge and soften the outboard fender roll.

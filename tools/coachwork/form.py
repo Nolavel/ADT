@@ -1,4 +1,4 @@
-"""PO-10. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-11. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO10')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO11')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -22,10 +22,10 @@ stations=[
 (-1.09, 0.971, 0.988, 0.979, 0.958, 0.936, 0.951, 0.962, 0.918, 0.695, 0),
 (-0.94, 0.952, 0.994, 0.986, 0.97, 0.957, 0.967, 0.971, 0.927, 0.703, 0),
 (-0.81, 0.941, 1.032, 1.021, 0.999, 0.98, 0.977, 0.974, 0.933, 0.714, 0),
-(-0.57, 0.934, 1.163, 1.149, 1.082, 0.993, 0.979, 0.977, 0.934, 0.719, 0),
-(-0.332, 0.932, 1.271, 1.249, 1.188, 1.011, 0.98, 0.978, 0.937, 0.724, 0),
-(-0.085, 0.934, 1.341, 1.309, 1.231, 1.025, 0.984, 0.982, 0.937, 0.727, 0),
-(0.285, 0.949, 1.352, 1.32, 1.239, 1.034, 0.984, 0.982, 0.936, 0.733, 0),
+(-0.57, 0.934, 1.156, 1.135, 1.067, 0.993, 0.979, 0.977, 0.934, 0.719, 0),
+(-0.332, 0.932, 1.253, 1.225, 1.158, 1.011, 0.98, 0.978, 0.937, 0.724, 0),
+(-0.085, 0.934, 1.321, 1.288, 1.212, 1.025, 0.984, 0.982, 0.937, 0.727, 0),
+(0.285, 0.949, 1.352, 1.314, 1.239, 1.034, 0.984, 0.982, 0.936, 0.733, 0),
 (0.548, 0.969, 1.313, 1.297, 1.235, 1.035, 0.983, 0.982, 0.938, 0.734, 0),
 (0.79, 0.997, 1.258, 1.236, 1.175, 1.014, 0.978, 0.981, 0.94, 0.728, 0),
 (1.018, 1.042, 1.175, 1.156, 1.09, 0.975, 0.961, 0.99, 0.937, 0.716, 0),
@@ -62,6 +62,20 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     for j,dx,dz in ((6,-.008,0),(7,-.012,-.016),(8,-.009,-.038),(9,.003,-.007)):
         x0,z0=rail[j]
         rail[j]=(x0+roll*dx,z0+roll*dz)
+    # Fill the narrow trough inboard of each lamp. Keep the centre
+    # and outer crown independent of the two rails defining the trough.
+    if i<8:
+        lift=(.008,.041,.076,.089,.068,.046,.028,.009)[i]
+        for j,weight in ((3,.23),(4,1),(5,.32)):
+            x0,z0=rail[j]
+            rail[j]=(x0,z0+lift*weight)
+    # Draw the rocker under the door, with a longer return aft.
+    if 5<=i<=18:
+        tuck=(.04,.29,.68,.88,.99,1,1,1,.98,.88,.61,.31,.09,.01)[i-5]
+        for j,dx,dz in ((9,.008,.038),(10,-.066,.074),(11,-.082,.034),
+                        (12,-.054,.018),(13,0,.009),(14,0,.009)):
+            x0,z0=rail[j]
+            rail[j]=(x0+dx*tuck,z0+dz*tuck)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
@@ -143,7 +157,7 @@ for row in [0,len(stations)-1]:
     for j in range(9):
         bridge([upper[j],upper[j+1],lower[round((j+1)/9*5)],lower[round(j/9*5)]])
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-10',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-11',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -351,8 +365,8 @@ def patch(name,fn):
     rim=vs[:m]+vs[m::m+1]+vs[-2:-m-2:-1]+vs[-2*m-2::-m-1]
     line(name+' seal',rim,.004)
 def screen(u,v):
-    width=.567+.147*v-.054*(1-v)**8-.052*v**10
-    return u*width,(.17-.025*u**4+.045*u**12)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
+    width=.552+.161*v-.087*(1-v)**6-.046*v**9
+    return u*width,(.071+.046*u**2+.064*u**8)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
     return u*(.598-.18*(1-v)**6),-(.836+.102*u**4+v*(.459-.134*u**4))
 patch('Windscreen',screen)
@@ -364,9 +378,9 @@ def hood_edge(t):
 for side in (-1,1):
     def quarter(u,v):
         t=(u+1)/2
-        width=.003+.172*(1-u*u)**.64*(1+.19*u)
+        width=.003+.179*(1-u*u)**.72*(1+.24*u)
         x=.753+.023*t+.008*(1-u*u)-width*(1-v)
-        return side*x,.742-1.707*t-.036*(1-v)
+        return side*x,.765-1.785*t-.036*(1-v)
     patch('Side daylight',quarter)
     shut=[on_skin(side*x,y) for x,y in (hood_edge(i/100) for i in range(101))]
     start_z=shut[-1].z
@@ -406,7 +420,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO10.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO11.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
