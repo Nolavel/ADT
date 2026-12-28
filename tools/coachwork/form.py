@@ -1,4 +1,4 @@
-"""PO-15. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-16. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO15')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO16')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -36,6 +36,21 @@ stations=[
 (2.103, 0.993, 0.771, 0.769, 0.763, 0.751, 0.75, 0.737, 0.671, 0.488, -0.24),
 (2.246, 0.983, 0.645, 0.643, 0.63, 0.607, 0.606, 0.573, 0.527, 0.412, -0.285),
 (2.275, 0.984, 0.523, 0.524, 0.526, 0.52, 0.511, 0.501, 0.479, 0.36, -0.297)]
+# Explicit transverse control points in mm, from roof to outer shoulder.
+# Keep a continuous roll across the daylight opening and the rear arch.
+# Rows follow stations 11 through 20. The sill, belt and centre are independent.
+quarter_sections=[
+    [(251,1263), (494,1241), (619,1193), (707,1032), (731,978), (781,977), (853,970), (899,936)],
+    [(252,1331), (500,1307), (611,1234.6), (696,1025.4), (729,981.7), (785,981.7), (855,972.6), (901,937)],
+    [(256,1359), (506,1334.7), (620,1253), (705,1038.2), (740,989.1), (796,982.8), (869,976.1), (920,936.2)],
+    [(261,1328.2), (510,1316), (629,1227.1), (716,1051.7), (756,997.3), (811,980.8), (891,980.9), (949,937.5)],
+    [(267,1267.6), (520,1244.3), (641,1159.1), (730,1047.1), (779,1004.3), (838,985.3), (920,983.8), (989,940.6)],
+    [(273,1181.2), (526,1144.9), (650,1082.3), (741,1038.2), (803,1013.8), (865,995.3), (957,976.7), (1048,949.5)],
+    [(274,1088.9), (522,1052.4), (651,1024.7), (746,1008.3), (813,1001.8), (884,998.2), (993,988.6), (1104,948.8)],
+    [(260,1005.1), (495,982.5), (627,968.4), (728,961.7), (803,959.7), (878,958.6), (998,947), (1114,896.4)],
+    [(243,925.7), (463,914.2), (593,904.8), (690,898.3), (768,893.7), (852,887), (980,860.7), (1086,798.6)],
+    [(235,832.8), (431,825.6), (556,817.3), (658,807.1), (741,795.2), (835,782.9), (950,739.4), (1035,655.3)],
+]
 verts=[];faces=[]
 for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
     # Narrow glasshouse through the waist, rising shoulder behind B pillar.
@@ -69,6 +84,12 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
         for j,weight in ((3,.23),(4,1),(5,.32)):
             x0,z0=rail[j]
             rail[j]=(x0,z0+lift*weight)
+    # Seat the forward corner of the side glass on the rising screen rail.
+    if i in (9,10):
+        rail[2:6]=[
+            [(.456,1.026),(.562,1.012),(.641,.990),(.697,.976)],
+            [(.483,1.142),(.604,1.114),(.687,1.031),(.720,.979)],
+        ][i-9]
     # Draw the rocker under the door, with a longer return aft.
     if 5<=i<=18:
         tuck=(.04,.29,.68,.88,.99,1,1,1,.98,.88,.61,.31,.09,.01)[i-5]
@@ -85,38 +106,29 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
                                       (9,.048,.054,.066),(10,.018,.006,.008)):
             x0,z0=rail[j]
             rail[j]=(x0-pinch*waist+flare_out*hip,z0+rise*hip)
-    # Round off the outer crest, then carry the shoulder into the deck.
     if 14<=i<=22:
         blend=(.06,.30,.65,.94,1,.86,.63,.36,.12)[i-14]
-        for j,dx,dz in ((4,0,.012),(5,0,.009),(6,-.012,-.023),
-                        (7,-.014,-.032),(8,.005,-.039),(9,.017,-.019)):
-            x0,z0=rail[j]
-            rail[j]=(x0+blend*dx,z0+blend*dz)
-    # Ease the outside end of that blend into the wheel arch.
-    if 16<=i<=20:
-        rolloff=(.25,.83,1,.49,.1)[i-16]
-        for j,rise in ((6,.008),(7,.010),(8,.003)):
-            x0,z0=rail[j]
-            rail[j]=(x0,z0+rise*rolloff)
+        x0,z0=rail[9]
+        rail[9]=(x0+.017*blend,z0-.019*blend)
+        if i>20:
+            for j,dx,dz in ((4,0,.012),(5,0,.009),(6,-.012,-.023),
+                            (7,-.014,-.032),(8,.005,-.039)):
+                x0,z0=rail[j]
+                rail[j]=(x0+blend*dx,z0+blend*dz)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
         rail[j]=(rail[j][0]+lip*dx,rail[j][1]+lip*dz)
     # Shift the outer glass rail outboard in the cabin.
     rail=[(x+w*u*dx,zz) for (x,zz),dx in zip(rail,[0,.05,.134,.137,.131,.083,.042,.011,0,0,0,0,0,0,0])]
-    # Spread the C-pillar transition across the shoulder. Keep the arch
-    # high point and glass centre independent of the outboard falloff.
-    if 14<=i<=19:
-        fill=(.12,.64,1,.52,.12,.03)[i-14]
-        for j,dx,dz in ((2,-.023,-.002),(3,-.011,.012),(4,-.018,.076),
-                        (5,.010,.055),(6,.001,.034),(7,0,.023)):
-            x0,z0=rail[j]
-            rail[j]=(x0+dx*fill,z0+dz*fill)
-    for x,zz in rail:
-        zz+=.047*min(1,max(0,(zz-.965)/.31))
-        zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
+    for j,(x,zz) in enumerate(rail):
+        if 11<=i<=20 and 1<=j<=8:
+            x_mm,z_mm=quarter_sections[i-11][j-1]
+            x,zz=x_mm*.001,z_mm*.001
+        else:
+            zz+=.047*min(1,max(0,(zz-.965)/.31))
+            zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
         depth=y+s*(x/w)**(2.15 if y>0 else 2.6)
-        j=len(verts)%15
         # Stretch the last part of the bonnet into a ramp, fading to zero
         # before the headlamp. Leave the undertray and inlet walls alone.
         if i<5 and j<6:
@@ -203,7 +215,7 @@ for idx,(x,y,z) in enumerate(verts):
         y=-1.4+(y+1.4)*factor
     verts[idx]=(x,y-.055*tuck*(1-x*x),z+.058*tuck*max(0,1-z/.49))
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-15',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-16',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -379,13 +391,13 @@ sc.collection.children.link(guides)
 glass=material('Glazing study',(.085,.136,.185))
 seam=material('Panel guide',(.03,.042,.058))
 skin=body.evaluated_get(b.context.evaluated_depsgraph_get())
-# Project the pocket and ribs on the uninterrupted deck before cutting it.
+# Project the pocket and panel on the uninterrupted deck before cutting it.
 deck=b.data.collections.new('Rear deck')
 sc.collection.children.link(deck)
 def vent_limits(x):
     u=abs(x)/.577
-    start=1.503-.104*u*u+.042*u**14
-    end=1.54+.498*(1-u**2.25)**.51-.086*u*u
+    start=1.471-.112*u*u
+    end=1.566+.477*(1-u**2.5)**.53-.088*u*u
     return start,end
 
 def deck_z(x,d):
@@ -407,42 +419,68 @@ pocket_mesh=loft('Deck recess',sections,inner,0,cutters)
 pocket_mesh.hide_render=True
 pocket_mesh.hide_set(True)
 pocket_mesh.display_type='WIRE'
-fin=material('Black anodised fins',(.007,.013,.021))
-finish=fin.node_tree.nodes.get('Principled BSDF')
-finish.inputs['Roughness'].default_value=.55
-finish.inputs['Specular IOR Level'].default_value=.23
-for i in range(-23,24):
-    x=.024*i
-    start,end=vent_limits(abs(x)+.006)
-    ribs=[]
-    for j in range(21):
-        d=start+.007+(end-start-.014)*j/20
-        z=deck_z(x,d)
-        ribs.append([(x+dx,-d,z+dz) for dx,dz in
-                     [(-.006,-.025),(-.006,-.006),(-.004,-.003),
-                      (.004,-.003),(.006,-.006),(.006,-.025)]])
-    loft('Deck fin',ribs,fin,.0007,deck)
-# Seat a thin closed bezel on the uninterrupted deck, spanning the cut.
-perimeter=[]
-for i in range(-132,133):
-    x=.577*sin(i*pi/264)
-    perimeter.append((x,vent_limits(x)[0]))
-for i in range(132,-133,-1):
-    x=.577*sin(i*pi/264)
-    perimeter.append((x,vent_limits(x)[1]))
-verts=[]
-faces=[]
-profile=[(-.002,-.003),(-.002,.001),(0,.002),(.003,.0018),(.004,.001),(.004,-.003)]
-for i,(x,d) in enumerate(perimeter):
-    for j,(dr,h) in enumerate(profile):
-        xx=x*(1+dr/.577)
-        dd=d+(d-1.713)*dr/.30
-        verts.append((xx,-dd,deck_z(xx,dd)+h))
-        a=i*len(profile)
-        c=((i+1)%len(perimeter))*len(profile)
-        k=(j+1)%len(profile)
-        faces.append((a+j,a+k,c+k,c+j))
-solid('Deck reveal',verts,faces,rim,0,deck)
+
+# One pressed panel. Run the enamel uninterrupted between actual open
+# slots and around their ends. The narrow perimeter gap exposes the pocket.
+def grille_panel():
+    pts=[]
+    quads=[]
+    border=set()
+    def position(x,d):
+        pts.append((x,-d,deck_z(x,d)-.0008))
+        return len(pts)-1
+    def column(x,first,last,full=True):
+        front,rear=vent_limits(x*.577/.574)
+        rows=[front+.003,first]
+        if full:
+            rows.extend(first+(last-first)*i/24 for i in range(1,24))
+        rows.extend((last,rear-.003))
+        if not all(a<b for a,b in zip(rows,rows[1:])):
+            raise ValueError(('Bad slot at',x))
+        return [position(x,d) for d in rows]
+    def join(left,right,slot=False):
+        for i in ((0,-2) if slot else range(len(left)-1)):
+            face=(left[i],right[i],right[i+1],left[i+1])
+            quads.append(face)
+            for a,b in zip(face,face[1:]+face[:1]):
+                if (b,a) in border:
+                    border.remove((b,a))
+                else:
+                    border.add((a,b))
+
+    def side(x):
+        front,rear=vent_limits(x*.577/.574)
+        return column(x,front+.014,rear-.014)
+
+    prev=side(-.574)
+    radius=.0043
+    for i in range(46):
+        centre=(i-22.5)*.025
+        front=vent_limits(abs(centre)-radius)[0]+.016
+        rear=vent_limits((abs(centre)+radius)*.577/.574)[1]-.016
+        for k in range(7):
+            angle=k*pi/6
+            x=centre-radius*cos(angle)
+            cap=radius*sin(angle)
+            row=column(x,front-cap,rear+cap,k in (0,6))
+            join(prev,row,k>0)
+            prev=row
+    join(prev,side(.574))
+
+    # Close the 6 mm return around every opening and the perimeter.
+    n=len(pts)
+    pts.extend((x,y,z-.006) for x,y,z in pts[:])
+    count=len(quads)
+    faces=quads+[tuple(k+n for k in reversed(q)) for q in quads]
+    faces.extend((a,a+n,b+n,b) for a,b in sorted(border))
+    panel=solid('Slotted deck',pts,faces,clay,0,deck)
+    panel.data.materials.append(inner)
+    for f in panel.data.polygons:
+        f.use_smooth=f.index<count
+        f.material_index=0 if f.use_smooth else 1
+    return panel
+
+panel=grille_panel()
 # Preserve uncut deck normals on the paint around the boolean lip.
 donor=body.copy()
 donor.name='Deck shading source'
@@ -455,13 +493,20 @@ mod.operation='DIFFERENCE'
 mod.solver='FAST'
 mod.object=pocket_mesh
 mod.material_mode='TRANSFER'
-normals=body.modifiers.new('Deck normals','DATA_TRANSFER')
-normals.object=donor
-normals.use_loop_data=True
-normals.data_types_loops={'CUSTOM_NORMAL'}
-normals.loop_mapping='POLYINTERP_NEAREST'
-normals.use_max_distance=True
-normals.max_distance=.001
+# Collapse coincident cut edges before transferring normals. The fast
+# inlet boolean can otherwise leave a zero-area triangle at the nose.
+cleanup=body.modifiers.new('Cut cleanup','WELD')
+cleanup.mode='CONNECTED'
+cleanup.merge_threshold=.000001
+# The surfaces on both sides of each gap share the uncut deck normals.
+for target,name,limit in ((body,'Deck normals',.001),(panel,'Panel normals',.002)):
+    normals=target.modifiers.new(name,'DATA_TRANSFER')
+    normals.object=donor
+    normals.use_loop_data=True
+    normals.data_types_loops={'CUSTOM_NORMAL'}
+    normals.loop_mapping='POLYINTERP_NEAREST'
+    normals.use_max_distance=True
+    normals.max_distance=limit
 b.context.view_layer.update()
 skin=body.evaluated_get(b.context.evaluated_depsgraph_get())
 
@@ -515,11 +560,29 @@ def hood_edge(t):
 
 for side in (-1,1):
     def quarter(u,v):
+        # Paired cubics in plan. The sill rolls out into the hip, while the
+        # upper edge leaves the roof on one tangent, tapering into the pillar.
         t=(u+1)/2
-        width=.003+.179*(1-u*u)**.72*(1+.24*u)
-        x=.753+.023*t+.008*(1-u*u)-width*(1-v)
-        return side*x,.796-1.816*t-.036*(1-v)
-    patch('Side daylight',quarter)
+        a=1-t
+        def curve(p,q,r,s):
+            return a**3*p+3*a*a*t*q+3*a*t*t*r+t**3*s
+        top=curve(.708,.569,.599,.742)
+        sill=curve(.732,.802,.823,.765)
+        x=top+(sill-top)*v
+        y=curve(.681,.047,-.707,-.994)+v*curve(.025,.035,.011,.027)
+        return side*x,y
+    patch('Side daylight',quarter,.0018)
+    # Continue the roof cuts to the glass, then pick them up between the
+    # lower glass corners and the shoulders of the slotted panel.
+    def roof_line(t):
+        x=.488-.045*t+.022*t*(1-t)
+        return on_skin(side*x,.181-1.041*t)
+    def deck_line(t):
+        x=.590-.013*t
+        d=1.174+(vent_limits(.577)[0]-1.174)*t
+        return on_skin(side*x,-d)
+    line('Roof joint',[roof_line(i/80) for i in range(81)],.0011)
+    line('Deck joint',[deck_line(i/24) for i in range(25)],.0013)
     shut=[on_skin(side*x,y) for x,y in (hood_edge(i/100) for i in range(101))]
     start_z=shut[-1].z
     for j in range(1,41):
@@ -610,7 +673,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO15.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO16.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
