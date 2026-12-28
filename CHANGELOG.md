@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-27 — pipilazio ordinata PO-14 (Codex)
+
+Soften the rear arch crests and broaden the bumper. Fit a graphite lower panel,
+dark fins and a silver badge to the offline shell.
+*Сглажены крылья, расширена корма, добавлены нижняя панель и шильдик, затемнена решётка.*
+
 ## 2026-12-27 — pipilazio ordinata PO-13 (Codex)
 
 Round the rear quarters into the bumper and enlarge the rear glass.
