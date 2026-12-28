@@ -59,6 +59,13 @@ for side in (-1, 1):
         assert point is not None
         return side*point.x
     assert .205 < beam(-1.38) - beam(0) < .235, "Check door to rear arch sweep"
+
+# PO-14. Keep the shoulder from rising into a second ridge above the rear well.
+for side in (-1, 1):
+    crest = height(side*940, -1380) - height(side*780, -1380)
+    assert -15 < crest < 10, "Check rear quarter crown"
+    point, _, _, _ = tree.ray_cast((3*side, -1.85, .38), (-side, 0, 0))
+    assert point is not None and .98 < side*point.x < 1.01, "Check bumper span"
 mesh.free()
 
 # Compare the pocket floor with the same shell before the cut.

@@ -1,4 +1,4 @@
-"""PO-13. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-14. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO13')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO14')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -85,6 +85,13 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
                                       (9,.048,.054,.066),(10,.018,.006,.008)):
             x0,z0=rail[j]
             rail[j]=(x0-pinch*waist+flare_out*hip,z0+rise*hip)
+    # Round off the outer crest, then carry the shoulder into the deck.
+    if 14<=i<=22:
+        blend=(.06,.30,.65,.94,1,.86,.63,.36,.12)[i-14]
+        for j,dx,dz in ((4,0,.012),(5,0,.009),(6,-.012,-.023),
+                        (7,-.014,-.032),(8,.005,-.039),(9,.017,-.019)):
+            x0,z0=rail[j]
+            rail[j]=(x0+blend*dx,z0+blend*dz)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
@@ -127,7 +134,7 @@ for row in [0,len(stations)-1]:
         prev=list(range(start,start+9))+[edge]
         faces.append((start+8,edge,edge-1))
         for step,(depth,z,width,sweep) in enumerate([
-            (2.297,.392,1.006,.296),(2.272,.265,.981,.279),
+            (2.312,.392,1.023,.296),(2.261,.265,.984,.279),
             (2.208,.194,.923,.253),(2.077,.17,.818,.121)],1):
             ring=[]
             for j in range(9):
@@ -170,16 +177,17 @@ for row in [0,len(stations)-1]:
 for idx,(x,y,z) in enumerate(verts):
     t=min(1,max(0,(-y-1.46)/.64))
     tuck=t*t*(3-2*t)
-    x*=1-tuck*(.068+.05*max(0,.53-z))
+    x*=1+tuck*(.022-.12*max(0,.49-z))
+    z-=.042*tuck*min(1,max(0,(z-.27)/.36))
     if y < -1.4:
         # Fair the high-curvature bumper corners on a common oval.
-        r=((x/1.137)**2+((-y-1.4)/.91)**2)**.5
-        factor=1-tuck*(1-(1+r**28)**(-1/28))
+        r=((x/1.216)**2+((-y-1.4)/.91)**2)**.5
+        factor=1-tuck*(1-(1+r**15)**(-1/15))
         x*=factor
         y=-1.4+(y+1.4)*factor
     verts[idx]=(x,y-.055*tuck*(1-x*x),z+.058*tuck*max(0,1-z/.49))
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-13',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-14',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -383,6 +391,10 @@ pocket_mesh=loft('Deck recess',sections,inner,0,cutters)
 pocket_mesh.hide_render=True
 pocket_mesh.hide_set(True)
 pocket_mesh.display_type='WIRE'
+fin=material('Black anodised fins',(.007,.013,.021))
+finish=fin.node_tree.nodes.get('Principled BSDF')
+finish.inputs['Roughness'].default_value=.55
+finish.inputs['Specular IOR Level'].default_value=.23
 for i in range(-23,24):
     x=.024*i
     start,end=vent_limits(abs(x)+.006)
@@ -393,7 +405,28 @@ for i in range(-23,24):
         ribs.append([(x+dx,-d,z+dz) for dx,dz in
                      [(-.006,-.025),(-.006,-.006),(-.004,-.003),
                       (.004,-.003),(.006,-.006),(.006,-.025)]])
-    loft('Deck fin',ribs,clay,.0007,deck)
+    loft('Deck fin',ribs,fin,.0007,deck)
+# Seat a thin closed bezel on the uninterrupted deck, spanning the cut.
+perimeter=[]
+for i in range(-132,133):
+    x=.577*sin(i*pi/264)
+    perimeter.append((x,vent_limits(x)[0]))
+for i in range(132,-133,-1):
+    x=.577*sin(i*pi/264)
+    perimeter.append((x,vent_limits(x)[1]))
+verts=[]
+faces=[]
+profile=[(-.005,-.004),(-.005,.002),(0,.004),(.021,.003),(.025,.001),(.025,-.004)]
+for i,(x,d) in enumerate(perimeter):
+    for j,(dr,h) in enumerate(profile):
+        xx=x*(1+dr/.577)
+        dd=d+(d-1.713)*dr/.30
+        verts.append((xx,-dd,deck_z(xx,dd)+h))
+        a=i*len(profile)
+        c=((i+1)%len(perimeter))*len(profile)
+        k=(j+1)%len(profile)
+        faces.append((a+j,a+k,c+k,c+j))
+solid('Deck reveal',verts,faces,fin,0,deck)
 mod=body.modifiers.new('Deck pocket','BOOLEAN')
 mod.operation='DIFFERENCE'
 mod.solver='FAST'
@@ -471,7 +504,7 @@ def strip(name,mat,width,offset):
     spline.points.add(320)
     for i,v in enumerate(spline.points):
         u=(i-160)/160
-        ok,p,n,_=skin.ray_cast((.929*u,-3,.595+.062*u**2),(0,1,0))
+        ok,p,n,_=skin.ray_cast((.994*u,-3,.572+.047*u**2),(0,1,0))
         if not ok:raise ValueError(u)
         v.co=(*(p+n*offset),1)
         v.radius=min(1,(160-abs(i-160))/5)
@@ -483,11 +516,59 @@ node.inputs['Emission Color'].default_value=(1,.112,.046,1)
 node.inputs['Emission Strength'].default_value=3.7
 strip('Light seal',lens,.009,0)
 strip('Tail ribbon',ruby,.0029,.009)
-def valance(u):
-    ok,p,n,_=skin.ray_cast((.827*u,-3,.41-.014*u**4),(0,1,0))
-    if not ok:raise ValueError(u)
-    return p+n*.002
-line('Valance split',[valance(i/120) for i in range(-120,121)],.0025)
+# Wrap the graphite lower panel around the return, tapering both ends.
+lower=material('Satin carbon',(.009,.014,.021))
+lower.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.45
+rings=[]
+for i in range(-90,91):
+    u=i/90
+    x=.965*u
+    top=.418+.023*u*u-.034*u**8
+    bottom=.253+.014*u*u+.105*u**10
+    section=[]
+    for v,depth in [(0,-.006),(0,.002),(.045,.008),(.29,.016),(.63,.018),
+                    (.88,.012),(1,.003),(1,-.008)]:
+        z=top+(bottom-top)*v
+        ok,p,n,_=skin.ray_cast((x,-3,z),(0,1,0))
+        if not ok:raise ValueError((x,z))
+        section.append(tuple(p+n*depth*(1-.82*u**6)))
+    rings.append(section)
+valance=loft('Lower valance',rings,lower,0,deck)
+for face in valance.data.polygons:
+    face.use_smooth=True
+line('Valance split',[V(r[1]) for r in rings],.003)
+
+# Conform a small silver wordmark to the panel just above the tail lamp.
+typeface=b.data.curves.new('pipilazio ordinata','FONT')
+typeface.body='pipilazio ordinata'
+typeface.align_x='CENTER'
+typeface.align_y='CENTER'
+typeface.space_character=1.24
+typeface.extrude=.016
+typeface.resolution_u=5
+badge=b.data.objects.new('Rear script',typeface)
+deck.objects.link(badge)
+b.context.view_layer.update()
+scale=.324/badge.dimensions.x
+letters=b.data.meshes.new_from_object(badge.evaluated_get(b.context.evaluated_depsgraph_get()))
+b.data.objects.remove(badge,do_unlink=True)
+for v in letters.vertices:
+    x,h,d=v.co*scale
+    ok,p,n,_=skin.ray_cast((x,-3,.634+h*.72),(0,1,0))
+    if not ok:raise ValueError(x)
+    v.co=p+n*(.002+d)
+letters.update()
+# Font extrusion duplicates vertices along cap boundaries.
+import bmesh
+glyphs=bmesh.new()
+glyphs.from_mesh(letters)
+bmesh.ops.remove_doubles(glyphs,verts=glyphs.verts[:],dist=.00001)
+glyphs.to_mesh(letters)
+glyphs.free()
+silver=material('Brushed silver',(.68,.72,.74))
+silver.node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=.58
+letters.materials.append(silver)
+deck.objects.link(b.data.objects.new('pipilazio ordinata | badge',letters))
 sc.world=b.data.worlds.new('Softbox');sc.world.use_nodes=True
 bg=sc.world.node_tree.nodes.get('Background');bg.inputs[0].default_value=(.24,.29,.37,1);bg.inputs[1].default_value=.56
 def area(p,w,h,e):
@@ -506,7 +587,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO13.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO14.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
