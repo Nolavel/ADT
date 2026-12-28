@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-15 (Codex)
+
+Reshape the rear glass and pillars, integrate the bumper return into the shell,
+and narrow the grille surround. Add two comparison cameras. Offline study only.
+*Изменены заднее стекло и стойки, низ бампера стал частью кузова, рамка решётки сужена.*
+
 ## 2026-12-27 — pipilazio ordinata PO-14 (Codex)
 
 Soften the rear arch crests and broaden the bumper. Fit a graphite lower panel,
