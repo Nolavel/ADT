@@ -181,15 +181,15 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-15 clay
+## pipilazio ordinata PO-16 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO15" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO16" VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO15.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO16.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
 and Zebra. Paint renders Three, Front, Detail, Shoulder,
@@ -198,24 +198,45 @@ enabled. The saved clay has Optical study disabled for viewport and rendering.
 Toggle both flags to inspect the projectors. Inlet vanes contains the dividers and the continuous front undertray lip.
 Use VIEWS=Paint PAINT_VIEWS="Quarter Roof" to render only the two reference angles.
 Roof is a perspective view. Plan is for inspecting dimensions.
-Rear deck contains the fins, narrow surround, rear lamp and silver badge.
+Rear deck contains a single slotted panel, rear lamp and silver badge.
+The panel follows the body paint and curvature, with a 3 mm side clearance.
+The 46 rounded slots open onto the pocket. Their walls use the inner material.
 The lower bumper is part of the shell. Hide Rear deck and disable Deck normals
 and Deck pocket to inspect the uncut surface. The hidden Deck shading source
 shares the shell cage and supplies normals from before the grille cut. The 23 mm recess is a blind
-pocket. Fins and light follow the evaluated skin, so regenerate after edits.
+pocket. Cut cleanup joins coincident neighbours at 1 µm after the booleans.
+Regenerate the panel, light and glazing after cage changes.
+Edit quarter_sections for the eight upper rails at stations 11 to 20.
+Each pair gives X and Z in mm and replaces the generic rail there.
 Three and Front retain the PO-08 cameras. PaintShoulder adds a narrow
 reflection across the front arch to inspect the transition into the flank.
-The check below also measures the backlight guide and grille surround.
+Run a daylight comparison from the saved clay. Set SAVE_STUDIO=1 to keep
+a second editable blend with the camera, paint and studio floor ready for F12.
+Use a different output folder for each study. The same script accepts PO-15 clay.
+
+```sh
+OUT="$PWD/../PO16-studio" SAVE_STUDIO=1 STUDIO_VIEWS="Studio Crown Panel Roof Bands" \
+  blender -b "$PWD/../PO16/PO16.blend" --python-exit-code 1 -P tools/coachwork/quarter_studio.py
+```
+
+Studio approximates the supplied rear angle with a 141 mm lens on a 36 mm sensor.
+Crown and Bands use the same oblique view. Bands hides the guides and shows
+the unpainted reflection flow. Panel and Roof inspect the slots and deck.
+PCT and SAMPLES control image scale and Cycles samples. No HDRI file is required.
+The optional studio copy contains the Studio camera before any diagnostic passes.
+
 Run the shell regression after generation with:
 
 ```sh
-blender -b "$PWD/../PO15/PO15.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+blender -b "$PWD/../PO16/PO16.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
 ```
 
 The check samples both shoulders every 5 mm against a chord between the
 arches, checks the centre of the hood, and tests edge continuity and
 nonadjacent face overlap. Shoulder limits track PO-06. The last 60 mm sampled along +Y on the bonnet
 centreline must descend without exceeding 2.1 mm per mm (PO-10 study).
+Behind the glass it compares adjacent 50 mm chords every 10 mm across both sides.
+The test also checks panel clearance, open slots and pocket depth.
 
 Zebra overrides the material in memory after the file is saved.
 Hide Surface guides to see the bare clay. The projected glazing and seams

@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-16 (Codex)
+
+Fair the side glass and shoulder rails and fit a body-coloured slotted deck.
+Clean up a collapsed inlet edge and add daylight and stripe comparisons. Offline only.
+*Сглажен переход от бокового стекла к крылу. Вместо чёрных рёбер поставлена панель с прорезями.*
+
 ## 2026-12-29 — pipilazio ordinata PO-15 (Codex)
 
 Reshape the rear glass and pillars, integrate the bumper return into the shell,
