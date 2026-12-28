@@ -181,31 +181,35 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-14 clay
+## pipilazio ordinata PO-15 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO14" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO15" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO14.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO15.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
 and Zebra. Paint renders Three, Front, Detail, Shoulder,
-Haunch, Plan (orthographic), Flank, Deck and Tail with the optical mockups
+Haunch, Plan (orthographic), Flank, Deck, Tail, Quarter and Roof with the optical mockups
 enabled. The saved clay has Optical study disabled for viewport and rendering.
 Toggle both flags to inspect the projectors. Inlet vanes contains the dividers and the continuous front undertray lip.
-Rear deck contains the fins, rear lamp, lower valance and silver badge. Hide that collection and disable
-Deck pocket to see the uninterrupted rear surface. The 23 mm recess is a blind
+Use VIEWS=Paint PAINT_VIEWS="Quarter Roof" to render only the two reference angles.
+Roof is a perspective view. Plan is for inspecting dimensions.
+Rear deck contains the fins, narrow surround, rear lamp and silver badge.
+The lower bumper is part of the shell. Hide Rear deck and disable Deck normals
+and Deck pocket to inspect the uncut surface. The hidden Deck shading source
+shares the shell cage and supplies normals from before the grille cut. The 23 mm recess is a blind
 pocket. Fins and light follow the evaluated skin, so regenerate after edits.
 Three and Front retain the PO-08 cameras. PaintShoulder adds a narrow
 reflection across the front arch to inspect the transition into the flank.
-The clay shell check below excludes these inserts and styling guides.
+The check below also measures the backlight guide and grille surround.
 Run the shell regression after generation with:
 
 ```sh
-blender -b "$PWD/../PO14/PO14.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+blender -b "$PWD/../PO15/PO15.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
 ```
 
 The check samples both shoulders every 5 mm against a chord between the

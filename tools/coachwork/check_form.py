@@ -66,7 +66,30 @@ for side in (-1, 1):
     assert -15 < crest < 10, "Check rear quarter crown"
     point, _, _, _ = tree.ray_cast((3*side, -1.85, .38), (-side, 0, 0))
     assert point is not None and .98 < side*point.x < 1.01, "Check bumper span"
+
+# The C-pillar should flow outwards without a deep trough before the haunch.
+for side in (-1, 1):
+    for y in range(-1350, -999, 25):
+        section = [height(side*x, y) for x in range(750, 921, 5)]
+        assert section[-1] - min(section) < 3, "Check rear pillar valley"
 mesh.free()
+
+# Plan dimensions of the generated glazing guide, measured in model space.
+glass = scene.scene.objects["Backlight"].data
+axis = [v.co.y for v in glass.vertices if abs(v.co.x) < .001]
+span = max(abs(v.co.x) for v in glass.vertices)
+assert .449 < max(axis) - min(axis) < .459, "Check backlight length"
+assert .587 < span < .594, "Check backlight width"
+assert all(poly.normal.z > 0 for poly in glass.polygons), "Folded glass"
+reveal = scene.scene.objects["Deck reveal"].data
+# Each cross-section of the reveal is a six-point profile. Measure one
+# section at a time so curvature along the perimeter does not add width.
+assert len(reveal.vertices) % 6 == 0
+widths = []
+for start in range(0, len(reveal.vertices), 6):
+    xs = [v.co.x for v in reveal.vertices[start:start+6]]
+    widths.append(max(xs) - min(xs))
+assert .0059 < max(widths) < .0061, "Check grille surround"
 
 # Compare the pocket floor with the same shell before the cut.
 samples = [(x, y) for x in (-360, 0, 360) for y in (-1620, -1780)]

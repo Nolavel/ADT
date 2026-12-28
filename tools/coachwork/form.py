@@ -1,4 +1,4 @@
-"""PO-14. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
+"""PO-15. Blender 4.3. Run with blender -b -P tools/coachwork/form.py.
 A metre-scale, mirrored Catmull-Clark cage. Nose +Y. No runtime dependencies."""
 import bpy as b
 from math import pi,sin,cos,radians
@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-out=Path(os.getenv('OUT',str(Path.home()/'PO14')))
+out=Path(os.getenv('OUT',str(Path.home()/'PO15')))
 out.mkdir(exist_ok=True,parents=True)
 # Distance aft, half-beam, roof, roof rail, glass shoulder, channel,
 # fender root, haunch apex, outer roll, belt, and longitudinal plan sweep.
@@ -92,12 +92,26 @@ for i,(y,w,c,r,g,v,h,a,k,z,s) in enumerate(stations):
                         (7,-.014,-.032),(8,.005,-.039),(9,.017,-.019)):
             x0,z0=rail[j]
             rail[j]=(x0+blend*dx,z0+blend*dz)
+    # Ease the outside end of that blend into the wheel arch.
+    if 16<=i<=20:
+        rolloff=(.25,.83,1,.49,.1)[i-16]
+        for j,rise in ((6,.008),(7,.010),(8,.003)):
+            x0,z0=rail[j]
+            rail[j]=(x0,z0+rise*rolloff)
     # Flatten the middle of the front lip, carrying its turn closer to the corners.
     lip=max(0,1-i/4)
     for j,dx,dz in [(10,-.012,-.028),(11,-.008,-.022),(12,.039,-.003)]:
         rail[j]=(rail[j][0]+lip*dx,rail[j][1]+lip*dz)
     # Shift the outer glass rail outboard in the cabin.
     rail=[(x+w*u*dx,zz) for (x,zz),dx in zip(rail,[0,.05,.134,.137,.131,.083,.042,.011,0,0,0,0,0,0,0])]
+    # Spread the C-pillar transition across the shoulder. Keep the arch
+    # high point and glass centre independent of the outboard falloff.
+    if 14<=i<=19:
+        fill=(.12,.64,1,.52,.12,.03)[i-14]
+        for j,dx,dz in ((2,-.023,-.002),(3,-.011,.012),(4,-.018,.076),
+                        (5,.010,.055),(6,.001,.034),(7,0,.023)):
+            x0,z0=rail[j]
+            rail[j]=(x0+dx*fill,z0+dz*fill)
     for x,zz in rail:
         zz+=.047*min(1,max(0,(zz-.965)/.31))
         zz-=.07*max(0,zz-.91)*max(0,1-(x/w)**4)
@@ -134,13 +148,15 @@ for row in [0,len(stations)-1]:
         prev=list(range(start,start+9))+[edge]
         faces.append((start+8,edge,edge-1))
         for step,(depth,z,width,sweep) in enumerate([
-            (2.312,.392,1.023,.296),(2.261,.265,.984,.279),
-            (2.208,.194,.923,.253),(2.077,.17,.818,.121)],1):
+            (2.298,.415,1.026,.281),(2.306,.315,1.016,.292),
+            (2.215,.195,.952,.251),(2.077,.17,.818,.121)],1):
             ring=[]
             for j in range(9):
                 t=verts[start+j][0]/stations[row][1]
                 ring.append(len(verts))
-                verts.append((width*t,-depth+sweep*t**2.15,z))
+                # The bumper rolls into the floor on these same shell faces.
+                rise=(.003,.012,.023,.016)[step-1]*t**4
+                verts.append((width*t,-depth+sweep*t**2.15,z+rise))
             ring.append(edge+step)
             for j in range(9):
                 faces.append((ring[j],ring[j+1],prev[j+1],prev[j]))
@@ -187,7 +203,7 @@ for idx,(x,y,z) in enumerate(verts):
         y=-1.4+(y+1.4)*factor
     verts[idx]=(x,y-.055*tuck*(1-x*x),z+.058*tuck*max(0,1-z/.49))
 d=b.data.meshes.new('Shoulder rails');d.from_pydata(verts,[],faces);d.update()
-body=b.data.objects.new('pipilazio ordinata  |  PO-14',d);sc.collection.objects.link(body)
+body=b.data.objects.new('pipilazio ordinata  |  PO-15',d);sc.collection.objects.link(body)
 for f in d.polygons:f.use_smooth=True
 mirror=body.modifiers.new('Symmetry','MIRROR');mirror.use_clip=True
 sub=body.modifiers.new('Curvature','SUBSURF');sub.levels=3;sub.render_levels=3
@@ -416,7 +432,7 @@ for i in range(132,-133,-1):
     perimeter.append((x,vent_limits(x)[1]))
 verts=[]
 faces=[]
-profile=[(-.005,-.004),(-.005,.002),(0,.004),(.021,.003),(.025,.001),(.025,-.004)]
+profile=[(-.002,-.003),(-.002,.001),(0,.002),(.003,.0018),(.004,.001),(.004,-.003)]
 for i,(x,d) in enumerate(perimeter):
     for j,(dr,h) in enumerate(profile):
         xx=x*(1+dr/.577)
@@ -426,12 +442,26 @@ for i,(x,d) in enumerate(perimeter):
         c=((i+1)%len(perimeter))*len(profile)
         k=(j+1)%len(profile)
         faces.append((a+j,a+k,c+k,c+j))
-solid('Deck reveal',verts,faces,fin,0,deck)
+solid('Deck reveal',verts,faces,rim,0,deck)
+# Preserve uncut deck normals on the paint around the boolean lip.
+donor=body.copy()
+donor.name='Deck shading source'
+cutters.objects.link(donor)
+donor.hide_render=True
+donor.hide_set(True)
+donor.display_type='WIRE'
 mod=body.modifiers.new('Deck pocket','BOOLEAN')
 mod.operation='DIFFERENCE'
 mod.solver='FAST'
 mod.object=pocket_mesh
 mod.material_mode='TRANSFER'
+normals=body.modifiers.new('Deck normals','DATA_TRANSFER')
+normals.object=donor
+normals.use_loop_data=True
+normals.data_types_loops={'CUSTOM_NORMAL'}
+normals.loop_mapping='POLYINTERP_NEAREST'
+normals.use_max_distance=True
+normals.max_distance=.001
 b.context.view_layer.update()
 skin=body.evaluated_get(b.context.evaluated_depsgraph_get())
 
@@ -449,7 +479,7 @@ def line(name,points,r=.0025):
     for v,p in zip(spline.points,points):v.co=(*p,1)
     d.materials.append(seam)
     guides.objects.link(b.data.objects.new(name,d))
-def patch(name,fn):
+def patch(name,fn,seal=.004):
     m,n=80,40
     vs=[on_skin(*fn(2*i/m-1,j/n)) for j in range(n+1) for i in range(m+1)]
     quads=[]
@@ -465,14 +495,20 @@ def patch(name,fn):
     data.materials.append(glass)
     guides.objects.link(b.data.objects.new(name,data))
     rim=vs[:m]+vs[m::m+1]+vs[-2:-m-2:-1]+vs[-2*m-2::-m-1]
-    line(name+' seal',rim,.004)
+    line(name+' seal',rim,seal)
 def screen(u,v):
     width=.569+.153*v-.081*(1-v)**6-.042*v**9
     return u*width,(.071+.046*u**2+.064*u**8)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
-    return u*(.617-.234*(1-v)**4),-(.691+.113*u**4+v*(.627-.094*u*u-.113*u**4))
+    # Cubic sides sweep from the shallow roof arc to a near-vertical
+    # tangent at the deck. The sill bows towards the grille at centre.
+    a=1-v
+    width=.443*a**3+3*.579*a*a*v+3*.590*a*v*v+.590*v**3
+    edge=.860*a**3+3*.901*a*a*v+3*.984*a*v*v+1.174*v**3
+    mid=.824+.454*v
+    return u*width,-(mid+(edge-mid)*u*u-.029*a**3*u*u*(1-u*u))
 patch('Windscreen',screen)
-patch('Backlight',backlight)
+patch('Backlight',backlight,.0018)
 # Meet both shut lines at the same projected points on the leading edge.
 def hood_edge(t):
     return .638-.205*t+.014*t*(1-t),.972+1.187*t
@@ -516,27 +552,14 @@ node.inputs['Emission Color'].default_value=(1,.112,.046,1)
 node.inputs['Emission Strength'].default_value=3.7
 strip('Light seal',lens,.009,0)
 strip('Tail ribbon',ruby,.0029,.009)
-# Wrap the graphite lower panel around the return, tapering both ends.
-lower=material('Satin carbon',(.009,.014,.021))
-lower.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.45
-rings=[]
-for i in range(-90,91):
-    u=i/90
-    x=.965*u
-    top=.418+.023*u*u-.034*u**8
-    bottom=.253+.014*u*u+.105*u**10
-    section=[]
-    for v,depth in [(0,-.006),(0,.002),(.045,.008),(.29,.016),(.63,.018),
-                    (.88,.012),(1,.003),(1,-.008)]:
-        z=top+(bottom-top)*v
-        ok,p,n,_=skin.ray_cast((x,-3,z),(0,1,0))
-        if not ok:raise ValueError((x,z))
-        section.append(tuple(p+n*depth*(1-.82*u**6)))
-    rings.append(section)
-valance=loft('Lower valance',rings,lower,0,deck)
-for face in valance.data.polygons:
-    face.use_smooth=True
-line('Valance split',[V(r[1]) for r in rings],.003)
+# The joint follows the integrated return. Only the shut line is separate.
+def lower_joint(t):
+    x=.984*t
+    z=.416+.011*t*t-.033*t**8
+    ok,p,n,_=skin.ray_cast((x,-3,z),(0,1,0))
+    if not ok:raise ValueError(t)
+    return p+n*.0008
+line('Valance split',[lower_joint(i/180) for i in range(-180,181)],.0022)
 
 # Conform a small silver wordmark to the panel just above the tail lamp.
 typeface=b.data.curves.new('pipilazio ordinata','FONT')
@@ -587,7 +610,7 @@ setcam(*views['Three'])
 b.ops.object.select_all(action='DESELECT');body.select_set(True);b.context.view_layer.objects.active=body
 lamps.hide_render=True
 lamps.hide_viewport=True
-b.ops.wm.save_as_mainfile(filepath=str(out/'PO14.blend'),compress=True)
+b.ops.wm.save_as_mainfile(filepath=str(out/'PO15.blend'),compress=True)
 for name,params in views.items():
     lamps.hide_render=True
     if name in os.getenv('VIEWS',' '.join(views)):
@@ -641,7 +664,9 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
     sc.cycles.samples=int(os.getenv('SAMPLES','16'))
     splitter.data.materials[0]=rim
     # Dedicated side inspections share the same studio and strip reflection.
-    for view in ('Three','Front','Detail','Shoulder','Haunch','Plan','Flank','Deck','Tail'):
+    paint_views=('Three','Front','Detail','Shoulder','Haunch','Plan','Flank','Deck','Tail','Quarter','Roof')
+    requested=os.getenv('PAINT_VIEWS',' '.join(paint_views)).split()
+    for view in paint_views:
         if view=='Haunch':
             area((4,-2,1.65),.5,5,100)
         if view=='Plan':
@@ -654,6 +679,20 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
             cam.location=(6.45,3.25,1.62)
             cam.rotation_euler=(V((.32,0,.71))-cam.location).to_track_quat('-Z','Y').to_euler()
             cam.data.lens=46
+        elif view=='Quarter':
+            # Lower sightline to inspect the sweep from C-pillar to bumper.
+            cam.data.type='PERSP'
+            setcam((-2.54,-5.91,2.14),51)
+            cam.data.shift_x=.08
+            cam.data.shift_y=-.076
+        elif view=='Roof':
+            cam.data.shift_x=0
+            # Elevated rear view for comparing the opening with the concept.
+            cam.data.type='PERSP'
+            cam.location=(0,-5.9169,9.06)
+            cam.rotation_euler=(V((0,0,.679))-cam.location).to_track_quat('-Z','Y').to_euler()
+            cam.data.lens=108
+            cam.data.shift_y=-.337
         elif view=='Deck':
             cam.location=(-1.12,-4.59,2.54)
             cam.rotation_euler=(V((0,-1.59,.82))-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -674,5 +713,7 @@ if 'Paint' in os.getenv('VIEWS','Paint'):
             cam.data.lens=85
         else:
             setcam(*views[view])
+        if view not in requested:
+            continue
         sc.render.filepath=str(out/('Paint'+view+'.png'))
         b.ops.render.render(write_still=True)
