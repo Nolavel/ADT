@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-19 (Codex, parallel coachwork)
+
+Give each rising door a separate inner panel and curved side glass. Fit the fixed aperture rails, seal lands, roof members and keepers.
+Add matched studio cameras and check the seal contact, glass section and moving trim in Blender. Blackrock stays in service.
+*У купе заново построены боковые стёкла, рамки и дверные проёмы. Игровой транспорт не менялся.*
+
 ## 2026-12-29 - The Shelf goes on: a roof of houses, a square (`shelf-north`)
 
 260 m more, from where the wall with the gate stood: on the steep part the street runs under a roof on columns, shops in the rock, the houses

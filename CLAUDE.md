@@ -210,6 +210,8 @@ one is how this file drifted four times.
   are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
 - Hovercars use a flight yoke and roof-hinged doors that lift upward only.
   Blackrock has four doors. The pipilazio ordinata coupe has exactly two, one per side.
+  Each coupe door carries its own bonded glass and inner panel. The roof beams,
+  aperture rails and striker plates stay on the body.
   The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
