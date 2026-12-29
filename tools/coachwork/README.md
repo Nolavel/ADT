@@ -181,43 +181,49 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-17 flight study
+## pipilazio ordinata PO-18 coupe study
 
 This is a Blender 4.3.2 look and motion study. Blackrock remains the playable car.
 Use a fresh directory outside the import tree. Regeneration replaces the generated files.
 From the project root:
 
 ```sh
-export OUT="$PWD/../PO17"
+export OUT="$PWD/../PO18"
 VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
-blender -b "$OUT/PO17.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
+blender -b "$OUT/PO18.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
 ```
 
-Set `PROOFS="Pilot Cabin Departure Boarding Tail Vector"` on the flight.py command for
+Set `PROOFS="Pilot Cabin Departure Boarding Tail Vector Crown Joint Cradle"` on the flight.py command for
 Cycles stills. `PCT=50 SAMPLES=10 SAVE=0` on that command gives a quick preview without
 replacing the study. The optional `Flank` and `Proof` cameras show the door travel.
 The lighting rig and dock live in separate collections. Unhide the dock in the
 viewport to inspect the lighting geometry. The generated file needs no external assets.
 
-- `apertures.py` cuts the four apertures along the projected glazing guides and
-  splits the moving parts while preserving the original normals. Edit the
-  proportions in form.py and regenerate from PO-16 for major shape changes.
-- `flight.py` builds the roof linkages, seats, lift units and motion. Local +Y is the
-  nose and local +Z on each duct is the reaction direction. `Leaf FL/FR/RL/RR` are
-  independent Y pivots. `Trunnion` pitches about X and `Duct` rolls about local Y.
-- `instruments.py` builds the instruments and switches. The yoke follows the
-  manoeuvre. The displays are static illustrations without authority over IrisAccess,
-  boarding or flight. `dock.py` sets the cameras, lights and compositing.
-- Play 1–240 at 24 fps. The doors open to 78° front and 74° rear at 44, seal
-  by 86 and stay shut. At 120 the ducts pitch forward by 23°. At 158 the front
+- `apertures.py` lays two periodic spline contours on each side of the PO-16 shell.
+  The door, side glass and fixed skin inherit normals from the same surface.
+  Change the roof or shoulder in form.py before recutting the shell.
+- `flight.py` builds two independent roof pivots (`Leaf L` and `Leaf R`), the
+  concentric slides, two rams per door, four seats and four lift units. Local +Y
+  points forward and duct +Z gives the reaction direction. `Trunnion` pitches
+  about X and `Duct` rolls about local Y inside the fork. FL/FR/RL/RR identify
+  the four engines only.
+- `instruments.py` builds the controls, wiring and wear materials. The yoke follows
+  the manoeuvre. The displays are static illustrations without authority over
+  IrisAccess, boarding or flight. `dock.py` sets the cameras, lights and compositing.
+  Check visibility from `Pilot`. The offset `Cabin` lens is a passenger view.
+- Play 1–240 at 24 fps. Both doors open to 102° at 40–50, close by 83 and stay
+  shut. At 120 the ducts pitch forward by 23°. At 158 the front
   and rear pairs bias right and left respectively for yaw. At 198 they pitch
   back by 21° for braking. Frame 240 returns to balanced hover.
-- `check_flight.py` checks the moving door skins against the fixed skin at every
-  distinct sampled pose, ram engagement, duct envelopes in the existing wells
-  and the direction of the combined axes at the manoeuvre markers. These tests
-  cover kinematics only. Lift, drag, power and occupant clearance need separate work.
+- `check_flight.py` tests both trimmed doors and rams against the fixed skin
+  and guides at each distinct sampled pose. It checks closed door clearance,
+  sill travel, ram alignment, duct and cradle envelopes in the wells, bearing
+  clearance and reaction directions at manoeuvre markers. Rays from `Pilot`
+  check the yoke against the left gauge, four bar rows and both horizon tapes
+  on all 240 frames. Lift, drag, loads, other eye positions, occupant clearance
+  and in-game performance are outside this study.
 
 Lighting references: [Jordan Cronenweth on practicals and off-camera neon](https://theasc.com/article/blade-runner-cronenweths-photography/)
 and the [1982 spinner switch panel](https://propstoreauction.com/lot-details/index/catalog/359/lot/119552).
