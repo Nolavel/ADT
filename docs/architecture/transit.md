@@ -260,6 +260,8 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   the ground as well and throw the shadows of people, and of nothing else. The bake leaves the light of the posts out of the ground.
 - **Where mirrors bring the sun** (`StreetPiece.is_sunny`, the garden of Darwin's Gate) the cold light of the bake is sun by day and
   floodlight by night, and so are the cones and the lights `StreetLights` lends there. It always falls the same way, so it can be baked.
+- **A group whose name begins with `line_` is a line of light** and stays in sight for 9 km (`StreetView.LINE_RANGE`): from the sea one sees
+  where the belt runs (`docs/island_belt_plan.md`). Its pieces are a quarter each (`BeltTable`), so nobody walks where the player is not.
 - **Wet stone knows what there is to mirror**: the drawing names every lit canopy, sign and shop (`Kit.shine`), and the shader works out
   where a ray from the ground meets the eight that count for most on its group. No screen effect and no reflection
   probes: the engine's took a fifth of the frame (measured on software Vulkan), and the target is an integrated card.

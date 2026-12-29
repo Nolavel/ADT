@@ -1,7 +1,7 @@
 # The belt: one street round the whole island
 
-Status: **a proposal of 2026-12-29, it waits for Stan's word. Nothing of it is built but the first 500 m of draft on the Shelf**
-(`island_streets_plan.md`). Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
+Status: **approved by Stan on 2026-12-29. Step 1 stands: the ring is closed, plain**, the lived-in slope has the draft of the Shelf
+(`island_streets_plan.md`). The hover carriage and the ten places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
 references from landscape architects and futurists first.
 
 ![Map](concepts/island_streets/belt_map.jpg)
@@ -37,7 +37,8 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
 
 ## Order
 
-1. Close the ring: street, channel, line of light and parapet for all 7.7 km, plain, so that one can go round.
+1. **Done.** Close the ring: street, channel, line of light and parapet for all 7.7 km, plain, so that one can go round. 300 stretches of
+   24 m in 19 pieces, never steeper than 4.5 %, `belt_fit.py`, `belt.py`, `belt_table.gd`. Frames with a name stand where a place begins.
 2. The four strongest places as rough volumes: wall house, theatre, pass, baths.
 3. The other six. The draft on the Shelf becomes part of the lived-in slope and is thinned out.
 4. Finish what Stan keeps after he has walked it.

@@ -113,6 +113,13 @@ func plan_quarters(tree: SceneTree) -> void:
 		for name in quarter.ways:
 			_save(quarter.ways[name], name)
 		_save(quarter.plan, table.FILE)
+	var belt := BeltTable.get_line()
+	for piece: String in belt["pieces"]:
+		var quarter := QuarterPlanner.new(tree, BeltTable.TITLE % piece.trim_prefix("belt_"), walk)
+		BeltTable.fill(quarter, belt, piece)
+		quarter.finish()
+		_save(quarter.ways[piece], piece)
+		_save(quarter.plan, BeltTable.FILE % piece)
 
 
 ## Into the towers of the caldera beside the path, where the ground is level enough at

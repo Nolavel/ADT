@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - The belt is closed (`belt-ring`)
+
+One can walk round the whole island: 7.2 km from the end of the Shelf back to the terrace of Darwin's Gate, plain on purpose. Everywhere a
+street, a warm channel with the pipe of the city over it, and a parapet with a line of light whose colour says which of the ten places one
+is in; it is seen from the sea. The hill decides the rest: walls, cuttings through its spurs, legs over its gullies. `belt_fit.py` lays the
+line, `belt.py` draws it, `BeltTable` plans it. The plan: `docs/island_belt_plan.md`.
+
+> *Пояс замкнут: остров можно обойти кругом. Улица, тёплый канал и линия света, пока без домов. Дальше на нём встанут десять мест.*
+
 ## 2026-12-29 - The island is rock (`rock-draft`)
 
 The smooth green of the terrain is gone: black volcanic rock in beds and broken planes, ash and a rest of moss where it is level, snow on

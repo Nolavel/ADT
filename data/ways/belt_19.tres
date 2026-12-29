@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_w3bth"]
+
+[resource]
+script = ExtResource("1_w3bth")
+title = "THE BELT"
+points = PackedVector3Array(1217.44, 93.62, 237.28, 1210.32, 94.25, 215.41, 1206.82, 94.95, 192.73, 1205.45, 95.62, 169.24, 1203.99, 96.21, 145.5, 1201.76, 96.7, 121.72, 1199.23, 97.07, 97.94, 1196.93, 97.36, 74.13, 1194.57, 97.6, 50.32, 1191.81, 97.83, 26.55, 1188.99, 98.08, 2.78, 1186.6, 98.37, -21.06, 1184.52, 98.7, -44.91, 1182.11, 99.07, -68.72, 1178.97, 99.46, -92.42, 1175.3, 99.87, -116.06)
+half_width = 1.4
+lamp_step = inf

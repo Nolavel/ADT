@@ -278,7 +278,7 @@ def sea(k):
     k.steps(p, c @ Vector((18.4, -8.6, -2.4)), c @ Vector((14, -8.6, 0)), 3.0, s.rib, s.wall); [p.bar((x, y, -3), (x - 6, y, -22), .7, s.dark, c) for x in (22, 12) for y in (-13, -4, 5, 15)]
     for q, z in (((0, -15, 8, 17), 0), ((8, -15, 14, -2.2), 0), ((8, -2.2, 24, 17), -2.4), ((14, -15, 24, -2.2), -2.4)): k.floor_at('stone', q[0], q[1], q[2], q[3], z, c)
     k.wall_at(8, -2.4, -3, 14, -2.0, -.05, c); k.fence(p, [(24 - .1, -15, -2.4), (24 - .1, 17, -2.4)], k.rust, c); k.fence(p, [(8, -2.2, 0), (14, -2.2, 0)], k.rust, c); k.fence(p, [(13.9, -2.2, 0), (13.9, -7.0, 0)], k.rust, c); k.fence(p, [(13.9, -10.2, 0), (13.9, -15, 0)], k.rust, c)
-    k.fence(p, [(.2, -14.9, 0), (14, -14.9, 0)], k.rust, c) # in the north the Shelf goes on
+    k.fence(p, [(8.8, -14.9, 0), (14, -14.9, 0)], k.rust, c) # in the north the Shelf goes on, in the south the belt comes back
     for y in (-14.9, 16.9): k.fence(p, [(8 if y > 0 else 14, y, -2.4), (24, y, -2.4)], k.rust, c)
     k.fence(p, [(8, 16.9, 0), (12.4, 16.9, -2.4)], k.rust, c)
     for y in (-10.6, 12): p.box(19, y - 2, -2.4, 19.9, y + 2, -1.95, s.rib, c); k.wall_at(19, y - 2, -2.4, 19.9, y + 2, -1.95, c); k.spot('seat', 19.45, y, -1.95, -PI / 2, c)

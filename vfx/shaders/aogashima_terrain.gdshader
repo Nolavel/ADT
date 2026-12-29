@@ -98,8 +98,8 @@ void fragment() {
 			+ vec3(0.0, 1.0, 0.0) * ((fract(shard * 7.3) - 0.5) * 0.45 + (fract(chip * 5.1) - 0.5) * 0.22 * near + (bed - 0.5) * 0.30) * broken);
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
 
-	vec3 rock_col = rock_color.rgb * mix(0.45, 1.60, shard * 0.30 + chip * 0.20 + bed * 0.25 + broad * 0.25);
-	rock_col *= mix(1.0, 0.55, smoothstep(0.55, 0.75, seam));
+	vec3 rock_col = rock_color.rgb * mix(0.45, 1.60, shard * mix(0.15, 0.30, near) + chip * 0.20 + bed * mix(0.12, 0.25, near) + broad * mix(0.53, 0.25, near));
+	rock_col *= mix(1.0, 0.55, smoothstep(0.55, 0.75, seam) * mix(0.15, 1.0, near));
 	rock_col = mix(rock_col, vec3(0.105, 0.080, 0.060), 0.45 * smoothstep(0.55, 0.85, broad * 0.6 + bed * 0.4));
 	rock_col *= mix(1.0, 0.45, smoothstep(0.62, 0.88, ran) * mix(0.25, 1.0, near));
 	vec3 ash = ash_color.rgb * mix(0.65, 1.25, detail_n);
