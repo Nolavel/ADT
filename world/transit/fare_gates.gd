@@ -97,6 +97,7 @@ func _ready() -> void:
 		slot.name = "Slot"
 		slot.position = Vector3(_lanes[-1].x - 0.42, 0.75, 1.0)
 		slot.reach = 0.95
+		slot.prompt_label = "TOKEN GATE"
 		slot.is_wanted = _can_drop_a_token
 		slot.used.connect(_on_token_dropped)
 		add_child(slot)

@@ -275,3 +275,47 @@ behaviour all have moments that a panel might reasonably make a sound about.
 What must not drift is section 3. Every new effect earns its place by
 naming an event; the day the screen carries a running commentary, the device
 is finished, and no amount of good words will bring it back.
+
+---
+
+## 10. UI & spatial affordances — accepted contract (2026-12-29)
+
+Every menu, HUD element, and in-world prompt shares the comic-noir print
+language above. **All agents implementing or modifying UI must follow these
+rules:**
+
+- **Palette (hard rule):** warm India-ink soot (`#050403` / `Color(0.018, 0.014, 0.010, 0.90–0.94)`),
+  warm paper / bone (`#f0e3c7`), warm brass (`#dbb86b`, highlight `#f7de9e`),
+  and dried brick-red (`#d13829`) for injury or destructive actions (`LEAVE CITY`,
+  `RESET`, `QUIT`). **Never** use cold slate-blue cards (`#0b0d10`), rectangular
+  `StyleBoxFlat` bordered panels/pills, or neon cyan (`#7ee3f2`).
+- **Typography:**
+  - `BlackRock` (`A–Z` uppercase Latin only — no digits, no `&`, no `/`, no Cyrillic)
+    for display titles, borderless tabs, Toss/Revolver targets, and pure-ASCII object tags.
+  - `SpecialElite` for labels, single-line hints, keybind tables, and mixed-symbol tags.
+  - `AveriaLibre-Bold` for numeric ratios and units (`8 / 8 · 80`, `%`, `°`, `x`).
+- **Surface & backdrop:** organic domain-warped FBM India-ink blots
+  (`vfx/shaders/hud_ink_blot.gdshader`, `vfx/shaders/key_hints_blot.gdshader`)
+  and the comic-noir shader canvas (`vfx/shaders/main_menu_noir.gdshader`).
+  Pause and Settings **never** dim the viewport with a dark curtain — the live
+  3D street, `camera_follow.gd` pullback, and `grain_effect.gd` vignette stay
+  unobstructed.
+- **Screen contracts:**
+  - **Main HUD (`ui/hud/player_hud/`):** 2.5D perspective-tilted (`3d_perspective_2d.gdshader`)
+    outer-shoulder ink blot, auto-mirrored on `[Z]`, dissolving to `0%` (`SubViewport`
+    `UPDATE_DISABLED`) at rest; native `KeyHintsPanel` toggles on `[H]`.
+  - **Pause (`ui/ingame_menu/`):** pure live-street 4-way Toss cross shifted clear of
+    the player silhouette (`0.59`), dual-input (`ThreeDotsMorph` flick + direct click + `Esc`).
+  - **Settings (`ui/settings/`):** double-wash ink sheet right of the player, 4 borderless
+    `BlackRock` tabs (`SOUND · VIEW · VIDEO · CONTROLS`), shared `VolumeRows` hairline
+    slider / flat-switch grid, instant auto-save with live 3D preview, bottom Toss `BACK · ••• · RESET`.
+  - **Main Menu (`ui/main_menu/`):** `main_menu_noir.gdshader` backdrop, left `BlackRock`
+    title on soft ink wash + single-line Slot 0 status (no card), right 6-chamber ink-brass
+    `RevolverMenu` with direct chamber clicks routing through the hammer strike.
+- **In-world interactivity (`ui/widgets/hold_prompt/`):** GTA-style spatial callout —
+  a brass/paper pin dot locked directly onto the 3D object anchor (`Sprite3D.offset`),
+  an angled brass leader stem extending clear of the object/hero, the tapered `[F]`
+  shield on a torn-ink blot with perimeter brass hold-progress trace + `F → circle → dot`
+  morph, and a **1–2 word factual caption** (`CARBINE`, `TAXI`, `TOKEN > EYE`, `BROTH` —
+  strictly naming the thing, never advising, per §2).
+

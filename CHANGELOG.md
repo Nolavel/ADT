@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Spatial Interactivity (`HoldPrompt`): GTA-Style 3D Pinned Torn-Ink Callout & Canonical UI Contract
+
+Upgraded in-world interaction prompts into a 3D object-pinned callout unified with the accepted torn India-ink UI language, and codified the UI contract for all agents:
+- Rebuilt [`hold_prompt.tscn`](ui/widgets/hold_prompt/hold_prompt.tscn) and [`hold_prompt.gd`](ui/widgets/hold_prompt/hold_prompt.gd): locked a brass/paper anchor pin directly onto the 3D object (`Sprite3D.offset` on a `460×220` sleep-on-idle `SubViewport`), extended an angled brass leader stem clear of the object/hero into a torn [`hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader) backing, upgraded the tapered `[F]` shield to warm bone/brass with a clockwise perimeter hold-progress trace + native `F → circle → dot` morph, and added a 1–2 word factual caption (`BlackRock` / `SpecialElite`, backward-compatible `show_prompt(follow, caption = "")`).
+- Wired factual labels and physical pin positions across [`HoldSpot`](core/components/hold_spot/hold_spot.gd), [`SeatComponent`](player/player_components/seat_component/seat_component.gd) (`TAXI`/`HOVER`/`BUS`/`SEAT`, `PROMPT_UP = 0.24`), [`ExchangeMachine`](world/transit/exchange_machine.gd) (`TOKEN > EYE` pinned on brass slot), [`Stall`](world/ways/stall.gd) (dish/trade name pinned on counter), [`FareGates`](world/transit/fare_gates.gd), [`FareBox`](world/ways/fare_box.gd), and [`ShaftCabin`](world/transit/shafts/shaft_cabin.gd).
+- Codified the accepted UI & spatial-affordance rules in [`docs/visual_language.md`](docs/visual_language.md) §10 and indexed them in [`CLAUDE.md`](CLAUDE.md) so all agents work to the same standard. Verified in Godot 4.8 `Forward+` across pickup, hover idle/hold, vending machine, and stall (`0` errors, `0` orphans, `70` sounds).
+
+> *Мировой `HoldPrompt` пересобран в 3D-выноску в духе GTA 6: точка-якорь жёстко сидит на предмете (ствол, кресло ховера, слот обменника, прилавок), косая латунная линия выносит щиток `F` и 1–2-словный факт (`CARBINE`, `TAXI`, `TOKEN > EYE`, `BROTH`) на рваную кляксу туши, а при удержании по периметру щитка бежит латунный прогресс поверх морфа `F → кольцо → точка`. Единый стандарт UI зафиксирован в `docs/visual_language.md` (§10) и `CLAUDE.md` для всех агентов.*
+
 ## 2026-12-29 - Main Menu Redesign: Another Digital Thriller Comic-Noir Shader & Ink-Brass Revolver (`ui/main_menu/`)
 
 Replaced the flat-rectangle skyline, boxed `DossierCard`, and cyan drum accents with a pure comic-noir shader canvas and torn India-ink + brass `RevolverMenu` completing the 4-screen UI overhaul:

@@ -141,9 +141,10 @@ func look_for(eye: Vector3) -> void:
 
 func _add_spot(at: Vector3, is_wanted: Callable, on_used: Callable) -> void:
 	var spot := HoldSpot.new()
-	spot.position = at + Vector3.UP * 0.6
-	spot.reach = 0.75
+	spot.position = Vector3(at.x, COUNTER - 0.06, FRONT + 0.08)
+	spot.reach = 1.05
 	spot.hold_time = 0.7
+	spot.prompt_label = trade if not trade.is_empty() else DISHES[kind % DISHES.size()]
 	spot.is_wanted = func() -> bool: return is_wanted.call(get_tree().get_first_node_in_group(&"player"))
 	spot.used.connect(on_used)
 	add_child(spot)

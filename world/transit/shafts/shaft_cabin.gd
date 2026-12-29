@@ -140,7 +140,8 @@ func _add_desk() -> void:
 	add_child(reader)
 	spot.reach = CLEAR_OF_DOOR + 1.2
 	## The key comes up between the eye and the board.
-	spot.position = Vector3(0.0, 0.76, -1.05)
+	spot.position = Vector3(0.0, 0.96, -1.10)
+	spot.prompt_label = "LIFT"
 	add_child(spot)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = WARM
