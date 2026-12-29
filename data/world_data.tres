@@ -1494,8 +1494,8 @@ id = "ice_164"
 position = Vector3(222.03615, 45, -1682.2299)
 height = 320.0
 district = "ICE_INNER"
-silhouette_scene_path = "res://world/silhouettes/blocks/city/twr_56x56_h300_ice_silhouette.tscn"
-content_scene_path = "res://world/content/blocks/city/twr_56x56_h300_ice.tscn"
+silhouette_scene_path = "res://world/silhouettes/blocks/city/weta_ice_164_silhouette.tscn"
+content_scene_path = "res://world/content/blocks/city/weta_ice_164.tscn"
 
 [sub_resource type="Resource" id="Resource_o2ifb"]
 script = ExtResource("1_a7pgw")

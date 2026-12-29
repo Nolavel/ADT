@@ -12,6 +12,19 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Weta Workshop Brutalist Tower (`ice_164`, `world-10km-strata`)
+
+Replaced `ice_164` (`(222.04, 45.0, -1682.23)`, `ICE_INNER`) with a bespoke 12-sided `56 × 56 × 300 m`
+Weta Workshop (2016) brutalist skyscraper exported via `tools/weta_tower/build_weta_ice_164.py` to
+`assets/buildings/towers/weta_ice_164.glb` (`LOD0 47.9k` / `LOD1 10.8k` / `LOD2 2.7k` tris, weathered
+patina textures + alpha-cutout expanded diamond-mesh loggias) and baked via `tools/weta_tower/bake_weta_ice_164.gd`
+into `world/silhouettes/blocks/city/weta_ice_164_silhouette.tscn` and `world/content/blocks/city/weta_ice_164.tscn`.
+Includes inhabited ground arcade (lobby, diner, street kiosk, SW hover-drop pad with `BayLight` pools,
+4 ice pilings for `FrozenSea`), twin-hatch escape pod, and a landable rooftop hover-parking deck (`Y = +284.2 m`)
+with `'H'` pad, 3 stalls, open SE flight approach, and mast beacon. Verified in Godot 4.8 Forward+ and headless CI (`0` errors, `0` orphans).
+
+> *Башня `ice_164` в районе `ICE_INNER` заменена на авторский 12-гранный бруталистический небоскрёб по референсу Weta Workshop (`300 м` + `20 м` свайный цоколь во льду) с проработанным входом, киоском и ховер-площадкой на земле, лоджиями с просечно-вытяжной сеткой, капсулой-люком и посадочной вертолётной/ховер-палубой на крыше (`LOD0/1/2` проверены в `Forward+`).*
+
 ## 2026-12-27 - The Bimini Line, first piece
 
 A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot

@@ -1,10 +1,9 @@
 # NOW
 
-Last updated: 2026-12-27 by Claude (`first-street`)
+Last updated: 2026-12-29 (`world-10km-strata`, `ice_164` replaced with Weta tower; `first-street` merged)
 
 ## Current task
-pipilazio ordinata PO-06 clay study in tools/coachwork/form.py. Blackrock stays in service.
-**A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
+pipilazio ordinata PO-06 clay study in `tools/coachwork/form.py`; Blackrock stays in service. **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
 taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
@@ -29,9 +28,9 @@ how a crowd running round a corner reads, whether people brushing past each othe
 **World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits Stan**:
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
-**Tower shells and night city**: 320 towers share geometry between streaming states.
-Relay Three on the ice walk (1535.72, 82.5, 285.38). Check the ice at the piles and shore.
-Counters and camera positions in `docs/postmortems/tower_shells.md`.
+**Tower shells and bespoke landmarks**: 320 towers share `TowerShell`; `ice_164` (`(222.04, 45, -1682.23)`)
+uses the bespoke Weta Workshop tower (`weta_ice_164*.tscn`, rooftop hover-pad `Y = +284.2 m`, `tools/weta_tower/`).
+Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in `docs/postmortems/tower_shells.md`.
 
 ## Decided this week, not yet in CLAUDE.md
 
