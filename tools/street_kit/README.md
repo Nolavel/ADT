@@ -41,6 +41,7 @@ blender -b -P tools/street_kit/sketch_shelf.py -- cam=a w=1920 h=1080 s=80 paint
 blender -b -P tools/street_kit/sketch_house.py -- s=40 q=1.35
 ```
 
+- `sketch_gate.py` (`cam=garden|gate|steam|sea`, `night=1`), with its parts in `gate_kit.py`: Darwin's Gate, seven minutes a picture at `s=40`.
 - `sketch_shelf.py`: 330 m of the shelf from (1111, -298) northwards. `sketch_house.py`: the house sheet of the plan.
 - `island_streets.json`: the lines of the whole network, for the planner when it gets that far.
 - `build/` is not kept in the repository.

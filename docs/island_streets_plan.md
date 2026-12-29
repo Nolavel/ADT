@@ -89,6 +89,51 @@ lead down to the hollow and on to the swale of Lower Doggerland, so that nobody 
 Drawing: `tools/street_kit/bimini_line.py`. Where it lies: `tools/way_planner/bimini_line_table.gd`. What the game makes of it:
 `docs/architecture/transit.md`, *Streets*.
 
+## Darwin's Gate: sketched, not built
+
+Status: **a sketch of 2026-12-29, nothing of it is in the game.** It waits for Stan's word. It takes the place of the gallery on
+`walking-arteries`. The picture it goes back to is Stan's: a triangular gallery by the concept artist Chris Falkenberg, leaning pillars
+on one side, a carved wall on the other, sun in stripes, violet flowers.
+
+![The garden](concepts/island_streets/sketch_e_garden.jpg)
+![The garden by night](concepts/island_streets/sketch_e_garden_night.jpg)
+![The gate at the end of the Bimini Line](concepts/island_streets/sketch_d_gate.jpg)
+![The quarry in the middle](concepts/island_streets/sketch_f_quarry.jpg)
+![The way out over the ice](concepts/island_streets/sketch_g_sea.jpg)
+
+![Along it](concepts/island_streets/scheme_8_gate_along.jpg)
+![Across it](concepts/island_streets/scheme_9_gate_across.jpg)
+
+655 m from (508, 118, -170) to (1159.5, 100, -132), on the real profile of the mountain, with up to 220 m of rock over it.
+
+| Part | Length | What it is |
+|---|---|---|
+| Street | 96 m | the second piece of the Bimini Line, 8 % up to the gate, between two towers |
+| Garden | 200 m | open to a rift in the north, sun in stripes, saffron, reliefs |
+| Dark row | 100 m | light only from shops in the wall |
+| Quarry | 50 m | a hall of 38 x 25 m, hot springs, a kitchen over the vents, rooms on a second walk, one beam down a shaft |
+| Lived-in row | 250 m | houses between the fins, from the parts of the Bimini Line |
+| Sea | 55 m | the last bays stand free over the drop, a terrace, the shelf goes on from there |
+
+- **Section**: 10 m of floor, 21 m high, a fin of 3.1 m every 9 m, a rift of 19 m beside it.
+- **The light is brought.** Mirrors on masts on the crest catch the sun, one on the lip of the rift drops it, one in every bay lays it on
+  the floor at some 44 degrees. Straight from the crest it does not get there, the slope is in the way: checked on the heights of the game.
+  It always falls at the same angle, so its shadows can be baked. A board says when it shines.
+- **By night** grow lights over the beds, lamps under the bench, a cold beam from the floodlights of the city.
+- **Stone**: volcanic tuff with the marks of the saw. In the reliefs walk the people of the game, over them Darwin's finches, whose beaks
+  change from one to the next.
+- **Water** of the rift runs along the beds and on into the gutters of the Bimini Line.
+- **Order**: the street, the gate and the garden first, then the quarry, then the lived-in row and the sea.
+
+What the sketches have and the game will not: haze worked out as a volume, thousands of leaves one by one. In the game the shafts of light
+are cheap cards, the green is instanced, the reliefs are baked. What a frame costs is not measured.
+
+From the world: the [mirrors of Rjukan](https://visitrjukan.com/en/p/the-giant-sun-mirrors-in-rjukan/) (3 of 17 m2 light 600 m2), the
+[quarry of Oya](https://www.japan-guide.com/e/e3862.html), the [cut walls of Nokogiriyama](https://nokogiriyama.jp/viewpoint/wall-of-laputa/),
+the [lava tube of Jameos del Agua](https://cactlanzarote.com/en/visit/jameos-del-agua), and Aogashima itself: its
+[steam vents and kettles](https://www.tokyo-islands.com/island/321/) and its [nest fern](https://tokyogrown.jp/node/572164).
+Drawing: `tools/street_kit/sketch_gate.py`, parts in `gate_kit.py`.
+
 ## The order, and when a piece is done
 
 ![Order](concepts/island_streets/scheme_7_order.jpg)
