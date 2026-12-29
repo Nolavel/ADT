@@ -17,7 +17,7 @@ import kit
 from kit import *
 
 arg = dict(a.split('=') for a in sys.argv[sys.argv.index('--') + 1:]) if '--' in sys.argv else {}
-NAME = arg.get('piece', 'bimini_line'); PIECE = next((importlib.import_module(f).PIECES[NAME] for f, start in (('darwins_gate', 'darwins_'), ('shelf', 'shelf_')) if NAME.startswith(start)), None) or importlib.import_module(NAME); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
+NAME = arg.get('piece', 'bimini_line'); PIECE = next((importlib.import_module(f).PIECES[NAME] for f, start in (('darwins_gate', 'darwins_'), ('shelf', 'shelf_'), ('belt', 'belt_')) if NAME.startswith(start)), None) or importlib.import_module(NAME); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
 ONLY = arg['only'].split(',') if 'only' in arg else None
 # How far apart light is asked for on a big face, by level of detail, metres; a floor shows more of it.
 CELL = (.85, 2.4, 6.0); FLOOR_CELL = (.45, 1.2, 4.0)
@@ -100,7 +100,7 @@ def make(k, detail):
     kit.DETAIL, kit.DRAWS = detail, detail == 0; kit.forget(); PIECE.build(k); groups = {}
     for group, v, faces, materials, both in kit.HELD:
         if ONLY and group not in ONLY: continue
-        f = groups.setdefault(group, Faces(FAR_OFF if group.startswith('far_') else 1.0))
+        f = groups.setdefault(group, Faces(FAR_OFF if group.startswith('far_') else getattr(PIECE, 'WIDE', 1.0)))
         for face, material, two in zip(faces, materials, both):
             c = [v[i] for i in face]; f.add(c, material, detail)
             if two and abs(c[0][2] - c[1][2]) + abs(c[1][2] - c[2][2]) > 1e-4: f.add(c[::-1], material, detail)

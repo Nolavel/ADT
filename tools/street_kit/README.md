@@ -31,6 +31,9 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
 - `darwins_gate.py`: five pieces, `piece=darwins_street|garden|quarry|row|sea`, one to six minutes each at `samples=20`. What stands far
   off in the rift (groups `far_*`) is cut five times as coarsely.
 - `shelf.py`: `piece=shelf_south|north|gallery|rooms|square`, two to four minutes each at `samples=16`. Its line is `shelf_line.json`.
+- `belt_fit.py`, `belt.py`: the belt round the island, `piece=belt_01` to `belt_19`, half a minute each at `samples=14`. The first writes
+  `belt_line.json` from the heights; after it only the pieces whose nodes have moved have to be baked. A new piece has to be planned before
+  `way_map.gd` names it.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on

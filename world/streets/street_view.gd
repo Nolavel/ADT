@@ -23,6 +23,9 @@ const HOUSES: int = 1 << 2
 const GROUND: int = 1 << 3
 ## Seen up to here from the nearest end of a group, metres, nearest first.
 const RANGES: Array[float] = [28.0, 90.0, 1100.0]
+## A group whose name begins so is a line of light along a street: from the sea one sees where it runs.
+const LINE: String = "line_"
+const LINE_RANGE: float = 9000.0
 ## The coarsest of them throws the shadow of all three, up to there.
 const SHADOW_RANGE: float = 180.0
 ## What is no higher than this throws none that anybody would miss.
@@ -76,7 +79,7 @@ func _put_up(group: int) -> void:
 			part.visibility_range_begin = RANGES[detail - 1] + reach
 			part.visibility_range_begin_margin = 3.0
 			part.add_to_group(STAND_IN)
-		part.visibility_range_end = RANGES[detail] + reach
+		part.visibility_range_end = (LINE_RANGE if detail == 2 and piece.groups[group].begins_with(LINE) else RANGES[detail]) + reach
 		part.visibility_range_end_margin = 3.0
 		if detail == 2 and mesh.get_aabb().size.y > THROWS_A_SHADOW:
 			var shade := _show("%s_shade" % piece.groups[group], mesh, HOUSES)

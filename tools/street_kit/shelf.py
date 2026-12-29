@@ -196,10 +196,8 @@ def stretch(k, i):
 
 
 def ends(k):
-    """Where the hill is still in the way, the street stops at a wall with a gate nobody has opened yet."""
-    last = len(NODES) - 2; s = Stretch(last); kit.GROUP = 'ground_%d' % last; p = Part('end'); top = lambda x, y: kit.ground(ORIGIN[0] + x, ORIGIN[2] - y) - ORIGIN[1]
-    for a, b, foot, low in ((BACKS[-1] + .7, WALL - .2, WALK, WALK + 2.4), (WALL + .3, OUT_ - .4, s.b, s.b + 3.2)): u, v = s.at @ Vector((s.long, a, 0)), s.at @ Vector((s.long, b, 0)); k.retain(p, (u.x, u.y), (v.x, v.y), top, thick=.7, foot=foot, low=low)
-    q = s.put(s.long - .06, -.4, s.b, PI / 2); p.box(-1.7, 0, 0, 1.7, .14, 2.8, k.tin[2], q); [p.box(x, -.02, 0, x + .14, .22, 2.95, k.iron, q) for x in (-1.8, -.07, 1.66)]; p.box(-1.8, -.02, 2.8, 1.8, .22, 3.0, k.iron, q); k.word('NORTH', q @ place(0, .24, 2.3), .42, k.warm, wide=2.6, deep=.01); p.done()
+    """The street goes on as the belt (belt.py), the walk over the wall ends there."""
+    last = len(NODES) - 2; s = Stretch(last); kit.GROUP = 'ground_%d' % last; p = Part('end'); u, v = s.at @ Vector((s.long, BACKS[-1] + .7, 0)), s.at @ Vector((s.long, WALL - .2, 0)); k.retain(p, (u.x, u.y), (v.x, v.y), lambda x, y: kit.ground(ORIGIN[0] + x, ORIGIN[2] - y) - ORIGIN[1], thick=.7, foot=WALK, low=WALK + 2.4); p.done()
 
 
 def build(first, last):
