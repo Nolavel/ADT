@@ -13,7 +13,6 @@ const CONFIG_PATH := "user://ui_settings.cfg"
 
 enum HudMode { SHOULDER, CORNER, OFF }
 enum ComicMode { ALL, COMBAT_ONLY, OFF }
-enum KeyHintsMode { RIBBON, CATALOG, OFF }
 enum FogQuality { LOW, TUNED, HIGH }
 
 static var _loaded: bool = false
@@ -22,7 +21,6 @@ static var _listeners: Array[Callable] = []
 static var hud_mode: int = HudMode.SHOULDER
 static var hud_calm_autofade: bool = true
 static var comic_mode: int = ComicMode.ALL
-static var key_hints_mode: int = KeyHintsMode.RIBBON
 static var default_view_mode: int = 0  # 0 = TPS, 1 = TPS_WIDE
 static var base_fov: float = 75.0
 static var mouse_sensitivity: float = 1.0
@@ -44,7 +42,6 @@ static func ensure_loaded() -> void:
 	hud_mode = clampi(int(cfg.get_value("hud", "mode", HudMode.SHOULDER)), 0, 2)
 	hud_calm_autofade = bool(cfg.get_value("hud", "calm_autofade", true))
 	comic_mode = clampi(int(cfg.get_value("hud", "comic_mode", ComicMode.ALL)), 0, 2)
-	key_hints_mode = clampi(int(cfg.get_value("hud", "key_hints_mode", KeyHintsMode.RIBBON)), 0, 2)
 	default_view_mode = clampi(int(cfg.get_value("camera", "default_view_mode", 0)), 0, 1)
 	base_fov = clampf(float(cfg.get_value("camera", "base_fov", 75.0)), 60.0, 95.0)
 	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", 1.0)), 0.3, 2.5)
@@ -62,7 +59,6 @@ static func save() -> void:
 	cfg.set_value("hud", "mode", hud_mode)
 	cfg.set_value("hud", "calm_autofade", hud_calm_autofade)
 	cfg.set_value("hud", "comic_mode", comic_mode)
-	cfg.set_value("hud", "key_hints_mode", key_hints_mode)
 	cfg.set_value("camera", "default_view_mode", default_view_mode)
 	cfg.set_value("camera", "base_fov", base_fov)
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
@@ -80,7 +76,6 @@ static func reset_defaults() -> void:
 	hud_mode = HudMode.SHOULDER
 	hud_calm_autofade = true
 	comic_mode = ComicMode.ALL
-	key_hints_mode = KeyHintsMode.RIBBON
 	default_view_mode = 0
 	base_fov = 75.0
 	mouse_sensitivity = 1.0

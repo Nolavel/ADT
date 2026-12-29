@@ -4,6 +4,74 @@
 [ext_resource type="Script" uid="uid://cmsb2tc8h5hh6" path="res://ui/widgets/toss/drag_target_button.gd" id="2_hrs25"]
 [ext_resource type="Script" path="res://ui/settings/volume_rows.gd" id="3_volum"]
 [ext_resource type="Script" path="res://ui/widgets/morphs/three_dots_morph.gd" id="4_morph"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="5_blot"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sheet_top"]
+shader = ExtResource("5_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 17.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.94)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/radius_scale = 1.04
+shader_parameter/edge_ragged = 0.05
+shader_parameter/warp_scale = 4.6
+shader_parameter/rect_size = Vector2(860, 340)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sheet_bottom"]
+shader = ExtResource("5_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 41.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.94)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/radius_scale = 1.02
+shader_parameter/edge_ragged = 0.05
+shader_parameter/warp_scale = 4.8
+shader_parameter/rect_size = Vector2(850, 340)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_back"]
+shader = ExtResource("5_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.45
+shader_parameter/entrance_seed = 63.0
+shader_parameter/blob_color = Color(0.02, 0.015, 0.01, 0.92)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/radius_scale = 1.02
+shader_parameter/edge_ragged = 0.058
+shader_parameter/warp_scale = 5.4
+shader_parameter/rect_size = Vector2(280, 114)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_reset"]
+shader = ExtResource("5_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.45
+shader_parameter/entrance_seed = 89.0
+shader_parameter/blob_color = Color(0.02, 0.015, 0.01, 0.92)
+shader_parameter/hurt_tint = Color(0.18, 0.03, 0.02, 0.96)
+shader_parameter/hurt_mix = 0.42
+shader_parameter/radius_scale = 1.02
+shader_parameter/edge_ragged = 0.058
+shader_parameter/warp_scale = 5.2
+shader_parameter/rect_size = Vector2(280, 114)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_puck"]
+shader = ExtResource("5_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.35
+shader_parameter/entrance_seed = 107.0
+shader_parameter/blob_color = Color(0.02, 0.015, 0.01, 0.90)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/radius_scale = 0.82
+shader_parameter/edge_ragged = 0.055
+shader_parameter/warp_scale = 4.6
+shader_parameter/rect_size = Vector2(180, 144)
 
 [node name="Settings" type="Control" unique_id=1545464280]
 layout_mode = 3
@@ -14,188 +82,249 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_bjc66")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Sheet" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.65
+anchor_top = 0.44
+anchor_right = 0.65
+anchor_bottom = 0.44
+offset_left = -295.0
+offset_top = -172.0
+offset_right = 295.0
+offset_bottom = 172.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="InkBlotTop" type="ColorRect" parent="Sheet"]
+material = SubResource("ShaderMaterial_sheet_top")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -132.0
+offset_top = -104.0
+offset_right = 148.0
+offset_bottom = -84.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.027, 0.035, 0.047, 0.9)
 
-[node name="Frame" type="PanelContainer" parent="."]
+[node name="InkBlotBottom" type="ColorRect" parent="Sheet"]
+material = SubResource("ShaderMaterial_sheet_bottom")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 68.0
-offset_top = 44.0
-offset_right = -68.0
-offset_bottom = -44.0
+offset_left = -124.0
+offset_top = 62.0
+offset_right = 136.0
+offset_bottom = 86.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="Shell" type="VBoxContainer" parent="Frame"]
-layout_mode = 2
-theme_override_constants/separation = 0
+[node name="Content" type="VBoxContainer" parent="Sheet"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
 
-[node name="Header" type="HBoxContainer" parent="Frame/Shell"]
+[node name="Tabs" type="HBoxContainer" parent="Sheet/Content"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 32
+alignment = 1
 
-[node name="Title" type="Label" parent="Frame/Shell/Header"]
+[node name="TabSound" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
-size_flags_horizontal = 3
-text = "SYSTEM SETTINGS"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+text = "SOUND"
 
-[node name="Tabs" type="HBoxContainer" parent="Frame/Shell/Header"]
+[node name="TabView" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
-theme_override_constants/separation = 8
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+text = "VIEW"
 
-[node name="TabAudio" type="Button" parent="Frame/Shell/Header/Tabs"]
+[node name="TabVideo" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
-text = "AUDIO"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+text = "VIDEO"
 
-[node name="TabHud" type="Button" parent="Frame/Shell/Header/Tabs"]
+[node name="TabControls" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
-text = "HUD & CAMERA"
-
-[node name="TabVideo" type="Button" parent="Frame/Shell/Header/Tabs"]
-layout_mode = 2
-text = "FORWARD+ VIDEO"
-
-[node name="TabControls" type="Button" parent="Frame/Shell/Header/Tabs"]
-layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
 text = "CONTROLS"
 
-[node name="HeaderSep" type="HSeparator" parent="Frame/Shell"]
+[node name="TopRule" type="ColorRect" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
+mouse_filter = 2
+color = Color(0.94, 0.89, 0.78, 0.16)
 
-[node name="Body" type="HBoxContainer" parent="Frame/Shell"]
+[node name="Body" type="Control" parent="Sheet/Content"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 24
 
-[node name="LeftScroll" type="ScrollContainer" parent="Frame/Shell/Body"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.35
-
-[node name="LeftStack" type="VBoxContainer" parent="Frame/Shell/Body/LeftScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="VolumeRows" type="VBoxContainer" parent="Frame/Shell/Body/LeftScroll/LeftStack" unique_id=1822045517]
+[node name="VolumeRows" type="VBoxContainer" parent="Sheet/Content/Body" unique_id=1822045517]
 visible = false
-layout_mode = 2
-theme_override_constants/separation = 18
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 24
 script = ExtResource("3_volum")
 
-[node name="DynamicRows" type="VBoxContainer" parent="Frame/Shell/Body/LeftScroll/LeftStack"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
+[node name="DynamicRows" type="VBoxContainer" parent="Sheet/Content/Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
 
-[node name="Inspector" type="PanelContainer" parent="Frame/Shell/Body"]
+[node name="BottomRule" type="ColorRect" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.72
+mouse_filter = 2
+color = Color(0.94, 0.89, 0.78, 0.14)
 
-[node name="InspVBox" type="VBoxContainer" parent="Frame/Shell/Body/Inspector"]
+[node name="HintLabel" type="Label" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="InspKicker" type="Label" parent="Frame/Shell/Body/Inspector/InspVBox"]
-layout_mode = 2
-text = "SELECTED OPTION"
-
-[node name="InspTitle" type="Label" parent="Frame/Shell/Body/Inspector/InspVBox"]
-layout_mode = 2
-text = "SHOULDER ANCHOR"
-autowrap_mode = 2
-
-[node name="InspDesc" type="Label" parent="Frame/Shell/Body/Inspector/InspVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-text = ""
-autowrap_mode = 2
-
-[node name="InspCost" type="Label" parent="Frame/Shell/Body/Inspector/InspVBox"]
-layout_mode = 2
-text = "GPU COST: 0.04 MS"
-
-[node name="FooterSep" type="HSeparator" parent="Frame/Shell"]
-layout_mode = 2
-
-[node name="Footer" type="HBoxContainer" parent="Frame/Shell"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="LeftSpacer" type="Control" parent="Frame/Shell/Footer"]
-custom_minimum_size = Vector2(210, 44)
-layout_mode = 2
-
-[node name="TossHint" type="Label" parent="Frame/Shell/Footer"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "        DRAG TOSS HANDLE OR CLICK  ·  [ESC] BACK"
+text = "Changes apply live and save automatically."
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="BtnDefaults" type="Button" parent="Frame/Shell/Footer"]
-layout_mode = 2
-text = "DEFAULTS"
-
-[node name="RightSpacer" type="Control" parent="Frame/Shell/Footer"]
-custom_minimum_size = Vector2(200, 44)
-layout_mode = 2
+autowrap_mode = 2
 
 [node name="btn_back" type="Button" parent="." unique_id=1646503013]
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 98.0
-offset_top = -104.0
-offset_right = 238.0
-offset_bottom = -64.0
-grow_vertical = 0
+anchors_preset = 8
+anchor_left = 0.65
+anchor_top = 0.83
+anchor_right = 0.65
+anchor_bottom = 0.83
+offset_left = -282.0
+offset_top = -26.0
+offset_right = -126.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
+flat = true
 text = "BACK"
 script = ExtResource("2_hrs25")
 
-[node name="btn_apply" type="Button" parent="."]
+[node name="InkBlot" type="ColorRect" parent="btn_back"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_back")
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -278.0
-offset_top = -104.0
-offset_right = -98.0
-offset_bottom = -64.0
-grow_horizontal = 0
-grow_vertical = 0
-text = "APPLY"
+offset_left = -62.0
+offset_top = -31.0
+offset_right = 62.0
+offset_bottom = 31.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="btn_reset" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.65
+anchor_top = 0.83
+anchor_right = 0.65
+anchor_bottom = 0.83
+offset_left = 126.0
+offset_top = -26.0
+offset_right = 282.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
+flat = true
+text = "RESET"
 script = ExtResource("2_hrs25")
 
-[node name="btn_drag_handle" type="Button" parent="." unique_id=2113313141]
-custom_minimum_size = Vector2(44, 44)
+[node name="InkBlot" type="ColorRect" parent="btn_reset"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_reset")
 layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
+anchors_preset = 15
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -335.0
-offset_top = -106.0
-offset_right = -291.0
-offset_bottom = -62.0
+offset_left = -62.0
+offset_top = -31.0
+offset_right = 62.0
+offset_bottom = 31.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="btn_drag_handle" type="Button" parent="." unique_id=2113313141]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.65
+anchor_top = 0.83
+anchor_right = 0.65
+anchor_bottom = 0.83
+offset_left = -27.0
+offset_top = -27.0
+offset_right = 27.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
 flat = true
+
+[node name="InkBlot" type="ColorRect" parent="btn_drag_handle"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_puck")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -63.0
+offset_top = -45.0
+offset_right = 63.0
+offset_bottom = 45.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Morph" type="Control" parent="btn_drag_handle"]
 layout_mode = 1
@@ -207,3 +336,4 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_morph")
 auto_hover_wave = false
+color = Color(0.94, 0.89, 0.78, 0.96)

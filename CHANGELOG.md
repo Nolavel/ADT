@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Settings Screen Redesign: Live-Street Torn-Ink Minimalism (`ui/settings/`)
+
+Replaced the 90% opaque boxed Settings modal and right-hand inspector with a live-street torn India-ink canvas unified with `PlayerHUD`, Pause, and native `VolumeRows`:
+- Rebuilt [`settings.tscn`](ui/settings/settings.tscn), [`setting.gd`](ui/settings/setting.gd), and [`volume_rows.gd`](ui/settings/volume_rows.gd): removed the fullscreen dark curtain, outer `PanelContainer` frame, per-row rectangular cards, pill borders, cyan accents, and separate inspector column so `BASE FOV`, `SHADOWS`, `STRATA FOG`, and `FILM GRAIN` preview immediately on the live 3D street on the left.
+- Unified all 4 borderless `BlackRock` tabs (`SOUND`, `VIEW`, `VIDEO`, `CONTROLS`) onto one shared right-aligned `SpecialElite` label + thin brass hairline slider / flat text switch grid over a double-wash [`hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader) ink sheet with a single-line bottom hint.
+- Removed obsolete `KeyHintsMode.RIBBON` from [`GameSettings`](core/ui/game_settings.gd); switched all options to immediate auto-save on change and replaced `APPLY` with a dual-input `ThreeDotsMorph` Toss bar (`BACK` · `•••` · `RESET` + `[Esc]`). Verified in Godot 4.8 `Forward+` (`VIEW`, `SOUND`, `VIDEO` + Toss aim), `0` UI errors, `0` orphans.
+
+> *Экран настроек пересобран в рваную тушь поверх живой 3D-улицы (без тёмной шторки, карточек, циана и отдельного инспектора): 4 текстовые вкладки `BlackRock` без рамок (`SOUND · VIEW · VIDEO · CONTROLS`), общая сетка с родным `VolumeRows` (тонкие латунные ползунки и плоские переключатели), авто-сохранение на лету с мгновенным превью графики на улице и нижний Toss `BACK · ••• · RESET`.*
+
 ## 2026-12-29 - Pause Screen Redesign: Pure Live-Street Torn-Ink Toss (`MenuController`)
 
 Replaced the dark-backdrop Pause dashboard with a clean, live-street torn India-ink Toss cross matching `PlayerHUD` and preserving the authored pause cinematography:
