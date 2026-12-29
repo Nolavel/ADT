@@ -183,6 +183,21 @@ static func _fill() -> void:
 	stack.sign_at = Vector3(5.06, 3.32, -2.1)
 	stack.sign_size = 0.34
 
+	var heavy := _add(&"heavy_repair_bay", [_box(-6.3, 6.3, 0.0, 8.4, -8.2, 8.2)])
+	heavy.doors.append(Vector3(6.3, 0.0, -6.5))
+	heavy.lamps = PackedVector3Array([Vector3(7.1, 6.0, 0.0), Vector3(7.0, 2.8, -6.5)])
+
+	var clinic := _add(&"med_clinic", [_box(-5.1, 5.1, 0.0, 9.2, -6.9, 6.9)])
+	clinic.doors.append(Vector3(5.1, 0.0, 0.0))
+	clinic.roof = Rect2(-5.1, -6.9, 10.2, 13.8)
+	clinic.roof_height = 9.2
+	clinic.pad = Vector3(0.4, 9.32, -0.8)
+	clinic.lamps = PackedVector3Array([Vector3(6.8, 3.6, 0.0)])
+
+	var hotel := _add(&"capsule_hotel", [_box(-5.0, 4.2, 0.0, 16.4, -6.8, 6.8)])
+	hotel.doors.append(Vector3(3.8, 0.0, -2.8))
+	hotel.lamps = PackedVector3Array([Vector3(5.2, 3.1, 0.0)])
+
 
 static func _add(kind: StringName, walls: Array[AABB]) -> Kit:
 	_kits[kind] = Kit.new(load("res://assets/buildings/doggerland/%s.glb" % kind), walls)

@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - A way into the north yard (`north-yard`)
+
+The court of Kits 07-09 stood 1.6 to 3 m over the ground with no way up: a bot stood before its edge from every side. Steps
+from `CALDERA PATH` and from the south, a 6 m slope to the workshop (`DoggerlandNorthHub._add_steps()`). Walked from all three.
+
+> *Во двор с ремонтом, медпунктом и капсульным отелем теперь можно войти: ступени с тропы и с юга, пандус к мастерской.*
+
 ## 2026-12-29 — pipilazio ordinata PO-18 (Codex)
 
 Cut two continuous coupe doors in the PO-16 skin and fit sliding roof hinges and telescopic rams.
@@ -143,6 +150,23 @@ Add a Blender generator for a separate exterior study with four canted lift
 ducts. Preserve the editable shell before merging the static GLB. No runtime swap.
 
 *Купе с наклонными подъёмными модулями собрано отдельно от игрового такси.*
+
+## 2026-12-26 - Lower Doggerland Kits 07–09: Heavy Repair, Med Clinic & Capsule Hotel (`world-10km-strata`)
+
+Authored three new game-ready Blender LOD0/1/2 kits via `tools/doggerland_kits/build_kits_07_09.py`
+(exported under `assets/buildings/doggerland/`, single surface `doggerland_kit.tres`, zero new textures):
+`07 Heavy Repair Block` (`2336 / 560 / 312 tris`, portal gantry crane + `9 m` hangar bay),
+`08 Aid Post / Med Clinic` (`2012 / 676 / 544 tris`, pale concrete, cool-teal porte-cochère, muted crimson
+cross, Med-Evac H-pad + cryo/O2 tanks), and `09 Capsule Hotel` (`3520 / 1228 / 420 tris`, `16.4 m`
+Metabolist twin-core spine with 24 staggered pods & portholes). Merged onto `LowerDoggerland`
+(`DoggerlandKits.put_up()` + `MultiMesh` props via `DoggerlandKits.lay_out()`) and composed as a
+wind-sheltered, acoustically zoned courtyard on the flat north caldera shelf just south of
+`CALDERA PATH` (`world/doggerland/doggerland_north_hub.gd`, between `cty_012`/`013`/`028`/`029`):
+quiet `Hotel ↔ Clinic` sanctuary (`y = 112.6 m`) separated by a `9.0°` bypass ramp from the
+north-facing `Heavy Repair Bay` (`y = 110.8 m`). Total across Lower Doggerland: **27 buildings, 9
+Blender kits, 8 H-pads**. Verified `0` orphans/import errors, `3/3 on_floor=true`, `DRAW=312–694`.
+
+> *Собраны в Blender **Kit 07 (`HeavyRepairBay`), Kit 08 (`MedClinic`) и Kit 09 (`CapsuleHotel`)** с LOD0/1/2, перенесены на архитектуру `LowerDoggerland` (`DoggerlandKits` + `MultiMesh`) и выстроены осмысленной композицией на северной полке кальдеры южнее `CALDERA PATH` (`doggerland_north_hub.gd`): тихий защищённый от ветра двор «Отель ↔ Медпункт» (`y = 112.6 м`), ниже на `1.8 м` через пологий пандус `9.0°` — тяжёлый док (`y = 110.8 м`), развёрнутый воротами на север в сторону от клиники.*
 
 ## 2026-12-26 - Lower Doggerland is lived in
 

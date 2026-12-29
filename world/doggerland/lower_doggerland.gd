@@ -46,6 +46,7 @@ func _ready() -> void:
 	name = "LowerDoggerland"
 	for plan in WayMap.quarters:
 		_build(plan)
+	DoggerlandNorthHub.build(self)
 
 
 func _build(plan: QuarterPlan) -> void:
