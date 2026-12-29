@@ -1,5 +1,6 @@
-"""PO-19 Blender regression checks. Reopen the saved file before running."""
+"""PO-20 Blender regression checks. Reopen the saved file before running."""
 from math import cos, pi, radians
+from pathlib import Path
 import bpy as b
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
@@ -9,7 +10,7 @@ scene = b.context.scene
 scene.frame_set(1)
 graph = b.context.evaluated_depsgraph_get()
 obs = b.data.objects
-assert scene['PO19 apertures'] and scene.frame_end == 240
+assert scene['PO20 apertures'] and scene.frame_end == 240
 assert not b.data.libraries and all(img.packed_file or not img.filepath for img in b.data.images)
 assert all(obs[k].type == 'CAMERA' for k in ('Pilot','Cabin','Boarding','Vector','Cradle','Departure','Tail'))
 assert {o.name for o in scene.objects if o.name.startswith('Leaf ')} == {'Leaf L','Leaf R'}
@@ -54,7 +55,7 @@ def check_joint(key):
                for v in bead.data.vertices[2*n:4*n]]
     assert max(contact)<.00004, (key,max(contact))
     assert land.parent is None and obs['Strike plate '+key].parent is None
-    assert obs['Flush pull '+key].parent==obs['Lining '+key]
+    assert obs['Flush pull '+key].parent==obs['Release spindle '+key]
     assert obs['Latch cassette '+key].parent==obs['Lining '+key]
     pane = obs['Glass '+key]
     verts = [pane.matrix_world @ v.co for v in pane.data.vertices]
@@ -63,6 +64,15 @@ def check_joint(key):
     assert 1.26<max(p.z for p in verts)<1.28
     print(key,'seal samples',len(contact),'max stand-off mm',round(max(contact)*1000,5),
           'glazing span mm',round(span*1000,2),flush=True)
+    screen = BVHTree.FromObject(obs['Windscreen'],graph)
+    for y in (.30,.38,.46,.54,.62):
+        points = []
+        for edge in pane.data.edges:
+            a,c = [verts[k] for k in edge.vertices]
+            if (a.y>y)!=(c.y>y):
+                points.append(a.lerp(c,(y-a.y)/(c.y-a.y)))
+        gap = screen.find_nearest(max(points,key=lambda p:p.z))[3]
+        assert .031 < gap < .043, (key,y,gap)
     for y in (.25,0,-.25,-.50):
         xs = []
         for edge in pane.data.edges:
@@ -87,7 +97,7 @@ def check_joint(key):
 def clearance(targets,geo,mat):
     vertices,faces,names = geo
     tree = BVHTree.FromPolygons([mat @ p for p in vertices],faces)
-    if scene.frame_current==40:
+    if scene.frame_current==42:
         side = -1 if mat.translation.x<0 else 1
         for x in (.72,1.10):
             pt,_,face,_ = tree.ray_cast((side*x,0,0),(0,0,1))
@@ -100,9 +110,9 @@ def clearance(targets,geo,mat):
 
 fixed = BVHTree.FromObject(obs['Pressing Fixed'],graph)
 corners = ['FL','FR','RL','RR']
-doors, rams, travel, guides, seat, unsealed = {}, {}, {}, {}, {}, {}
+doors, travel, guides, seat, unsealed = {}, {}, {}, {}, {}
 inside = geometry(o for c in ('Pressure cell','Flight instruments')
-                  for o in b.data.collections['19 | '+c].objects)
+                  for o in b.data.collections['20 | '+c].objects)
 collision_check(fixed,inside)
 interior = BVHTree.FromPolygons(*inside[:2])
 for key in ('L','R'):
@@ -115,18 +125,9 @@ for key in ('L','R'):
         assert len(splines)==1 and splines[0].use_cyclic_u
     assert panel.data.has_custom_normals
     check_joint(key)
-    pins = [o for o in obs['Lining '+key].children if o.name.startswith('Door pin ')]
-    assert len(pins)==2
-    rams[key] = []
-    links = set()
-    for pin in pins:
-        rod = next(c for c in pin.children if c.type=='EMPTY')
-        base = rod.constraints[0].target
-        bore = next(c for c in base.children if c.type=='EMPTY')
-        assert bore.constraints[0].target == pin
-        sleeve = next(c for c in bore.children if c.type=='EMPTY')
-        rams[key].append((base,pin,bore,rod,sleeve))
-        links.update(bore.children_recursive + rod.children_recursive)
+    assert len([o for o in leaf.users_collection[0].objects if o.name.startswith('Capstan ')])==2
+    parts = [obs[x+' '+key] for x in ('Pawl','Release spindle')]
+    links = {o for obj in parts for o in obj.children_recursive}
     # Static components on the roof and the actual moving trim are separate.
     rigid = set(leaf.children_recursive)-links
     doors[key] = (geometry(rigid,leaf),links,
@@ -142,16 +143,20 @@ for key in ('L','R'):
     unsealed[key] = geometry(rigid-{obs['Door gasket '+key]},leaf)
     collision_check(interior,doors[key][0],leaf.matrix_world)
     rails = geometry(o for o in leaf.users_collection[0].objects
-                     if o.name.startswith(('Spar lug','Lug foot','Roof guide','Guide foot',
+                     if o.name.startswith(('Roof motor','Drive ','Roof guide','Guide foot',
                                            'Roof bed','Roof spar','Roof bow','Header',
                                            'Strike','Slide liner','Roof bolt')))
     collision_check(fixed,rails)
+    set_head = obs['Iris housing '+key].children_recursive
+    optics = [o for o in set_head if o.type!='EMPTY']
+    stator = [o for o in leaf.users_collection[0].objects
+              if o.name.startswith(('Traction wheel','Roller index'))]
     set_rails = set(rails[2])
     statics = [obs[n+' '+key] for n in ('Aperture rail','Aperture welt')]
     collision_check(fixed,geometry(statics))
     collision_check(fixed,geometry([obs['Body rebate '+key]]))
     guides[key] = BVHTree.FromPolygons(*geometry(
-        statics+[obs['Windscreen'],obs['Backlight']]+
+        statics+optics+stator+[obs['Windscreen'],obs['Backlight']]+
         [o for o in leaf.users_collection[0].objects if o.name in set_rails])[:2])
 
 pilot, yoke = obs['Pilot'],obs['Yoke | pitch']
@@ -167,6 +172,7 @@ glass = next(o for o in obs['01 | Horizon'].children if o.name.startswith('Grati
 aim.extend(glass.matrix_world @ Vector((s*x,-.001,z*.001))
            for s in (-1,1) for x in (.11,.12,.139,.153) for z in range(-50,51,2))
 switches = BVHTree.FromPolygons(*geometry(obs['06 | Service'].children_recursive)[:2])
+collision_check(switches,geometry(obs['03 | Flight distribution'].children_recursive))
 legend = obs['MAIN    BUS     ON']
 for q in [*aim,*(legend.matrix_world @ Vector(p) for p in legend.bound_box)]:
     ray = q-eye
@@ -195,7 +201,7 @@ for key in corners:
         assert min(radial,axial)>.001 and p.z-r>-.196, (key,label,r,radial,axial)
         print(key,label,'lower bounds (mm)',round(radial*1000,2),round(axial*1000,2),flush=True)
 
-sweep, lengths = set(), []
+sweep = set()
 for frame in range(1,241):
     scene.frame_set(frame)
     # Transform sight rays instead of rebuilding a BVH for the same rigid yoke.
@@ -216,14 +222,23 @@ for frame in range(1,241):
         leaf = obs['Leaf '+key]
         angle = -side*leaf.rotation_euler.y
         assert -.00001 <= angle <= radians(102)+.00001
-        if frame >= 83 or frame <= 6:
+        if frame >= 101 or frame <= 14:
             assert abs(angle) < .00001
         rigid, links, sill = doors[key]
         panel = obs['Pressing '+key]
         travel[key].append((panel.matrix_world @ sill).z)
         if frame == 44:
             assert abs(angle-radians(102))<.00001 and travel[key][-1]>1.82
-        token = (key,round(angle,7))
+        pawl = side*obs['Pawl '+key].rotation_euler.y
+        handle = side*obs['Release spindle '+key].rotation_euler.z
+        if angle>0:
+            assert abs(pawl-radians(88))<1.e-5
+        if frame==1 or frame>=107:
+            assert abs(pawl)+abs(handle)<1.e-5
+        for o in leaf.users_collection[0].objects:
+            if o.name.startswith('Capstan '):
+                assert abs(o.rotation_euler.y+side*angle*6.7)<.00002
+        token = (key,round(angle,7),round(pawl,6),round(handle,6))
         if token not in sweep:
             sweep.add(token)
             targets = [fixed,guides[key],interior]
@@ -236,16 +251,8 @@ for frame in range(1,241):
             collision_check(fixed,moving)
             collision_check(guides[key],moving)
             collision_check(seat[key],moving)
-            collision_check(BVHTree.FromPolygons(*geometry([panel])[:2]),moving)
-            for base,pin,bore,rod,sleeve in rams[key]:
-                a,c = base.matrix_world.translation,pin.matrix_world.translation
-                delta = c-a
-                lengths.append(delta.length)
-                assert .156 < delta.length < 2*.156+.13
-                assert (sleeve.matrix_world.translation-(a+c)*.5).length<.00001
-                assert delta.normalized().dot(bore.matrix_world.col[2].xyz)>.9999
-                assert delta.normalized().dot(rod.matrix_world.col[2].xyz)<-.9999
-    if frame in (1,44,86,120,158,198,240):
+            collision_check(interior,moving)
+    if frame in (1,44,108,120,158,198,240):
         axes = [obs['Duct '+k].matrix_world.col[2].xyz for k in corners]
         assert all(v.z > .71 for v in axes)
         total = sum(axes,Vector())
@@ -254,7 +261,7 @@ for frame in range(1,241):
             assert total.x>0 and obs['Yoke | roll'].rotation_euler.y>0
         else:
             assert abs(total.x)<.0001
-        if frame in (1,44,86,240):
+        if frame in (1,44,108,240):
             assert abs(total.y)<.0001
         elif frame==198:
             assert total.y<0
@@ -263,7 +270,7 @@ for frame in range(1,241):
 
 for key, points in travel.items():
     assert all(a<=c+.00001 for a,c in zip(points[:43],points[1:44]))
-    assert all(a>=c-.00001 for a,c in zip(points[43:],points[44:]))
+    assert all(a>=c-.00001 for a,c in zip(points[71:],points[72:]))
     print(key,'outer sill point at boarding',round(points[43],3))
-print('PASS',len(sweep),'distinct door poses, 240 frames,',240*len(aim),'clear sight rays,',
-      'ram centres (mm)',round(min(lengths)*1000,2),round(max(lengths)*1000,2))
+exec(compile(Path(__file__).with_name('check_access.py').read_text(), 'check_access.py', 'exec'))
+print('PASS',len(sweep),'distinct door poses, 240 frames,',240*len(aim),'clear sight rays')

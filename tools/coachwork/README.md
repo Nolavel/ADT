@@ -181,18 +181,18 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-19 coupe study
+## pipilazio ordinata PO-20 coupe study
 
 This is a Blender 4.3.2 look and motion study. Blackrock remains the playable car.
 Use a fresh directory outside the import tree. Regeneration replaces the generated files.
 From the project root:
 
 ```sh
-export OUT="$PWD/../PO19"
+export OUT="$PWD/../PO20"
 VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
-blender -b "$OUT/PO19.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
+blender -b "$OUT/PO20.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
 ```
 
 Set `PROOFS="Pilot Cabin Departure Boarding Tail Vector Crown Joint Cradle"` on the flight.py command for
@@ -202,11 +202,11 @@ The lighting rig and dock live in separate collections. Unhide the dock in the
 viewport to inspect the lighting geometry. The generated file needs no external assets.
 
 For matched inspection shots, run this on the saved blend. The same script
-also reads a PO-18 file. Keep the same lens, frame and lighting for comparisons.
+also reads PO-18 and PO-19 files. Keep the same lens, frame and lighting for comparisons.
 It writes PNG files and leaves the saved model alone.
 
 ```sh
-STUDIO="Glass Frame Side Whole" PCT=69 SAMPLES=56 blender -b "$OUT/PO19.blend" --python-exit-code 1 -P tools/coachwork/coach_studio.py
+STUDIO="Glass Entry Hinge Scan Reader Latch Tread" PCT=69 SAMPLES=56 blender -b "$OUT/PO20.blend" --python-exit-code 1 -P tools/coachwork/coach_studio.py
 ```
 
 - `apertures.py` cuts the fixed skin and two leaves from the PO-16 shell.
@@ -215,30 +215,62 @@ STUDIO="Glass Frame Side Whole" PCT=69 SAMPLES=56 blender -b "$OUT/PO19.blend" -
   The pane has its own transverse crown and normals. It travels with its leaf.
   The inner pressing, edge return and elastomer sit on the door. The mating
   shelf and rail stay on the body. Check the fit again after any shell change.
-- `flight.py` builds two independent roof pivots (`Leaf L` and `Leaf R`), the
-  roof bows and headers, concentric slides, a pair of rams per door, four seats
-  and four lift units. The latch and exterior release are modelled in a
-  released position. Neither responds to player input. Local +Y
-  points forward and duct +Z gives the reaction direction. `Trunnion` pitches
-  about X and `Duct` rolls about local Y inside the fork. FL/FR/RL/RR identify
-  the four engines only.
-- `instruments.py` builds the controls, wiring and wear materials. The yoke follows
-  the manoeuvre. The displays are static illustrations without authority over
-  IrisAccess, boarding or flight. `dock.py` sets the cameras, lights and compositing.
-  Check visibility from `Pilot`. The offset `Cabin` lens is a passenger view.
-- Play 1–240 at 24 fps. Both doors open to 102° at 40–50, close by 83 and stay
-  shut. At 120 the ducts pitch forward by 23°. At 158 the front
-  and rear pairs bias right and left respectively for yaw. At 198 they pitch
-  back by 21° for braking. Frame 240 returns to balanced hover.
-- `check_flight.py` tests both trimmed doors and rams against the fixed skin
-  and guides at each distinct sampled pose. It checks the seal against its ledge at closure,
-  four glass sections per side, hinge clearance, sill travel, ram alignment, duct and cradle envelopes in the wells, bearing
-  clearance and reaction directions at manoeuvre markers. Rays from `Pilot`
-  check the yoke against the left gauge, four bar rows and both horizon tapes
-  on all 240 frames. Sill height tracks one point on the exterior. Two other
-  rays report the height under the open leaf, relative to the object origin.
-  Lift, drag, loads, other eye positions, occupant clearance
-  and in-game performance are outside this study.
+- `flight.py` builds two upward-only leaves, the drive in the roof bow,
+  paired curved slides and keepers, the moving catches, a 2+2 cabin and four lift
+  units. +Y points forward, duct +Z indicates reaction. The trunnions pitch
+  around X and the ducts roll about their local Y. FL/FR/RL/RR refer to lift units.
+- `instruments.py` builds the pilot station. Its displays are illustrations.
+  The service bank has a cantilever to the dash. `dock.py` puts the deck at
+  Z = −0.42 m, matching HoverCar.RIDE_HEIGHT on a flat pad.
+- The default take shows both sides to expose interference. To review a single
+  arrival or refusal run just the flight build with `SCAN=L`, `SCAN=R` or
+  `SCAN=DENY`, using a fresh output folder. Run the full regression on
+  the standard `SCAN=LR` take. There are no callbacks needed at playback.
+- At 24 fps the reader answers at 8. The pull emerges, the pawl swings clear
+  of the keeper at 13 and the door lifts to 102° by 42. The four-bar tread
+  stays level. Wait until both reach their stops before boarding. Both return
+  after 72 and the catch closes by 107. Thrust at 120, yaw at 158, braking at
+  198, hover at 240. These are review timings. There is no live obstruction
+  sensor in the saved animation.
+
+### Where to stand and what opens a door
+
+The reader is on the **fixed rear quarter**, just behind each door handle.
+`Iris optic L/R` look along local +Z at `Eye station L/R`. The nominal eye is
+1.692 m above deck (1.8 × BodyMetrics.EYE_RATIO) at X = ±1.92 m and Y = −0.43 m.
+Use the exterior handle as the landmark. Stay clear of the door until it rises.
+
+`iris_trial.py` is a Blender design test. It takes a parked flag, line of sight,
+an eye point, gaze and a simulated permission answer. Require the same side,
+|X| ≥ 1.91 m, range 0.85–1.4 m, a 14° half-angle and gaze within 18° for
+one third of a second without interruption. The trial emits at most one
+release. It never queries an account. A refusal keeps the step and pawl home.
+
+**Current Godot behaviour is different.** `world/ways/hover_car.gd` opens Blackrock
+on proximity through `_get_doorway()` and `_update_doors()`. Its IrisAccess has
+a billboard over the car. The first paid read is in `_on_driver_changed()` on
+DriverSeat.taken. Holding F initiates the seat transition. The meter reads
+again after each fare interval. A future coupe integration should preflight
+access without charging bystanders, keep the driver fare and debt in one
+existing transaction and never require a scan to exit. Retain Sitting and
+Seats. Do not reuse the 1.55 m Blackrock exit point inside this door sweep.
+The old four-leaf mesh and seat offsets do not fit these hinges or seats.
+
+### What the checks cover
+
+`check_flight.py` verifies the saved assembly, fitted glazing, both moving
+leaves, pawls, indicators of drive travel, bearings, engine wells and 240 frames
+of sight lines to both scales past the yoke. `check_access.py` runs in the
+same pass. It tests the reader, a blocked line, interrupted gaze, refusal,
+waiting capsule, tread sweep and the keeper exit slot. A clearance buck
+probes head, trunk and boots separately through each open front doorway.
+The seated leg check uses two 420 mm segments per leg, at a fixed pose.
+These are geometric samples. No PersonRig, clothing, connected whole-body
+motion, rear-row access, strength, aerodynamics or in-game performance signoff.
+Before replacing Blackrock, verify the player transition on an actual dock,
+the exit when the other side is blocked, a fold-forward front seat for
+rear access and clearance with a backpack. Keep the interaction paused
+while a body is in the opening.
 
 Lighting references: [Jordan Cronenweth on practicals and off-camera neon](https://theasc.com/article/blade-runner-cronenweths-photography/)
 and the [1982 spinner switch panel](https://propstoreauction.com/lot-details/index/catalog/359/lot/119552).

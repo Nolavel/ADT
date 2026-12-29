@@ -543,6 +543,9 @@ def patch(name,fn,seal=.004):
     line(name+' seal',rim,seal)
 def screen(u,v):
     width=.569+.153*v-.081*(1-v)**6-.042*v**9
+    # Keep the cowl corners on datum. Let the screen wrap farther
+    # over the side rail and carry more of the tint up to the header.
+    width+=.0064*(1-v**6)+.005*(1-v)**3
     return u*width,(.071+.046*u**2+.064*u**8)*(1-v)+(1.148-.187*u*u-.05*u**8)*v
 def backlight(u,v):
     # Cubic sides sweep from the shallow roof arc to a near-vertical

@@ -1,4 +1,4 @@
-"""PO-19. Build an articulated lighting study from apertures.py's Press.blend."""
+"""PO-20. Build an articulated lighting study from apertures.py's Press.blend."""
 import os
 from pathlib import Path
 from math import cos, sin, radians as rad, pi, tau
@@ -11,7 +11,7 @@ from mathutils.bvhtree import BVHTree
 out = Path(os.environ['OUT']).resolve()
 out.mkdir(exist_ok=True, parents=True)
 sc = b.context.scene
-assert sc.get('PO19 apertures')
+assert sc.get('PO20 apertures')
 sc.frame_start, sc.frame_end = 1, 240
 sc.render.fps = 24
 zero = (0, 0, 0)
@@ -20,7 +20,7 @@ rng = random.Random(17)
 
 
 def group(name):
-    c = b.data.collections.new('19 | '+name)
+    c = b.data.collections.new('20 | '+name)
     sc.collection.children.link(c)
     return c
 
@@ -188,7 +188,8 @@ nt.links.new(clear.outputs[0], mix.inputs[1])
 nt.links.new(nt.nodes['Principled BSDF'].outputs[0], mix.inputs[2])
 nt.links.new(mix.outputs[0], nt.nodes['Material Output'].inputs[0])
 
-for f, name in [(1,'Standby'),(44,'Boarding'),(86,'Sealed'),(120,'Thrust +Y'),
+for f, name in [(1,'Acquire'),(8,'Accepted'),(13,'Released'),(44,'Boarding'),
+                (72,'Clear'),(107,'Sealed'),(120,'Thrust +Y'),
                 (158,'Right turn'),(198,'Brake'),(240,'Hover')]:
     sc.timeline_markers.new(name, frame=f)
 
@@ -221,7 +222,7 @@ def bedding(name, panel, x, width, bottom, side, parent=None):
 dark_chrome = surface('Black chrome',(.13,.161,.178),.24,.77)
 
 
-def flush_pull(key,side,carrier):
+def flush_pull(key,side,carrier,release):
     # The pull and its gasket drape over the high shoulder along the belt.
     mesh = b.data.objects['Pressing '+key].data
     bvh = BVHTree.FromPolygons([p.co for p in mesh.vertices],
@@ -247,12 +248,21 @@ def flush_pull(key,side,carrier):
                     fs.append((n-8,n,n+1,n-7) if side>0 else (n-7,n+1,n,n-8))
         d = b.data.meshes.new(name)
         d.from_pydata(vs,[],fs)
-        skin(d,name,mat,zero,carrier,zero,0,True)
+        return skin(d,name,mat,zero,carrier,zero,0,True)
 
     pad('Release pocket '+key,.176,.028,0,.0016,seal)
-    pad('Flush pull '+key,.145,.015,.002,.0013,dark_chrome)
-    pipe('Grip edge',[[station(y/1000,.004,.00395) for y in range(-58,60,3)]],
+    pull = pad('Flush pull '+key,.145,.015,.002,.0013,dark_chrome)
+    edge = pipe('Grip edge',[[station(y/1000,.004,.00395) for y in range(-58,60,3)]],
          .00076,chrome,carrier)
+
+
+    # The handle rotates out about its forward end while the bolt withdraws.
+    hinge = pivot('Release spindle '+key,station(.071,0,.001),carrier)
+    for o in (pull,edge):
+        o.parent = hinge
+        o.location = -hinge.location
+    if release:
+        motion(hinge,2,[(1,0),(8,0),(13,side*6),(20,side*6),(26,0)])
 
 
 def roof_structure(side):
@@ -283,7 +293,36 @@ def roof_structure(side):
             drum('Roof bolt',(side*.385,y+dy,z-.022),.006,.005,steel,None,zero,.001,6)
 
 
-def latch(key,side,carrier):
+def roof_drive(key,side,leaf):
+    # A transmission sits between two fixed guides. Each capstan runs
+    # on the inside of the moving arc at 30 degrees to vertical.
+    # The tongue sweeps from [-78,46] to [24,148], in degrees.
+    drum('Roof motor '+key,(side*.442,-.2495,1.269),.019,.164,black,None,Y,.002)
+    for y in (-.321,-.178):
+        drum('Drive collar',(side*.442,y,1.269),.020,.013,steel,None,Y,.001)
+        box('Drive mount',(side*.415,y,1.277),(.058,.022,.034),black,.005)
+        drum('Mount cap',(side*.418,y,1.258),.006,.006,steel,None,zero,.001,6)
+    distance = .057
+    r = .010
+    x,z = .475+distance*.5, 1.316-distance*cos(pi/6)
+    for y in (-.359,-.14):
+        for j in (-1,1):
+            box('Drive cheek',(side*.469,y+j*.036,1.268),(.094,.009,.026),black,.005)
+            drum('Drive cap',(side*x,y+j*.041,z),.006,.004,steel,None,Y,.0007,6)
+        drum('Drive axle',(side*x,y,z),.004,.067,steel,None,Y,.0004)
+        hub = pivot('Capstan '+key,(side*x,y,z))
+        drum('Traction wheel',zero,r,.010,grip,hub,Y,.00055)
+        drum('Roller index',(0,-.005,.006),.0015,.001,copper,hub,Y)
+        # The ring and internal roller turn in the same direction.
+        driver = hub.driver_add('rotation_euler',1).driver
+        v = driver.variables.new()
+        v.name,v.type = 'lift','SINGLE_PROP'
+        v.targets[0].id = leaf
+        v.targets[0].data_path = 'rotation_euler[1]'
+        driver.expression = 'lift * 6.7'
+
+
+def latch(key,side,carrier,release):
     # The keeper projects forward from the fixed quarter into the fork.
     # A clear slot along the tangent lets the door peel off the pin.
     box('Strike foot '+key,(side*.889,-.747,.729),(.078,.024,.104),black,.008)
@@ -299,15 +338,27 @@ def latch(key,side,carrier):
     for d in [-1,1]:
         box('Latch guide',(side*(.874-.008*d),-.676,.733+.0115*d),
             (.043,.013,.008),steel,.002,carrier,(0,-side*.609,0))
+    # A rotating pawl blocks the keeper's exit in the closed position.
+    # The pawl runs forward of the fixed guide cheek in a separate plane.
+    pin = (side*.853,-.664,.7355)
+    axle = pivot('Latch spindle '+key,pin,carrier,(0,-side*.594,0))
+    drum('Pawl bearing',(0,-.008,0),.0045,.021,steel,axle,Y,.0005)
+    fork = pivot('Pawl '+key,zero,axle)
+    box('Pawl finger '+key,(0,0,-.009),(.006,.005,.023),copper,.0016,fork)
+    drum('Pawl nut',(0,.003,0),.003,.003,chrome,fork,Y,.0004,6)
+    if release:
+        motion(fork,1,[(1,0),(8,0),(13,side*88),(102,side*88),(107,0)])
     trim('Pin cover',.889,-.619,.74,(.009,.049,.044),grip,.003)
     trim('Door bolster',.820,.038,.711,(.023,1.12,.156),crash,.03)
     trim('Door bridge',.862,-.549,.716,(.089,.182,.102),black,.026)
 
 
+exec(compile(Path(__file__).with_name('access.py').read_text(), 'access.py', 'exec'))
+
 # Two roof-hinged leaves. Each rigid assembly includes the glass, reveal,
 # seals and door card. The hinge sits over the continuous roof spine.
 for key,side in [('L',-1),('R',1)]:
-    current = b.data.collections['19 | '+key]
+    current = b.data.collections['20 | '+key]
     origin = V((side*.475,-.257,1.316))
     leaf = pivot('Leaf '+key,origin)
     for child in list(current.objects):
@@ -320,8 +371,10 @@ for key,side in [('L',-1),('R',1)]:
     def trim(name,x,y,z,dims,mat,edge):
         return box(name,(side*x,y,z),dims,mat,edge,carrier)
     roof_structure(side)
-    flush_pull(key,side,carrier)
-    latch(key,side,carrier)
+    release = iris_head(key,side)
+    flush_pull(key,side,carrier,release)
+    latch(key,side,carrier,release)
+    boarding_step(key,side,release)
     for n in ('Reveal lip','Aperture welt'):
         obj = b.data.objects[n+' '+key]
         obj.data.materials[0] = dark_chrome if n=='Reveal lip' else grip
@@ -337,50 +390,42 @@ for key,side in [('L',-1),('R',1)]:
         trim('Speaker',.759,.452,.511+i*.009,(.006,.195,.004),ink,.001)
     trim('Step light',.757,-.144,.49,(.012,.21,.012),amber,.004)
     trim('Kick plate',.766,-.146,.543,(.019,.675,.064),black,.009)
-    for y in (-.423,-.075):
-        shoe = pivot('Rail pin '+key,(side*.45,y,1.174))
-        eye = pivot('Door pin '+key,(side*.584,y,1.077),carrier)
-        for pin,other,length,radius,mat in [(shoe,eye,.156,.013,black),(eye,shoe,.156,.006,chrome)]:
-            drum('Clevis',zero,.015,.042,steel,pin,Y,.003)
-            cyl = pivot('Bearing',zero,pin)
-            track = cyl.constraints.new('DAMPED_TRACK')
-            track.target,track.track_axis = other,'TRACK_Z'
-            drum('Piston',(0,0,length/2),radius,length,mat,cyl,zero,.001)
-            if pin==shoe:
-                drum('Seal collar',(0,0,length-.014),.016,.023,steel,cyl,zero,.003)
-                drum('Oil ring',(0,0,length-.006),.017,.004,copper,cyl,zero,.001)
-                # The centre section floats halfway along the line of action.
-                sleeve = pivot('Intermediate stage',zero,cyl)
-                follow = sleeve.constraints.new('COPY_LOCATION')
-                follow.target,follow.influence = eye,.5
-                drum('Sleeve',zero,.009,.13,steel,sleeve,zero,.0015)
-                drum('Wiper',(0,0,.059),.011,.009,copper,sleeve,zero,.001)
-        for j in [-1,1]:
-            box('Spar lug',(side*.442,y+j*.021,1.227),(.023,.009,.131),black,.004)
-            box('Lug foot',(side*.413,y+j*.021,1.279),(.080,.012,.029),steel,.004)
-            box('Hinge shoe',(side*.566,y+j*.021,1.157),(.023,.009,.176),
-                steel,.004,carrier,(0,-side*.278,0))
-            drum('Clevis cap',(side*.584,y+j*.026,1.077),.01,.005,copper,carrier,Y,.001,6)
-        trim('Shoe foot',.538,y,1.24,(.046,.065,.041),steel,.009)
+    roof_drive(key,side,leaf)
     # Follow the roof across the opening with a short headliner and a metal
     # backing strip. The fixed member lies between the two moving returns.
     box('Roof spar',(side*.346,-.249,1.285),(.096,.555,.046),crash,.018)
     bedding('Roof bed','Fixed',.357,.072,1.301,side)
     box('Hinge carrier',(side*.543,-.246,1.242),(.04,.489,.036),black,.014,carrier)
     bedding('Carrier bed',key,.546,.035,1.252,side,carrier)
-    # A concealed circular slide shares the virtual roof axis. The tongue
-    # runs between the two cheeks so no exposed pin interrupts the crown.
+    # A forged sector in each shoe. The two wear strips run outboard of
+    # the capstan. Only the centre track is part of the drive surface.
     for y in (-.359,-.14):
-        def race(offset, start, end):
-            return [(origin.x+side*.072*sin(rad(a)),y+offset,origin.z-.072*cos(rad(a)))
+        def race(offset,start,end,r=.072):
+            return [(origin.x+side*r*sin(rad(a)),y+offset,origin.z-r*cos(rad(a)))
                     for a in range(start,end+1,2)]
         for j in (-1,1):
-            pipe('Slide liner',[race(j*.007,-68,38)],.0018,grip)
-            pipe('Roof guide',[race(j*.014,-68,38)],.0055,steel)
-            box('Guide foot',(side*.402,y+j*.014,1.274),(.04,.011,.043),black,.004)
-        pipe('Hinge tongue',[race(0,-78,46)],.005,copper,carrier)
-        trim('Runner',.529,y,1.256,(.029,.008,.035),steel,.003)
-    motion(leaf,1,[(1,0),(6,0),(40,-side*102),(50,-side*102),(83,0),(240,0)])
+            pipe('Slide liner',[race(j*.0205,-68,38)],.0018,grip)
+            pipe('Roof guide',[race(j*.027,-68,38)],.0055,steel)
+            box('Guide foot',(side*.402,y+j*.027,1.274),(.04,.011,.043),black,.004)
+            pipe('Slide insert',[race(j*.012,-76,45,.0779)],.0012,copper,carrier)
+        # Slide across the centre of the two bearing cheeks.
+        vs,fs = [],[]
+        for j,a in enumerate(range(-78,47,2)):
+            for w,r in ((-.018,.0673),(-.018,.078),(.018,.078),(.018,.0673)):
+                vs.append((origin.x+side*r*sin(rad(a)),y+w,origin.z-r*cos(rad(a))))
+            if j:
+                for k in range(4):
+                    p,q = 4*j+k,4*j+(k+1)%4
+                    fs.append((p-4,q-4,q,p))
+        fs.extend([(3,2,1,0),tuple(range(len(vs)-4,len(vs)))])
+        tongue = b.data.meshes.new('Sector')
+        tongue.from_pydata(vs,[],fs if side>0 else [f[::-1] for f in fs])
+        skin(tongue,'Hinge tongue',steel,zero,carrier,zero,.0013)
+        trim('Runner',.529,y,1.256,(.029,.036,.035),steel,.003)
+        for j in (-1,1):
+            drum('Runner stud',(side*.537,y+j*.012,1.239),.0042,.006,black,carrier,zero,.001,6)
+    if release:
+        motion(leaf,1,[(1,0),(14,0),(42,-side*102),(72,-side*102),(101,0),(240,0)])
 
 
 current = group('Pressure cell')
@@ -417,7 +462,7 @@ box('Armrest',(0,-.135,.558),(.23,.454,.078),vinyl,.032)
 
 # Tilt the entire duct about the transverse trunnion, then bias the two
 # stations differently for yaw. The local +Z axis is the reaction vector.
-pitch = [(1,0),(86,0),(120,-23),(158,-12),(198,21),(240,0)]
+pitch = [(1,0),(108,0),(120,-23),(158,-12),(198,21),(240,0)]
 for station,y in [('F',1.414),('R',-1.38)]:
     for side in (-1,1):
         key = station + ('L' if side < 0 else 'R')
@@ -516,9 +561,9 @@ for station,y in [('F',1.414),('R',-1.38)]:
         motion(fork,0,pitch)
         rest = -side*31
         yaw = 14 if station=='F' else -4
-        motion(duct,1,[(1,rest),(86,rest),(120,-side*20),(158,-side*24+yaw),
+        motion(duct,1,[(1,rest),(108,rest),(120,-side*20),(158,-side*24+yaw),
                        (198,-side*28),(240,rest)])
-        motion(rotor,2,[(1,0),(86,side*480),(158,side*2160),(240,side*3150)])
+        motion(rotor,2,[(1,0),(108,side*480),(158,side*2160),(240,side*3150)])
 
 
 # The studio file is independently editable, without a dependency at playback.
