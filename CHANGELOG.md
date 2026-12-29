@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Step 4A: Live-Street Torn-Ink Inventory & Pockets (`[I]`) (`ui/inventory/`)
+
+Added the live-street `ON PERSON` inventory sheet (`[I]`) unified with the accepted torn India-ink + warm paper/brass UI standard (`docs/visual_language.md` §10):
+- Added [`ui/inventory/inventory_sheet.tscn`](ui/inventory/inventory_sheet.tscn) and [`InventorySheet`](ui/inventory/inventory_sheet.gd) registered in [`world.gd`](world/world.gd): opens right of the hero over the live, unobstructed 3D street (no dark curtain, no pause freeze) using a double-wash [`hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader) backing and the exact column grid of `Settings` / `VolumeRows`.
+- Displays `ON BODY` (hands, worn garments, back gear, garment pockets with free-pocket summary) and `PACK AND CREDIT` (`IrisRecords` `EYE` balance, `TRANSIT TOKEN` count, weighted pack items, brass/brick weight hairline `kg / 30 kg`); clicking any drawable weapon/item directly calls `EquipmentComponent.draw()` / `holster()`, updating hands, 3D visuals, and `PlayerHUD` live.
+- Extended [`InputSystems`](core/input/input_systems.gd) with a clean live-overlay registry (`register_ui_overlay` / `unregister_ui_overlay` / `_close_top_ui_overlay`) so `InputSystems` remains the sole owner of `Input.mouse_mode`, blocks mouse-look and weapon fire while open, and closes the sheet cleanly on `[I]` or `[Esc]` without opening Pause behind it. Verified in Godot 4.8 `Forward+` (`stowed` & live `draw`), `0` errors, `0` orphans, `70/70` sounds.
+
+> *Добавлен живой экран инвентаря и карманов `ON PERSON` по `[I]` поверх не замороженной 3D-улицы (двойная рваная клякса справа от героя, сетка `ON BODY` + `PACK AND CREDIT`, баланс `EYE`, жетоны, латунная шкала веса и прямой клик `DRAW / HOLSTER` прямо в руки). В `InputSystems` добавлен реестр живых оверлеев — мышь и `[Esc]` управляются централизованно без конфликта с паузой. Принято по живым рендерам `Forward+` (`0` ошибок).*
+
 ## 2026-12-29 - UI Craft Polish (Steps 1–3): Unified Anchor Pin, Reticle Palette, Kinetic Kick/Parallax & Dry-Brush HUD Impact
 
 Completed the first three visual-craft polish passes across in-world affordances, menus, and HUD:
