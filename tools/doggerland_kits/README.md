@@ -32,12 +32,15 @@ beside the transfer (`Lift`), the hover in the workshop (`HoverCar`).
 
 | Kit | GLB | LOD0 (0–90 m) | LOD1 (90–240 m) | LOD2 (240–1200 m) |
 | --- | ---: | ---: | ---: | ---: |
-| `01 Tenement Hive` | 544 KB | 5 448 tris | 764 tris | 160 tris |
-| `02 Market Arcade` | 325 KB | 3 124 tris | 464 tris | 132 tris |
-| `03 Hover Repair Dock` | 402 KB | 3 756 tris | 708 tris | 360 tris |
-| `04 Utility Pump House` | 327 KB | 3 080 tris | 644 tris | 240 tris |
-| `05 Freight & Taxi Transfer` | 193 KB | 1 500 tris | 440 tris | 308 tris |
-| `06 Hydroponic & Condensate Stack` (`build_kit06.py`) | 632 KB | 5 672 tris | 1 284 tris | 540 tris |
+| `01 Tenement Hive` (`tenement_hive.glb`) | 544 KB | 5 448 tris | 764 tris | 160 tris |
+| `02 Market Arcade` (`market_arcade.glb`) | 325 KB | 3 124 tris | 464 tris | 132 tris |
+| `03 Hover Repair Dock` (`hover_repair_dock.glb`) | 402 KB | 3 756 tris | 708 tris | 360 tris |
+| `04 Utility Pump House` (`utility_pump_house.glb`) | 327 KB | 3 080 tris | 644 tris | 240 tris |
+| `05 Freight & Taxi Transfer` (`freight_taxi_transfer.glb`) | 193 KB | 1 500 tris | 440 tris | 308 tris |
+| `06 Hydroponic & Condensate Stack` (`hydroponic_stack.glb`, `build_kit06.py`) | 632 KB | 5 672 tris | 1 284 tris | 540 tris |
+| `07 Heavy Repair Block` (`heavy_repair_bay.glb`, `build_kits_07_09.py`) | 273 KB | 2 336 tris | 560 tris | 312 tris |
+| `08 Aid Post / Med Clinic` (`med_clinic.glb`, `build_kits_07_09.py`) | 278 KB | 2 012 tris | 676 tris | 544 tris |
+| `09 Capsule Hotel` (`capsule_hotel.glb`, `build_kits_07_09.py`) | 445 KB | 3 520 tris | 1 228 tris | 420 tris |
 
 ### Landscape & Utility Props (`build_props.py`; the game draws LOD0 of all of a kind in one call, up to 260 m)
 

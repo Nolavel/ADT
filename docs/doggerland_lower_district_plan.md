@@ -34,6 +34,9 @@ its function**:
 | **04** | **Utility Pump House** | Windowless massive poured-concrete bunker with sloped buttresses | Flanged vertical manifold pipes with collars and valve wheel descending into rock, transformer cabinet, floor drain grate | **Twin cylindrical rusted cisterns** on braced steel legs, louvered exhaust stacks, service catwalk; **no pad** |
 | **05** | **Freight & Taxi Transfer** | Tall external steel-truss cargo lift tower attached to a 2-storey dispatch kiosk | Covered loading ledge, stacked crates, recessed dispatch booth window | **Rooftop `5 × 7 m` taxi pad** with pulsing amber mast beacon and direct shaft access |
 | **06** | **Hydroponic & Condensate Stack** *(west shore, beside the path round Maruyama)* | Taller 4–5 storey (`15.2 m` / `19.5 m` stack) vertical-ribbed food & condensate tower anchoring a 5-building west-shore cluster on both sides of the path (`04` fed by two pipe bridges, `02`, `05`, `01`) between `cty_010`/`cty_024`/`cty_025` | Battered concrete thermal plinth, proud armored airlock door, ration pickup window with tin awning, flanged brine pipes + grate | Sawtooth skylights, twin horizontal nutrient tanks, louvered penthouse, exhaust stack + beacon; **no pad** |
+| **07** | **Heavy Repair Block** *(north hub, `(+38, -293)`, stepped `-1.8 m`)* | Broad muscular `12.6 × 16.4 × 8.4 m` hover-truck hangar bay turned north onto its apron beside `CALDERA PATH`, away from the quiet clinic | External yellow portal gantry crane + hoist, ribbed `9 m` shutter, bumper bollards, oil drums, exhaust louvers | Sawtooth skylights + twin heavy exhaust stacks; **no pad** |
+| **08** | **Aid Post / Med Clinic** *(north hub, `(+12, -296)`)* | Clean pale weathered concrete civic block (`10.2 × 13.8 × 9.2 m`) with teal band and muted crimson cross lightboxes | Cantilevered porte-cochère canopy with cool-teal light, sliding triage glass entrance, waiting benches | **Rooftop `5 × 7 m` Med-Evac H-pad** with crimson cross overlay + twin cryo/O2 tanks |
+| **09** | **Capsule Hotel** *(north hub, `(-13, -296)`)* | Tallest Metabolist twin-core concrete spine (`9.2 × 13.6 × 16.4 m` / `19.2 m` mast) shielding north wind | Recessed warm lobby reception, awning, vertical glowing sign totem | 24 staggered cream/olive/rust sleeping pods with recessed portholes, cistern, stair bulkhead; **no pad** |
 
 ![Kit 06 architectural blueprint sheet](concepts/doggerland_lower/kit06_hydroponic_scheme.jpg)
 ![Kit 06 opposite-shore 3/4 view](concepts/doggerland_lower/kit06_opposite_shore_view.jpg)
@@ -55,6 +58,6 @@ Large readable industrial planes first (no micro-noise, no generic purple/cyan n
 
 ## Models
 
-`tools/doggerland_kits/`: five houses and four small things, `LOD0 / LOD1 / LOD2` each. What moves or
+`tools/doggerland_kits/`: nine functional houses (Kits 01–09) and four small things, `LOD0 / LOD1 / LOD2` each. What moves or
 serves somebody is not in them: the counter (`Stall`), the lift to the roof (`Lift`) and the hovers are the
 game's own. What a kit offers the quarter, its doors, roof, pad, bay and lamps, is in `DoggerlandKits`.
