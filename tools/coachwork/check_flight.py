@@ -1,4 +1,4 @@
-"""PO-18 Blender regression checks. Reopen the saved file before running."""
+"""PO-19 Blender regression checks. Reopen the saved file before running."""
 from math import cos, pi, radians
 import bpy as b
 from bpy_extras.object_utils import world_to_camera_view
@@ -9,7 +9,7 @@ scene = b.context.scene
 scene.frame_set(1)
 graph = b.context.evaluated_depsgraph_get()
 obs = b.data.objects
-assert scene['PO18 apertures'] and scene.frame_end == 240
+assert scene['PO19 apertures'] and scene.frame_end == 240
 assert not b.data.libraries and all(img.packed_file or not img.filepath for img in b.data.images)
 assert all(obs[k].type == 'CAMERA' for k in ('Pilot','Cabin','Boarding','Vector','Cradle','Departure','Tail'))
 assert {o.name for o in scene.objects if o.name.startswith('Leaf ')} == {'Leaf L','Leaf R'}
@@ -42,11 +42,67 @@ def collision_check(target, geo, matrix=None):
     assert not hits, (scene.frame_current,{names[j] for _,j in hits})
 
 
+def check_joint(key):
+    # Test the closed contact separately. A clear motion sweep alone
+    # cannot distinguish a seated gasket from one floating in space.
+    bead = obs['Door gasket '+key]
+    land = obs['Body rebate '+key]
+    target = BVHTree.FromObject(land,graph)
+    n = len(bead.data.vertices)//6
+    assert n>500 and len(land.data.vertices)==4*n
+    contact = [target.find_nearest(bead.matrix_world @ v.co)[3]
+               for v in bead.data.vertices[2*n:4*n]]
+    assert max(contact)<.00004, (key,max(contact))
+    assert land.parent is None and obs['Strike plate '+key].parent is None
+    assert obs['Flush pull '+key].parent==obs['Lining '+key]
+    assert obs['Latch cassette '+key].parent==obs['Lining '+key]
+    pane = obs['Glass '+key]
+    verts = [pane.matrix_world @ v.co for v in pane.data.vertices]
+    span = max(p.y for p in verts)-min(p.y for p in verts)
+    assert 1.62<span<1.68
+    assert 1.26<max(p.z for p in verts)<1.28
+    print(key,'seal samples',len(contact),'max stand-off mm',round(max(contact)*1000,5),
+          'glazing span mm',round(span*1000,2),flush=True)
+    for y in (.25,0,-.25,-.50):
+        xs = []
+        for edge in pane.data.edges:
+            a,c = edge.vertices
+            u,v = verts[a],verts[c]
+            if (u.y>y)!=(v.y>y):
+                xs.append(u.lerp(v,(y-u.y)/(v.y-u.y)))
+        lo = min(xs,key=lambda p:p.z)
+        height = lo.z+.025
+        strip = BVHTree.FromObject(pane,graph)
+        side = -1 if key=='L' else 1
+        top = strip.ray_cast((side,y,height),(-side,0,0),.7)[0]
+        rake = side*(lo.x-top.x)*1000
+        print(key,'Y mm',y*1000,'first 25 mm inward',round(rake,2),flush=True)
+        assert 7 < rake < 18
+    if key=='L':
+        # A ray at eye level must cross actual side glass along the beam.
+        eye = obs['Pilot'].matrix_world.translation
+        assert strip.ray_cast(eye,(-1,0,0),.55)[0] is not None
+
+
+def clearance(targets,geo,mat):
+    vertices,faces,names = geo
+    tree = BVHTree.FromPolygons([mat @ p for p in vertices],faces)
+    if scene.frame_current==40:
+        side = -1 if mat.translation.x<0 else 1
+        for x in (.72,1.10):
+            pt,_,face,_ = tree.ray_cast((side*x,0,0),(0,0,1))
+            assert pt and pt.z>1.57, (x,pt)
+            print('open leaf at X',side*x,names[face],round(pt.z,3),'m above origin',flush=True)
+    for target in targets:
+        hits = target.overlap(tree)
+        assert not hits, (scene.frame_current,{names[j] for _,j in hits})
+
+
 fixed = BVHTree.FromObject(obs['Pressing Fixed'],graph)
 corners = ['FL','FR','RL','RR']
-doors, rams, travel, guides = {}, {}, {}, {}
+doors, rams, travel, guides, seat, unsealed = {}, {}, {}, {}, {}, {}
 inside = geometry(o for c in ('Pressure cell','Flight instruments')
-                  for o in b.data.collections['18 | '+c].objects)
+                  for o in b.data.collections['19 | '+c].objects)
 collision_check(fixed,inside)
 interior = BVHTree.FromPolygons(*inside[:2])
 for key in ('L','R'):
@@ -54,10 +110,11 @@ for key in ('L','R'):
     panel = obs['Pressing '+key]
     assert all(obs[n+' '+key].parent == leaf for n in (
         'Pressing','Glass','Door return','Window surround','Window seal','Door gasket'))
-    for n in ('Window seal','Door gasket'):
+    for n in ('Window seal','Reveal lip'):
         splines = obs[n+' '+key].data.splines
         assert len(splines)==1 and splines[0].use_cyclic_u
     assert panel.data.has_custom_normals
+    check_joint(key)
     pins = [o for o in obs['Lining '+key].children if o.name.startswith('Door pin ')]
     assert len(pins)==2
     rams[key] = []
@@ -74,13 +131,28 @@ for key in ('L','R'):
     rigid = set(leaf.children_recursive)-links
     doors[key] = (geometry(rigid,leaf),links,
                   min((p.co.copy() for p in panel.data.vertices),key=lambda p:p.z))
+    # Furniture in the same moving assembly must not break through its
+    # outer paint or the side glass. Allow contact at the fitted trim.
+    outside = BVHTree.FromPolygons(*geometry([panel,obs['Glass '+key]])[:2])
+    fixtures = [o for o in obs['Lining '+key].children_recursive
+                if not o.name.startswith(('Release pocket','Flush pull','Grip edge'))]
+    collision_check(outside,geometry(fixtures))
     travel[key] = []
+    seat[key] = BVHTree.FromObject(obs['Body rebate '+key],graph)
+    unsealed[key] = geometry(rigid-{obs['Door gasket '+key]},leaf)
     collision_check(interior,doors[key][0],leaf.matrix_world)
     rails = geometry(o for o in leaf.users_collection[0].objects
                      if o.name.startswith(('Spar lug','Lug foot','Roof guide','Guide foot',
-                                           'Roof bed','Roof spar')))
+                                           'Roof bed','Roof spar','Roof bow','Header',
+                                           'Strike','Slide liner','Roof bolt')))
     collision_check(fixed,rails)
-    guides[key] = BVHTree.FromPolygons(*rails[:2])
+    set_rails = set(rails[2])
+    statics = [obs[n+' '+key] for n in ('Aperture rail','Aperture welt')]
+    collision_check(fixed,geometry(statics))
+    collision_check(fixed,geometry([obs['Body rebate '+key]]))
+    guides[key] = BVHTree.FromPolygons(*geometry(
+        statics+[obs['Windscreen'],obs['Backlight']]+
+        [o for o in leaf.users_collection[0].objects if o.name in set_rails])[:2])
 
 pilot, yoke = obs['Pilot'],obs['Yoke | pitch']
 eye = pilot.matrix_world.translation
@@ -154,11 +226,16 @@ for frame in range(1,241):
         token = (key,round(angle,7))
         if token not in sweep:
             sweep.add(token)
-            collision_check(fixed,rigid,leaf.matrix_world)
-            collision_check(guides[key],rigid,leaf.matrix_world)
+            targets = [fixed,guides[key],interior]
+            if angle>0:
+                targets.append(seat[key])
+            else:
+                collision_check(seat[key],unsealed[key],leaf.matrix_world)
+            clearance(targets,rigid,leaf.matrix_world)
             moving = geometry(links)
             collision_check(fixed,moving)
             collision_check(guides[key],moving)
+            collision_check(seat[key],moving)
             collision_check(BVHTree.FromPolygons(*geometry([panel])[:2]),moving)
             for base,pin,bore,rod,sleeve in rams[key]:
                 a,c = base.matrix_world.translation,pin.matrix_world.translation
@@ -187,6 +264,6 @@ for frame in range(1,241):
 for key, points in travel.items():
     assert all(a<=c+.00001 for a,c in zip(points[:43],points[1:44]))
     assert all(a>=c-.00001 for a,c in zip(points[43:],points[44:]))
-    print(key,'sill height at boarding',round(points[43],3))
+    print(key,'outer sill point at boarding',round(points[43],3))
 print('PASS',len(sweep),'distinct door poses, 240 frames,',240*len(aim),'clear sight rays,',
       'ram centres (mm)',round(min(lengths)*1000,2),round(max(lengths)*1000,2))

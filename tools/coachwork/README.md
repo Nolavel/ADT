@@ -181,18 +181,18 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-18 coupe study
+## pipilazio ordinata PO-19 coupe study
 
 This is a Blender 4.3.2 look and motion study. Blackrock remains the playable car.
 Use a fresh directory outside the import tree. Regeneration replaces the generated files.
 From the project root:
 
 ```sh
-export OUT="$PWD/../PO18"
+export OUT="$PWD/../PO19"
 VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
-blender -b "$OUT/PO18.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
+blender -b "$OUT/PO19.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
 ```
 
 Set `PROOFS="Pilot Cabin Departure Boarding Tail Vector Crown Joint Cradle"` on the flight.py command for
@@ -201,11 +201,24 @@ replacing the study. The optional `Flank` and `Proof` cameras show the door trav
 The lighting rig and dock live in separate collections. Unhide the dock in the
 viewport to inspect the lighting geometry. The generated file needs no external assets.
 
-- `apertures.py` lays two periodic spline contours on each side of the PO-16 shell.
-  The door, side glass and fixed skin inherit normals from the same surface.
-  Change the roof or shoulder in form.py before recutting the shell.
+For matched inspection shots, run this on the saved blend. The same script
+also reads a PO-18 file. Keep the same lens, frame and lighting for comparisons.
+It writes PNG files and leaves the saved model alone.
+
+```sh
+STUDIO="Glass Frame Side Whole" PCT=69 SAMPLES=56 blender -b "$OUT/PO19.blend" --python-exit-code 1 -P tools/coachwork/coach_studio.py
+```
+
+- `apertures.py` cuts the fixed skin and two leaves from the PO-16 shell.
+  The longitudinal stations of the window and its cross-car rake are independent.
+  Edit `window` to move the outline and `battens` to fair the bonded glass.
+  The pane has its own transverse crown and normals. It travels with its leaf.
+  The inner pressing, edge return and elastomer sit on the door. The mating
+  shelf and rail stay on the body. Check the fit again after any shell change.
 - `flight.py` builds two independent roof pivots (`Leaf L` and `Leaf R`), the
-  concentric slides, two rams per door, four seats and four lift units. Local +Y
+  roof bows and headers, concentric slides, a pair of rams per door, four seats
+  and four lift units. The latch and exterior release are modelled in a
+  released position. Neither responds to player input. Local +Y
   points forward and duct +Z gives the reaction direction. `Trunnion` pitches
   about X and `Duct` rolls about local Y inside the fork. FL/FR/RL/RR identify
   the four engines only.
@@ -218,11 +231,13 @@ viewport to inspect the lighting geometry. The generated file needs no external 
   and rear pairs bias right and left respectively for yaw. At 198 they pitch
   back by 21° for braking. Frame 240 returns to balanced hover.
 - `check_flight.py` tests both trimmed doors and rams against the fixed skin
-  and guides at each distinct sampled pose. It checks closed door clearance,
-  sill travel, ram alignment, duct and cradle envelopes in the wells, bearing
+  and guides at each distinct sampled pose. It checks the seal against its ledge at closure,
+  four glass sections per side, hinge clearance, sill travel, ram alignment, duct and cradle envelopes in the wells, bearing
   clearance and reaction directions at manoeuvre markers. Rays from `Pilot`
   check the yoke against the left gauge, four bar rows and both horizon tapes
-  on all 240 frames. Lift, drag, loads, other eye positions, occupant clearance
+  on all 240 frames. Sill height tracks one point on the exterior. Two other
+  rays report the height under the open leaf, relative to the object origin.
+  Lift, drag, loads, other eye positions, occupant clearance
   and in-game performance are outside this study.
 
 Lighting references: [Jordan Cronenweth on practicals and off-camera neon](https://theasc.com/article/blade-runner-cronenweths-photography/)

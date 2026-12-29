@@ -1,5 +1,6 @@
-"""Cut the PO-18 coupe on the original subdivision surface, in metres."""
+"""Cut the PO-19 coupe on the original subdivision surface, in metres."""
 import os
+from math import copysign
 from pathlib import Path
 import bpy as b
 import bmesh
@@ -108,20 +109,71 @@ class Contour:
         return (q-p).dot(self.normals[i])
 
 
-# An uninterrupted roof rail and a long rounded lower return ahead of the
-# haunch. Neither contour crosses the front or rear glazing.
-door = Contour([(-.46,.516),(-.218,.499),(.012,.506),(.127,.534),
-                (.207,.621),(.31,.732),(.443,.827),(.55,.897),
-                (.653,.98),(.748,1.079),(.838,1.22),(.842,1.465),
-                (.82,1.738),(.778,1.884),(.681,1.933),(.306,1.947),
-                (-.30,1.942),(-.607,1.924),(-.718,1.853),(-.781,1.656),
-                (-.853,1.398),(-.898,1.16),(-.898,.982),(-.83,.786),
-                (-.721,.617),(-.61,.542)])
-glass = Contour([(-.45,.75),(-.21,.719),(.022,.756),(.197,.799),
-                 (.34,.835),(.457,.893),(.56,.958),(.638,1.024),
-                 (.671,1.068),(.635,1.087),(.476,1.112),(.25,1.138),
-                 (-.08,1.16),(-.36,1.159),(-.692,1.142),(-.818,1.102),
-                 (-.833,1.059),(-.799,.996),(-.71,.898),(-.59,.796)])
+# Station pairs in the developed strip (longitudinal Y, transverse arc).
+# The rear edge wraps the glass tip then leaves the high point of the wing free.
+door = Contour([(-.477,.510),(-.215,.498),(.012,.503),(.127,.534),
+                (.207,.625),(.31,.736),(.443,.832),(.55,.902),
+                (.667,.999),(.799,1.127),(.835,1.254),(.827,1.51),
+                (.799,1.762),(.766,1.881),(.657,1.935),(.292,1.945),
+                (-.278,1.942),(-.567,1.916),(-.673,1.834),(-.727,1.644),
+                (-.749,1.55),(-.764,1.48),(-.778,1.415),(-.796,1.35),
+                (-.823,1.302),(-.861,1.249),(-.897,1.199),(-.925,1.15),
+                (-.952,1.094),(-.977,1.03),(-1.004,.961),(-1.013,.893),
+                (-.977,.833),(-.91,.772),(-.764,.634),(-.625,.543)])
+
+
+# Fairing battens every 140 mm, in millimetres. Each has an offset,
+# rake and crown coefficient referenced to the rising belt. A cubic
+# blend between battens keeps the glass smooth across the entire door.
+battens = (
+    ( 656.0, -552.3,  180.6),
+    ( 697.0, -333.9,   10.8),
+    ( 717.9, -182.0,  -63.1),
+    ( 717.6, -119.0,  -48.6),
+    ( 715.7, -102.0,  -30.6),
+    ( 710.5,  -88.7,  -27.6),
+    ( 706.2,  -84.3,  -26.3),
+    ( 702.9,  -83.2,  -26.2),
+    ( 701.7,  -84.5,  -25.6),
+    ( 703.6,  -86.4,  -26.7),
+    ( 711.6,  -97.9,  -24.9),
+    ( 735.8,  -94.3,  -44.6),
+    ( 759.9, -125.6,  -41.2),
+    ( 729.7, -177.7,   22.9),
+    ( 712.9, -210.4,   59.1),
+)
+
+
+def pane_x(y,z):
+    u = (y+.98)/.14
+    j = min(max(int(u),0),len(battens)-4)
+    t = u-j
+    h = (z-1.021+.046*y)/.2
+    weights = ((1-t)**3,4-6*t*t+3*t**3,1+3*t+3*t*t-3*t**3,t**3)
+    return sum(w*(a+h*(b+h*c)) for w,(a,b,c) in zip(weights,battens[j:j+4]))/6000
+
+
+# Control the daylight opening in side elevation, independently of the metal.
+window = [(-.497,1.252),(-.285,1.274),(-.076,1.267),(.086,1.24),
+          (.255,1.195),(.444,1.129),(.58,1.070),(.657,1.03),
+          (.682,1.01),(.656,1.002),(.548,1.003),(.285,1.012),
+          (-.097,1.032),(-.444,1.049),(-.773,1.069),(-.915,1.083),
+          (-.961,1.093),(-.961,1.107),(-.929,1.135),(-.778,1.191),
+          (-.648,1.225)]
+# Opening in the sheet, including the rebate.
+glass = Contour([(y,pane_x(y,z)+.006+1.1*(1.32-z)) for y,z in window])
+
+
+def laminate(point):
+    # Solve the monotone section for the pane at a given transverse station.
+    u = developed(point).y*1.36
+    y,z = point.y,point.z
+    for _ in range(3):
+        x = pane_x(y,z)
+        z += (x+1.1*(1.32-z)-u)/(1.1+(x-pane_x(y,z+.0001))*10000)
+    return V((copysign(pane_x(y,z),point.x), y, z))
+
+
 # Refine only the two narrow cutting bands. No gap is made by pushing
 # vertices off the parent skin, including at either end of the roof joint.
 def near(v):
@@ -180,7 +232,7 @@ def emit(part, face, index):
     for j in face:
         if j not in ids:
             ids[j] = len(vs)
-            vs.append(points[j])
+            vs.append(laminate(points[j]) if part.startswith('Glass') else points[j])
     fs.append(tuple(ids[j] for j in face))
     mats.append(index)
 
@@ -204,7 +256,7 @@ bm.free()
 
 groups = {}
 for key in ('Fixed','L','R'):
-    groups[key] = b.data.collections.new('18 | '+key)
+    groups[key] = b.data.collections.new('19 | '+key)
     sc.collection.children.link(groups[key])
 
 
@@ -232,57 +284,108 @@ def rim_loops(mesh):
         yield loop
 
 
-def fold(key, mesh, ring, pane):
-    # Turn the outer sheet into a dark, recessed reveal. Carry a separate
-    # compression seal around the glass and a deeper return at the rocker.
-    name = ('Window surround ' if pane else 'Door return ')+key
-    vs, fs = [], []
-    stride = len(ring)
-    n = [mesh.vertices[i].normal.copy() for i in ring]
-    for t in (0,.08,.29,1):
-        for j,i in enumerate(ring):
-            v = mesh.vertices[i].co
-            depth = .015 if pane else .012+.042*max(0,min(1,(1.025-v.z)/.45))
-            # Keep both shut faces tapered away from the adjacent fixed skin.
-            taper = .0 if pane else v.y*min(1,max(0,(1.16-v.z)/.23))
-            vs.append(v - n[j]*depth*t - V((0,taper*depth*.59*t,0)))
-    for k in range(3):
-        for j in range(stride):
-            a = k*stride+j
-            c = k*stride+(j+1)%stride
-            fs.append((a,c,c+stride,a+stride))
-    d = b.data.meshes.new(name)
-    d.from_pydata(vs,[],fs)
-    d.materials.append(b.data.materials['Pocket'])
-    d.update()
-    mesh_object(name,d,groups[key])
-    if not pane:
-        seal = b.data.curves.new('Continuous door gasket','CURVE')
-        seal.dimensions = '3D'
-        seal.bevel_depth, seal.bevel_resolution = .0023, 2
-        line = seal.splines.new('POLY')
-        line.points.add(stride-1)
-        for j,a in enumerate(line.points):
-            # Bond to the door side of the hem, clear of the shut line.
-            p = vs[j]
-            inset = V((p.x*.011 if p.z>1.24 else 0,-p.y*.005,
-                       max(0,.49-p.z)*.025))
-            a.co = (*(p-n[j]*.0047+inset),1)
-        line.use_cyclic_u = True
-        seal.materials.append(b.data.materials['Panel guide'])
-        mesh_object('Door gasket '+key,seal,groups[key])
-    if pane:
-        c = b.data.curves.new('EPDM window seal','CURVE')
-        c.dimensions = '3D'
-        c.bevel_depth = .0044
-        c.bevel_resolution = 2
-        line = c.splines.new('POLY')
-        line.points.add(stride-1)
-        for a,v in zip(line.points,vs):
-            a.co = (*v,1)
-        line.use_cyclic_u = True
-        c.materials.append(b.data.materials['Panel guide'])
-        mesh_object('Window seal '+key,c,groups[key])
+def sheet(name, key, vs, fs, material, smooth=False):
+    data = b.data.meshes.new(name)
+    data.from_pydata(vs,[],fs)
+    data.materials.append(b.data.materials[material])
+    data.polygons.foreach_set('use_smooth',[smooth]*len(fs))
+    data.update()
+    return mesh_object(name,data,groups[key])
+
+
+def ribbon(name,key,rails,material):
+    count = len(rails[0])
+    faces = []
+    for k in range(len(rails)-1):
+        for i in range(count):
+            j = k*count+i
+            n = k*count+(i+1)%count
+            faces.append((j,n,n+count,j+count))
+    return sheet(name,key,[p for row in rails for p in row],faces,material)
+
+
+def bead(name,key,rail,radius,material):
+    curve = b.data.curves.new(name,'CURVE')
+    curve.dimensions = '3D'
+    curve.bevel_depth,curve.bevel_resolution = radius,2
+    line = curve.splines.new('POLY')
+    line.points.add(len(rail)-1)
+    for handle,p in zip(line.points,rail):
+        handle.co = (*p,1)
+    line.use_cyclic_u = True
+    curve.materials.append(b.data.materials[material])
+    return mesh_object(name,curve,groups[key])
+
+
+def smooth(t):
+    t = min(1,max(0,t))
+    return t*t*(3-2*t)
+
+
+def inward(p):
+    # Form the hem under the painted roof, then turn towards the cabin at
+    # the belt. Fade the longitudinal draft where the hinge bed mounts.
+    top = smooth((p.z-1.0)/.31)
+    shoulder = smooth((p.z-.83)/.21)
+    skirt = smooth((.963-p.z)/.20)
+    return V((-copysign(.038+.024*skirt-.023*shoulder-.012*top,p.x),
+              -p.y*(.008+.031*skirt)*(1-top),
+              -.013*shoulder+.009*skirt))
+
+
+def inner(key,mesh,rims):
+    pts = [v.co.copy() for v in mesh.vertices]
+    rear = [p+inward(p) for p in pts]
+    sheet('Inner pressing '+key,key,rear,
+          [tuple(reversed(poly.vertices[:])) for poly in mesh.polygons],'Pocket',True)
+    ring,opening = rims
+    edge = [pts[i] for i in ring]
+    hem = [rear[i] for i in ring]
+    ribbon('Door return '+key,key,[edge,hem],'Pocket')
+    rail = [pts[i] for i in opening]
+    seat = [laminate(p) for p in rail]
+    recess = [(q-p).length for q,p in zip(rail,seat)]
+    print(key,'pane reveal mm',round(min(recess)*1000,2),round(max(recess)*1000,2))
+    ribbon('Window surround '+key,key,[rail,seat,[rear[i] for i in opening]],'Pocket')
+    bead('Window seal '+key,key,seat,.0042,'Panel guide')
+    bead('Reveal lip '+key,key,[p.lerp(q,.35) for p,q in zip(rail,seat)],.00165,'Pocket')
+    # The fixed jamb and the moving seal share a datum at full closure.
+    # In a transverse section the carrier stays inside the hinge and the
+    # face of the weatherstrip moves away from the ledge as the door opens.
+    side = -1 if key=='L' else 1
+    normals = []
+    for i,p in enumerate(edge):
+        v = V((side*(1.316-p.z),0,abs(p.x)-.475)).normalized()
+        v = v.lerp(V((side*.35,0,.937)),smooth((p.z-1.21)/.077))
+        normals.append(v.normalized())
+    def offset(a,b):
+        return [p+v*a+t*b for p,v,t in zip(hem,normals,across)]
+    # Use a centred chord on the press tool rather than the spacing of
+    # triangles, which can vary by three orders of magnitude at the rim.
+    across = []
+    for i,p in enumerate(edge):
+        j,k = i,i
+        while (edge[j]-p).length<.012:
+            j = (j+1)%len(edge)
+        while (edge[k]-p).length<.012:
+            k = (k-1)%len(edge)
+        t = (edge[j]-edge[k]).cross(normals[i]).normalized()
+        if door.distance(p+t*.002) < door.distance(p-t*.002):
+            t.negate()
+        across.append(t)
+    ribbon('Door gasket '+key,key,[offset(.001,0),offset(-.0035,.0004),
+           offset(-.006,.003),offset(-.006,.0065),offset(-.003,.009),
+           offset(0,.009)],'Panel guide')
+    # Return on the body side. Seat the hollow section under the edge
+    # of the fixed skin, with a narrow shadow channel above the contact.
+    lip = [p.lerp(q,.28)-t*.0026 for p,q,t in zip(edge,hem,across)]
+    ribbon('Body rebate '+key,'Fixed',[lip,offset(-.004,-.0046),
+           offset(-.006,-.002),offset(-.006,.013)],'Pocket')
+    ribbon('Aperture rail '+key,'Fixed',[offset(-.006,.013),offset(-.013,.016),
+           offset(-.033,.015),offset(-.041,.004),offset(-.041,-.026),
+           offset(-.03,-.034),offset(-.023,-.025),offset(-.007,-.003)],'Pocket')
+    bead('Aperture welt '+key,'Fixed',offset(-.013,.015),.0034,'Panel guide')
+    bead('Hem bead '+key,key,[p.lerp(q,.19) for p,q in zip(edge,hem)],.0018,'Panel guide')
 
 
 for name,(vs,fs,mats,_) in parts.items():
@@ -313,15 +416,22 @@ for name,(vs,fs,mats,_) in parts.items():
     b.context.view_layer.update()
     o.data = bake(o)
     o.modifiers.clear()
-    if key!='Fixed' and not pane:
+    if pane:
+        # Keep specular highlights continuous across irregular cut triangles.
+        def normal(v):
+            x,y,z = v.co
+            slope = (pane_x(y+.0001,z)-pane_x(y-.0001,z))/.0002
+            return V((copysign(1,x),-slope,(pane_x(y,z-.0001)-pane_x(y,z+.0001))/.0002)).normalized()
+        o.data.normals_split_custom_set_from_vertices([normal(v) for v in o.data.vertices])
+        continue
+    if key!='Fixed':
         rims = sorted(rim_loops(o.data),key=lambda r:min(o.data.vertices[j].co.z for j in r))
         print(name,'boundary sizes',list(map(len,rims)),flush=True)
         assert len(rims)==2
-        fold(key,o.data,rims[0],False)
-        fold(key,o.data,rims[1],True)
+        inner(key,o.data,rims)
 
 body.hide_set(True)
 body.hide_render = True
-sc['PO18 apertures'] = True
+sc['PO19 apertures'] = True
 b.context.view_layer.update()
 b.ops.wm.save_as_mainfile(filepath=str(out/'Press.blend'), compress=True)

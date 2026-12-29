@@ -184,7 +184,7 @@ pipe('Monitor loom', [[(.074,.55,.836),(.134,.545,.87),(.171,.619,.881),(.158,.7
                        [(.074,.572,.837),(.14,.571,.843),(.167,.647,.846),(.174,.74,.747)]],
      .009,grip)
 # Left cluster leans toward the pilot.
-left = pivot('03 | Flight distribution',(-.638,.319,.861),None,(-.349,0,.741))
+left = pivot('03 | Flight distribution',(-.632,.311,.863),None,(-.349,.166,.741))
 left.scale = (.82,.85,.92)
 box('Breaker panel',(0,.021,-.021),(.185,.058,.332),enamel,.028,left)
 box('Breaker plate',(0,-.006,-.019),(.179,.016,.304),bakelite,.006,left)

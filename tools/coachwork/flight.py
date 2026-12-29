@@ -1,4 +1,4 @@
-"""PO-18. Build an articulated lighting study from apertures.py's Press.blend."""
+"""PO-19. Build an articulated lighting study from apertures.py's Press.blend."""
 import os
 from pathlib import Path
 from math import cos, sin, radians as rad, pi, tau
@@ -11,7 +11,7 @@ from mathutils.bvhtree import BVHTree
 out = Path(os.environ['OUT']).resolve()
 out.mkdir(exist_ok=True, parents=True)
 sc = b.context.scene
-assert sc.get('PO18 apertures')
+assert sc.get('PO19 apertures')
 sc.frame_start, sc.frame_end = 1, 240
 sc.render.fps = 24
 zero = (0, 0, 0)
@@ -20,7 +20,7 @@ rng = random.Random(17)
 
 
 def group(name):
-    c = b.data.collections.new('18 | '+name)
+    c = b.data.collections.new('19 | '+name)
     sc.collection.children.link(c)
     return c
 
@@ -218,10 +218,96 @@ def bedding(name, panel, x, width, bottom, side, parent=None):
     return skin(bed,name,black,zero,parent,zero,.001)
 
 
+dark_chrome = surface('Black chrome',(.13,.161,.178),.24,.77)
+
+
+def flush_pull(key,side,carrier):
+    # The pull and its gasket drape over the high shoulder along the belt.
+    mesh = b.data.objects['Pressing '+key].data
+    bvh = BVHTree.FromPolygons([p.co for p in mesh.vertices],
+                               [tuple(f.vertices) for f in mesh.polygons])
+
+    def station(y,z,r):
+        y -= .604
+        pos,n,_,_ = bvh.ray_cast((side*1.3,y,.897-.056*y+z),(-side,0,0),.6)
+        assert pos is not None
+        return pos + n*r
+
+    def pad(name,width,height,depth,rise,mat):
+        vs,fs = [],[]
+        for j in range(49):
+            f = (j-24)/24
+            t = max(.012,1-f**10)**.5
+            for a,z in [(-1,-.0005),(-1,.0001),(-.8,rise),(-.60,rise+.0006),
+                        (.60,rise+.0006),(.8,rise),(1,.0001),(1,-.0005)]:
+                vs.append(station(f*width/2,a*t*height/2,z+depth))
+            if j:
+                for i in range(7):
+                    n = 8*j+i
+                    fs.append((n-8,n,n+1,n-7) if side>0 else (n-7,n+1,n,n-8))
+        d = b.data.meshes.new(name)
+        d.from_pydata(vs,[],fs)
+        skin(d,name,mat,zero,carrier,zero,0,True)
+
+    pad('Release pocket '+key,.176,.028,0,.0016,seal)
+    pad('Flush pull '+key,.145,.015,.002,.0013,dark_chrome)
+    pipe('Grip edge',[[station(y/1000,.004,.00395) for y in range(-58,60,3)]],
+         .00076,chrome,carrier)
+
+
+def roof_structure(side):
+    # Connect the hinge forging to the curved headers at each end of the
+    # fixed roof spine. These are closed section members, hidden by the skin.
+    def spar(name,stations,w,h):
+        vs,fs = [],[]
+        for i,(x,y,z) in enumerate(stations):
+            for k in range(8):
+                a = tau*k/8+pi/8
+                vs.append((side*x+w*cos(a)*.54,y,z+h*sin(a)*.54))
+                if i:
+                    j,n = i*8+k,i*8+(k+1)%8
+                    fs.append((j-8,j,n,n-8))
+        fs.extend([tuple(range(8)),tuple(reversed(range(len(vs)-8,len(vs))))])
+        d = b.data.meshes.new(name)
+        d.from_pydata(vs,[],fs)
+        skin(d,name,black,zero,None,zero,.002)
+
+    spar('Roof bow',[(.369,-.767,1.188),(.362,-.69,1.23),(.373,-.53,1.282),
+                     (.371,-.33,1.293),(.371,-.123,1.291),(.371,.018,1.278),
+                     (.37,.095,1.254)],.05,.036)
+    for y,z,drop,width in ((.094,1.254,.008,.435),(-.77,1.188,.008,.401)):
+        box('Header',(side*width/2,y,z-drop),(width,.048,.039),black,.009)
+    for y,z in ((.086,1.258),(-.757,1.184)):
+        box('Header gusset',(side*.397,y,z),(.087,.068,.042),steel,.007)
+        for dy in (-.018,.018):
+            drum('Roof bolt',(side*.385,y+dy,z-.022),.006,.005,steel,None,zero,.001,6)
+
+
+def latch(key,side,carrier):
+    # The keeper projects forward from the fixed quarter into the fork.
+    # A clear slot along the tangent lets the door peel off the pin.
+    box('Strike foot '+key,(side*.889,-.747,.729),(.078,.024,.104),black,.008)
+    box('Strike block',(side*.866,-.721,.729),(.059,.044,.082),black,.006)
+    box('Strike plate '+key,(side*.866,-.698,.729),(.06,.009,.087),steel,.004)
+    for z in (.698,.76):
+        drum('Strike screw',(side*.847,-.692,z),.004,.005,chrome,None,Y,.001,6)
+    for x,z in [(.870,.73),(.889,.702)]:
+        drum('Strike pin',(side*x,-.676,z),.0055,.042,chrome,None,Y,.001)
+    pipe('Strike bridge',[[(side*.870,-.655,.73),(side*.889,-.655,.702)]],.0055,steel)
+    trim('Latch cassette '+key,.911,-.628,.746,(.049,.052,.062),black,.006)
+    trim('Latch back',.903,-.666,.751,(.028,.038,.038),steel,.004)
+    for d in [-1,1]:
+        box('Latch guide',(side*(.874-.008*d),-.676,.733+.0115*d),
+            (.043,.013,.008),steel,.002,carrier,(0,-side*.609,0))
+    trim('Pin cover',.889,-.619,.74,(.009,.049,.044),grip,.003)
+    trim('Door bolster',.820,.038,.711,(.023,1.12,.156),crash,.03)
+    trim('Door bridge',.862,-.549,.716,(.089,.182,.102),black,.026)
+
+
 # Two roof-hinged leaves. Each rigid assembly includes the glass, reveal,
 # seals and door card. The hinge sits over the continuous roof spine.
 for key,side in [('L',-1),('R',1)]:
-    current = b.data.collections['18 | '+key]
+    current = b.data.collections['19 | '+key]
     origin = V((side*.475,-.257,1.316))
     leaf = pivot('Leaf '+key,origin)
     for child in list(current.objects):
@@ -233,7 +319,13 @@ for key,side in [('L',-1),('R',1)]:
     # A tapered, padded door card with a recessed pull and vented footwell.
     def trim(name,x,y,z,dims,mat,edge):
         return box(name,(side*x,y,z),dims,mat,edge,carrier)
-    trim('Door pad',.792,.012,.678,(.064,1.35,.493),crash,.028)
+    roof_structure(side)
+    flush_pull(key,side,carrier)
+    latch(key,side,carrier)
+    for n in ('Reveal lip','Aperture welt'):
+        obj = b.data.objects[n+' '+key]
+        obj.data.materials[0] = dark_chrome if n=='Reveal lip' else grip
+    trim('Door pad',.792,.046,.678,(.064,1.265,.493),crash,.028)
     trim('Waist bolster',.811,.004,.902,(.08,1.457,.092),vinyl,.036)
     trim('Release recess',.757,.287,.768,(.02,.183,.067),ink,.008)
     trim('Door release',.739,.302,.765,(.021,.122,.018),chrome,.008)
@@ -246,8 +338,8 @@ for key,side in [('L',-1),('R',1)]:
     trim('Step light',.757,-.144,.49,(.012,.21,.012),amber,.004)
     trim('Kick plate',.766,-.146,.543,(.019,.675,.064),black,.009)
     for y in (-.423,-.075):
-        shoe = pivot('Rail pin '+key,(side*.426,y,1.174))
-        eye = pivot('Door pin '+key,(side*.584,y,1.10),carrier)
+        shoe = pivot('Rail pin '+key,(side*.45,y,1.174))
+        eye = pivot('Door pin '+key,(side*.584,y,1.077),carrier)
         for pin,other,length,radius,mat in [(shoe,eye,.156,.013,black),(eye,shoe,.156,.006,chrome)]:
             drum('Clevis',zero,.015,.042,steel,pin,Y,.003)
             cyl = pivot('Bearing',zero,pin)
@@ -264,17 +356,17 @@ for key,side in [('L',-1),('R',1)]:
                 drum('Sleeve',zero,.009,.13,steel,sleeve,zero,.0015)
                 drum('Wiper',(0,0,.059),.011,.009,copper,sleeve,zero,.001)
         for j in [-1,1]:
-            box('Spar lug',(side*.418,y+j*.021,1.227),(.023,.009,.131),black,.004)
-            box('Lug foot',(side*.397,y+j*.021,1.279),(.058,.012,.029),steel,.004)
-            box('Hinge shoe',(side*.566,y+j*.021,1.166),(.023,.009,.155),
+            box('Spar lug',(side*.442,y+j*.021,1.227),(.023,.009,.131),black,.004)
+            box('Lug foot',(side*.413,y+j*.021,1.279),(.080,.012,.029),steel,.004)
+            box('Hinge shoe',(side*.566,y+j*.021,1.157),(.023,.009,.176),
                 steel,.004,carrier,(0,-side*.278,0))
-            drum('Clevis cap',(side*.584,y+j*.026,1.10),.01,.005,copper,carrier,Y,.001,6)
-        trim('Shoe foot',.546,y,1.24,(.054,.065,.041),steel,.009)
+            drum('Clevis cap',(side*.584,y+j*.026,1.077),.01,.005,copper,carrier,Y,.001,6)
+        trim('Shoe foot',.538,y,1.24,(.046,.065,.041),steel,.009)
     # Follow the roof across the opening with a short headliner and a metal
     # backing strip. The fixed member lies between the two moving returns.
     box('Roof spar',(side*.346,-.249,1.285),(.096,.555,.046),crash,.018)
     bedding('Roof bed','Fixed',.357,.072,1.301,side)
-    box('Hinge carrier',(side*.551,-.246,1.242),(.046,.489,.036),black,.014,carrier)
+    box('Hinge carrier',(side*.543,-.246,1.242),(.04,.489,.036),black,.014,carrier)
     bedding('Carrier bed',key,.546,.035,1.252,side,carrier)
     # A concealed circular slide shares the virtual roof axis. The tongue
     # runs between the two cheeks so no exposed pin interrupts the crown.
@@ -283,10 +375,11 @@ for key,side in [('L',-1),('R',1)]:
             return [(origin.x+side*.072*sin(rad(a)),y+offset,origin.z-.072*cos(rad(a)))
                     for a in range(start,end+1,2)]
         for j in (-1,1):
+            pipe('Slide liner',[race(j*.007,-68,38)],.0018,grip)
             pipe('Roof guide',[race(j*.014,-68,38)],.0055,steel)
             box('Guide foot',(side*.402,y+j*.014,1.274),(.04,.011,.043),black,.004)
         pipe('Hinge tongue',[race(0,-78,46)],.005,copper,carrier)
-        trim('Runner',.529,y,1.256,(.029,.012,.035),steel,.004)
+        trim('Runner',.529,y,1.256,(.029,.008,.035),steel,.003)
     motion(leaf,1,[(1,0),(6,0),(40,-side*102),(50,-side*102),(83,0),(240,0)])
 
 
@@ -294,7 +387,7 @@ current = group('Pressure cell')
 box('Tunnel floor', (0,-.01,.247), (1.302,2.26,.074), ink,.028)
 box('Aft stop', (0,-1.04,.601), (1.296,.197,.711), crash,.06)
 box('Toe box', (0,1.024,.551), (1.298,.132,.64), crash,.03)
-box('Upper beam', (0,.861,.856), (1.53,.254,.171), crash,.058)
+box('Upper beam', (0,.861,.856), (1.369,.254,.171), crash,.058)
 box('Lower beam', (0,.774,.673), (1.423,.251,.284), vinyl,.045)
 box('Parcel shelf', (0,-1.197,.915), (1.51,.45,.082), vinyl,.035)
 for side in (-1,1):
