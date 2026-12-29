@@ -12,6 +12,87 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-18 (Codex)
+
+Cut two continuous coupe doors in the PO-16 skin and fit sliding roof hinges and telescopic rams.
+Rework the pilot station, instrument sightlines and four lift cradles in tools/coachwork/.
+Extend the offline Blender checks for door travel, mounts and yoke occlusion. Blackrock stays in service.
+*У купе две подъёмные двери. Обновлены салон и опоры двигателей, проверен обзор шкал из кресла пилота.*
+
+## 2026-12-29 — pipilazio ordinata PO-17 (Codex)
+
+Cut the PO-16 glazing and four roof leaves for a four-seat cockpit with a moving yoke.
+Add four two-axis lift ducts, a night dock and offline Blender travel checks in tools/coachwork/.
+Blackrock, the Godot importer and flight behaviour stay unchanged.
+*В Blender собраны салон, четыре подъёмные двери и поворотные двигатели. Игровая машина прежняя.*
+
+## 2026-12-29 — pipilazio ordinata PO-16 (Codex)
+
+Fair the side glass and shoulder rails and fit a body-coloured slotted deck.
+Clean up a collapsed inlet edge and add daylight and stripe comparisons. Offline only.
+*Сглажен переход от бокового стекла к крылу. Вместо чёрных рёбер поставлена панель с прорезями.*
+
+## 2026-12-29 — pipilazio ordinata PO-15 (Codex)
+
+Reshape the rear glass and pillars, integrate the bumper return into the shell,
+and narrow the grille surround. Add two comparison cameras. Offline study only.
+*Изменены заднее стекло и стойки, низ бампера стал частью кузова, рамка решётки сужена.*
+
+## 2026-12-27 — pipilazio ordinata PO-14 (Codex)
+
+Soften the rear arch crests and broaden the bumper. Fit a graphite lower panel,
+dark fins and a silver badge to the offline shell.
+*Сглажены крылья, расширена корма, добавлены нижняя панель и шильдик, затемнена решётка.*
+
+## 2026-12-27 — pipilazio ordinata PO-13 (Codex)
+
+Round the rear quarters into the bumper and enlarge the rear glass.
+Add a recessed grille, 47 fins and a continuous rear lamp. Offline study.
+
+*Скруглена корма, увеличено стекло, добавлены утопленная решётка и световая полоса.*
+
+## 2026-12-27 — pipilazio ordinata PO-12 (Codex)
+
+Draw the waist inward and flare the rear quarters. Narrow the painted A-pillar
+between glazing guides. Add plan, rear quarter and side views. Offline only.
+
+*Сужена талия, усилены задние крылья и уменьшен промежуток между стёклами.*
+
+## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
+
+Raise the channels inboard of the headlamps, blend the screen into the roof
+and taper the lower flank. Check all three sections on the offline shell.
+
+*Подняты впадины у фар, сглажен переход стекла в крышу, сужен низ борта.*
+
+## 2026-12-27 — pipilazio ordinata PO-10 (Codex)
+
+Ease the bonnet into the leading edge and soften the outboard fender roll.
+Check the nose slope in the evaluated mesh. Offline clay only.
+
+*Сглажены спуск капота и наружный радиус крыльев. Добавлена проверка наклона носа.*
+
+## 2026-12-27 — pipilazio ordinata PO-09 (Codex)
+
+Reprofile the hood centre and shut lines, shape the front arch into the flank
+and add a grazing-light view. Keep the PO-08 optical layout. Offline only.
+
+*Уточнены профиль капота, стыки панелей и переход крыла в борт. Посадка фар сохранена.*
+
+## 2026-12-27 — pipilazio ordinata PO-08 (Codex)
+
+Refit the projector pair and their recesses, tighten the fender crowns and
+sweep the undertray lip around the corners. Keep the passenger hover unchanged.
+
+*Уточнены посадка фар, передние крылья и нижняя кромка бампера.*
+
+## 2026-12-27 — pipilazio ordinata PO-07 (Codex)
+
+Shape the channels along the bonnet and carry each inlet around a projector.
+Separate the bolt-in wings and optical mockups from the clay. No runtime swap.
+
+*Изменены переходы от капота к фарам. Добавлены боковые каналы и съёмные макеты оптики.*
+
 ## 2026-12-27 - The Bimini Line, first piece
 
 A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot

@@ -208,8 +208,10 @@ one is how this file drifted four times.
   name, shape and movement say so. Nothing drives along the ground, so nothing is built for
   it either: no carriageway, kerb, lane marking, zebra crossing or parking beside one. Streets
   are the gaps between the towers (`docs/island_rescope_brief.md`, step 5).
-- Boardable hovercars have four roof-hinged doors that lift upward only and a flight yoke.
-  pipilazio ordinata is an offline exterior study (PO-06 clay in tools/coachwork/form.py). HoverCar swaps whole Blender assemblies together (tools/coachwork/README.md).
+- Hovercars use a flight yoke and roof-hinged doors that lift upward only.
+  Blackrock has four doors. The pipilazio ordinata coupe has exactly two, one per side.
+  The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together
+  (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim
   projects at most 18 cm. Trim breaks at the Manifold and Glare walks, including
