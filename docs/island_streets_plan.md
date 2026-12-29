@@ -146,7 +146,7 @@ railings, or houses on legs. Five stairs join street and walk. From 240 to
 their backs to the sea and a lane behind them; halfway it is open to the sky. At 460 m a square of 20 x 12 m out over the drop. At the
 north end a wall with a gate: there a spur of the hill is in the way.
 
-Not there yet: the rock (the hill is still the terrain of the island), ditches down the slope.
+Not there yet: ditches down the slope.
 Drawing: `tools/street_kit/shelf.py`; where it runs and how high: `shelf_line.json`, which `tools/way_planner/shelf_table.gd` reads as well.
 
 ## The order, and when a piece is done

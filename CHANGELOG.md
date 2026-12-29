@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - The island is rock (`rock-draft`)
+
+The smooth green of the terrain is gone: black volcanic rock in beds and broken planes, ash and a rest of moss where it is level, snow on
+ledges and along the rim, meltwater that ran. One shader for the whole island (`aogashima_terrain.gdshader`), on the two pictures the
+streets already load. `snowfall` says how much snow lies.
+
+> *Остров теперь каменный: чёрная слоистая порода, снег на уступах и гребнях, вместо гладкой зелёной травы.*
+
 ## 2026-12-29 - The Shelf goes on: a roof of houses, a square (`shelf-north`)
 
 260 m more, from where the wall with the gate stood: on the steep part the street runs under a roof on columns, shops in the rock, the houses
