@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-17 (Codex)
+
+Cut the PO-16 glazing and four roof leaves for a four-seat cockpit with a moving yoke.
+Add four two-axis lift ducts, a night dock and offline Blender travel checks in tools/coachwork/.
+Blackrock, the Godot importer and flight behaviour stay unchanged.
+*В Blender собраны салон, четыре подъёмные двери и поворотные двигатели. Игровая машина прежняя.*
+
 ## 2026-12-29 — pipilazio ordinata PO-16 (Codex)
 
 Fair the side glass and shoulder rails and fit a body-coloured slotted deck.
