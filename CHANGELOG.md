@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 — pipilazio ordinata PO-18 (Codex)
+
+Cut two continuous coupe doors in the PO-16 skin and fit sliding roof hinges and telescopic rams.
+Rework the pilot station, instrument sightlines and four lift cradles in tools/coachwork/.
+Extend the offline Blender checks for door travel, mounts and yoke occlusion. Blackrock stays in service.
+*У купе две подъёмные двери. Обновлены салон и опоры двигателей, проверен обзор шкал из кресла пилота.*
+
 ## 2026-12-29 — pipilazio ordinata PO-17 (Codex)
 
 Cut the PO-16 glazing and four roof leaves for a four-seat cockpit with a moving yoke.

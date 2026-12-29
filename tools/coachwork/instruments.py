@@ -1,13 +1,58 @@
 """Analogue pilot station. Dimensions in metres. XZ is the face of each unit."""
 
 current = group('Flight instruments')
-aqua = surface('Cobalt glass', (.037,.129,.196), .18, .18, .61)
-honey = surface('Ochre glass', (.241,.112,.029), .225, .14, .69)
-green = surface('Oscilloscope', (.018,.101,.066), .2,.22,.71)
+aqua = surface('Cobalt glass', (.03,.092,.143), .33, .09, .58)
+honey = surface('Ochre glass', (.182,.085,.027), .36, .1, .59)
+green = surface('Oscilloscope', (.008,.041,.029), .44,0,.49)
+green.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .046
 raster = surface('Raster', (.111,.284,.344), .3, glow=.83)
 shade = surface('Amber shadow', (.52,.24,.052), .33, glow=.8)
 greentext = surface('Reference grid', (.046,.436,.178), .29, glow=1.13)
 rustprint = surface('Old brass', (.89,.578,.29), .39,.36,.21)
+
+
+def weather(name, base, worn, metallic, grain, polish):
+    # Fine enamel loss follows the convex lips of the casting. Deposits and
+    # polishing have a separate, broader scale and affect the specular lobe.
+    mat = surface(name,base,.48,metallic,grain=grain)
+    nt = mat.node_tree
+    bs = nt.nodes['Principled BSDF']
+    add, wire = nt.nodes.new, nt.links.new
+    position = add('ShaderNodeTexCoord').outputs['Object']
+    def mottling(scale):
+        noise = add('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value = scale
+        noise.inputs['Detail'].default_value = 4
+        noise.inputs['Roughness'].default_value = .71
+        wire(position,noise.inputs['Vector'])
+        return noise.outputs['Fac']
+    def remap(source, lo, hi, first, last):
+        ramp = add('ShaderNodeMapRange')
+        wire(source,ramp.inputs[0])
+        for i,v in enumerate([lo,hi,first,last],1):
+            ramp.inputs[i].default_value = v
+        return ramp.outputs[0]
+    patina = mottling(32)
+    pits = mottling(328)
+    mask = add('ShaderNodeMath')
+    mask.operation = 'ADD'
+    wire(add('ShaderNodeNewGeometry').outputs['Pointiness'],mask.inputs[0])
+    wire(remap(pits,.28,.72,-.047,.044),mask.inputs[1])
+    for slot,start,end in [('Base Color',(*base,1),(*worn,1)),
+                           ('Roughness',(.68,)*4,(polish,)*4)]:
+        mix = add('ShaderNodeMixRGB')
+        mix.inputs[1].default_value, mix.inputs[2].default_value = start,end
+        wire(remap(mask.outputs[0],.536,.592,0,.82) if slot=='Base Color'
+             else remap(patina,.315,.685,0,1),mix.inputs[0])
+        wire(mix.outputs[0],bs.inputs[slot])
+    return mat
+
+
+enamel = weather('Worn gunmetal',(.039,.051,.047),(.326,.247,.158),.58,325,.23)
+bakelite = weather('Phenolic resin',(.035,.031,.026),(.151,.099,.057),.26,621,.16)
+rubber = weather('Grip leather',(.064,.061,.05),(.232,.16,.087),.11,652,.19)
+yellow = weather('Aged keyset',(.419,.328,.16),(.661,.509,.268),.17,376,.25)
+
 
 
 def rail(parent,x,y,z,w,h,mat,thick=.002):
@@ -49,7 +94,7 @@ def monitor(name, loc, rot, w, h, phosphor, frame):
 
 
 # The flight display deliberately sits above the yoke's bridge.
-primary = monitor('01 | Horizon',(-.352,.583,.897),(-.329,0,0),.327,.143,aqua,black)
+primary = monitor('01 | Horizon',(-.352,.583,.915),(-.329,0,0),.327,.143,aqua,black)
 # Low contrast scanlines with a few blank lines at the top of the tube.
 trace(primary, [[(-.155,i*.00132),(.155,i*.00132)] for i in range(-47,47)],
       raster,.000116,-.00018)
@@ -139,9 +184,10 @@ pipe('Monitor loom', [[(.074,.55,.836),(.134,.545,.87),(.171,.619,.881),(.158,.7
                        [(.074,.572,.837),(.14,.571,.843),(.167,.647,.846),(.174,.74,.747)]],
      .009,grip)
 # Left cluster leans toward the pilot.
-left = pivot('03 | Flight distribution',(-.633,.464,.844),None,(-.467,0,.679))
-box('Breaker panel',(0,.087,-.021),(.194,.182,.332),crash,.028,left)
-box('Breaker plate',(0,-.006,-.019),(.179,.016,.304),black,.006,left)
+left = pivot('03 | Flight distribution',(-.638,.319,.861),None,(-.349,0,.741))
+left.scale = (.82,.85,.92)
+box('Breaker panel',(0,.021,-.021),(.185,.058,.332),enamel,.028,left)
+box('Breaker plate',(0,-.006,-.019),(.179,.016,.304),bakelite,.006,left)
 screws(left,.16,.282,-.015)
 drum('Gauge rim',(0,-.02,.056),.065,.036,steel,left,Y,.006,64)
 drum('Gauge seal',(0,-.03,.056),.06,.027,ink,left,Y,.004,64)
@@ -168,9 +214,22 @@ box('Standby', (0,-.018,-.146),(.125,.011,.028),green,.005,left)
 label('MAIN    BUS     ON',(0,-.024,-.146),.0119,mint,left)
 
 # Raised key banks with physically separated keys and switch guards.
+
+# Small, unequally worn service parts. Each wear mark belongs to the moving
+# part it is on, and follows its local contact edge, never the camera.
+def rubs(unit,x,y,z,span,count,material):
+    lines = []
+    for _ in range(count):
+        a = x+rng.uniform(-.45,.45)*span
+        h = z+rng.uniform(-.0018,.0018)
+        lines.append([(a,h),(a+rng.uniform(.002,.009),h+rng.uniform(-.001,.001))])
+    trace(unit,lines,material,.00023,y)
+
+
+
 def keyset(deck):
-    box('Key frame',(0,.028,0),(.278,.078,.252),crash,.016,deck)
-    box('Service plate',(0,-.009,0),(.257,.012,.232),steel,.006,deck)
+    box('Key frame',(0,.028,0),(.278,.078,.252),bakelite,.016,deck)
+    box('Service plate',(0,-.009,0),(.257,.012,.232),enamel,.006,deck)
     screws(deck,.239,.217,-.016)
     for j,mode in enumerate(['DATUM    /    VELOCITY','PORT     SELECT','FEED     /     LOCAL','PRESSURE     LOCK']):
         z = .072-j*.05
@@ -178,12 +237,14 @@ def keyset(deck):
         for i in range(6):
             x = (i-2.5)*.038
             box('Key seat',(x,-.016,z-.005),(.036,.008,.029),ink,.003,deck)
-            m = [amber,warm,black,black,warm,steel][(i+2*j)%6]
+            m = [amber,yellow,bakelite,black,yellow,enamel][(i+2*j)%6]
             if j==3 and i==5:
                 m = red
             box('Keycap',(x,-.024,z-.005),(.032,.014,.024),m,.0036,deck)
             letter = ('A B C D E F','1 2 3 4 5 6','7 8 9 0 - +','OFF SET GO CLR ALT CUT')[j].split()[i]
-            label(letter,(x,-.0317,z-.005),.009,ink if m in (amber,warm) else paper,deck)
+            label(letter,(x,-.0317,z-.005),.009,ink if m in (amber,yellow) else paper,deck)
+            if (i,j) in [(1,0),(2,3),(4,1),(0,3),(4,3),(2,2)]:
+                rubs(deck,x,-.0312,z-.012,.015,6,copper)
     for side in (-1,1):
         pipe('Bail',[[(side*.131,.004,-.097),(side*.131,-.035,-.079),
                       (side*.131,-.035,.073),(side*.131,.015,.092)]],.0035,chrome,deck)
@@ -192,14 +253,11 @@ def keyset(deck):
 keyset(pivot('04 | Select',(-.008,.335,.681),None,(-.979,0,-.284)))
 console = pivot('05 | Comms',(.344,.607,.789),None,(-.275,0,-.126))
 box('Receiver',(0,.054,0),(.412,.139,.194),vinyl,.025,console)
-box('Deck',(0,-.011,.006),(.378,.032,.152),black,.012,console)
+box('Deck',(0,-.011,.006),(.378,.032,.152),enamel,.012,console)
 screws(console,.359,.134,-.028)
 box('Slot',(0,-.027,.026),(.288,.019,.063),ink,.007,console)
 box('Insert',(-.015,-.036,.025),(.233,.015,.048),steel,.005,console)
 label('PIPILAZIO     /     ORDINATA',(-.018,-.045,.025),.0124,paper,console)
-for i in range(13):
-    box('Comms key',(-.139+i*.023,-.034,-.037),(.02,.022,.025),
-        warm if i==0 else black,.003,console)
 for side in [-1,1]:
     dial(console,(side*.159,-.037,.029),.016)
 for i in range(12):
@@ -208,7 +266,7 @@ for i in range(12):
 
 # The column carries the rolling crossbar. At full travel the grips still
 # leave a clear slot to the horizon bar.
-column = pivot('Pedestal',(-.352,.466,.667),None,(-.193,0,0))
+column = pivot('Pedestal',(-.352,.551,.647),None,(-.193,0,0))
 box('Casting',(0,.053,0),(.313,.383,.162),crash,.051,column)
 for j in range(14):
     box('Accordion',(0,.134-j*.016,.018),(.304,.011,.161),black,.005,column)
@@ -216,23 +274,24 @@ for side in [-1,1]:
     box('Carrier',(side*.146,.035,.075),(.038,.279,.061),steel,.014,column)
     for i in range(16):
         box('Return',(side*.147,.157-i*.014,.104),(.031,.006,.009),grip,.002,column)
-drum('Bearing',(0,-.138,.011),.081,.149,black,column,Y,.008)
-drum('Marker',(0,-.193,.011),.083,.008,copper,column,Y,.003)
-yoke = pivot('Yoke | roll',(-.352,.276,.747))
+drum('Bearing',(0,-.16,.002),.065,.165,black,column,Y,.008)
+drum('Marker',(0,-.229,.002),.066,.008,copper,column,Y,.003)
+drum("Control shaft",(0,-.249,.002),.025,.044,steel,column,Y,.005)
+yoke = pivot('Yoke | roll',(-.352,.282,.692))
 pitch_axis = pivot('Yoke | pitch',zero,yoke)
-box('Moulded bridge',(0,0,0),(.291,.081,.069),grip,.029,pitch_axis)
-box('Crash bar',(0,-.037,.002),(.167,.047,.078),black,.018,pitch_axis)
+box('Moulded bridge',(0,0,0),(.256,.081,.069),grip,.029,pitch_axis)
+box('Crash bar',(0,-.037,.002),(.167,.047,.078),enamel,.018,pitch_axis)
 for i in range(8):
     box('Cross rib',(0,-.061,.032-i*.008),(.141,.004,.0035),steel,.0016,pitch_axis)
 box('Centre latch',(0,-.065,.004),(.043,.006,.039),crash,.002,pitch_axis)
 label('P / O',(0,-.069,.005),.0094,paper,pitch_axis)
 for sign in [-1,1]:
-    hand = pivot('Grip',(.123*sign,0,.034),pitch_axis,(-.409,sign*.254,0))
-    box('Heel',(0,0,.023),(.079,.078,.123),black,.027,hand)
+    hand = pivot('Grip',(.109*sign,0,.024),pitch_axis,(-.409,sign*.164,0))
+    box('Heel',(0,0,.023),(.079,.078,.123),bakelite,.027,hand)
     box('Palm',(0,.007,.073),(.071,.071,.149),grip,.029,hand)
-    box('Thumb guard',(0,-.014,.127),(.096,.082,.067),black,.022,hand)
+    box('Thumb guard',(0,-.014,.127),(.096,.082,.067),enamel,.022,hand)
     box('Escutcheon',(0,-.012,.115),(.097,.083,.011),steel,.005,hand)
-    box('Pad',(0,-.042,.053),(.073,.036,.105),vinyl,.017,hand)
+    box('Pad',(0,-.042,.053),(.073,.036,.105),rubber,.017,hand)
     for j in range(7):
         for i in range(5-(j%2)):
             x = (i-2+(j%2)*.5)*.0102
@@ -243,12 +302,19 @@ for sign in [-1,1]:
     drum('Thumb',(sign*-.024,-.025,.162),.013,.013,red if sign==1 else warm,hand,zero,.003)
     label('TRIM' if sign<0 else 'VECT',(0,-.056,.134),.0081,paper,hand)
     box('LED',(sign*-.016,-.056,.124),(.009,.003,.002),amber if sign==1 else mint,.0008,hand)
+    for side in (-1,1):
+        drum('Cover bolt',(side*.03,-.053,.134),.0036,.007,steel,hand,Y,.001,6)
+        pipe('Piping',[[(side*.031,-.058,.09),(side*.032,-.053,.1),
+                        (side*.041,-.047,.112),(side*.042,-.048,.14),
+                        (side*.035,-.05,.148)]],.0022,copper,hand)
+    rubs(hand,sign*-.011,-.0552,.144,.034,19,copper)
+    rubs(hand,.001,-.0603,.093,.034,8,warm)
     box('Trigger',(0,.048,.101),(.039,.027,.05),steel,.008,hand,(.215,0,0))
 motion(yoke,1,[(1,0),(120,0),(158,11),(198,0),(240,0)])
 motion(pitch_axis,0,[(f,deg*.29) for f,deg in pitch])
 
 # Forward facing guarded switches, left wrist rest and emergency release.
-bank = pivot('06 | Service',(-.64,.274,.695),None,(-1,.02,.471))
+bank = pivot('06 | Service',(-.598,.173,.623),None,(-1,.02,.471))
 box('Wrist panel',(0,0,0),(.161,.051,.211),black,.015,bank)
 screws(bank,.135,.186,-.027)
 for row in range(3):
@@ -261,3 +327,108 @@ for j in [-1,1]:
     box('Foot plate',(-.352+j*.092,.708,.368),(.104,.063,.152),steel,.016,None,(-.565,0,0))
     for i in range(5):
         box('Pedal grip',(-.352+j*.092,.65+i*.013,.346+i*.019),(.094,.007,.008),ink,.002)
+
+# The right-hand data tube sits in a bolted U-cradle. Cloth-covered leads
+# turn back to the lower comms rack through a rubber gland.
+for side in (-1,1):
+    x = side*.115
+    box('Tube saddle',(x,.036,-.017),(.012,.088,.211),enamel,.006,aux)
+    box('Retainer',(x,-.009,-.017),(.012,.011,.181),bakelite,.003,aux)
+    for z in [-.086,.056]:
+        drum('Tube hex',(x,-.017,z),.0049,.009,steel,aux,Y,.001,6)
+    box('Protector',(side*.094,-.005,.018),(.003,.006,.116),copper,.001,aux)
+rubs(aux,-.019,-.0009,-.106,.126,26,steel)
+box('Loom socket',(.126,.547,.879),(.107,.086,.071),enamel,.011)
+for i in range(4):
+    x = .088+i*.021
+    y = .53+i*.003
+    z = .906+i*.009
+    drum('Plug',(x,y,z-.01),.014,.03,bakelite,None,zero,.002)
+    drum('Cable nut',(x,y,z+.003),.012,.012,copper,None,zero,.002,8)
+    cable = [(x,y,z+.015),(x+.001,y,z+.045)]
+    for j in range(1,13):
+        a = j*pi/24
+        cable.append((x+.001+.059*(1-cos(a)),y+.017*(1-cos(a)),z+.045+.059*sin(a)))
+    cable += [(x+.102,y+.029,z+.1),(x+.148,y+.047,z+.079),
+              (x+.175,y+.069,z+.039),(x+.184,y+.088,z-.043)]
+    pipe('Braided harness',[cable],.0083,grip if i!=2 else bakelite)
+    for j in range(4):
+        drum('Strain relief',(x+.001,y,z+.01+j*.006),.0098,.003,black,None,zero,.001,16)
+    for j in range(4,12,3):
+        p = cable[j]
+        drum('Insulator',p,.009,.006,copper if i==1 else black,None,(0,(j-1)*pi/24,0),.001,16)
+box('Loom anchor',(.255,.601,.916),(.159,.094,.077),enamel,.012)
+for j in range(13):
+    box('Sink fin',(.194+j*.0104,.588,.953),(.006,.08,.027),black,.002)
+for i in range(5):
+    x = -.133+i*.057
+    box('Tuner bed',(x,-.042,-.035),(.052,.012,.033),ink,.004,console)
+    for j in range(3):
+        box('Tuner reed',(x-.016+j*.016,-.052,-.035),(.013,.015,.023),
+            yellow if (j+i)%5==1 else enamel,.002,console)
+        box('Tuner tick',(x-.016+j*.016,-.061,-.036),(.008,.002,.003),
+            mint if i==1 and j==0 else paper,.0005,console)
+label('UHF    03    /    119.7',(-.018,-.048,.012),.008,amber,console)
+rubs(console,-.015,-.044,.044,.203,19,copper)
+
+# Detented recorder below the flight display and a folded heat shield.
+box('Flight recorder',(0,.012,-.128),(.333,.09,.057),enamel,.006,primary)
+box('Recorder bezel',(-.012,-.035,-.127),(.222,.011,.039),bakelite,.004,primary)
+for j in range(26):
+    box('Cassette vent',(-.109+.005*j,-.042,-.127),
+        (.0031,.005,.027),ink,.001,primary)
+for side in (-1,1):
+    dial(primary,(side*.141,-.038,-.128),.0164,bakelite)
+for j in range(5):
+    box('Relay glass',(.034+.012*j,-.043,-.126),(.008,.004,.013),
+        [amber,yellow,mint,green,green][j],.001,primary)
+for j in range(7):
+    box('Casing fin',(-.189,.018+.0074*j,-.005),(.011,.004,.126),enamel,.001,primary)
+rubs(primary,.005,-.0297,.091,.331,36,warm)
+for sign in [-1,1]:
+    box('Bus handle',(sign*.165,-.016,-.038),(.006,.012,.072),enamel,.003,primary)
+    for z in [.004,-.078]:
+        drum('Stud',(sign*.165,-.018,z),.0048,.008,chrome,primary,Y,.001,6)
+
+# Guarded supply cut-out, a replaceable inspection tag and heavy conduit.
+for sign in [-1,1]:
+    x = sign*.082
+    pipe('Switch fence',[[(x,-.013,-.147),(x,-.036,-.129),(x,-.036,-.026),
+                           (x,-.024,-.012),(x,-.013,-.012)]],.0035,steel,left)
+    for z in [-.145,-.018]:
+        drum('Fence nut',(x,-.017,z),.006,.008,copper,left,Y,.001,6)
+    for i in range(8):
+        box('Rheostat slot',(sign*.074,-.016,.011+.011*i),(.012,.004,.004),ink,.001,left)
+box('Mains strip',(0,-.019,.123),(.104,.009,.016),bakelite,.002,left)
+label('PROXIMITY    /   01',(0,-.024,.123),.0088,mint,left)
+for j in range(4):
+    x = -.052+j*.031
+    box('Status flag',(x,-.028,-.167),(.024,.008,.005),
+        [copper,amber,green,mint][j],.001,left)
+box('Relay block',(.105,.015,-.093),(.043,.063,.159),enamel,.006,left)
+for z in [-.15,-.015]:
+    drum('Relay tie',(.105,-.018,z),.0049,.01,steel,left,Y,.0008,6)
+for j in range(3):
+    z = -.045-.035*j
+    drum('Breaker',(.105,-.025,z),.011,.018,bakelite,left,Y,.003)
+    drum('Fuse cap',(.105,-.037,z),.009,.014,red if j==2 else yellow,left,Y,.0015,12)
+    rail(left,.105,-.045,z,.009,.002,ink)
+rubs(left,-.02,-.0144,-.13,.104,24,copper)
+for i in range(3):
+    pipe('Bus line',[[(-.032+.022*i,.013,.115),(-.032+.022*i,.013,.154),
+                     (-.021+.022*i,.027,.174),(.005+.022*i,.062,.16),
+                     (.065+.023*i,.124,.142),(.102+.023*i,.188,.079),
+                     (.162+.023*i,.271,.001)]],.009,grip,left)
+    drum('Boot',(-.032+.022*i,.013,.144),.011,.023,steel,left,zero,.002,8)
+
+# Protect the two channels most likely to be bumped by the operator's cuff.
+for x in (-.061,-.03):
+    pipe('Safety cover',[[(x,-.023,.035),(x,-.066,.037),(x,-.071,.079),(x,-.025,.086)]],
+         .0025,red,bank)
+box('Service tag',(0,-.027,-.084),(.077,.004,.022),yellow,.002,bank)
+label('MX  28   /   09  76',(0,-.03,-.084),.0095,ink,bank)
+for side in [-1,1]:
+    x = side*.074
+    pipe('Bail handle',[[(x,0,-.09),(x,-.048,-.076),(x,-.048,.071),
+                          (x,-.003,.084)]],.0042,steel,bank)
+    rubs(pitch_axis,side*.044,-.0632,.023,.036,6,steel)

@@ -1,9 +1,9 @@
 # NOW
 
-Last updated: 2026-12-29 by Codex (`codex/ordinata-flight`) and Claude (`first-street`)
+Last updated: 2026-12-29 by Codex (`codex/ordinata-coupe`) and Claude (`first-street`)
 
 ## Current task
-pipilazio ordinata PO-17 cockpit, roof doors and vectoring ducts are an offline study in tools/coachwork/ (flight.py). Blackrock stays in service.
+pipilazio ordinata PO-18 is a two-door 2+2 coupe. Rebuild and check the offline Blender study via tools/coachwork/README.md. Blackrock stays in service.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
