@@ -28,6 +28,8 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
   passers-by. X is 0 at x 322 of the game, Y is `-175.5 - z`.
 - `bake.py`: every face is cut into cells of 0.45 to 0.85 m, and Cycles says how much light falls on each corner: the warm light of
   the street, the cold light of the floodlights, and how much of the sky. A face no light gets to is one nobody sees, and is left out.
+- `darwins_gate.py`: five pieces, `piece=darwins_street|garden|quarry|row|sea`, one to six minutes each at `samples=20`. What stands far
+  off in the rift (groups `far_*`) is cut five times as coarsely.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on

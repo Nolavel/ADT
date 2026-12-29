@@ -83,15 +83,17 @@ From Panama Circle over a causeway of 29 m through a gate to a small square, and
 street at y 110. Three straights, shifted by 9 m between the first and the last. The kitchen in the dead machine, the steps to the
 market, the house that steps out, the arcade nailed to the tower, the house over the street. Behind the northern row a lane, a wall
 that holds up the slope of the market, and rooms of tin stacked against it. Over the canopies the second walk, up from the square and
-from the yard at the market steps, with two bridges. In the east a hoarding: there it will go on to Darwin's Gate. Beside it steps
+from the yard at the market steps, with two bridges. In the east it goes on to Darwin's Gate. Beside that steps
 lead down to the hollow and on to the swale of Lower Doggerland, so that nobody has to turn round.
 
 Drawing: `tools/street_kit/bimini_line.py`. Where it lies: `tools/way_planner/bimini_line_table.gd`. What the game makes of it:
 `docs/architecture/transit.md`, *Streets*.
 
-## Darwin's Gate: sketched, not built
+## Darwin's Gate: a draft
 
-Status: **a sketch of 2026-12-29, nothing of it is in the game.** It waits for Stan's word. It takes the place of the gallery on
+Status: **all of it can be walked in the game since 2026-12-29, as a rough draft.** Form, light, passage and people are there; the
+reliefs, the houses of the row, the green and the outside of the mountain are coarse. Stan walks it, and only what he keeps is finished.
+Nothing leads on from the terrace yet. Drawing: `tools/street_kit/darwins_gate.py`, place: `tools/way_planner/darwins_gate_table.gd`. It takes the place of the gallery on
 `walking-arteries`. The picture it goes back to is Stan's: a triangular gallery by the concept artist Chris Falkenberg, leaning pillars
 on one side, a carved wall on the other, sun in stripes, violet flowers.
 
@@ -111,8 +113,8 @@ on one side, a carved wall on the other, sun in stripes, violet flowers.
 | Street | 96 m | the second piece of the Bimini Line, 8 % up to the gate, between two towers |
 | Garden | 200 m | open to a rift in the north, sun in stripes, saffron, reliefs |
 | Dark row | 100 m | light only from shops in the wall |
-| Quarry | 50 m | a hall of 38 x 25 m, hot springs, a kitchen over the vents, rooms on a second walk, one beam down a shaft |
-| Lived-in row | 250 m | houses between the fins, from the parts of the Bimini Line |
+| Quarry | 52 m | a hall of 38 x 25 m, hot springs, a kitchen over the vents, rooms on a second walk, one beam down a shaft |
+| Lived-in row | 279 m | houses between the fins, from the parts of the Bimini Line |
 | Sea | 55 m | the last bays stand free over the drop, a terrace, the shelf goes on from there |
 
 - **Section**: 10 m of floor, 21 m high, a fin of 3.1 m every 9 m, a rift of 19 m beside it.
@@ -126,7 +128,7 @@ on one side, a carved wall on the other, sun in stripes, violet flowers.
 - **Order**: the street, the gate and the garden first, then the quarry, then the lived-in row and the sea.
 
 What the sketches have and the game will not: haze worked out as a volume, thousands of leaves one by one. In the game the shafts of light
-are cheap cards, the green is instanced, the reliefs are baked. What a frame costs is not measured.
+are cheap cards, the green is instanced, the reliefs are baked. What the draft costs on a real card is not measured.
 
 From the world: the [mirrors of Rjukan](https://visitrjukan.com/en/p/the-giant-sun-mirrors-in-rjukan/) (3 of 17 m2 light 600 m2), the
 [quarry of Oya](https://www.japan-guide.com/e/e3862.html), the [cut walls of Nokogiriyama](https://nokogiriyama.jp/viewpoint/wall-of-laputa/),

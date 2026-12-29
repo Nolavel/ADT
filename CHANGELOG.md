@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Darwin's Gate as a draft one can walk (`gate-draft`)
+
+From the end of the Bimini Line, where the hoarding stood, up a street, through the gate, the garden, the quarry with hot springs and the
+lived-in row to a terrace over the ice: 760 m, five pieces, rough on purpose (`tools/street_kit/darwins_gate.py`, `darwins_gate_table.gd`).
+`StreetPiece.is_sunny`: by day its cold light is sun brought by mirrors.
+
+> *Тоннель Darwin's Gate стоит в игре черновиком: от Bimini Line до террасы над льдом можно пройти ногами. Отделка после слов Stan.*
+
 ## 2026-12-29 - Darwin's Gate, sketched (`darwins-gate`)
 
 The tunnel through the rim as a sketch, nothing in the game yet: the gate, the garden by day and night, the quarry with hot springs, the

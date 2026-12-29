@@ -27,6 +27,8 @@ const RANGES: Array[float] = [28.0, 90.0, 1100.0]
 const SHADOW_RANGE: float = 180.0
 ## What is no higher than this throws none that anybody would miss.
 const THROWS_A_SHADOW: float = 3.0
+## The sun as mirrors bring it down.
+const BROUGHT_SUN: Vector3 = Vector3(1.0, 0.70, 0.38)
 const STEAM: Color = Color(0.52, 0.56, 0.58)
 const WARM_STEAM: Color = Color(1.0, 0.72, 0.46)
 
@@ -44,6 +46,8 @@ func _ready() -> void:
 	for entry: Array in [["paints", piece.paints], ["finish", piece.finish], ["warm_top", piece.warm_top], ["cold_top", piece.cold_top],
 			["shines", piece.shines], ["grain", GRAIN], ["cells", CELLS]]:
 		_material.set_shader_parameter(entry[0], entry[1])
+	if piece.is_sunny:
+		_material.set_shader_parameter("brought_sun", BROUGHT_SUN)
 	for group in piece.groups.size():
 		_put_up(group)
 	for i in piece.steams.size():
@@ -104,6 +108,7 @@ func _put_up_shaft(place: Transform3D, size: Vector3) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = CONE
 	material.set_shader_parameter("long", size.x)
+	material.set_shader_parameter("is_sunny", piece.is_sunny)
 	cone.material = material
 	var shaft := MeshInstance3D.new()
 	shaft.name = "Shaft"

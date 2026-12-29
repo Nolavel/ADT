@@ -258,6 +258,8 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   into the corners of the meshes, warm, cold and sky apart, and `street_kit.gdshader` mixes them by the hour. So they have render
   layers of their own (`StreetView.HOUSES`, `GROUND`), and `StreetLights` lends lights for whoever walks there: those on posts light
   the ground as well and throw the shadows of people, and of nothing else. The bake leaves the light of the posts out of the ground.
+- **Where mirrors bring the sun** (`StreetPiece.is_sunny`, the garden of Darwin's Gate) the cold light of the bake is sun by day and
+  floodlight by night, and so are the cones and the lights `StreetLights` lends there. It always falls the same way, so it can be baked.
 - **Wet stone knows what there is to mirror**: the drawing names every lit canopy, sign and shop (`Kit.shine`), and the shader works out
   where a ray from the ground meets the eight that count for most on its group. No screen effect and no reflection
   probes: the engine's took a fifth of the frame (measured on software Vulkan), and the target is an integrated card.

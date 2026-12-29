@@ -58,6 +58,8 @@ const FILES: String = "res://assets/streets/%s.res"
 ## Floodlights one sees the light of: the lamp, -Z along it, and (how long, how wide at the lamp, at its foot).
 @export var shafts: Array[Transform3D] = []
 @export var shaft_sizes: PackedVector3Array = PackedVector3Array()
+## Mirrors stand in the place of floodlights: by day the light from above is the sun, brought down there.
+@export var is_sunny: bool = false
 ## What wet stone mirrors: lit rectangles, four each. The middle, and 1 if it shines both ways; half of it along and half of
 ## it up, each over the square of its length, and with the first 1 if it is cold light from above; how bright.
 @export var shines: PackedVector4Array = PackedVector4Array()

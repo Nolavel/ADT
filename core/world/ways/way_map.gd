@@ -19,6 +19,9 @@ const WAYS: Array[WayLine] = [
 	preload("res://data/ways/west_hill.tres"),
 	preload("res://data/ways/bimini_line.tres"),
 	preload("res://data/ways/market_steps.tres"),
+	preload("res://data/ways/darwins_garden.tres"),
+	preload("res://data/ways/darwins_quarry.tres"),
+	preload("res://data/ways/darwins_row.tres"),
 	preload("res://data/ways/ring_deck.tres"),
 	preload("res://data/ways/finger_deck_0.tres"),
 	preload("res://data/ways/finger_deck_1.tres"),
@@ -59,6 +62,9 @@ static var quarters: Array[QuarterPlan] = [
 	preload("res://data/ways/quarter_lower_doggerland.tres"),
 	preload("res://data/ways/quarter_west_shore.tres"),
 	preload("res://data/ways/quarter_bimini_line.tres"),
+	preload("res://data/ways/quarter_darwins_west.tres"),
+	preload("res://data/ways/quarter_darwins_middle.tres"),
+	preload("res://data/ways/quarter_darwins_east.tres"),
 ]
 
 
