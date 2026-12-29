@@ -20,6 +20,7 @@ const COL_BRASS := Color(0.86, 0.72, 0.42, 0.92)
 @export var settings_scene: PackedScene
 
 @onready var _noir_canvas: ColorRect = $NoirCanvas
+@onready var _title_block: Control = $TitleBlock
 @onready var _revolver: RevolverMenu = $RevolverMenu
 @onready var _kicker: Label = $TitleBlock/VBox/Kicker
 @onready var _title: Label = $TitleBlock/VBox/Title
@@ -28,15 +29,37 @@ const COL_BRASS := Color(0.86, 0.72, 0.42, 0.92)
 
 var _closing: bool = false
 var _settings: Control = null
+var _title_home_pos: Vector2 = Vector2.ZERO
+var _parallax: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	_apply_theme()
 	_populate_save_summary()
 	_sync_shader_size()
-	resized.connect(_sync_shader_size)
+	_title_home_pos = _title_block.position
+	resized.connect(_on_resized)
 	_revolver.slot_focused.connect(_on_slot_focused)
 	_revolver.slot_fired.connect(_on_slot_fired)
+
+
+func _on_resized() -> void:
+	_sync_shader_size()
+	_title_home_pos = Vector2(78.0, size.y * 0.5 - _title_block.size.y * 0.5)
+
+
+func _process(delta: float) -> void:
+	var target_norm := Vector2.ZERO
+	if _revolver.visible and size.x > 1.0 and size.y > 1.0:
+		var m: Vector2 = get_local_mouse_position()
+		target_norm = Vector2(
+			clampf((m.x / size.x) * 2.0 - 1.0, -1.0, 1.0),
+			clampf((m.y / size.y) * 2.0 - 1.0, -1.0, 1.0)
+		)
+	_parallax = _parallax.lerp(target_norm, minf(1.0, delta * 5.0))
+	_title_block.position = _title_home_pos + _parallax * Vector2(5.0, 3.5)
+	if _noir_canvas != null and _noir_canvas.material is ShaderMaterial:
+		(_noir_canvas.material as ShaderMaterial).set_shader_parameter(&"parallax_offset", -_parallax * 0.022)
 
 
 func _apply_theme() -> void:

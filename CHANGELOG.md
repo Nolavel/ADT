@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - UI Craft Polish (Steps 1–3): Unified Anchor Pin, Reticle Palette, Kinetic Kick/Parallax & Dry-Brush HUD Impact
+
+Completed the first three visual-craft polish passes across in-world affordances, menus, and HUD:
+- **Step 1 — Seamless far pin & reticle:** Upgraded [`InteractiveVisualIndicator`](world/interactables/interactive_visual_indicator.gd) to render the exact same warm brass/paper anchor pin as `HoldPrompt` directly on the object (`0.05 m`), added zero-frame `on_handoff_to_prompt()` handoff in [`Interactables.gd`](world/interactables/Interactables.gd) (also fixing the `current_scene == null` deferred add bug), and moved [`MouseCursorUI`](ui/widgets/dynamic_cursor/dynamic_cursor_ui.gd) from cyan/grey to warm paper & brass with a subtle India-ink under-stroke.
+- **Step 2 — Tactile motion & parallax:** Added directional `play_impact_kick()` + brass flash burst to [`DragTargetButton`](ui/widgets/toss/drag_target_button.gd) / [`DragHandleController`](ui/widgets/toss/drag_handle_controller.gd), kinetic recoil + brass strike burst to [`RevolverMenu`](ui/main_menu/revolver_menu.gd) / [`RevolverSlotButton`](ui/main_menu/revolver_slot_button.gd), and damped counter-phase mouse parallax across [`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd) and [`main_menu_noir.gdshader`](vfx/shaders/main_menu_noir.gdshader).
+- **Step 3 — Dry-brush ink impact:** Added `impact_pulse` bristle splatter + dried-blood rim displacement to [`hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader), triggered with a damped recoil jolt on injury inside [`PlayerHUD`](ui/hud/player_hud/player_hud.gd). Verified in Godot 4.8 `Forward+` (`0` errors, `0` orphans, `70` sounds).
+
+> *Выполнены 3 шага полировки UI-ремесла: бесшовный переход дальней латунной точки-якоря в выноску `HoldPrompt` и прицел в бумаге/латуни (заодно убран старый баг `current_scene == null`), кинетическая отдача + латунная вспышка на Toss/курке барабана и мягкий параллакс Главного меню, а также импульс «сухой кисти» и кирпичного всплеска на кляксе HUD при получении урона.*
+
 ## 2026-12-29 - Spatial Interactivity (`HoldPrompt`): GTA-Style 3D Pinned Torn-Ink Callout & Canonical UI Contract
 
 Upgraded in-world interaction prompts into a 3D object-pinned callout unified with the accepted torn India-ink UI language, and codified the UI contract for all agents:

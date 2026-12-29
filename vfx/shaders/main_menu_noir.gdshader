@@ -12,6 +12,7 @@ shader_type canvas_item;
 uniform float time_scale : hint_range(0.0, 2.0) = 0.22;
 uniform float grain_strength : hint_range(0.0, 0.15) = 0.042;
 uniform vec2 rect_size = vec2(1280.0, 720.0);
+uniform vec2 parallax_offset = vec2(0.0, 0.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -43,7 +44,7 @@ void fragment() {
 	float t = TIME * time_scale;
 	vec2 uv = UV;
 	float aspect = max(rect_size.x, 1.0) / max(rect_size.y, 1.0);
-	vec2 p = vec2(uv.x * aspect, uv.y);
+	vec2 p = vec2(uv.x * aspect, uv.y) + parallax_offset;
 
 	// 1. Warm charcoal-to-soot vertical base (Glare dark ink -> Doggerland warm haze)
 	vec3 top_soot = vec3(0.024, 0.022, 0.020);

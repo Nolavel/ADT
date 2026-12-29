@@ -44,6 +44,7 @@ var _pulse: float = 0.0
 ## RU: 0 = уголки далеко, 1 = уголки прижаты / ENG: 0 = corners far, 1 = tight
 var _corner_tightness: float = 0.0
 var _direct_click_enabled: bool = false
+var _impact_flash: float = 0.0
 
 
 func _ready() -> void:
@@ -71,11 +72,25 @@ func refresh_home_position() -> void:
 
 
 func _process(delta: float) -> void:
-	if drag_state == DragState.IDLE:
+	if drag_state == DragState.IDLE and _impact_flash <= 0.005:
 		return
+	if _impact_flash > 0.0:
+		_impact_flash = maxf(_impact_flash - delta * 9.5, 0.0)
 	_dash_offset = fmod(_dash_offset + delta * 26.0, dash_length + dash_gap)
 	_pulse = (sin(Time.get_ticks_msec() * 0.004) + 1.0) * 0.5
 	queue_redraw()
+
+
+## Tactile impact kick + bright brass flash when the Toss puck lands.
+func play_impact_kick(impulse_dir: Vector2) -> void:
+	var dir: Vector2 = impulse_dir.normalized() if impulse_dir.length() > 0.01 else Vector2.RIGHT
+	_impact_flash = 1.0
+	queue_redraw()
+	var tw: Tween = create_tween()
+	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(self, "position", _home_position + dir * 5.5, 0.04)
+	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(self, "position", _home_position, 0.09)
 
 # -----------------------------------------------------------------------------
 # ## RU: Публичный API для контроллера / ENG: Public API for the controller
@@ -150,11 +165,9 @@ func _apply_state(instant: bool) -> void:
 # -----------------------------------------------------------------------------
 
 func _draw() -> void:
-	if drag_state == DragState.IDLE:
+	if drag_state == DragState.IDLE and _impact_flash <= 0.005:
 		return
 
-	## RU: рамка отходит наружу когда цель ещё "далеко"
-	## ENG: frame sits further out while the target is still "far"
 	var pad: float = lerpf(frame_padding + 10.0, frame_padding, _corner_tightness)
 	var r := Rect2(Vector2(-pad, -pad), size + Vector2(pad, pad) * 2.0)
 	var col: Color = _state_color()
@@ -168,3 +181,12 @@ func _draw() -> void:
 			TargetContour.draw_corners(self, r, col, border_width + 1.0, l)
 		DragState.ACTIVE:
 			TargetContour.draw_frame(self, r, col, border_width + 1.0)
+
+	if _impact_flash > 0.005:
+		var expand: float = (1.0 - _impact_flash) * 10.0
+		var burst_r := Rect2(
+			Vector2(-(frame_padding + expand), -(frame_padding + expand)),
+			size + Vector2(frame_padding + expand, frame_padding + expand) * 2.0
+		)
+		var flash_col := Color(active_color.r, active_color.g, active_color.b, _impact_flash * 0.92)
+		TargetContour.draw_frame(self, burst_r, flash_col, border_width + 1.4)

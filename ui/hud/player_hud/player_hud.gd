@@ -66,6 +66,9 @@ var _current_rot_y: float = 17.0
 var _current_hurt_mix: float = 0.0
 var _current_ads_alpha: float = 1.0
 var _has_firearm_drawn: bool = false
+var _last_hp: float = -1.0
+var _impact_pulse: float = 0.0
+var _impact_jolt: Vector2 = Vector2.ZERO
 
 var _awake: bool = false
 var _calm_timer: float = 0.0
@@ -264,15 +267,26 @@ func _set_blot_progress(value: float) -> void:
 func _update_hurt_tint(delta: float) -> void:
 	var target_hurt: float = 0.0
 	if _health != null:
+		if _last_hp >= 0.0 and _health.current_health < _last_hp - 0.1:
+			_impact_pulse = 1.0
+			_impact_jolt = Vector2(randf_range(-7.0, 7.0), randf_range(-4.0, 5.0))
+		_last_hp = _health.current_health
 		var ratio: float = _health.current_health / maxf(_health.max_health, 1.0)
 		if ratio <= 0.34 or not _health.get_condition_names().is_empty():
 			target_hurt = 1.0
 		elif ratio <= 0.67:
 			target_hurt = 0.4
 	_current_hurt_mix = lerpf(_current_hurt_mix, target_hurt, 1.0 - exp(-8.0 * delta))
+	if _impact_pulse > 0.001:
+		_impact_pulse = maxf(_impact_pulse - delta * 4.4, 0.0)
+		_impact_jolt = _impact_jolt.lerp(Vector2.ZERO, 1.0 - exp(-18.0 * delta))
+	else:
+		_impact_pulse = 0.0
+		_impact_jolt = Vector2.ZERO
 	var mat := _ink_blot.material as ShaderMaterial
 	if mat != null:
 		mat.set_shader_parameter(&"hurt_mix", _current_hurt_mix)
+		mat.set_shader_parameter(&"impact_pulse", _impact_pulse)
 
 
 func _update_perspective_placement(delta: float, in_hover: bool) -> void:
@@ -286,7 +300,7 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 		persp.set_shader_parameter(&"alpha", _current_ads_alpha)
 
 	if GameSettings.hud_mode == GameSettings.HudMode.CORNER or _player == null:
-		_display.position = margin
+		_display.position = margin + _impact_jolt
 		if persp != null:
 			persp.set_shader_parameter(&"rot_y_deg", 0.0)
 			persp.set_shader_parameter(&"rot_x_deg", 0.0)
@@ -294,7 +308,7 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
-		_display.position = margin
+		_display.position = margin + _impact_jolt
 		return
 
 	var anchor_world: Vector3
@@ -332,7 +346,7 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 		_card_pos_initialized = true
 	else:
 		_card_pos = _card_pos.lerp(desired, 1.0 - exp(-ANCHOR_SMOOTH * delta))
-	_display.position = _card_pos
+	_display.position = _card_pos + _impact_jolt
 
 	# 2.5D spatial tilt: inner edge leans toward the player's shoulder, mirrors cleanly on [Z].
 	var target_rot_y: float = perspective_yaw_deg if place_on_left else -perspective_yaw_deg

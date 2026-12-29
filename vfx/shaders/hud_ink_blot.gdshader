@@ -15,6 +15,7 @@ uniform float entrance_seed = 0.0;
 uniform vec4 blob_color : source_color = vec4(0.02, 0.015, 0.01, 0.93);
 uniform vec4 hurt_tint : source_color = vec4(0.14, 0.02, 0.015, 0.95);
 uniform float hurt_mix : hint_range(0.0, 1.0) = 0.0;
+uniform float impact_pulse : hint_range(0.0, 1.0) = 0.0;
 uniform float radius_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float edge_ragged : hint_range(0.0, 0.25) = 0.055;
 uniform float warp_scale : hint_range(1.0, 12.0) = 5.2;
@@ -79,7 +80,11 @@ void fragment() {
 		fbm(UV * warp_scale + vec2(entrance_seed * 1.7, 0.0)),
 		fbm(UV * warp_scale + vec2(17.3 + entrance_seed, 5.1))
 	) - 0.5;
-	vec2 p = UV + warp * edge_ragged;
+
+	// Dry-brush bristle splash on sharp impact (damage/shot): high-frequency horizontal kick.
+	float bristle = fbm(UV * vec2(warp_scale * 2.8, warp_scale * 1.6) + vec2(impact_pulse * 4.3, 9.1)) - 0.5;
+	float ragged = edge_ragged + impact_pulse * 0.052;
+	vec2 p = UV + warp * ragged + vec2(bristle * impact_pulse * 0.045, bristle * impact_pulse * 0.018);
 
 	// Horizontal ink mass centred around (0.50, 0.50) — leaves soft ragged
 	// splatter margins inside UV 0.05..0.95 so the blot never hits a hard edge.
@@ -98,7 +103,9 @@ void fragment() {
 	// Subtle comic print-paper micro-grain inside the ink mass.
 	vec2 grid = mod(UV * rect_size, vec2(5.0));
 	float dot_mask = step(grid.x, 1.0) * step(grid.y, 1.0);
-	vec4 ink = mix(blob_color, hurt_tint, hurt_mix * 0.65);
+	float rim = smoothstep(0.12, 0.42, field) * (1.0 - smoothstep(0.48, 0.86, field));
+	float effective_hurt = clamp(hurt_mix * 0.65 + impact_pulse * (0.45 + rim * 0.55), 0.0, 1.0);
+	vec4 ink = mix(blob_color, hurt_tint, effective_hurt);
 	vec3 final_rgb = ink.rgb + vec3(0.05, 0.045, 0.035) * dot_mask * 0.25;
 	COLOR = vec4(final_rgb, ink.a * field);
 }

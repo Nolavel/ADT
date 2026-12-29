@@ -391,6 +391,12 @@ func _on_hammer_struck() -> void:
 	SoundSystems.play(&"menu_pick")
 	var button: RevolverSlotButton = _slots[_focused_index].button
 	button.set_chamber_state(RevolverSlotButton.ChamberState.STRUCK)
+	button.play_strike_flash()
+	var kick_tw: Tween = create_tween()
+	kick_tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	kick_tw.tween_method(_set_recoil_px, 0.0, 6.0, 0.035)
+	kick_tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	kick_tw.tween_method(_set_recoil_px, 6.0, 0.0, 0.11)
 	slot_fired.emit(_focused_index, button.slot_id)
 
 	await get_tree().create_timer(_hammer_controller.hold_time).timeout
@@ -398,6 +404,14 @@ func _on_hammer_struck() -> void:
 	if _focused_index >= 0 and _slots[_focused_index].button == button:
 		button.set_chamber_state(RevolverSlotButton.ChamberState.READY)
 	_busy = false
+
+
+func _set_recoil_px(px: float) -> void:
+	if _focused_index < 0 or _focused_index >= _slots.size():
+		return
+	var c: Vector2 = _center()
+	_slots[_focused_index].apply(c + Vector2(px, 0.0), _rotation_deg, radius)
+	queue_redraw()
 
 
 # -----------------------------------------------------------------------------

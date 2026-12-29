@@ -48,6 +48,7 @@ var chamber_state: int = ChamberState.IDLE
 
 var _dash_offset: float = 0.0
 var _pulse: float = 0.0
+var _strike_flash: float = 0.0
 
 
 func _ready() -> void:
@@ -59,6 +60,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_dash_offset = fmod(_dash_offset + delta * 24.0, dash_length + dash_gap)
 	_pulse = (sin(Time.get_ticks_msec() * 0.004) + 1.0) * 0.5
+	if _strike_flash > 0.0:
+		_strike_flash = maxf(_strike_flash - delta * 8.5, 0.0)
+	if chamber_state == ChamberState.IDLE and _strike_flash <= 0.005:
+		set_process(false)
+	queue_redraw()
+
+
+func play_strike_flash() -> void:
+	_strike_flash = 1.0
+	set_process(true)
 	queue_redraw()
 
 
@@ -66,7 +77,7 @@ func set_chamber_state(new_state: int) -> void:
 	if new_state == chamber_state:
 		return
 	chamber_state = new_state
-	set_process(chamber_state != ChamberState.IDLE)
+	set_process(chamber_state != ChamberState.IDLE or _strike_flash > 0.005)
 	queue_redraw()
 
 
@@ -79,7 +90,7 @@ func _contour_color() -> Color:
 
 
 func _draw() -> void:
-	if chamber_state == ChamberState.IDLE:
+	if chamber_state == ChamberState.IDLE and _strike_flash <= 0.005:
 		return
 
 	var r := Rect2(
@@ -96,3 +107,12 @@ func _draw() -> void:
 			TargetContour.draw_corners(self, r, col, border_width + 1.0, corner_length)
 		ChamberState.STRUCK:
 			TargetContour.draw_frame(self, r, col, border_width + 1.0)
+
+	if _strike_flash > 0.005:
+		var expand: float = (1.0 - _strike_flash) * 12.0
+		var burst := Rect2(
+			Vector2(-(frame_padding + expand), -(frame_padding + expand)),
+			size + Vector2(frame_padding + expand, frame_padding + expand) * 2.0
+		)
+		var fcol := Color(struck_color.r, struck_color.g, struck_color.b, _strike_flash * 0.95)
+		TargetContour.draw_frame(self, burst, fcol, border_width + 1.6)
