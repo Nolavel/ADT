@@ -13,9 +13,9 @@ class_name PurseReadout
 
 const SHOWN_FOR: float = 4.5
 const FADE: float = 0.5
-const HEIGHT: float = 26.0
+const HEIGHT: float = 24.0
 const FONT_SIZE: int = 15
-const PLATE: Color = Color(0.04, 0.05, 0.07, 0.72)
+const PLATE: Color = Color(0.0, 0.0, 0.0, 0.0)
 
 var _player: Node3D = null
 var _records: IrisRecords = null

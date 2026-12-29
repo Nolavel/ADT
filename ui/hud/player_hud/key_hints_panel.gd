@@ -204,14 +204,7 @@ func _ready() -> void:
 	PlayerState.aiming_changed.connect(_on_aiming_changed)
 	InputSystems.key_hints_enabled_changed.connect(_on_enabled_changed)
 
-	GameSettings.ensure_loaded()
-	GameSettings.subscribe(_on_game_settings_changed)
-	if GameSettings.key_hints_mode != GameSettings.KeyHintsMode.CATALOG:
-		InputSystems.key_hints_enabled = false
-	else:
-		InputSystems.key_hints_enabled = true
-
-	visible = InputSystems.key_hints_enabled and GameSettings.key_hints_mode != GameSettings.KeyHintsMode.OFF
+	visible = InputSystems.key_hints_enabled
 	_set_blot_progress(0.0)
 	_content.modulate.a = 0.0
 	_rebuild()
@@ -220,27 +213,15 @@ func _ready() -> void:
 		_begin_appear(initial_appear_delay)
 
 
-func _exit_tree() -> void:
-	GameSettings.unsubscribe(_on_game_settings_changed)
-
-
-func _on_game_settings_changed() -> void:
-	GameSettings.ensure_loaded()
-	if GameSettings.key_hints_mode == GameSettings.KeyHintsMode.OFF:
-		InputSystems.key_hints_enabled = false
-	elif GameSettings.key_hints_mode == GameSettings.KeyHintsMode.CATALOG:
-		InputSystems.key_hints_enabled = true
-
-
-## The title is a landmark, not content: small, spaced out, and amber in
-## the Noir Ink palette.
+## The title is a landmark, not content: small, spaced out, and the same dim
+## gold as the category headers.
 func _style_title() -> void:
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mono: Font = UiTheme.font_mono()
 	if mono != null:
 		_title_label.add_theme_font_override(&"font", mono)
 	_title_label.add_theme_font_size_override("font_size", header_font_size)
-	_title_label.add_theme_color_override("font_color", UiTheme.AMBER)
+	_title_label.add_theme_color_override("font_color", header_color)
 	## Letter-spacing without a RichTextLabel: one theme constant on a plain
 	## Label does it, and a BBCode parser for a single word would be worse.
 	_title_label.add_theme_constant_override("spacing", 3)

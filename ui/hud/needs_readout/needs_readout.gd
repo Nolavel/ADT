@@ -15,8 +15,8 @@ const FADE: float = 0.5
 const BAR: PackedScene = preload("res://ui/hud/status_bar/status_bar_widget.tscn")
 ## By NeedsComponent.Need and Band.
 const WORDS: Array[Array] = [["FOOD", "HUNGRY", "STARVING"], ["SLEEP", "TIRED", "WORN OUT"]]
-const QUIET: Color = Color(0.62, 0.62, 0.62, 0.95)
-const LOUD: Array[Color] = [QUIET, Color(0.85, 0.72, 0.15, 0.95), Color(0.75, 0.13, 0.13, 0.95)]
+const QUIET: Color = Color(0.94, 0.89, 0.78, 0.75)
+const LOUD: Array[Color] = [QUIET, Color(0.86, 0.72, 0.42, 0.96), Color(0.82, 0.22, 0.16, 0.98)]
 
 var _needs: NeedsComponent = null
 var _bars: Array[StatusBarWidget] = []
@@ -29,13 +29,17 @@ func _ready() -> void:
 	visible = false
 	for need in WORDS.size():
 		var bar := BAR.instantiate() as StatusBarWidget
-		bar.segment_width = 40.0
-		bar.segment_height = 7.0
+		bar.segment_width = 36.0
+		bar.segment_height = 6.0
 		bar.segment_gap = 3.0
-		bar.frame_padding = 3.0
+		bar.frame_padding = 2.5
 		bar.frame_line_width = 1.5
 		bar.ecg_enabled = false
-		bar.nominal_color = Color(0.62, 0.66, 0.68, 0.9)
+		bar.frame_color = Color(0.94, 0.89, 0.78, 0.30)
+		bar.empty_color = Color(0.94, 0.89, 0.78, 0.08)
+		bar.nominal_color = Color(0.94, 0.89, 0.78, 0.88)
+		bar.impaired_color = Color(0.86, 0.72, 0.42, 0.96)
+		bar.critical_color = Color(0.82, 0.22, 0.16, 0.98)
 		add_child(bar)
 		_bars.append(bar)
 

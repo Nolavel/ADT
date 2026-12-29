@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Main HUD Redesign: Torn India-Ink Blot + 2.5D Perspective (`PlayerHUD`)
+
+Replaced the rectangular box HUD with the project's authentic torn-ink + 2.5D spatial language (`docs/visual_language.md`, `docs/core_loop.md`):
+- Added [`vfx/shaders/hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader) (centred domain-warped FBM India-ink blot with subtle blood-edge warming on injury) and mounted [`PlayerHUD`](ui/hud/player_hud/player_hud.gd) inside an on-demand `InkSubViewport` tilted via [`vfx/shaders/3d_perspective_2d.gdshader`](vfx/shaders/3d_perspective_2d.gdshader) (`±17°` yaw, auto-mirrored on `[Z]`).
+- Removed top `StratumStrip`, bottom `KeyStrip`, rectangular borders, tether tails, cyan accents, and passive `BODY`/`PEACE` text; restored native [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) toggle on `[H]`.
+- Unified warm bone (`#f0e3c7`), brass (`#dbb86b`), and brick red (`#d13829`) palette across `StatusBarWidget`, `StaminaGauge`, `AmmoIndicator` (`AveriaLibre-Bold` numerals), `NeedsReadout`, and transparent-plate `PurseReadout`.
+- Full calm auto-dissolve to `0%` (content-out then ink-out, disabling `SubViewport` updates at rest -> `0.00 ms` GPU). Verified across 4 live Forward+ states (`calm`, `combat + draw`, `hurt + [X]`, `shoulder flip [Z]`), `0` errors, `0` orphans.
+
+> *Главный игровой HUD пересобран в родном языке проекта: органичная рваная клякса чёрной туши (`hud_ink_blot.gdshader`) с 2.5D-наклоном к внешнему плечу (`3d_perspective_2d.gdshader`), палитра слоновая кость / латунь / кирпично-красный без коробок, хвостов, циана и лишних полос, полное растворение в `0%` при спокойной ходьбе и авто-зеркало по `[Z]`.*
+
 ## 2026-12-29 - Vertical Trespass UI Overhaul (Shoulder HUD, Central Pause Hub, 4-Tab Settings, Main Menu)
 
 Implemented the finalized Noir Ink + CoD outer-shoulder UI suite across `ui/` and `core/ui/`:

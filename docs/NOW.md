@@ -2,7 +2,7 @@
 Last updated: 2026-12-29 (`world-10km-strata`, UI overhaul + `ice_164` Weta tower; `first-street` merged)
 
 ## Current task
-**Vertical Trespass UI (`core/ui/ui_theme.gd`, `game_settings.gd`, `ui/`)**: outer-shoulder CoD `PlayerHUD` (calm auto-fade, `[Z]` mirror, Hover telemetry, `KeyStrip`), Central Pause Hub (`ON PERSON` / `CITY RECORD` / `STRATA MAP 10 KM` / dual-input `TOSS`), 4-tab `Settings`, and `RevolverMenu` (`main_menu.tscn`). **Stand & visual feel await Stan's eye.**
+**Vertical Trespass UI (`ui/hud/`, `vfx/shaders/hud_ink_blot.gdshader`)**: Main HUD accepted & landed (torn India-ink blot + `3d_perspective_2d` shoulder tilt, calm `0%` dissolve, `[Z]` mirror, bone/brass/brick palette, native `KeyHintsPanel`); next: Pause screen redesign. **Real-GPU feel awaits Stan.**
 pipilazio ordinata PO-06 clay study in `tools/coachwork/form.py`; Blackrock stays in service. **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,

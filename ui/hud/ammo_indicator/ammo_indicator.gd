@@ -171,7 +171,9 @@ func _apply_minimum_size() -> void:
 	if _capacity > 0:
 		pips_width = _capacity * pip_width + maxf(_capacity - 1, 0) * pip_spacing
 	var text_width: float = 0.0
-	var font: Font = get_theme_default_font()
+	var font: Font = UiTheme.font_body_bold()
+	if font == null:
+		font = get_theme_default_font()
 	if font != null:
 		text_width = font.get_string_size(
 			_label_text() + _reserve_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size
@@ -225,7 +227,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(x, top), Vector2(pip_width, pip_height)), fill, true)
 		x += pip_width + pip_spacing
 
-	var font: Font = UiTheme.font_numeral()
+	var font: Font = UiTheme.font_body_bold()
 	if font == null:
 		font = get_theme_default_font()
 	if font == null:
