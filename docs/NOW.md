@@ -2,7 +2,7 @@
 Last updated: 2026-12-29 (`world-10km-strata`, UI overhaul + `ice_164` Weta tower; `first-street` merged)
 
 ## Current task
-**Vertical Trespass UI (`ui/hud/`, `ui/ingame_menu/`, `ui/settings/`)**: Main HUD, Pause, and Settings screens accepted & landed (torn India-ink blots, `3d_perspective_2d` shoulder HUD, live-street Toss cross & `VolumeRows`-minimalist settings, bone/brass/brick palette); next: Main Menu (`ui/main_menu/`). **Real-GPU feel awaits Stan.**
+**Another Digital Thriller UI (`ui/hud/`, `ui/ingame_menu/`, `ui/settings/`, `ui/main_menu/`)**: All 4 screens accepted & verified in `Forward+` (2.5D torn-ink shoulder HUD, pure live-street Toss Pause, `VolumeRows`-minimalist Settings, comic-noir shader Main Menu with ink-brass 6-chamber Revolver). **Real-GPU feel awaits Stan.**
 pipilazio ordinata PO-06 clay study in `tools/coachwork/form.py`; Blackrock stays in service. **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,

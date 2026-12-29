@@ -3,6 +3,27 @@
 [ext_resource type="Script" uid="uid://c3bpvraiqheef" path="res://ui/main_menu/main_menu_stand.gd" id="1_mu8pm"]
 [ext_resource type="PackedScene" uid="uid://bd645uki0bxhr" path="res://ui/main_menu/revolver_menu.tscn" id="1_uhj5c"]
 [ext_resource type="PackedScene" uid="uid://c4bne6src32qd" path="res://ui/settings/settings.tscn" id="2_settings"]
+[ext_resource type="Shader" path="res://vfx/shaders/main_menu_noir.gdshader" id="3_noir"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="4_blot"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_noir_bg"]
+shader = ExtResource("3_noir")
+shader_parameter/time_scale = 0.22
+shader_parameter/grain_strength = 0.042
+shader_parameter/rect_size = Vector2(1280, 720)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_title_blot"]
+shader = ExtResource("4_blot")
+shader_parameter/progress = 1.0
+shader_parameter/stagger = 0.35
+shader_parameter/entrance_seed = 5.0
+shader_parameter/blob_color = Color(0.014, 0.011, 0.009, 0.68)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.9)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/radius_scale = 0.96
+shader_parameter/edge_ragged = 0.065
+shader_parameter/warp_scale = 4.2
+shader_parameter/rect_size = Vector2(680, 440)
 
 [node name="Main_Menu_Stand" type="Control" unique_id=555351582]
 layout_mode = 3
@@ -14,8 +35,8 @@ grow_vertical = 2
 script = ExtResource("1_mu8pm")
 settings_scene = ExtResource("2_settings")
 
-[node name="Background" type="ColorRect" parent="." unique_id=2055048090]
-visible = false
+[node name="NoirCanvas" type="ColorRect" parent="." unique_id=2055048090]
+material = SubResource("ShaderMaterial_noir_bg")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,53 +44,65 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.031, 0.039, 0.055, 0)
 
-[node name="LeftColumn" type="VBoxContainer" parent="."]
+[node name="TitleBlock" type="Control" parent="."]
 layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
 offset_left = 78.0
-offset_top = 86.0
-offset_right = 640.0
-offset_bottom = 540.0
+offset_top = -182.0
+offset_right = 432.0
+offset_bottom = 182.0
+grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
 
-[node name="Kicker" type="Label" parent="LeftColumn"]
+[node name="TitleInkBlot" type="ColorRect" parent="TitleBlock"]
+material = SubResource("ShaderMaterial_title_blot")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -82.0
+offset_top = -48.0
+offset_right = 76.0
+offset_bottom = 48.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="TitleBlock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Kicker" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
-text = "DOGGERLAND · 10 KM · STRATUM I-III"
+text = "DOGGERLAND  ·  STRATA I–III"
 
-[node name="Title" type="Label" parent="LeftColumn"]
+[node name="Title" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
-text = "VERTICAL
-TRESPASS"
+theme_override_constants/line_spacing = -8
+text = "ANOTHER
+DIGITAL
+THRILLER"
 
-[node name="AmberRule" type="ColorRect" parent="LeftColumn"]
-custom_minimum_size = Vector2(280, 3)
+[node name="BrassRule" type="ColorRect" parent="TitleBlock/VBox"]
+custom_minimum_size = Vector2(210, 2)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
-color = Color(0.929, 0.675, 0.271, 1)
+color = Color(0.86, 0.72, 0.42, 0.86)
 
-[node name="DossierCard" type="PanelContainer" parent="LeftColumn"]
+[node name="StatusLine" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
-mouse_filter = 2
-
-[node name="DosVBox" type="VBoxContainer" parent="LeftColumn/DossierCard"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="DosKicker" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
-layout_mode = 2
-text = "LAST RECORDED POSITION"
-
-[node name="DosLoc" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
-layout_mode = 2
-text = "ICE INNER · CALDERA 01"
-
-[node name="DosMeta" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
-layout_mode = 2
-text = "READY FOR DEPLOYMENT"
+text = "NEW ARRIVAL  ·  CALDERA 01"
 
 [node name="RevolverMenu" parent="." unique_id=160373349 instance=ExtResource("1_uhj5c")]
 layout_mode = 1
@@ -82,7 +115,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 78.0
 offset_top = -42.0
-offset_right = 1120.0
+offset_right = 680.0
 offset_bottom = -18.0
 grow_vertical = 0
-text = "[WHEEL / DRAG] ROTATE DRUM  ·  [PULL HAMMER / SPACE / CLICK] FIRE CHAMBER  ·  [HOLD ESC 1s] QUIT"
+text = "WHEEL  ·  PULL OR CLICK  ·  HOLD ESC"

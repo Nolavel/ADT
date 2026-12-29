@@ -146,10 +146,15 @@ func _collect_slots() -> void:
 	for i in buttons.size():
 		var button: RevolverSlotButton = buttons[i]
 		button.reset_size()
-		## RU: Камора НЕ подписана на pressed. Нажатие по каморе не стреляет:
-		##     стреляет только курок, долетевший до неё. Иначе курок был бы
-		##     украшением при живой кнопке. Кнопкой камора остаётся ради
-		##     фокуса и ui_accept, а тот идёт через invoke_slot() ниже.
+		var idx: int = i
+		button.pressed.connect(func() -> void:
+			if _busy:
+				return
+			if idx == _focused_index:
+				invoke_slot(idx)
+			else:
+				select_index(idx)
+		)
 		_slots.append(RevolverSlot.new(button, float(i) * _step_deg))
 
 
@@ -212,9 +217,15 @@ func _draw() -> void:
 	if _slots.is_empty():
 		return
 	var c: Vector2 = _center()
-	var socket_r: float = maxf(radius - 150.0, 120.0)
-	draw_arc(c, socket_r, 0.0, TAU, 96, Color(0.91, 0.93, 0.95, 0.22), 1.6, true)
-	draw_arc(c, socket_r + 28.0, 0.0, TAU, 72, Color(UiTheme.AMBER.r, UiTheme.AMBER.g, UiTheme.AMBER.b, 0.18), 1.0, true)
+	var is_quit_focused: bool = (_focused_index >= 0 and _slots[_focused_index].button.slot_id == &"quit")
+	var brass := Color(0.86, 0.72, 0.42, 1.0)
+	var accent := Color(0.82, 0.24, 0.18, 1.0) if is_quit_focused else brass
+	var paper := Color(0.94, 0.89, 0.78, 1.0)
+
+	# Engraved orbital cylinder arc sitting cleanly outside the front chamber.
+	var arc_r: float = radius + 122.0
+	draw_arc(c, arc_r, 0.0, TAU, 96, Color(paper.r, paper.g, paper.b, 0.14), 1.4, true)
+	draw_arc(c, arc_r - 12.0, 0.0, TAU, 84, Color(brass.r, brass.g, brass.b, 0.18), 1.0, true)
 
 	for i: int in _slots.size():
 		var slot: RevolverSlot = _slots[i]
@@ -223,29 +234,29 @@ func _draw() -> void:
 		var alpha: float = clampf(1.0 - delta / RevolverSlot.FADE_ARC_DEG, 0.0, 1.0)
 		if alpha <= 0.02:
 			continue
-		var pt: Vector2 = c + Vector2(-cos(rad), -sin(rad)) * socket_r
+		var pt: Vector2 = c + Vector2(-cos(rad), -sin(rad)) * arc_r
 		if i == _focused_index:
-			draw_circle(pt, 10.0, Color(0.04, 0.05, 0.07, 0.94))
-			draw_arc(pt, 10.0, 0.0, TAU, 24, UiTheme.CYAN, 2.2, true)
-			draw_circle(pt, 4.0, UiTheme.CYAN)
+			draw_circle(pt, 8.0, Color(0.02, 0.015, 0.01, 0.94))
+			draw_arc(pt, 8.0, 0.0, TAU, 24, accent, 1.8, true)
+			draw_circle(pt, 3.0, accent)
 		else:
-			draw_circle(pt, 7.0, Color(0.04, 0.05, 0.07, 0.92 * alpha))
-			draw_arc(pt, 7.0, 0.0, TAU, 20, Color(0.91, 0.93, 0.95, 0.42 * alpha), 1.6, true)
+			draw_circle(pt, 4.5, Color(0.02, 0.015, 0.01, 0.88 * alpha))
+			draw_arc(pt, 4.5, 0.0, TAU, 16, Color(paper.r, paper.g, paper.b, 0.36 * alpha), 1.2, true)
 
 	if _hammer != null and _focused_index >= 0:
 		var hammer_rect: Rect2 = _hammer.get_rect()
 		var front_btn: RevolverSlotButton = _slots[_focused_index].button
 		var front_rect: Rect2 = front_btn.get_rect()
-		var start_pt := Vector2(hammer_rect.end.x + 8.0, hammer_rect.get_center().y)
-		var end_pt := Vector2(front_rect.position.x - front_btn.frame_padding - 8.0, front_rect.get_center().y)
-		if end_pt.x > start_pt.x + 12.0:
-			var ray_col := Color(UiTheme.CYAN.r, UiTheme.CYAN.g, UiTheme.CYAN.b, 0.72)
+		var start_pt := Vector2(hammer_rect.end.x + 20.0, hammer_rect.get_center().y)
+		var end_pt := Vector2(front_rect.position.x - front_btn.frame_padding - 12.0, front_rect.get_center().y)
+		if end_pt.x > start_pt.x + 16.0:
+			var ray_col := Color(accent.r, accent.g, accent.b, 0.56)
 			var total_len: float = end_pt.x - start_pt.x
 			var cur: float = 0.0
 			while cur < total_len:
-				var seg_end: float = minf(cur + 7.0, total_len)
-				draw_line(Vector2(start_pt.x + cur, start_pt.y), Vector2(start_pt.x + seg_end, start_pt.y), ray_col, 1.8, true)
-				cur += 13.0
+				var seg_end: float = minf(cur + 6.0, total_len)
+				draw_line(Vector2(start_pt.x + cur, start_pt.y), Vector2(start_pt.x + seg_end, start_pt.y), ray_col, 1.4, true)
+				cur += 12.0
 
 
 # -----------------------------------------------------------------------------

@@ -1,33 +1,21 @@
 # =============================================================================
 # revolver_slot.gd
 # ## RU: Поведение одной каморы барабана. RefCounted, узлом не является —
-#        владеет им RevolverMenu. Тот же приём, что у TpsShoulderCameraState /
-#        TpsCombatCameraState внутри OnFootCameraComponent.
+#        владеет им RevolverMenu.
 # ## ENG: Behaviour of a single revolver chamber. RefCounted, not a node —
-#         owned by RevolverMenu. Same pattern as the TPS camera sub-states.
+#         owned by RevolverMenu.
 #
-# Разделение обязанностей:
-#   delta_to_front() — чистый расчёт, ничего не трогает;
-#   apply()          — раскладка по кругу, вызывается каждый кадр анимации;
-#   set_focused()    — смена состояния, вызывается ТОЛЬКО в момент перехода.
-# Дорогие вещи (font_size override, reset_size, grab_focus) живут строго в
-# set_focused и по построению не могут попасть в покадровый путь.
-#
-# Этот класс — единственный владелец position / scale / modulate / pivot_offset
-# каморы. Кнопка сама их не трогает, она только рисует контур.
+# Updates torn-ink child blot (`InkBlot`) cleanly on focus transitions and
+# keeps visible chambers clickable (front fires hammer, side chambers turn).
 # =============================================================================
 extends RefCounted
 class_name RevolverSlot
 
-## RU: За этим углом от фронта камора полностью прозрачна.
-const FADE_ARC_DEG: float = 108.0
-## RU: Дуга, на которой камора добирает масштаб от MIN_SCALE до MAX_SCALE.
-const SCALE_ARC_DEG: float = 90.0
-const MIN_SCALE: float = 0.72
+const FADE_ARC_DEG: float = 136.0
+const SCALE_ARC_DEG: float = 95.0
+const MIN_SCALE: float = 0.78
 const MAX_SCALE: float = 1.00
 
-## RU: Цветовые слоты темы Button. Перекрываем все — иначе disabled-камора
-##     уедет в серый по умолчанию, а focus-камора в цвет темы.
 const COLOR_ITEMS: PackedStringArray = [
 	"font_color",
 	"font_hover_color",
@@ -45,18 +33,13 @@ var _focused: bool = false
 func _init(p_button: RevolverSlotButton, p_base_angle_deg: float) -> void:
 	button = p_button
 	base_angle_deg = p_base_angle_deg
-	## RU: Приводим камору к покою из кода, а не полагаемся на то, что в сцене
-	##     руками выставили нужные оверрайды.
 	_apply_state(false)
 
 
-## RU: Модуль угла (в градусах) между каморой и фронтом барабана.
 func delta_to_front(rotation_deg: float) -> float:
 	return absf(wrapf(base_angle_deg + rotation_deg, -180.0, 180.0))
 
 
-## RU: Раскладывает камору по окружности вокруг center.
-##     Фронт барабана — точка слева от центра (угол 0).
 func apply(center: Vector2, rotation_deg: float, radius: float) -> void:
 	var current: float = base_angle_deg + rotation_deg
 	var rad: float = deg_to_rad(current)
@@ -65,7 +48,6 @@ func apply(center: Vector2, rotation_deg: float, radius: float) -> void:
 	var visibility: float = clampf(1.0 - delta / FADE_ARC_DEG, 0.0, 1.0)
 	var s: float = MIN_SCALE + (MAX_SCALE - MIN_SCALE) * clampf(1.0 - delta / SCALE_ARC_DEG, 0.0, 1.0)
 
-	## RU: pivot в центре кнопки — масштаб идёт от середины текста, а не от угла.
 	var half: Vector2 = button.size * 0.5
 	button.pivot_offset = half
 	button.position = center + Vector2(-cos(rad), -sin(rad)) * radius - half
@@ -74,9 +56,11 @@ func apply(center: Vector2, rotation_deg: float, radius: float) -> void:
 	button.visible = visibility > 0.001
 	button.z_index = int(1000.0 - delta)
 
+	var clickable: bool = visibility > 0.25
+	button.disabled = not clickable
+	button.mouse_filter = Control.MOUSE_FILTER_PASS if clickable else Control.MOUSE_FILTER_IGNORE
 
-## RU: Переход между покоем и фронтом. Ранний выход обязателен: без него
-##     покадровый вызов вернул бы дорогую работу обратно в _render().
+
 func set_focused(value: bool) -> void:
 	if _focused == value:
 		return
@@ -97,19 +81,19 @@ func _apply_state(value: bool) -> void:
 		"font_size", button.front_font_size if value else button.idle_font_size
 	)
 	var c: Color = button.front_color if value else button.idle_color
+	var hover_c: Color = button.armed_color if value else Color(0.94, 0.89, 0.78, 0.88)
 	for item in COLOR_ITEMS:
-		button.add_theme_color_override(item, c)
+		button.add_theme_color_override(item, hover_c if item == "font_hover_color" else c)
 
-	## RU: Только фронтальная камора — рабочая кнопка. Остальные не жмутся,
-	##     не ловят мышь и не берут фокус.
-	button.disabled = not value
-	## RU: PASS, а не STOP: левый клик кнопка съедает сама, а колесо мыши
-	##     не обрабатывает и пропускает выше — в _gui_input барабана.
-	button.mouse_filter = Control.MOUSE_FILTER_PASS if value else Control.MOUSE_FILTER_IGNORE
 	button.focus_mode = Control.FOCUS_ALL if value else Control.FOCUS_NONE
-
-	## RU: Размер шрифта поменялся → минимальный размер кнопки устарел.
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.reset_size()
+
+	var blot := button.get_node_or_null("InkBlot") as ColorRect
+	if blot != null and blot.material is ShaderMaterial:
+		var mat := blot.material as ShaderMaterial
+		mat.set_shader_parameter(&"progress", 1.0 if value else 0.72)
+		blot.modulate.a = 1.0 if value else 0.58
 
 	button.set_chamber_state(
 		RevolverSlotButton.ChamberState.READY if value else RevolverSlotButton.ChamberState.IDLE

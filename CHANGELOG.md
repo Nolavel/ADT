@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Main Menu Redesign: Another Digital Thriller Comic-Noir Shader & Ink-Brass Revolver (`ui/main_menu/`)
+
+Replaced the flat-rectangle skyline, boxed `DossierCard`, and cyan drum accents with a pure comic-noir shader canvas and torn India-ink + brass `RevolverMenu` completing the 4-screen UI overhaul:
+- Added [`vfx/shaders/main_menu_noir.gdshader`](vfx/shaders/main_menu_noir.gdshader) (warm charcoal soot, slow drifting Doggerland/Manifold/Glare strata mist, editorial light wash, organic corner ink washes, micro-halftone, and animated 35mm film grain — zero 3D startup overhead).
+- Rebuilt [`main_menu.tscn`](ui/main_menu/main_menu.tscn) and [`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd): monumental `ANOTHER DIGITAL THRILLER` `BlackRock` title on a soft soot ink wash, thin warm brass rule, borderless single-line Slot 0 / `CREDITS` readout, quiet bottom hint (`WHEEL · PULL OR CLICK · HOLD ESC`), and seamless overlay transition into the torn-ink Settings sheet.
+- Updated [`revolver_menu.tscn`](ui/main_menu/revolver_menu.tscn), [`revolver_menu.gd`](ui/main_menu/revolver_menu.gd), [`revolver_slot.gd`](ui/main_menu/revolver_slot.gd), and [`revolver_slot_button.gd`](ui/main_menu/revolver_slot_button.gd): kept all 6 chambers (`CONTINUE`, `NEW RUN`, `LOAD SAVE`, `SETTINGS`, `CREDITS`, `QUIT`) on uniquely seeded torn India-ink blots + center `ThreeDotsMorph` hammer blot, replaced cyan with brass (`#dbb86b`) and brick-red (`#d13829` on `QUIT`), and wired direct chamber clicks (`select_index` / `invoke_slot`) through the hammer strike sequence. Verified across full 4-screen Forward+ regression (`0` errors, `0` orphans, `70` sounds).
+
+> *Главное меню пересобрано в чистый комикс-нуар шейдер (`main_menu_noir.gdshader`: тёплая сажа, плывущий туман страт, рваные мазки туши и плёночное зерно без 3D-нагрузки при старте), заголовок `ANOTHER DIGITAL THRILLER` (`BlackRock`) на мягкой кляксе без коробки `DossierCard`, все 6 камор фирменного барабана в туши и латуни (кирпичный на `QUIT`, без циана, с кликом по каморе через удар курка) и бесшовный переход в настройки. Завершён редизайн всех 4 экранов UI с полным регрессом в `Forward+`.*
+
 ## 2026-12-29 - Settings Screen Redesign: Live-Street Torn-Ink Minimalism (`ui/settings/`)
 
 Replaced the 90% opaque boxed Settings modal and right-hand inspector with a live-street torn India-ink canvas unified with `PlayerHUD`, Pause, and native `VolumeRows`:
