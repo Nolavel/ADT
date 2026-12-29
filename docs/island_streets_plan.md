@@ -31,7 +31,7 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 | Panama Circle | 2.3 km | the ring round Maruyama, 103–130 m. The path is there |
 | Bimini Line | 0.2 km | from the ring to Darwin's Gate, 110–118 m. Its first 130 m stand |
 | Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m |
-| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most. Its first 240 m stand as a draft |
+| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most. Its first 500 m stand as a draft |
 | Tunnels | 3 | east, Darwin's Gate, 650 m, built once on `walking-arteries`; west 530 m, north 630 m |
 | Pass | 2.7 km | over the lowest saddle, 240 m, up to 20 %, 14 m clear of every tower |
 | Stairs | 152 | down the fall line, every 80–130 m |
@@ -136,14 +136,17 @@ the [lava tube of Jameos del Agua](https://cactlanzarote.com/en/visit/jameos-del
 [steam vents and kettles](https://www.tokyo-islands.com/island/321/) and its [nest fern](https://tokyogrown.jp/node/572164).
 Drawing: `tools/street_kit/sketch_gate.py`, parts in `gate_kit.py`.
 
-## The Shelf: a draft of its first 240 m
+## The Shelf: a draft of its first 500 m
 
-Status: **can be walked in the game since 2026-12-29, a rough draft after sketch B.** Ten straight stretches from the terrace (1177, -148) to
-(1064, -351), street at 98–101 m, five or six steps where the height changes. On the left a wall with a gutter at its foot; on it, at 106 m,
+Status: **can be walked in the game since 2026-12-29, a rough draft after sketch B.** Twenty-one straight stretches from the terrace (1177, -148) to
+(975, -599), street at 98–101 m, five or six steps where the height changes. On the left a wall with a gutter at its foot; on it, at 106 m,
 a walk with two- to four-storey houses, and where the tower on the slope stands close behind, a hive of tin rooms. On the right the drop:
-railings, or houses on legs. Three stairs join street and walk. At the north end a wall with a gate: there the hill is still in the way.
+railings, or houses on legs. Five stairs join street and walk. From 240 to
+360 m, where the hill is steepest, the second profile: the street goes under a roof on columns, shops in the rock, the houses stand on the roof with
+their backs to the sea and a lane behind them; halfway it is open to the sky. At 460 m a square of 20 x 12 m out over the drop. At the
+north end a wall with a gate: there a spur of the hill is in the way.
 
-Not there yet: the rock (the hill is still the terrain of the island), ditches down the slope, the second kind of profile, the gallery.
+Not there yet: the rock (the hill is still the terrain of the island), ditches down the slope.
 Drawing: `tools/street_kit/shelf.py`; where it runs and how high: `shelf_line.json`, which `tools/way_planner/shelf_table.gd` reads as well.
 
 ## The order, and when a piece is done

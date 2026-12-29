@@ -1,5 +1,6 @@
-{"about": "The Shelf from the terrace of Darwin's Gate northwards. nodes: x, z of the middle of the street. levels: its height at each node; where two differ there are steps between. backs: how far the terrace on the wall reaches into the hill at each node. walk: how high that terrace lies.",
- "nodes": [[1177.15, -148.0], [1173.9, -172.9], [1169.2, -196.4], [1162.7, -219.5], [1154.4, -242.0], [1143.9, -263.6], [1129.2, -282.3], [1111.2, -298.2], [1092.4, -313.1], [1076.0, -330.5], [1064.4, -351.4]],
- "levels": [99.85, 98.95, 98.05, 98.05, 98.95, 99.85, 100.75, 99.85, 98.95, 97.85, 98.75],
- "backs": [17.5, 15.0, 11.0, 13.0, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5],
+{"pieces": {"shelf_south": [0, 5], "shelf_north": [5, 10], "shelf_gallery": [10, 15], "shelf_rooms": [15, 18], "shelf_square": [18, 21]},
+ "about": "The Shelf from the terrace of Darwin's Gate northwards. nodes: x, z of the middle of the street. levels: its height at each node; where two differ there are steps between. backs: how far the terrace on the wall reaches into the hill at each node. walk: how high that terrace lies. pieces: which stretches each is made of.",
+ "nodes": [[1177.15, -148.0], [1173.9, -172.9], [1169.2, -196.4], [1162.7, -219.5], [1154.4, -242.0], [1143.9, -263.6], [1129.2, -282.3], [1111.2, -298.2], [1092.4, -313.1], [1076.0, -330.5], [1064.4, -351.4], [1055.5, -373.6], [1046.9, -396.1], [1039.3, -418.8], [1031.5, -441.5], [1023.1, -464.0], [1017.1, -487.2], [1011.9, -510.6], [1004.6, -533.5], [994.4, -555.2], [983.3, -576.4], [974.7, -598.8]],
+ "levels": [99.85, 98.95, 98.05, 98.05, 98.95, 99.85, 100.75, 99.85, 98.95, 97.85, 98.75, 99.65, 100.55, 100.55, 100.55, 99.65, 98.75, 98.75, 99.65, 99.65, 99.65, 100.55],
+ "backs": [17.5, 15.0, 11.0, 13.0, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5, 10.5, 10.5, 10.5, 10.5, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5],
  "walk": 106.0}

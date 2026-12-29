@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - The Shelf goes on: a roof of houses, a square (`shelf-north`)
+
+260 m more, from where the wall with the gate stood: on the steep part the street runs under a roof on columns, shops in the rock, the houses
+on top with a lane between them and the hill; after it houses on both sides and a square out over the drop with three stalls. The walk
+over the wall runs all the way, with two more stairs. Still a draft (`shelf.py`, pieces `shelf_gallery`, `shelf_rooms`, `shelf_square`).
+
+> *Улица «Полка» продлена на 260 м: навес с домами на крыше, лавки в скале и площадь над морем. Черновик.*
+
 ## 2026-12-29 - The Shelf, first 240 m as a draft (`shelf-draft`)
 
 From the terrace of Darwin's Gate northwards along the outer slope: a street cut into the hill, houses on the wall over it and on legs
