@@ -698,13 +698,16 @@ def cone(at, look, r0, r1, m, n=28):
     P.add(ring(a, r0) + ring(b, r1), [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m, [((0, 1), (0, 1), (0, 0), (0, 0))] * n); o = P.done(smooth=True); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; return o
 
 
-def shoot(path, cam, look, lens=24, size=(1920, 1080), samples=96, shift=(0, .0), fog=(.16, .24, .26), near=14, far=120, thick=.85, paint_size=0, bloom=.6, exposure=0.0, tilt=0.0):
+def shoot(path, cam, look, lens=24, size=(1920, 1080), samples=96, shift=(0, .0), fog=(.16, .24, .26), near=14, far=120, thick=.85, paint_size=0, bloom=.6, exposure=0.0, tilt=0.0, clear=0.0):
+    """clear: how much of the sky stands free of the mist."""
     sc = bpy.context.scene; c = bpy.data.cameras.new('cam'); c.lens = lens; c.shift_x, c.shift_y = shift; c.clip_end = 6000; o = bpy.data.objects.new('cam', c); sc.collection.objects.link(o); o.location = cam; o.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o
     sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 5; cy.diffuse_bounces = 2; cy.glossy_bounces = 3; cy.transparent_max_bounces = 12; cy.caustics_reflective = False; cy.caustics_refractive = False; cy.sample_clamp_indirect = 4.0; cy.use_light_tree = True
     sc.render.resolution_x, sc.render.resolution_y = size; sc.render.resolution_percentage = 100; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = exposure; sc.render.threads_mode = 'AUTO'
     v = sc.view_layers[0]; v.use_pass_mist = True; sc.world.mist_settings.start = near; sc.world.mist_settings.depth = far - near; sc.world.mist_settings.falloff = 'LINEAR'
     sc.use_nodes = True; t = sc.node_tree; t.nodes.clear(); r = t.nodes.new('CompositorNodeRLayers'); mx = t.nodes.new('CompositorNodeMixRGB'); mu = t.nodes.new('CompositorNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = thick; pw = t.nodes.new('CompositorNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = .72
-    t.links.new(r.outputs['Mist'], pw.inputs[0]); t.links.new(pw.outputs[0], mu.inputs[0]); t.links.new(mu.outputs[0], mx.inputs[0]); t.links.new(r.outputs['Image'], mx.inputs[1]); mx.inputs[2].default_value = (*fog, 1); last = mx.outputs[0]
+    t.links.new(r.outputs['Mist'], pw.inputs[0]); t.links.new(pw.outputs[0], mu.inputs[0]); fog_ = mu.outputs[0]
+    if clear > 0: v.use_pass_z = True; far_ = t.nodes.new('CompositorNodeMath'); far_.operation = 'GREATER_THAN'; far_.inputs[1].default_value = 1e6; t.links.new(r.outputs['Depth'], far_.inputs[0]); a = t.nodes.new('CompositorNodeMath'); a.operation = 'MULTIPLY_ADD'; a.inputs[1].default_value = -clear; a.inputs[2].default_value = 1.0; t.links.new(far_.outputs[0], a.inputs[0]); b = t.nodes.new('CompositorNodeMath'); b.operation = 'MULTIPLY'; t.links.new(fog_, b.inputs[0]); t.links.new(a.outputs[0], b.inputs[1]); fog_ = b.outputs[0]
+    t.links.new(fog_, mx.inputs[0]); t.links.new(r.outputs['Image'], mx.inputs[1]); mx.inputs[2].default_value = (*fog, 1); last = mx.outputs[0]
     if bloom > 0:
         g = t.nodes.new('CompositorNodeGlare'); g.glare_type = 'FOG_GLOW'; g.quality = 'MEDIUM'; g.threshold = 1.2; g.size = 8; g.mix = -1 + bloom; t.links.new(last, g.inputs[0]); last = g.outputs[0]
     if paint_size > 0:
