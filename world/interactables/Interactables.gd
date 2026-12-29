@@ -94,7 +94,10 @@ func on_reach_changed(in_reach: bool) -> void:
 	if not visual_indicator or is_being_carried or not enable_visual_indicator:
 		return
 	if in_reach:
-		visual_indicator.on_object_lost()
+		if visual_indicator.has_method(&"on_handoff_to_prompt"):
+			visual_indicator.on_handoff_to_prompt()
+		else:
+			visual_indicator.on_object_lost()
 	else:
 		visual_indicator.on_object_detected()
 
