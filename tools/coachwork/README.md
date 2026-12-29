@@ -181,33 +181,110 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-11 clay
+## pipilazio ordinata PO-18 coupe study
+
+This is a Blender 4.3.2 look and motion study. Blackrock remains the playable car.
+Use a fresh directory outside the import tree. Regeneration replaces the generated files.
+From the project root:
+
+```sh
+export OUT="$PWD/../PO18"
+VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
+blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
+blender -b "$OUT/PO18.blend" --python-exit-code 1 -P tools/coachwork/check_flight.py
+```
+
+Set `PROOFS="Pilot Cabin Departure Boarding Tail Vector Crown Joint Cradle"` on the flight.py command for
+Cycles stills. `PCT=50 SAMPLES=10 SAVE=0` on that command gives a quick preview without
+replacing the study. The optional `Flank` and `Proof` cameras show the door travel.
+The lighting rig and dock live in separate collections. Unhide the dock in the
+viewport to inspect the lighting geometry. The generated file needs no external assets.
+
+- `apertures.py` lays two periodic spline contours on each side of the PO-16 shell.
+  The door, side glass and fixed skin inherit normals from the same surface.
+  Change the roof or shoulder in form.py before recutting the shell.
+- `flight.py` builds two independent roof pivots (`Leaf L` and `Leaf R`), the
+  concentric slides, two rams per door, four seats and four lift units. Local +Y
+  points forward and duct +Z gives the reaction direction. `Trunnion` pitches
+  about X and `Duct` rolls about local Y inside the fork. FL/FR/RL/RR identify
+  the four engines only.
+- `instruments.py` builds the controls, wiring and wear materials. The yoke follows
+  the manoeuvre. The displays are static illustrations without authority over
+  IrisAccess, boarding or flight. `dock.py` sets the cameras, lights and compositing.
+  Check visibility from `Pilot`. The offset `Cabin` lens is a passenger view.
+- Play 1–240 at 24 fps. Both doors open to 102° at 40–50, close by 83 and stay
+  shut. At 120 the ducts pitch forward by 23°. At 158 the front
+  and rear pairs bias right and left respectively for yaw. At 198 they pitch
+  back by 21° for braking. Frame 240 returns to balanced hover.
+- `check_flight.py` tests both trimmed doors and rams against the fixed skin
+  and guides at each distinct sampled pose. It checks closed door clearance,
+  sill travel, ram alignment, duct and cradle envelopes in the wells, bearing
+  clearance and reaction directions at manoeuvre markers. Rays from `Pilot`
+  check the yoke against the left gauge, four bar rows and both horizon tapes
+  on all 240 frames. Lift, drag, loads, other eye positions, occupant clearance
+  and in-game performance are outside this study.
+
+Lighting references: [Jordan Cronenweth on practicals and off-camera neon](https://theasc.com/article/blade-runner-cronenweths-photography/)
+and the [1982 spinner switch panel](https://propstoreauction.com/lot-details/index/catalog/359/lot/119552).
+All geometry and instrument graphics are generated locally.
+
+## pipilazio ordinata PO-16 clay
 
 Run from the repository root with Blender 4.3.2. Use a fresh output folder.
 
 ```sh
-OUT="$PWD/../PO11" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+OUT="$PWD/../PO16" VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 ```
 
-Edit the positive X half in PO11.blend (nose +Y, metres). Disable the opening
+Edit the positive X half in PO16.blend (nose +Y, metres). Disable the opening
 modifiers to inspect the uninterrupted shell. The hidden cutters live under
 Editable openings. Render names for VIEWS are Three Front Rear Top Profile
-and Zebra. Paint renders Three, Front, Detail and Shoulder with the optical mockups
+and Zebra. Paint renders Three, Front, Detail, Shoulder,
+Haunch, Plan (orthographic), Flank, Deck, Tail, Quarter and Roof with the optical mockups
 enabled. The saved clay has Optical study disabled for viewport and rendering.
 Toggle both flags to inspect the projectors. Inlet vanes contains the dividers and the continuous front undertray lip.
+Use VIEWS=Paint PAINT_VIEWS="Quarter Roof" to render only the two reference angles.
+Roof is a perspective view. Plan is for inspecting dimensions.
+Rear deck contains a single slotted panel, rear lamp and silver badge.
+The panel follows the body paint and curvature, with a 3 mm side clearance.
+The 46 rounded slots open onto the pocket. Their walls use the inner material.
+The lower bumper is part of the shell. Hide Rear deck and disable Deck normals
+and Deck pocket to inspect the uncut surface. The hidden Deck shading source
+shares the shell cage and supplies normals from before the grille cut. The 23 mm recess is a blind
+pocket. Cut cleanup joins coincident neighbours at 1 µm after the booleans.
+Regenerate the panel, light and glazing after cage changes.
+Edit quarter_sections for the eight upper rails at stations 11 to 20.
+Each pair gives X and Z in mm and replaces the generic rail there.
 Three and Front retain the PO-08 cameras. PaintShoulder adds a narrow
 reflection across the front arch to inspect the transition into the flank.
-The clay shell check below excludes these inserts and styling guides.
+Run a daylight comparison from the saved clay. Set SAVE_STUDIO=1 to keep
+a second editable blend with the camera, paint and studio floor ready for F12.
+Use a different output folder for each study. The same script accepts PO-15 clay.
+
+```sh
+OUT="$PWD/../PO16-studio" SAVE_STUDIO=1 STUDIO_VIEWS="Studio Crown Panel Roof Bands" \
+  blender -b "$PWD/../PO16/PO16.blend" --python-exit-code 1 -P tools/coachwork/quarter_studio.py
+```
+
+Studio approximates the supplied rear angle with a 141 mm lens on a 36 mm sensor.
+Crown and Bands use the same oblique view. Bands hides the guides and shows
+the unpainted reflection flow. Panel and Roof inspect the slots and deck.
+PCT and SAMPLES control image scale and Cycles samples. No HDRI file is required.
+The optional studio copy contains the Studio camera before any diagnostic passes.
+
 Run the shell regression after generation with:
 
 ```sh
-blender -b "$PWD/../PO11/PO11.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
+blender -b "$PWD/../PO16/PO16.blend" --python-exit-code 1 -P tools/coachwork/check_form.py
 ```
 
 The check samples both shoulders every 5 mm against a chord between the
 arches, checks the centre of the hood, and tests edge continuity and
 nonadjacent face overlap. Shoulder limits track PO-06. The last 60 mm sampled along +Y on the bonnet
 centreline must descend without exceeding 2.1 mm per mm (PO-10 study).
+Behind the glass it compares adjacent 50 mm chords every 10 mm across both sides.
+The test also checks panel clearance, open slots and pocket depth.
 
 Zebra overrides the material in memory after the file is saved.
 Hide Surface guides to see the bare clay. The projected glazing and seams
