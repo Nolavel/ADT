@@ -16,14 +16,16 @@ touched, and — where relevant — which parallel track it came from.
 
 Replaced `ice_164` (`(222.04, 45.0, -1682.23)`, `ICE_INNER`) with a bespoke 12-sided `56 × 56 × 300 m`
 Weta Workshop (2016) brutalist skyscraper exported via `tools/weta_tower/build_weta_ice_164.py` to
-`assets/buildings/towers/weta_ice_164.glb` (`LOD0 47.9k` / `LOD1 10.8k` / `LOD2 2.7k` tris, weathered
-patina textures + alpha-cutout expanded diamond-mesh loggias) and baked via `tools/weta_tower/bake_weta_ice_164.gd`
-into `world/silhouettes/blocks/city/weta_ice_164_silhouette.tscn` and `world/content/blocks/city/weta_ice_164.tscn`.
-Includes inhabited ground arcade (lobby, diner, street kiosk, SW hover-drop pad with `BayLight` pools,
-4 ice pilings for `FrozenSea`), twin-hatch escape pod, and a landable rooftop hover-parking deck (`Y = +284.2 m`)
-with `'H'` pad, 3 stalls, open SE flight approach, and mast beacon. Verified in Godot 4.8 Forward+ and headless CI (`0` errors, `0` orphans).
+`assets/buildings/towers/weta_ice_164.glb` (`LOD0 40.9k` / `LOD1 11.8k` / `LOD2 5.2k` tris) and baked via
+`tools/weta_tower/bake_weta_ice_164.gd` into `weta_ice_164_silhouette.tscn` and `weta_ice_164.tscn`.
+Rises on reinforced ice-breaker caisson pilings & trusses (`Y = -20..+35 m`) up to the `WaySystem`
+`DECK_LEVEL` Transfer Podium (`Y = +37.5 m` / `82.5 m` world) flush with the 4 perimeter bridges/doors,
+housing the lobby, corner diner, kiosk, and cantilevered SW **`P`** hover-parking bay; capped at
+`Y = +284.2 m` by an open SE-approach **`P`** rooftop hover-parking deck. Reuses repo shaders
+(`doggerland_kit.tres`, `doggerland_kit_night.tres`, `cabin_glass.tres`, `coachwork.gdshader`) and parked
+`Blackrock` (`blackrock.glb`) hovercars (only 4 small alpha-cutout mesh-screen PNGs). Verified in Godot 4.8 Forward+ and CI (`0` errors, `0` orphans).
 
-> *Башня `ice_164` в районе `ICE_INNER` заменена на авторский 12-гранный бруталистический небоскрёб по референсу Weta Workshop (`300 м` + `20 м` свайный цоколь во льду) с проработанным входом, киоском и ховер-площадкой на земле, лоджиями с просечно-вытяжной сеткой, капсулой-люком и посадочной вертолётной/ховер-палубой на крыше (`LOD0/1/2` проверены в `Forward+`).*
+> *Башня `ice_164` (`ICE_INNER`) пересобрана на ледорезных сваях с обитаемым подиумом строго на отметке эстакад `WaySystem` (`+37.5 м` / `82.5 м`), консольным и кровельным ховер-паркингом **`P`** (без `H` и без лавочек на голом льду), на штатных шейдерах репозитория (`doggerland_kit`, `cabin_glass`, `coachwork`) и с реальными `Blackrock` (`LOD0/1/2` проверены в `Forward+`).*
 
 ## 2026-12-27 - The Bimini Line, first piece
 

@@ -1,10 +1,23 @@
 """Blender 4.0+: Export game-ready multi-LOD Weta Workshop 2016 tower for ice_164.
 
-Builds:
-  assets/buildings/towers/weta_ice_164.glb
-containing three clean LOD meshes (`LOD0`, `LOD1`, `LOD2`) with packed weathered
-patina textures and alpha-cutout diamond-mesh screens (replacing ~110k tris of 3D
-lattice bars with 2-tri alpha-masked quads -> LOD0 ~35k, LOD1 ~12k, LOD2 ~3.5k tris).
+Rebuilt for proper ICE_INNER structural integration and repo shader contracts:
+  - Y = -20.0 .. +35.0 m : Heavy reinforced concrete ice-breaker caissons, sea-ice
+    fender collars, and angled steel transfer trusses (no street props on bare ice!).
+  - Y = +35.0 .. +57.5 m : Elevated Transfer Podium & Promenade Plaza at exact
+    WaySystem DECK_LEVEL (+37.5 m relative = 82.5 m world), flush with the 4 perimeter
+    PLATE bridges & DOOR entries, with recessed glass lobby, corner diner, kiosk, and
+    cantilevered SW Hover-Parking / Drop Bay ('P', real Blackrock car added in bake).
+  - Y = +57.5 .. +282.0 m: 22-tier 12-sided Weta brutalist shaft with alpha-cutout
+    expanded-metal diamond-mesh screens, lived-in balconies, copper/olive/timber cladding,
+    and brass Twin-Hatch escape pod.
+  - Y = +282.0 .. +300.0 m: Rooftop Hover-Parking Deck ('P' parking emblem + 3 stalls,
+    open SE flight approach, airlock vestibule, HVAC, crown buttresses, mast beacon).
+
+Materials match repo shaders cleanly (zero noisy patina PNGs):
+  - WetaKit   -> overridden in Godot with res://assets/tres/doggerland_kit.tres
+  - WetaNight -> overridden in Godot with res://assets/tres/doggerland_kit_night.tres
+  - WetaGlass -> overridden in Godot with res://assets/tres/cabin_glass.tres
+  - MeshCut*  -> 4 small 256x256 alpha-scissor diamond-mesh screens (packed in GLB)
 
 Run:
   blender -b -t 4 --python-exit-code 1 -P tools/weta_tower/build_weta_ice_164.py
@@ -28,78 +41,9 @@ OUT_GLB = OUT_DIR / "weta_ice_164.glb"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-# ── Procedural Texture Generators (pure Blender Python, packed into GLB) ─────
-
-def _tile_noise(size, seed, octaves=(4, 8, 16, 32)):
-    rng = random.Random(seed)
-    grid = [0.0] * (size * size)
-    for freq in octaves:
-        amp = 1.0 / freq
-        cells = [[rng.random() for _ in range(freq)] for _ in range(freq)]
-        for y in range(size):
-            fy = (y / size) * freq
-            iy0 = int(fy) % freq
-            iy1 = (iy0 + 1) % freq
-            ty = fy - int(fy)
-            ty = ty * ty * (3.0 - 2.0 * ty)
-            for x in range(size):
-                fx = (x / size) * freq
-                ix0 = int(fx) % freq
-                ix1 = (ix0 + 1) % freq
-                tx = fx - int(fx)
-                tx = tx * tx * (3.0 - 2.0 * tx)
-                c00 = cells[iy0][ix0]
-                c10 = cells[iy0][ix1]
-                c01 = cells[iy1][ix0]
-                c11 = cells[iy1][ix1]
-                v0 = c00 + (c10 - c00) * tx
-                v1 = c01 + (c11 - c01) * tx
-                grid[y * size + x] += (v0 + (v1 - v0) * ty) * amp
-    lo, hi = min(grid), max(grid)
-    span = max(hi - lo, 1e-6)
-    return [(v - lo) / span for v in grid]
-
-
-def make_weathered_img(name, rgb_dark, rgb_mid, rgb_dust, seed, vertical_streak=0.35):
-    size = 128
-    n_base = _tile_noise(size, seed, (4, 8, 16, 32))
-    n_fine = _tile_noise(size, seed + 17, (16, 32))
-    rng = random.Random(seed + 99)
-    col_streaks = [0.6 * (0.5 + 0.5 * math.sin(x * math.tau / size * 5.0 + seed)) + 0.4 * rng.random()
-                   for x in range(size)]
-    d = [c / 255.0 for c in rgb_dark]
-    m = [c / 255.0 for c in rgb_mid]
-    u_c = [c / 255.0 for c in rgb_dust]
-
-    pixels = [1.0] * (size * size * 4)
-    for y in range(size):
-        row = y * size
-        for x in range(size):
-            t = 0.65 * n_base[row + x] + 0.35 * n_fine[row + x]
-            t = t * (1.0 - vertical_streak) + col_streaks[x] * vertical_streak
-            t = max(0.0, min(1.0, (t - 0.12) / 0.76))
-            idx = (row + x) * 4
-            if t < 0.55:
-                k = t / 0.55
-                pixels[idx] = d[0] + (m[0] - d[0]) * k
-                pixels[idx + 1] = d[1] + (m[1] - d[1]) * k
-                pixels[idx + 2] = d[2] + (m[2] - d[2]) * k
-            else:
-                k = (t - 0.55) / 0.45
-                pixels[idx] = m[0] + (u_c[0] - m[0]) * k
-                pixels[idx + 1] = m[1] + (u_c[1] - m[1]) * k
-                pixels[idx + 2] = m[2] + (u_c[2] - m[2]) * k
-
-    img = bpy.data.images.new(name, width=size, height=size, alpha=False)
-    img.pixels.foreach_set(pixels)
-    img.filepath_raw = str(TEX_DIR / f"{name}.png")
-    img.file_format = "PNG"
-    img.save()
-    return img
-
+# ── Procedural Diamond-Mesh Alpha-Cutout PNGs (packed into GLB) ─────────────
 
 def make_diamond_mesh_img(name, torn_mode=None):
-    """256x256 RGBA alpha-cutout silver expanded-metal diamond mesh texture."""
     size = 256
     n_x, n_y = 14.0, 9.0
 
@@ -114,14 +58,12 @@ def make_diamond_mesh_img(name, torn_mode=None):
 
     pixels = [0.0] * (size * size * 4)
     for py in range(size):
-        v = py / size - 0.5
         cy_frac = (py / size) * n_y
         fy = cy_frac - math.floor(cy_frac)
         iy_cell = (math.floor(cy_frac) + 0.5) / n_y - 0.5
         border_y = (py < 3 or py >= size - 3)
         row = py * size
         for px in range(size):
-            u = px / size - 0.5
             cx_frac = (px / size) * n_x
             fx = cx_frac - math.floor(cx_frac)
             ix_cell = (math.floor(cx_frac) + 0.5) / n_x - 0.5
@@ -137,9 +79,9 @@ def make_diamond_mesh_img(name, torn_mode=None):
             d2 = abs(fx + fy - 1.0)
             d = min(d1, d2)
             if d < 0.115:
-                pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3] = 0.82, 0.84, 0.81, 1.0
+                pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3] = 0.78, 0.80, 0.77, 1.0
             elif d < 0.155:
-                pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3] = 0.36, 0.38, 0.37, 1.0
+                pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3] = 0.34, 0.36, 0.35, 1.0
 
     img = bpy.data.images.new(name, width=size, height=size, alpha=True)
     img.pixels.foreach_set(pixels)
@@ -149,19 +91,8 @@ def make_diamond_mesh_img(name, torn_mode=None):
     return img
 
 
-print("[WetaExport] Generating procedural patina & diamond-mesh PNGs...")
-TEX_IMGS = {
-    "olive": make_weathered_img("patina_olive", (80, 84, 68), (112, 116, 94), (146, 148, 124), 101, 0.35),
-    "pier": make_weathered_img("patina_pier", (72, 76, 61), (104, 108, 87), (136, 138, 114), 102, 0.45),
-    "dark": make_weathered_img("patina_dark", (34, 37, 31), (52, 56, 47), (72, 76, 64), 103, 0.25),
-    "armor": make_weathered_img("patina_armor", (62, 65, 60), (90, 94, 87), (124, 110, 90), 104, 0.30),
-    "copper": make_weathered_img("patina_copper", (106, 70, 46), (154, 104, 66), (194, 144, 102), 105, 0.20),
-    "panel_olive": make_weathered_img("patina_panel_olive", (86, 84, 70), (124, 118, 98), (160, 152, 126), 106, 0.20),
-    "brass": make_weathered_img("patina_brass", (106, 92, 58), (154, 136, 86), (194, 172, 116), 107, 0.25),
-    "drum": make_weathered_img("patina_drum", (78, 82, 74), (114, 118, 107), (148, 152, 139), 108, 0.15),
-    "deck": make_weathered_img("patina_deck", (66, 72, 78), (96, 104, 112), (126, 134, 142), 109, 0.15),
-    "apron": make_weathered_img("patina_apron", (76, 80, 84), (106, 112, 118), (136, 140, 146), 110, 0.12),
-    "timber": make_weathered_img("patina_timber", (102, 66, 40), (144, 96, 58), (176, 124, 80), 111, 0.55),
+print("[WetaExport] Generating 4 diamond-mesh cutout PNGs...")
+MESH_IMGS = {
     "mesh_full": make_diamond_mesh_img("mesh_full", None),
     "mesh_tl": make_diamond_mesh_img("mesh_tl", "tl"),
     "mesh_tr": make_diamond_mesh_img("mesh_tr", "tr"),
@@ -169,103 +100,133 @@ TEX_IMGS = {
 }
 
 
-# ── Blender Materials (clean glTF-2.0 compatible PBR!) ──────────────────────
+# ── Repo Shader Palette (linear RGB + alpha for doggerland_kit.gdshader) ────
 
-def hex_lin(hex_rgb):
-    return [((int(hex_rgb[i:i + 2], 16) / 255.0 + 0.055) / 1.055) ** 2.4 for i in (0, 2, 4)]
-
-
-def make_tex_mat(name, tex_key, metallic=0.2, roughness=0.72, alpha_clip=False):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    bsdf = nt.nodes.get("Principled BSDF")
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = TEX_IMGS[tex_key]
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    if alpha_clip:
-        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-        m.blend_method = "CLIP"
-        m.alpha_threshold = 0.45
-        m.use_backface_culling = False
-    return m
+def hex_rgba(hex_rgb, alpha=1.0):
+    """bmesh BYTE_COLOR stores sRGB bytes; glTF exporter linearizes sRGB->linear once."""
+    h = hex_rgb.lstrip("#")
+    return (
+        int(h[0:2], 16) / 255.0,
+        int(h[2:4], 16) / 255.0,
+        int(h[4:6], 16) / 255.0,
+        alpha,
+    )
 
 
-def make_solid_mat(name, hex_rgb, metallic=0.1, roughness=0.58, emission_hex=None, emission_strength=0.0):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    bsdf = m.node_tree.nodes.get("Principled BSDF")
-    rgb = hex_lin(hex_rgb)
-    bsdf.inputs["Base Color"].default_value = rgb + [1.0]
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if emission_hex and emission_strength > 0.0:
-        ergb = hex_lin(emission_hex)
-        if "Emission Color" in bsdf.inputs:
-            bsdf.inputs["Emission Color"].default_value = ergb + [1.0]
-            bsdf.inputs["Emission Strength"].default_value = emission_strength
-    return m
-
-
-MATS = {
-    "FrameOlive": make_tex_mat("FrameOlive", "olive", metallic=0.0, roughness=0.86),
-    "PierOlive": make_tex_mat("PierOlive", "pier", metallic=0.0, roughness=0.84),
-    "DarkRecess": make_tex_mat("DarkRecess", "dark", metallic=0.0, roughness=0.92),
-    "ArmorPlate": make_tex_mat("ArmorPlate", "armor", metallic=0.22, roughness=0.72),
-    "CopperPanel": make_tex_mat("CopperPanel", "copper", metallic=0.45, roughness=0.52),
-    "OlivePanel": make_tex_mat("OlivePanel", "panel_olive", metallic=0.12, roughness=0.76),
-    "HeroBrass": make_tex_mat("HeroBrass", "brass", metallic=0.58, roughness=0.46),
-    "CrownDrum": make_tex_mat("CrownDrum", "drum", metallic=0.18, roughness=0.74),
-    "DeckSteel": make_tex_mat("DeckSteel", "deck", metallic=0.05, roughness=0.86),
-    "ApronStone": make_tex_mat("ApronStone", "apron", metallic=0.0, roughness=0.88),
-    "Timber": make_tex_mat("Timber", "timber", metallic=0.0, roughness=0.78),
-    "MeshSilver": make_solid_mat("MeshSilver", "a4a9a4", metallic=0.72, roughness=0.38),
-    "MeshCutFull": make_tex_mat("MeshCutFull", "mesh_full", metallic=0.72, roughness=0.38, alpha_clip=True),
-    "MeshCutTL": make_tex_mat("MeshCutTL", "mesh_tl", metallic=0.72, roughness=0.38, alpha_clip=True),
-    "MeshCutTR": make_tex_mat("MeshCutTR", "mesh_tr", metallic=0.72, roughness=0.38, alpha_clip=True),
-    "MeshCutBL": make_tex_mat("MeshCutBL", "mesh_bl", metallic=0.72, roughness=0.38, alpha_clip=True),
-    "AwningRust": make_solid_mat("AwningRust", "9a4633", metallic=0.0, roughness=0.84),
-    "AwningOchre": make_solid_mat("AwningOchre", "ad7f38", metallic=0.0, roughness=0.84),
-    "AwningTeal": make_solid_mat("AwningTeal", "3a6a70", metallic=0.0, roughness=0.84),
-    "TarpCream": make_solid_mat("TarpCream", "b5a996", metallic=0.0, roughness=0.88),
-    "HvacUnit": make_solid_mat("HvacUnit", "707778", metallic=0.22, roughness=0.64),
-    "LobbyGlass": make_solid_mat("LobbyGlass", "284152", metallic=0.18, roughness=0.24),
-    "HazardYellow": make_solid_mat("HazardYellow", "d99e2e", metallic=0.08, roughness=0.52),
-    "LobbyWarm": make_solid_mat("LobbyWarm", "ffd79c", metallic=0.0, roughness=0.40, emission_hex="ffb65e", emission_strength=1.8),
-    "GlowAmber": make_solid_mat("GlowAmber", "f0a630", metallic=0.0, roughness=0.35, emission_hex="e89828", emission_strength=2.6),
-    "GlowSoft": make_solid_mat("GlowSoft", "d99e66", metallic=0.0, roughness=0.48, emission_hex="d99450", emission_strength=1.4),
-    "GlowWhite": make_solid_mat("GlowWhite", "ebe9de", metallic=0.0, roughness=0.35, emission_hex="dcd8cc", emission_strength=2.2),
-    "GlowCRT": make_solid_mat("GlowCRT", "7ab2c2", metallic=0.0, roughness=0.40, emission_hex="6ba8b8", emission_strength=1.5),
-    "PadTeal": make_solid_mat("PadTeal", "6ad6e3", metallic=0.0, roughness=0.25, emission_hex="5ad0e0", emission_strength=3.0),
-    "BeaconRed": make_solid_mat("BeaconRed", "ff3828", metallic=0.0, roughness=0.22, emission_hex="ff2c1c", emission_strength=6.0),
+# Tag table: material_key -> (export_surface_slot, sRGB_hex, alpha)
+# Alpha < 1.0 drives doggerland_kit.gdshader emission: EMISSION = COLOR.rgb * (1-alpha) * 7.5
+TAGS = {
+    "FrameOlive":   ("WetaKit",   "5d6653", 1.00),
+    "PierOlive":    ("WetaKit",   "545c4b", 1.00),
+    "PilingConc":   ("WetaKit",   "4b5257", 1.00),
+    "IceCollar":    ("WetaKit",   "293238", 1.00),
+    "DarkRecess":   ("WetaKit",   "1c2226", 1.00),
+    "ArmorPlate":   ("WetaKit",   "454c50", 1.00),
+    "SteelBeam":    ("WetaKit",   "34424c", 1.00),
+    "CopperPanel":  ("WetaKit",   "864a32", 1.00),
+    "OlivePanel":   ("WetaKit",   "6c7460", 1.00),
+    "HeroBrass":    ("WetaKit",   "8c7848", 1.00),
+    "CrownDrum":    ("WetaKit",   "505752", 1.00),
+    "DeckSteel":    ("WetaKit",   "384856", 1.00),  # WaySystem DeckBuilder.STEEL
+    "DeckDark":     ("WetaKit",   "202d35", 1.00),  # WaySystem DeckBuilder.DARK
+    "Timber":       ("WetaKit",   "7c5030", 1.00),
+    "MeshSilver":   ("WetaKit",   "8b9499", 1.00),
+    "AwningRust":   ("WetaKit",   "8e3f2d", 1.00),
+    "AwningOchre":  ("WetaKit",   "9c7333", 1.00),
+    "AwningTeal":   ("WetaKit",   "355c62", 1.00),
+    "TarpCream":    ("WetaKit",   "9c9484", 1.00),
+    "HvacUnit":     ("WetaKit",   "566166", 1.00),
+    "MarkYellow":   ("WetaKit",   "edac45", 1.00),  # WaySystem DeckBuilder.MARK
+    # Always-on emissive architectural fixtures (lobby interior, marquee, bollards, beacon)
+    "LobbyWarm":    ("WetaKit",   "ffdca8", 0.86),
+    "PadMark":      ("WetaKit",   "edac45", 0.84),
+    "PadTeal":      ("WetaKit",   "8ce5df", 0.56),  # HoverShapes.ICE
+    "BeaconRed":    ("WetaKit",   "ff3828", 0.25),
+    # Night-only residential/office windows (controlled by city_lights via by_night=true)
+    "GlowAmber":    ("WetaNight", "ffab4a", 0.58),
+    "GlowSoft":     ("WetaNight", "e2a262", 0.72),
+    "GlowWhite":    ("WetaNight", "e8eef0", 0.64),
+    "GlowCRT":      ("WetaNight", "7ec6d6", 0.66),
+    # Tinted transparent glass (overridden with cabin_glass.tres)
+    "LobbyGlass":   ("WetaGlass", "182832", 1.00),
+    # 4 diamond-mesh cutout surfaces
+    "MeshCutFull":  ("MeshCutFull", "b4bab4", 1.00),
+    "MeshCutTL":    ("MeshCutTL",   "b4bab4", 1.00),
+    "MeshCutTR":    ("MeshCutTR",   "b4bab4", 1.00),
+    "MeshCutBL":    ("MeshCutBL",   "b4bab4", 1.00),
 }
 
 AWNING_MATS = ["AwningRust", "AwningOchre", "AwningTeal"]
 
 
-# ── Geometry Helpers with Clean Box-Projected UVs ────────────────────────────
+def make_paint_carrier(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = 0.76
+    bsdf.inputs["Metallic"].default_value = 0.10
+    vcol = nt.nodes.new("ShaderNodeVertexColor")
+    vcol.layer_name = "Paint"
+    nt.links.new(vcol.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
+def make_cutout_mat(name, img):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Metallic"].default_value = 0.68
+    bsdf.inputs["Roughness"].default_value = 0.42
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    m.blend_method = "CLIP"
+    m.alpha_threshold = 0.45
+    m.use_backface_culling = False
+    return m
+
+
+EXPORT_MATS = {
+    "WetaKit":     make_paint_carrier("WetaKit"),
+    "WetaNight":   make_paint_carrier("WetaNight"),
+    "WetaGlass":   make_paint_carrier("WetaGlass"),
+    "MeshCutFull": make_cutout_mat("MeshCutFull", MESH_IMGS["mesh_full"]),
+    "MeshCutTL":   make_cutout_mat("MeshCutTL",   MESH_IMGS["mesh_tl"]),
+    "MeshCutTR":   make_cutout_mat("MeshCutTR",   MESH_IMGS["mesh_tr"]),
+    "MeshCutBL":   make_cutout_mat("MeshCutBL",   MESH_IMGS["mesh_bl"]),
+}
+
+
+# ── MeshBuilder grouped by export surface + Paint BYTE_COLOR ────────────────
 
 class MeshBuilder:
     def __init__(self, name):
         self.name = name
         self.bms = {}
 
-    def bm(self, mat):
-        if mat not in self.bms:
+    def _slot_bm(self, slot_name):
+        if slot_name not in self.bms:
             bm = bmesh.new()
             bm.loops.layers.uv.new("UVMap")
-            self.bms[mat] = bm
-        return self.bms[mat]
+            bm.loops.layers.color.new("Paint")
+            self.bms[slot_name] = bm
+        return self.bms[slot_name]
 
-    def _copy_tmp(self, tmp, bm, uv_scale=0.06, custom_uvs=None):
+    def _copy_tmp(self, tmp, tag, uv_scale=0.06, custom_uvs=None):
+        slot_name, hex_col, alpha = TAGS[tag]
+        rgba = hex_rgba(hex_col, alpha)
+        bm = self._slot_bm(slot_name)
         uv_lay = bm.loops.layers.uv["UVMap"]
+        col_lay = bm.loops.layers.color["Paint"]
         vmap = {v: bm.verts.new(v.co) for v in tmp.verts}
         for f in tmp.faces:
             nf = bm.faces.new([vmap[v] for v in f.verts])
             n = f.normal
             for idx, loop in enumerate(nf.loops):
+                loop[col_lay] = rgba
                 if custom_uvs is not None:
                     loop[uv_lay].uv = custom_uvs[idx]
                 else:
@@ -278,23 +239,23 @@ class MeshBuilder:
                         loop[uv_lay].uv = (co.x * uv_scale, co.z * uv_scale)
         tmp.free()
 
-    def box(self, center, size, mat, rot=(0.0, 0.0, 0.0), bevel=0.0):
+    def box(self, center, size, tag, rot=(0.0, 0.0, 0.0), bevel=0.0):
         m = (Matrix.Translation(Vector(center))
              @ Matrix.Rotation(rot[2], 4, "Z")
              @ Matrix.Rotation(rot[1], 4, "Y")
              @ Matrix.Rotation(rot[0], 4, "X"))
-        self.box_xform(m, size, mat, bevel=bevel)
+        self.box_xform(m, size, tag, bevel=bevel)
 
-    def box_xform(self, xform, size, mat, bevel=0.0):
+    def box_xform(self, xform, size, tag, bevel=0.0):
         tmp = bmesh.new()
         bmesh.ops.create_cube(tmp, size=1.0)
         bmesh.ops.transform(tmp, matrix=xform @ Matrix.Diagonal((size[0], size[1], size[2], 1.0)), verts=tmp.verts)
         if bevel > 0.0:
             bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
-        self._copy_tmp(tmp, self.bm(mat))
+        self._copy_tmp(tmp, tag)
 
-    def cyl(self, p0, p1, r, mat, segs=10, r2=None):
+    def cyl(self, p0, p1, r, tag, segs=10, r2=None):
         a, b = Vector(p0), Vector(p1)
         vec = b - a
         L = vec.length
@@ -306,14 +267,17 @@ class MeshBuilder:
                               radius1=r, radius2=(r if r2 is None else r2), depth=L)
         bmesh.ops.transform(tmp, matrix=Matrix.Translation((a + b) * 0.5) @ q.to_matrix().to_4x4(), verts=tmp.verts)
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
-        self._copy_tmp(tmp, self.bm(mat))
+        self._copy_tmp(tmp, tag)
 
-    def ring(self, center, axis, r_in, r_out, depth, mat, segs=16):
+    def ring(self, center, axis, r_in, r_out, depth, tag, segs=16):
         ax = Vector(axis).normalized()
         q = ax.to_track_quat("Z", "X").to_matrix()
         c = Vector(center)
-        bm = self.bm(mat)
+        slot_name, hex_col, alpha = TAGS[tag]
+        rgba = hex_rgba(hex_col, alpha)
+        bm = self._slot_bm(slot_name)
         uv_lay = bm.loops.layers.uv["UVMap"]
+        col_lay = bm.loops.layers.color["Paint"]
         rings = []
         for z_off in (-depth * 0.5, depth * 0.5):
             rin = [bm.verts.new(c + q @ Vector((r_in * math.cos(i * math.tau / segs),
@@ -332,11 +296,14 @@ class MeshBuilder:
                 f = bm.faces.new(vs)
                 for lp in f.loops:
                     lp[uv_lay].uv = (lp.vert.co.x * 0.08, lp.vert.co.y * 0.08)
+                    lp[col_lay] = rgba
 
-    def cutout_quad(self, xform, w, h, y_off, mat):
-        """2-tri alpha-cutout quad facing +Y in local face space with exact [0..1] UVs."""
-        bm = self.bm(mat)
+    def cutout_quad(self, xform, w, h, y_off, tag):
+        slot_name, hex_col, alpha = TAGS[tag]
+        rgba = hex_rgba(hex_col, alpha)
+        bm = self._slot_bm(slot_name)
         uv_lay = bm.loops.layers.uv["UVMap"]
+        col_lay = bm.loops.layers.color["Paint"]
         pts = [
             xform @ Vector((-w * 0.5, y_off, -h * 0.5)),
             xform @ Vector((w * 0.5, y_off, -h * 0.5)),
@@ -348,10 +315,14 @@ class MeshBuilder:
         f = bm.faces.new(vs)
         for lp, uv in zip(f.loops, uvs):
             lp[uv_lay].uv = uv
+            lp[col_lay] = rgba
 
-    def prism_oct(self, pts_xy, z0, z1, mat, scale0=1.0, scale1=1.0):
-        bm = self.bm(mat)
+    def prism_oct(self, pts_xy, z0, z1, tag, scale0=1.0, scale1=1.0):
+        slot_name, hex_col, alpha = TAGS[tag]
+        rgba = hex_rgba(hex_col, alpha)
+        bm = self._slot_bm(slot_name)
         uv_lay = bm.loops.layers.uv["UVMap"]
+        col_lay = bm.loops.layers.color["Paint"]
         v0 = [bm.verts.new((p[0] * scale0, p[1] * scale0, z0)) for p in pts_xy]
         v1 = [bm.verts.new((p[0] * scale1, p[1] * scale1, z1)) for p in pts_xy]
         f0 = bm.faces.new(list(reversed(v0)))
@@ -359,281 +330,336 @@ class MeshBuilder:
         for cap_f in (f0, f1):
             for lp in cap_f.loops:
                 lp[uv_lay].uv = (lp.vert.co.x * 0.05, lp.vert.co.y * 0.05)
+                lp[col_lay] = rgba
         for i in range(len(pts_xy)):
             j = (i + 1) % len(pts_xy)
             f = bm.faces.new((v0[i], v0[j], v1[j], v1[i]))
             for lp in f.loops:
                 lp[uv_lay].uv = ((lp.vert.co.x + lp.vert.co.y) * 0.05, lp.vert.co.z * 0.05)
+                lp[col_lay] = rgba
+
+    def parking_P(self, cx, cy, z_top, scale=1.0, tag="MarkYellow"):
+        """Draw crisp upright 'P' parking stencil + frame ring/brackets."""
+        s = scale
+        # Vertical stem (left)
+        self.box((cx - 1.35 * s, cy, z_top), (0.85 * s, 4.8 * s, 0.08), tag)
+        # Top horizontal bar
+        self.box((cx + 0.15 * s, cy + 2.00 * s, z_top), (2.4 * s, 0.80 * s, 0.08), tag)
+        # Middle horizontal bar
+        self.box((cx + 0.15 * s, cy + 0.05 * s, z_top), (2.4 * s, 0.80 * s, 0.08), tag)
+        # Right loop upright bar + chamfered corners
+        self.box((cx + 1.45 * s, cy + 1.02 * s, z_top), (0.82 * s, 1.85 * s, 0.08), tag)
+        self.box((cx + 1.15 * s, cy + 1.72 * s, z_top), (0.70 * s, 0.70 * s, 0.08), tag,
+                 rot=(0.0, 0.0, math.radians(45)))
+        self.box((cx + 1.15 * s, cy + 0.32 * s, z_top), (0.70 * s, 0.70 * s, 0.08), tag,
+                 rot=(0.0, 0.0, math.radians(45)))
 
     def finalize_object(self):
-        """Join all material sub-bmeshes into a single multi-material Object named self.name."""
         merged = bmesh.new()
         merged_uv = merged.loops.layers.uv.new("UVMap")
-        mat_list = list(self.bms.keys())
-        for mat_idx, mat_name in enumerate(mat_list):
-            sub = self.bms[mat_name]
+        merged_col = merged.loops.layers.color.new("Paint")
+        slot_list = list(self.bms.keys())
+        for mat_idx, slot_name in enumerate(slot_list):
+            sub = self.bms[slot_name]
             bmesh.ops.recalc_face_normals(sub, faces=sub.faces)
             sub_uv = sub.loops.layers.uv["UVMap"]
+            sub_col = sub.loops.layers.color["Paint"]
             vmap = {v: merged.verts.new(v.co) for v in sub.verts}
             for f in sub.faces:
                 nf = merged.faces.new([vmap[v] for v in f.verts])
                 nf.material_index = mat_idx
                 for lp_s, lp_d in zip(f.loops, nf.loops):
                     lp_d[merged_uv].uv = lp_s[sub_uv].uv
+                    lp_d[merged_col] = lp_s[sub_col]
             sub.free()
         me = bpy.data.meshes.new(self.name)
         merged.to_mesh(me)
         merged.free()
-        for mat_name in mat_list:
-            me.materials.append(MATS[mat_name])
+        if "Paint" in me.color_attributes:
+            me.color_attributes.active_color = me.color_attributes["Paint"]
+            me.color_attributes.render_color_index = 0
+        for slot_name in slot_list:
+            me.materials.append(EXPORT_MATS[slot_name])
         me.calc_loop_triangles()
         tris = len(me.loop_triangles)
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
-        print(f"[WetaExport] {self.name}: {tris} tris, {len(mat_list)} materials")
+        print(f"[WetaExport] {self.name}: {tris} tris, {len(slot_list)} surfaces ({slot_list})")
         return ob
 
 
-# ── Shared Tower Layout Constants (56 x 56 m, 300 m superstructure + 20 m ice skirt) ─
-
-HALF = 28.0
-CUT = 12.2
+# ── Structural Layout Constants ─────────────────────────────────────────────
+# ICE_INNER ground ice = 0.0 m (45 m world). WaySystem DECK_LEVEL = +37.5 m (82.5 m world).
+DECK_Z = 37.5
+PODIUM_TOP_Z = 57.5
 CROWN_Z0 = 282.0
-N_TIERS = 28
-TIER_H = CROWN_Z0 / N_TIERS  # 10.0714 m
-SLAB_H = 2.95
+N_TIERS = 22
+TIER_H = (CROWN_Z0 - PODIUM_TOP_Z) / N_TIERS  # 10.2045 m
+SLAB_H = 1.65
 OPEN_H = TIER_H - SLAB_H
 
-OCT_PTS = [
-    (-HALF + CUT, -HALF),   # 0: S left
-    (HALF - CUT, -HALF),    # 1: S right
-    (HALF, -HALF + CUT),    # 2: E bottom
-    (HALF, HALF - CUT),     # 3: E top
-    (HALF - CUT, HALF),     # 4: N right
-    (-HALF + CUT, HALF),    # 5: N left
-    (-HALF, HALF - CUT),    # 6: W top
-    (-HALF, -HALF + CUT),   # 7: W bottom
-]
+R_OCT = 26.8
+ANG = 22.5 * math.pi / 180.0
+C_OCT = R_OCT * math.cos(ANG)
+S_OCT = R_OCT * math.sin(ANG)
 
-BAYS = []
-for i in range(8):
-    p0 = Vector(OCT_PTS[i])
-    p1 = Vector(OCT_PTS[(i + 1) % 8])
-    if i % 2 == 0:
-        mid = (p0 + p1) * 0.5
-        BAYS.append((p0, mid, True, i, 0))
-        BAYS.append((mid, p1, True, i, 1))
-    else:
-        BAYS.append((p0, p1, False, i, 0))
+OCT_PTS = [
+    (0.0, -C_OCT), (S_OCT, -C_OCT), (C_OCT, -S_OCT),
+    (C_OCT, 0.0), (C_OCT, S_OCT), (S_OCT, C_OCT),
+    (0.0, C_OCT), (-S_OCT, C_OCT), (-C_OCT, S_OCT),
+    (-C_OCT, 0.0), (-C_OCT, -S_OCT), (-S_OCT, -C_OCT),
+]
+OCT_PTS.reverse()
 
 PIERS = []
-for k in range(12):
-    pt = BAYS[k][0]
-    p_prev = BAYS[(k - 1) % 12][0]
-    p_next = BAYS[(k + 1) % 12][0]
-    t1 = (pt - p_prev).normalized()
-    t2 = (p_next - pt).normalized()
-    nb = (Vector((t1.y, -t1.x)) + Vector((t2.y, -t2.x))).normalized()
-    PIERS.append((pt, nb, (k % 3 in (0, 1))))
+BAYS = []
+for i in range(12):
+    a = Vector(OCT_PTS[i])
+    b = Vector(OCT_PTS[(i + 1) % 12])
+    edge = (b - a).normalized()
+    nrm = Vector((edge.y, -edge.x)).normalized()
+    BAYS.append((a, b, (b - a).length > 13.0, edge, nrm))
+    a_prev = Vector(OCT_PTS[(i - 1) % 12])
+    e_prev = (a - a_prev).normalized()
+    n_prev = Vector((e_prev.y, -e_prev.x)).normalized()
+    n_bis = (nrm + n_prev).normalized()
+    PIERS.append((a, n_bis, (a - Vector((0, 0))).length > 26.0))
 
 
-def face_frame(p0, p1, z):
-    a = Vector((p0[0], p0[1], 0.0))
-    b = Vector((p1[0], p1[1], 0.0))
-    t = (b - a).normalized()
-    n = Vector((t.y, -t.x, 0.0))
-    mid = (a + b) * 0.5
-    rot = Matrix((
-        (t.x, n.x, 0.0, mid.x),
-        (t.y, n.y, 0.0, mid.y),
-        (0.0, 0.0, 1.0, z),
-        (0.0, 0.0, 0.0, 1.0),
+def face_frame(p0, p1, z_c):
+    edge = (p1 - p0).normalized()
+    out_n = Vector((edge.y, -edge.x)).normalized()
+    mid = (p0 + p1) * 0.5
+    m = Matrix((
+        (edge.x, out_n.x, 0.0, mid.x),
+        (edge.y, out_n.y, 0.0, mid.y),
+        (0.0,    0.0,     1.0, z_c),
+        (0.0,    0.0,     0.0, 1.0),
     ))
-    return rot, (b - a).length
+    return m, (p1 - p0).length
 
 
-# Deterministic bay layout table (computed once so LOD0/LOD1/LOD2 agree 100%!)
-def generate_layout():
-    rng = random.Random(20162)
-    special = {
-        (24, 1): "mesh_tl", (22, 0): "mesh", (25, 1): "armor", (23, 0): "armor",
-        (21, 1): "armor", (20, 0): "armor", (24, 2): "mesh_bl", (22, 2): "mesh",
-        (25, 3): "mesh", (19, 3): "mesh", (15, 2): "mesh", (13, 0): "glow_amber",
-        (12, 1): "glow_white", (17, 11): "mesh_tl", (14, 10): "mesh",
-        (23, 10): "hero_hatch", (24, 10): "skip",
-        (24, 5): "mesh_tl", (21, 6): "mesh", (18, 7): "mesh_tr", (22, 8): "mesh",
-        (16, 4): "mesh", (11, 5): "mesh", (9, 8): "mesh_bl", (14, 6): "armor",
-    }
-    grid = {}
-    for t in range(2, N_TIERS):
-        for b_idx, (p0, p1, is_wide, _, _) in enumerate(BAYS):
-            sp = special.get((t, b_idx))
-            if sp is None:
-                roll = rng.random()
-                if roll < 0.13:
-                    sp = "armor"
-                elif roll < 0.20:
-                    sp = "mesh"
-                elif roll < 0.37:
-                    sp = rng.choice(["glow_soft", "glow_soft", "glow_amber", "glow_crt", "glow_white"])
-                else:
-                    sp = "loggia"
-            n_pan = 4 if is_wide else 2
-            panels = ["CopperPanel" if rng.random() < 0.62 else "OlivePanel" for _ in range(n_pan)]
+def build_bay_layout():
+    rng = random.Random(201607)
+    layout = {}
+    for t in range(N_TIERS):
+        for b_idx in range(12):
+            if b_idx == 1 and t in (10, 11):
+                layout[(t, b_idx)] = ("hero_hatch" if t == 10 else "skip",
+                                      ["HeroBrass"], False, False, None, 1)
+                continue
+            r = rng.random()
+            if (b_idx + t * 3) % 11 == 0 and t >= 2:
+                sp = rng.choice(["mesh", "mesh", "mesh_tl", "mesh_tr", "mesh_bl"])
+            elif r < 0.06 and t >= 2:
+                sp = "armor"
+            elif r < 0.13:
+                sp = "glow_amber"
+            elif r < 0.25:
+                sp = "glow_soft"
+            elif r < 0.285:
+                sp = "glow_white"
+            elif r < 0.305:
+                sp = "glow_crt"
+            else:
+                sp = "open"
+
+            c_type = rng.random()
+            if c_type < 0.36:
+                panels = ["CopperPanel", "CopperPanel"]
+            elif c_type < 0.58:
+                panels = ["OlivePanel", "OlivePanel"]
+            elif c_type < 0.72:
+                panels = ["ArmorPlate", "CopperPanel"]
+            elif c_type < 0.84:
+                panels = ["Timber", "OlivePanel"]
+            elif c_type < 0.93:
+                panels = ["CopperPanel", "ArmorPlate"]
+            else:
+                panels = ["ArmorPlate", "ArmorPlate"]
+            if rng.random() < 0.24:
+                panels = panels + [rng.choice(["OlivePanel", "CopperPanel", "Timber"])]
             has_ac = rng.random() < 0.42
-            ac_side = 1.0 if rng.random() < 0.5 else -1.0
-            awn = rng.choice(AWNING_MATS) if rng.random() < 0.22 else None
-            has_tarp = (awn is None) and (rng.random() < 0.16)
-            grid[(t, b_idx)] = (sp, panels, has_ac, ac_side, awn, has_tarp)
-    return grid
+            has_tarp = (not has_ac) and rng.random() < 0.22
+            awn = rng.choice(AWNING_MATS) if rng.random() < 0.12 else None
+            layout[(t, b_idx)] = (sp, panels, has_ac, has_tarp, awn, 1 if rng.random() < 0.5 else -1)
+    return layout
 
 
-LAYOUT = generate_layout()
-
-
-def add_hover_car(mb, center, yaw_deg, body_mat, lod):
-    rot = Matrix.Translation(Vector(center)) @ Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
-    mb.box_xform(rot @ Matrix.Translation((0.0, 0.0, 0.42)), (4.5, 1.82, 0.68), body_mat, bevel=0.14 if lod == 0 else 0.0)
-    mb.box_xform(rot @ Matrix.Translation((-0.25, 0.0, 0.92)), (2.2, 1.48, 0.56), "ArmorPlate")
-    if lod == 0:
-        mb.box_xform(rot @ Matrix.Translation((-0.20, 0.0, 0.92)), (1.9, 1.52, 0.42), "LobbyGlass")
-        for sy in (-0.98, 0.98):
-            mb.box_xform(rot @ Matrix.Translation((-0.95, sy, 0.38)), (1.85, 0.42, 0.48), "DeckSteel")
-        mb.box_xform(rot @ Matrix.Translation((2.24, 0.0, 0.42)), (0.14, 1.55, 0.22), "GlowWhite")
-        mb.box_xform(rot @ Matrix.Translation((-2.24, 0.0, 0.46)), (0.14, 1.45, 0.22), "BeaconRed")
+LAYOUT = build_bay_layout()
 
 
 def build_lod(lod_idx):
-    """Build LOD0 (full detail), LOD1 (mid), or LOD2 (lightweight far silhouette)."""
-    mb = MeshBuilder(f"LOD{lod_idx}")
+    mb = MeshBuilder(f"weta_ice_164_LOD{lod_idx}")
 
-    # 1. Ice plinth skirt (-20..0 m) & sidewalk apron (0..0.7 m)
-    mb.prism_oct(OCT_PTS, -20.0, 0.0, "ArmorPlate", scale0=1.03, scale1=1.0)
-    mb.box((0.0, -2.5, 0.35), (58.0, 63.0, 0.7), "ApronStone")
+    # ── 1. Ice-Breaker Foundation & Pilings (-20.0 .. +35.0 m) ──────────────
+    # Zero inhabited props on bare ice! Massive chamfered concrete caissons + steel trusses
+    # rising out of frozen sea to carry the +37.5 m WaySystem Transfer Podium.
+    mb.box((0.0, 0.0, 7.5), (14.5, 14.5, 55.0), "PilingConc")
+    mb.box((0.0, 0.0, 0.5), (17.0, 17.0, 5.5), "IceCollar")
+
+    corner_pilings = [(-20.5, -20.5), (20.5, -20.5), (-20.5, 20.5), (20.5, 20.5)]
+    for px, py in corner_pilings:
+        mb.box((px, py, 7.5), (9.4, 9.4, 55.0), "PilingConc", bevel=0.35 if lod_idx == 0 else 0.0)
+        # Ice-breaker collar at frozen sea waterline (Y = -1.5 .. +4.5 m)
+        mb.box((px, py, 1.5), (11.6, 11.6, 6.0), "IceCollar")
+        if lod_idx <= 1:
+            mb.box((px, py, 4.9), (10.6, 10.6, 1.1), "ArmorPlate")
+            # Capital corbel flaring under Transfer Podium slab
+            mb.box((px, py, 33.4), (11.4, 11.4, 3.2), "PilingConc")
+            # Structural diagonal steel brace back to central caisson
+            mb.cyl((px * 0.85, py * 0.85, 21.0), (px * 0.25, py * 0.25, 34.0), 0.72, "SteelBeam", segs=8)
+            mb.cyl((px * 0.90, py * 0.90, 8.0), (px * 0.90, py * 0.90, 32.0), 0.45, "SteelBeam", segs=6)
     if lod_idx <= 1:
-        mb.box((0.0, -27.2, 0.85), (30.5, 6.2, 0.55), "ApronStone")
-        mb.box((0.0, -30.2, 0.70), (26.0, 1.4, 0.30), "HazardYellow")
+        # Cross tie-beams connecting the 4 caissons above ice (+18 m and +29 m)
+        for z_tie in (18.0, 29.0):
+            for sgn in (-1.0, 1.0):
+                mb.box((0.0, sgn * 20.5, z_tie), (32.0, 1.8, 2.2), "SteelBeam")
+                mb.box((sgn * 20.5, 0.0, z_tie), (1.8, 32.0, 2.2), "SteelBeam")
 
-    # 2. Inner shaft cores (lower 0..20.14 m + upper 20.14..282 m)
-    mb.prism_oct(OCT_PTS, 0.7, 20.14, "DarkRecess", scale0=0.832, scale1=0.832)
-    mb.prism_oct(OCT_PTS, 20.14, CROWN_Z0, "DarkRecess", scale0=0.857, scale1=0.857)
+    # ── 2. Elevated Transfer Podium Slab (+35.0 .. +37.5 m = DECK_LEVEL) ────
+    # Flush with WaySystem perimeter PLATE walkways (+-27.95 m, Y = +37.47 m)!
+    mb.box((0.0, 0.0, DECK_Z - 1.25), (55.8, 55.8, 2.5), "DeckDark")
+    mb.box((0.0, 0.0, DECK_Z - 0.12), (55.8, 55.8, 0.24), "DeckSteel")
+    if lod_idx <= 1:
+        # Chamfered under-skirt fascia around Transfer Podium perimeter
+        for sgn in (-1.0, 1.0):
+            mb.box((0.0, sgn * 27.5, DECK_Z - 1.5), (54.0, 1.1, 2.8), "ArmorPlate")
+            mb.box((sgn * 27.5, 0.0, DECK_Z - 1.5), (1.1, 54.0, 2.8), "ArmorPlate")
 
-    # 3. 12 Continuous structural piers + footing shoes
-    for k, (pt, nb, is_corner) in enumerate(PIERS):
+    # Cantilevered SW Hover-Parking & Drop Bay ('P') flush with Transfer Deck (+37.5 m)
+    # Positioned at X = -21.5, Z_godot = +36.0 (Blender Y = -36.0), clear of South PLATE!
+    mb.box((-21.5, -36.0, DECK_Z - 0.55), (14.2, 8.6, 1.10), "DeckSteel")
+    mb.box((-21.5, -40.0, DECK_Z + 0.03), (13.4, 0.35, 0.08), "MarkYellow")
+    mb.box((-21.5, -32.0, DECK_Z + 0.03), (13.4, 0.35, 0.08), "MarkYellow")
+    mb.box((-28.4, -36.0, DECK_Z + 0.03), (0.35, 8.0, 0.08), "MarkYellow")
+    if lod_idx <= 1:
+        # Crisp 'P' parking stencil on elevated drop bay (NO 'H'!)
+        mb.parking_P(-24.8, -36.0, DECK_Z + 0.03, scale=0.58, tag="MarkYellow")
+        # Structural steel cantilever trusses anchored under SW caisson piling!
+        for bx in (-26.5, -21.5, -16.5):
+            mb.cyl((bx, -23.0, DECK_Z - 7.5), (bx, -39.2, DECK_Z - 0.9), 0.48, "SteelBeam", segs=8)
+            mb.box((bx, -35.5, DECK_Z - 1.25), (0.65, 7.6, 0.70), "SteelBeam")
+        # Hover-docking bollards with PadTeal indicator
+        for bx in (-27.8, -15.2):
+            mb.box((bx, -39.4, DECK_Z + 0.75), (0.55, 0.55, 1.5), "ArmorPlate")
+            mb.box((bx, -39.4, DECK_Z + 1.45), (0.42, 0.42, 0.25), "PadTeal")
+
+    # ── 3. Inner Shaft Core (+37.5 .. +282.0 m) & 12 Outer Piers ────────────
+    mb.prism_oct(OCT_PTS, DECK_Z, PODIUM_TOP_Z, "DarkRecess", scale0=0.88, scale1=0.88)
+    mb.prism_oct(OCT_PTS, PODIUM_TOP_Z, CROWN_Z0, "DarkRecess", scale0=0.857, scale1=0.857)
+    mb.prism_oct(OCT_PTS, PODIUM_TOP_Z - 0.6, PODIUM_TOP_Z + 0.6, "FrameOlive", scale0=1.01, scale1=1.01)
+
+    for pt, nb, is_corner in PIERS:
         t_dir = Vector((-nb.y, nb.x, 0.0))
         n_dir = Vector((nb.x, nb.y, 0.0))
+        h_pier = CROWN_Z0 - DECK_Z
         rot_p = Matrix((
             (t_dir.x, n_dir.x, 0.0, pt.x),
             (t_dir.y, n_dir.y, 0.0, pt.y),
-            (0.0, 0.0, 1.0, CROWN_Z0 * 0.5),
+            (0.0, 0.0, 1.0, DECK_Z + h_pier * 0.5),
             (0.0, 0.0, 0.0, 1.0),
         ))
-        w = 2.85 if is_corner else 2.55
-        mb.box_xform(rot_p @ Matrix.Translation((0.0, -1.7, 0.0)), (w, 3.4, CROWN_Z0), "PierOlive")
+        w = 2.75 if is_corner else 2.55
+        mb.box_xform(rot_p @ Matrix.Translation((0.0, -1.7, 0.0)), (w, 3.4, h_pier), "PierOlive")
         if lod_idx == 0:
-            for fu in (-w * 0.34, 0.0, w * 0.34):
-                mb.box_xform(rot_p @ Matrix.Translation((fu, 0.16, 0.0)), (w * 0.22, 0.42, CROWN_Z0), "FrameOlive")
-        if lod_idx <= 1:
+            for fu in (-w * 0.26, w * 0.26):
+                mb.box_xform(rot_p @ Matrix.Translation((fu, 0.14, 0.0)), (w * 0.20, 0.38, h_pier), "FrameOlive")
+            # Podium pier plinth collars on Transfer Deck (+37.5 .. +40.8 m)
             rot_foot = Matrix((
                 (t_dir.x, n_dir.x, 0.0, pt.x),
                 (t_dir.y, n_dir.y, 0.0, pt.y),
-                (0.0, 0.0, 1.0, 2.1),
+                (0.0, 0.0, 1.0, DECK_Z + 1.65),
                 (0.0, 0.0, 0.0, 1.0),
             ))
-            mb.box_xform(rot_foot @ Matrix.Translation((0.0, -1.4, 0.0)), (3.4, 3.9, 3.2), "ArmorPlate")
-            mb.box_xform(rot_foot @ Matrix.Translation((0.0, -1.4, 1.75)), (3.1, 3.6, 0.55), "HeroBrass")
+            mb.box_xform(rot_foot @ Matrix.Translation((0.0, -1.4, 0.0)), (3.3, 3.8, 3.3), "ArmorPlate")
+            mb.box_xform(rot_foot @ Matrix.Translation((0.0, -1.4, 1.8)), (3.0, 3.5, 0.48), "HeroBrass")
     if lod_idx == 0:
         for idx_p in (4, 8, 10):
             pt, nb, _ = PIERS[idx_p]
             px, py = pt.x - nb.x * 2.4, pt.y - nb.y * 2.4
-            mb.cyl((px, py, 20.0), (px, py, CROWN_Z0 - 2.0), 0.36, "HvacUnit", segs=8)
+            mb.cyl((px, py, PODIUM_TOP_Z), (px, py, CROWN_Z0 - 2.0), 0.36, "HvacUnit", segs=8)
 
-    # 4. Ground Entrance Portal, Diner, Side Shops & Street Life
-    # Bay 1 (X=+7.9): Main Entrance Lobby + Marquee Canopy
-    mb.box((7.9, -23.55, 4.7), (12.4, 0.45, 7.2), "LobbyWarm")
+    # ── 4. Podium Promenade Lobby, Diner, Kiosk & 4 WaySystem Doors (Y=+37.5m) ─
+    # Bay 1 (X=+7.9, South +Z): Main Recessed Entrance Lobby + Marquee Canopy
+    mb.box((7.9, -23.55, DECK_Z + 4.0), (12.4, 0.45, 7.2), "LobbyWarm")
     if lod_idx <= 1:
-        mb.box((7.9, -23.85, 4.7), (12.8, 0.25, 7.4), "LobbyGlass")
+        mb.box((7.9, -23.85, DECK_Z + 4.0), (12.8, 0.25, 7.4), "LobbyGlass")
         for mx in (2.2, 4.8, 11.0, 13.6):
-            mb.box((mx, -24.02, 4.7), (0.36, 0.45, 7.4), "ArmorPlate")
-        mb.box((7.9, -24.02, 6.2), (12.8, 0.42, 0.36), "ArmorPlate")
-        mb.box((7.9, -24.0, 3.6), (4.4, 0.9, 5.2), "DarkRecess")
-        mb.box((7.9, -24.15, 3.5), (3.6, 0.35, 4.6), "LobbyWarm")
-        mb.box((7.9, -24.35, 3.5), (0.28, 0.45, 4.8), "ArmorPlate")
-        mb.box((7.9, -24.35, 6.1), (5.4, 1.4, 0.55), "HeroBrass")
-        mb.box((5.6, -24.25, 3.5), (0.48, 1.2, 5.0), "ArmorPlate")
-        mb.box((10.2, -24.25, 3.5), (0.48, 1.2, 5.0), "ArmorPlate")
+            mb.box((mx, -24.02, DECK_Z + 4.0), (0.36, 0.45, 7.4), "ArmorPlate")
+        mb.box((7.9, -24.02, DECK_Z + 5.6), (12.8, 0.42, 0.36), "ArmorPlate")
+        mb.box((7.9, -24.00, DECK_Z + 2.8), (4.4, 0.9, 5.2), "DarkRecess")
+        mb.box((7.9, -24.15, DECK_Z + 2.7), (3.6, 0.35, 4.6), "LobbyWarm")
+        mb.box((7.9, -24.35, DECK_Z + 2.7), (0.28, 0.45, 4.8), "ArmorPlate")
+        mb.box((7.9, -24.35, DECK_Z + 5.4), (5.4, 1.4, 0.55), "HeroBrass")
+        mb.box((5.6, -24.25, DECK_Z + 2.7), (0.48, 1.2, 5.0), "ArmorPlate")
+        mb.box((10.2, -24.25, DECK_Z + 2.7), (0.48, 1.2, 5.0), "ArmorPlate")
 
-    # Bay 0 (X=-7.9): Corner Diner / Shop + Rust Awning
-    mb.box((-7.9, -23.55, 4.4), (12.2, 0.45, 6.6), "GlowSoft")
+    # Bay 0 (X=-7.9, South +Z): Corner Diner + Rust Awning
+    mb.box((-7.9, -23.55, DECK_Z + 3.8), (12.2, 0.45, 6.6), "LobbyWarm")
     if lod_idx <= 1:
-        mb.box((-7.9, -23.85, 4.4), (12.6, 0.25, 6.8), "LobbyGlass")
+        mb.box((-7.9, -23.85, DECK_Z + 3.8), (12.6, 0.25, 6.8), "LobbyGlass")
         for mx in (-13.6, -10.8, -7.9, -5.0, -2.2):
-            mb.box((mx, -24.02, 4.4), (0.34, 0.42, 6.8), "ArmorPlate")
-        mb.box((-7.9, -24.02, 5.4), (12.6, 0.40, 0.32), "ArmorPlate")
-        mb.box((-7.9, -25.4, 7.4), (12.6, 3.8, 0.32), "AwningRust", rot=(math.radians(-14), 0.0, 0.0))
+            mb.box((mx, -24.02, DECK_Z + 3.8), (0.34, 0.42, 6.8), "ArmorPlate")
+        mb.box((-7.9, -24.02, DECK_Z + 4.8), (12.6, 0.40, 0.32), "ArmorPlate")
+        mb.box((-7.9, -25.4, DECK_Z + 6.9), (12.6, 3.8, 0.32), "AwningRust", rot=(math.radians(-14), 0.0, 0.0))
 
-    # Mezzanine windows (+14.5 m) & Entrance Marquee Canopy (+8.2 m)
+    # Mezzanine windows (DECK_Z + 13.8 m) & Entrance Marquee Canopy (DECK_Z + 7.6 m)
     for mu in (-10.6, -5.2, 5.2, 10.6):
-        mb.box((mu, -23.55, 14.5), (4.4, 0.4, 4.6), "GlowSoft" if mu > 0 else "LobbyWarm")
+        mb.box((mu, -23.55, DECK_Z + 13.8), (4.4, 0.4, 4.6), "LobbyWarm" if mu < 0 else "GlowSoft")
         if lod_idx == 0:
-            mb.box((mu - 2.3, -23.75, 14.5), (0.35, 0.45, 4.8), "ArmorPlate")
-    mb.box((7.9, -27.2, 8.2), (14.4, 8.2, 1.25), "FrameOlive")
+            mb.box((mu - 2.3, -23.75, DECK_Z + 13.8), (0.35, 0.45, 4.8), "ArmorPlate")
+    mb.box((7.9, -26.4, DECK_Z + 7.6), (14.4, 6.2, 1.15), "FrameOlive")
     if lod_idx <= 1:
-        mb.box((7.9, -31.35, 8.3), (7.6, 0.45, 0.72), "GlowAmber")
-        mb.box((7.9, -31.15, 8.3), (8.2, 0.35, 1.05), "ArmorPlate")
+        mb.box((7.9, -29.55, DECK_Z + 7.7), (7.6, 0.45, 0.72), "PadMark")
+        mb.box((7.9, -29.35, DECK_Z + 7.7), (8.2, 0.35, 1.05), "ArmorPlate")
     if lod_idx == 0:
-        mb.box((7.9, -27.2, 8.9), (13.4, 7.2, 0.35), "ArmorPlate")
+        mb.box((7.9, -26.4, DECK_Z + 8.2), (13.4, 5.4, 0.35), "ArmorPlate")
         for sx in (3.0, 7.9, 12.8):
-            mb.cyl((sx, -23.8, 11.4), (sx, -30.4, 8.5), 0.20, "MeshSilver", segs=6)
+            mb.cyl((sx, -23.8, DECK_Z + 10.6), (sx, -28.8, DECK_Z + 7.9), 0.20, "MeshSilver", segs=6)
         for lx in (4.5, 7.9, 11.3):
-            mb.box((lx, -27.2, 7.52), (2.6, 3.0, 0.16), "LobbyWarm")
+            mb.box((lx, -26.4, DECK_Z + 6.96), (2.6, 2.4, 0.16), "LobbyWarm")
 
-    # Side & Corner Ground Arcades
+    # Side & North Arcade Doors matching WaySystem DOORs at +-28 m, Y=+37.5 m!
     for b_idx, (p0, p1, _, _, _) in enumerate(BAYS):
         if b_idx in (0, 1):
             continue
-        rot_g, L = face_frame(p0, p1, 4.6)
-        rot_m, _ = face_frame(p0, p1, 14.2)
+        rot_g, L = face_frame(p0, p1, DECK_Z + 4.0)
+        rot_m, _ = face_frame(p0, p1, DECK_Z + 13.6)
         clear_w = L - 2.65
         if b_idx in (2, 11):
-            mb.box_xform(rot_g @ Matrix.Translation((0.0, -3.9, 0.0)), (clear_w * 0.86, 0.4, 6.2),
-                         "LobbyWarm" if b_idx == 11 else "GlowSoft")
+            mb.box_xform(rot_g @ Matrix.Translation((0.0, 3.35, 0.0)), (clear_w * 0.86, 0.4, 6.2), "LobbyWarm")
             if lod_idx <= 1:
+                mb.box_xform(rot_g @ Matrix.Translation((0.0, 3.10, 0.0)), (clear_w * 0.88, 0.22, 6.3), "LobbyGlass")
                 for mu in (-clear_w * 0.28, 0.0, clear_w * 0.28):
-                    mb.box_xform(rot_g @ Matrix.Translation((mu, -3.65, 0.0)), (0.34, 0.42, 6.4), "ArmorPlate")
-                mb.box_xform(rot_g @ Matrix.Translation((0.0, -3.65, 1.1)), (clear_w * 0.88, 0.42, 0.34), "ArmorPlate")
-                mb.box_xform(rot_g @ Matrix.Translation((0.0, -2.5, 2.8)), (clear_w * 0.92, 3.2, 0.35),
+                    mb.box_xform(rot_g @ Matrix.Translation((mu, 3.00, 0.0)), (0.34, 0.42, 6.4), "ArmorPlate")
+                mb.box_xform(rot_g @ Matrix.Translation((0.0, 1.80, 2.8)), (clear_w * 0.92, 3.0, 0.35),
                              "AwningOchre" if b_idx == 11 else "AwningTeal")
-                mb.box_xform(rot_g @ Matrix.Translation((clear_w * 0.42, -0.6, 2.4)), (0.35, 1.1, 3.4), "GlowAmber")
+        elif b_idx in (4, 7, 10) and lod_idx <= 1:
+            # Cardinal face doors meeting North/East/West WaySystem bridges at (0, +-28) and (+-28, 0)
+            mb.box_xform(rot_g @ Matrix.Translation((0.0, 2.60, -0.5)), (3.8, 0.6, 4.8), "DarkRecess")
+            mb.box_xform(rot_g @ Matrix.Translation((0.0, 2.75, -0.5)), (3.0, 0.3, 4.2), "LobbyWarm")
+            mb.box_xform(rot_g @ Matrix.Translation((0.0, 1.80, 2.2)), (5.2, 2.4, 0.35), "ArmorPlate")
         elif lod_idx <= 1:
-            is_shop = (b_idx in (3, 10))
-            mb.box_xform(rot_g @ Matrix.Translation((0.0, -3.8, 0.0)), (clear_w * 0.88, 0.45, 6.0),
+            is_shop = (b_idx in (3, 9))
+            mb.box_xform(rot_g @ Matrix.Translation((0.0, 3.20, 0.0)), (clear_w * 0.88, 0.45, 6.0),
                          "GlowSoft" if is_shop else "ArmorPlate")
         if lod_idx <= 1 and b_idx in (2, 5, 8, 11):
-            mb.box_xform(rot_m @ Matrix.Translation((0.0, -3.8, 0.0)), (clear_w * 0.82, 0.35, 4.4), "GlowSoft")
+            mb.box_xform(rot_m @ Matrix.Translation((0.0, 3.35, 0.0)), (clear_w * 0.82, 0.35, 4.4), "GlowSoft")
 
-    # Street Kiosk, Benches, Lamps & SW Hover-Drop Bay (LOD0/LOD1)
+    # Podium Kiosk, Benches & Deck Bollards on elevated Transfer Promenade (Y = +37.5 m)
     if lod_idx <= 1:
-        mb.box((-14.5, -26.8, 2.0), (5.0, 2.8, 2.6), "Timber")
-        mb.box((-14.5, -28.2, 2.2), (4.2, 0.35, 1.3), "LobbyWarm")
-        mb.box((-14.5, -27.4, 3.45), (5.8, 3.6, 0.28), "AwningRust", rot=(math.radians(-12), 0.0, 0.0))
-        mb.box((-21.5, -35.0, 0.15), (12.5, 6.8, 0.30), "DeckSteel")
-        mb.box((-21.5, -38.1, 0.32), (11.6, 0.35, 0.08), "HazardYellow")
-        mb.box((-21.5, -31.9, 0.32), (11.6, 0.35, 0.08), "HazardYellow")
-        add_hover_car(mb, (-21.5, -35.0, 0.30), 12.0, "HazardYellow", lod_idx)
+        mb.box((-15.0, -25.6, DECK_Z + 1.3), (4.6, 2.6, 2.6), "Timber")
+        mb.box((-15.0, -27.0, DECK_Z + 1.5), (3.8, 0.35, 1.3), "LobbyWarm")
+        mb.box((-15.0, -26.2, DECK_Z + 2.75), (5.4, 3.4, 0.28), "AwningRust", rot=(math.radians(-12), 0.0, 0.0))
     if lod_idx == 0:
-        for bx in (7.5, 12.0):
-            mb.box((bx, -28.5, 1.0), (2.4, 0.8, 0.65), "Timber")
-        for lx in (-18.5, -10.5, -4.5, 4.5, 10.5, 18.5):
-            mb.cyl((lx, -31.8, 0.65), (lx, -31.8, 3.6), 0.14, "ArmorPlate", segs=6)
-            mb.box((lx, -31.8, 3.7), (0.55, 0.55, 0.55), "LobbyWarm")
-        mb.box((-27.5, -35.0, 0.95), (0.6, 0.6, 1.6), "ArmorPlate")
-        mb.box((-27.5, -35.0, 1.65), (0.45, 0.45, 0.30), "PadTeal")
-        mb.box((17.0, -24.5, 1.8), (3.8, 2.4, 2.2), "HvacUnit")
-        mb.cyl((16.2, -24.5, 2.9), (16.2, -24.5, 6.2), 0.45, "FrameOlive", segs=8)
-        mb.cyl((17.8, -24.5, 2.9), (17.8, -24.5, 6.2), 0.45, "FrameOlive", segs=8)
+        for bx in (5.2, 10.6):
+            mb.box((bx, -26.5, DECK_Z + 0.35), (2.4, 0.8, 0.65), "Timber")
+        for lx in (-18.0, -10.5, -4.5, 4.5, 10.5, 18.0):
+            mb.cyl((lx, -27.2, DECK_Z), (lx, -27.2, DECK_Z + 3.2), 0.14, "ArmorPlate", segs=6)
+            mb.box((lx, -27.2, DECK_Z + 3.35), (0.50, 0.50, 0.48), "LobbyWarm")
 
-    # 5. Rooftop Hover-Parking Deck & Weta Buttress Crown (+282..+300 m)
+    # ── 5. Rooftop Hover-Parking Deck ('P') & Crown Buttresses (+282..+300 m) ─
     mb.box((-7.5, 8.5, 289.8), (27.0, 21.0, 15.6), "CrownDrum")
     mb.box((-14.5, 1.5, 289.0), (13.0, 12.0, 14.0), "CrownDrum")
     if lod_idx == 0:
@@ -644,58 +670,63 @@ def build_lod(lod_idx):
         mb.box((6.3, 8.5, 291.5), (0.5, 11.0, 6.2), "DarkRecess")
         for gz in (289.5, 291.0, 292.5, 294.0):
             mb.box((6.5, 8.5, gz), (0.35, 10.6, 0.36), "FrameOlive")
-    # Rooftop elevator airlock vestibule
+
+    # Rooftop elevator airlock vestibule (CabinGlass over warm LobbyWarm hall)
     mb.box((-6.5, -2.5, 287.2), (10.5, 5.2, 5.4), "ArmorPlate")
-    mb.box((-6.5, -5.2, 287.0), (8.6, 0.4, 3.6), "LobbyWarm")
+    mb.box((-6.5, -5.0, 287.0), (8.6, 0.35, 3.6), "LobbyWarm")
     if lod_idx <= 1:
+        mb.box((-6.5, -5.25, 287.0), (8.8, 0.18, 3.7), "LobbyGlass")
         for mx in (-9.0, -6.5, -4.0):
-            mb.box((mx, -5.35, 287.0), (0.28, 0.38, 3.8), "ArmorPlate")
+            mb.box((mx, -5.38, 287.0), (0.28, 0.38, 3.8), "ArmorPlate")
         mb.box((-6.5, -6.4, 289.3), (10.8, 2.8, 0.35), "AwningRust", rot=(math.radians(-12), 0.0, 0.0))
 
-    # Deck floor slab (+282.2 .. +284.2 m)
+    # Rooftop deck floor slab (+282.2 .. +284.2 m)
     mb.prism_oct(OCT_PTS, 282.2, 284.2, "DeckSteel", scale0=0.90, scale1=0.90)
 
-    # Main 'H' Hover Landing Pad + 3 Stalls + 2 Parked HoverCars
-    pad_c = Vector((4.5, -9.5, 284.35))
+    # Main 'P' Hover-Parking Pad + Directional Chevrons + 3 Stalls (NO 'H'!)
+    pad_c = Vector((3.5, -9.5, 284.26))
     if lod_idx <= 1:
-        mb.ring(pad_c, (0, 0, 1), 6.4, 7.2, 0.16, "HazardYellow", segs=16 if lod_idx == 0 else 10)
-        mb.box((pad_c.x - 1.8, pad_c.y, 284.42), (0.65, 4.2, 0.08), "HazardYellow")
-        mb.box((pad_c.x + 1.8, pad_c.y, 284.42), (0.65, 4.2, 0.08), "HazardYellow")
-        mb.box((pad_c.x, pad_c.y, 284.42), (3.6, 0.65, 0.08), "HazardYellow")
+        mb.ring(pad_c, (0, 0, 1), 6.2, 7.0, 0.10, "MarkYellow", segs=16 if lod_idx == 0 else 10)
+        # Bold crisp 'P' parking emblem centered on landing pad!
+        mb.parking_P(pad_c.x, pad_c.y, 284.28, scale=1.05, tag="MarkYellow")
+        # Approach chevrons along SE flight corridor -> 'P'
+        for ch_off in (8.6, 10.2):
+            cx, cy = pad_c.x + ch_off * 0.65, pad_c.y - ch_off * 0.65
+            mb.box((cx - 0.55, cy + 0.15, 284.28), (1.35, 0.36, 0.08), "MarkYellow", rot=(0, 0, math.radians(-12)))
+            mb.box((cx + 0.15, cy - 0.55, 284.28), (0.36, 1.35, 0.08), "MarkYellow", rot=(0, 0, math.radians(-78)))
         for k in range(8):
             ang = k * math.tau / 8.0
-            mb.box((pad_c.x + math.cos(ang) * 7.6, pad_c.y + math.sin(ang) * 7.6, 284.45),
-                   (0.75, 0.75, 0.35), "PadTeal")
+            mb.box((pad_c.x + math.cos(ang) * 7.4, pad_c.y + math.sin(ang) * 7.4, 284.35),
+                   (0.65, 0.65, 0.25), "PadTeal")
+        # 3 Hover-Parking Stalls on East apron (real Blackrock cars added in Godot bake!)
         for sx, sy in [(13.5, 3.8), (13.5, 9.6), (13.5, 15.4)]:
-            mb.box((sx, sy, 284.32), (6.4, 3.4, 0.14), "ArmorPlate")
-            mb.box((sx, sy - 1.9, 284.42), (6.4, 0.28, 0.10), "HazardYellow")
-            mb.box((sx, sy + 1.9, 284.42), (6.4, 0.28, 0.10), "HazardYellow")
+            mb.box((sx, sy, 284.26), (6.4, 3.4, 0.12), "DeckDark")
+            mb.box((sx, sy - 1.9, 284.31), (6.4, 0.28, 0.08), "MarkYellow")
+            mb.box((sx, sy + 1.9, 284.31), (6.4, 0.28, 0.08), "MarkYellow")
             if lod_idx == 0:
-                mb.box((sx - 2.9, sy, 284.52), (0.45, 2.8, 0.30), "HeroBrass")
-                mb.box((sx - 3.6, sy + 1.1, 285.15), (0.55, 0.55, 1.7), "HvacUnit")
-                mb.box((sx - 3.6, sy + 1.1, 286.10), (0.42, 0.42, 0.28), "PadTeal")
-        add_hover_car(mb, (13.6, 9.6, 284.39), 0.0, "AwningTeal", lod_idx)
-        add_hover_car(mb, (13.6, 15.4, 284.39), 3.0, "AwningRust", lod_idx)
+                mb.box((sx - 2.9, sy, 284.48), (0.45, 2.8, 0.32), "HeroBrass")
+                mb.box((sx - 3.6, sy + 1.1, 285.10), (0.55, 0.55, 1.65), "HvacUnit")
+                mb.box((sx - 3.6, sy + 1.1, 286.02), (0.42, 0.42, 0.25), "PadTeal")
     if lod_idx == 0:
         for hx, hy in [(-15.5, -9.5), (-15.5, -14.5)]:
             mb.box((hx, hy, 285.6), (4.2, 3.6, 2.8), "HvacUnit")
             mb.ring((hx, hy, 287.1), (0, 0, 1), 0.7, 1.25, 0.35, "DarkRecess", segs=10)
-        mb.box((1.5, -1.5, 285.0), (2.2, 1.4, 1.3), "Timber")
-        mb.box((3.8, -1.8, 284.85), (1.4, 1.2, 1.0), "HeroBrass")
+        mb.box((1.5, -1.5, 284.85), (2.2, 1.4, 1.2), "Timber")
+        mb.box((3.8, -1.8, 284.72), (1.4, 1.2, 0.95), "HeroBrass")
 
-    # Approach threshold curb + East perimeter safety beam
+    # Approach threshold curb + perimeter safety beam
     for b_idx in (0, 1, 2):
         p0, p1, *_ = BAYS[b_idx]
         rot_b, L = face_frame(p0, p1, 284.9)
         mb.box_xform(rot_b @ Matrix.Translation((0.0, -0.7, 0.0)), (L - 1.5, 0.9, 1.2), "ArmorPlate")
-        mb.box_xform(rot_b @ Matrix.Translation((0.0, -0.7, 0.70)), (L - 2.5, 0.35, 0.22), "GlowAmber")
+        mb.box_xform(rot_b @ Matrix.Translation((0.0, -0.7, 0.70)), (L - 2.5, 0.35, 0.22), "PadMark")
     if lod_idx <= 1:
         for b_idx in range(3, 11):
             p0, p1, *_ = BAYS[b_idx]
             rot_b, L = face_frame(p0, p1, 285.5)
             mb.box_xform(rot_b @ Matrix.Translation((0.0, -0.8, 0.0)), (L - 2.2, 0.35, 0.35), "FrameOlive")
 
-    # 12 Crown Buttress Ribs (piers 1 & 2 open for aerial flight approach!)
+    # 12 Crown Buttress Ribs (piers 1 & 2 open for SE hover flight approach)
     for k, (pt, nb, _) in enumerate(PIERS):
         t_dir = Vector((-nb.y, nb.x, 0.0))
         n_dir = Vector((nb.x, nb.y, 0.0))
@@ -707,7 +738,7 @@ def build_lod(lod_idx):
         ))
         if k in (1, 2):
             mb.box_xform(rot_p @ Matrix.Translation((0.0, -0.9, 3.2)), (2.7, 2.8, 6.4), "PierOlive")
-            mb.box_xform(rot_p @ Matrix.Translation((0.0, -0.9, 6.7)), (1.8, 1.8, 0.6), "HazardYellow")
+            mb.box_xform(rot_p @ Matrix.Translation((0.0, -0.9, 6.7)), (1.8, 1.8, 0.6), "MarkYellow")
             mb.box_xform(rot_p @ Matrix.Translation((0.0, -1.6, 7.2)), (1.4, 0.8, 0.55), "PadTeal")
         else:
             mb.box_xform(rot_p @ Matrix.Translation((0.0, -0.9, 5.4)), (2.75, 2.8, 10.8), "PierOlive")
@@ -721,124 +752,110 @@ def build_lod(lod_idx):
     mb.cyl((-14.5, 12.5, 297.6), (-14.5, 12.5, 299.2), 0.35, "MeshSilver", segs=6)
     mb.cyl((-14.5, 12.5, 299.2), (-14.5, 12.5, 300.0), 0.65, "BeaconRed", segs=8)
 
-    # 6. Shaft Tiers 2..27 + Alpha-Cutout Mesh + Hero Twin-Hatch Pod + Lived-In Loggias
+    # ── 6. Shaft Tiers 0..21 (+57.5 .. +282.0 m) ──────────────────────────────
     if lod_idx == 2:
-        # LOD2: clean horizontal girder bands + key glowing bays + armor/mesh slabs for ultra-low tris!
         for t in range(1, N_TIERS):
-            z_g = t * TIER_H + SLAB_H * 0.5
+            z_g = PODIUM_TOP_Z + t * TIER_H + SLAB_H * 0.5
             mb.prism_oct(OCT_PTS, z_g - SLAB_H * 0.5, z_g + SLAB_H * 0.5, "FrameOlive", scale0=1.0, scale1=1.0)
         for (t, b_idx), (sp, panels, _, _, _, _) in LAYOUT.items():
             p0, p1, is_wide, _, _ = BAYS[b_idx]
-            z_open = t * TIER_H + SLAB_H + OPEN_H * 0.5
+            z_open = PODIUM_TOP_Z + t * TIER_H + SLAB_H + OPEN_H * 0.5
             rot_o, L = face_frame(p0, p1, z_open)
             clear_w = L - 2.65
             if sp == "hero_hatch":
-                mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.85, TIER_H * 0.45)),
-                             (clear_w * 0.96, 2.2, TIER_H * 1.48), "HeroBrass")
-            elif sp == "armor":
-                mb.box_xform(rot_o @ Matrix.Translation((0.0, -0.85, 0.0)),
-                             (clear_w + 0.15, 0.55, OPEN_H + 0.15), "ArmorPlate")
+                rot_h, _ = face_frame(p0, p1, z_open + TIER_H * 0.45)
+                mb.box_xform(rot_h @ Matrix.Translation((0.0, -0.35, 0.0)), (clear_w * 0.96, 2.5, TIER_H * 1.48), "HeroBrass")
             elif sp in ("glow_amber", "glow_soft", "glow_white", "glow_crt"):
-                wmat = {"glow_amber": "GlowAmber", "glow_soft": "GlowSoft",
-                        "glow_white": "GlowWhite", "glow_crt": "GlowCRT"}[sp]
-                mb.box_xform(rot_o @ Matrix.Translation((0.0, -3.1, 0.35)),
-                             (2.8 if is_wide else 1.8, 0.3, 3.4), wmat)
+                w_mat = {"glow_amber": "GlowAmber", "glow_soft": "GlowSoft",
+                         "glow_white": "GlowWhite", "glow_crt": "GlowCRT"}[sp]
+                mb.box_xform(rot_o @ Matrix.Translation((0.0, 3.15, 0.35)), (clear_w * 0.42, 0.35, 3.4), w_mat)
+            elif sp == "armor":
+                mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.65, 0.0)), (clear_w + 0.15, 0.55, OPEN_H + 0.15), "ArmorPlate")
             elif sp in ("mesh", "mesh_tl", "mesh_tr", "mesh_bl"):
-                cut_m = {"mesh": "MeshCutFull", "mesh_tl": "MeshCutTL",
-                         "mesh_tr": "MeshCutTR", "mesh_bl": "MeshCutBL"}[sp]
-                mb.cutout_quad(rot_o, clear_w, OPEN_H, -0.6, cut_m)
+                mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.55, 0.0)), (clear_w, 0.25, OPEN_H), "ArmorPlate")
+            else:
+                mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.55, -OPEN_H * 0.5 + 1.05)), (clear_w - 0.3, 0.38, 1.92), panels[0])
         return mb.finalize_object()
 
-    # LOD0 and LOD1 share full bay rhythm; LOD1 merges small balcony panels & skips tiny AC/tarps/grooves
-    for z_g in (TIER_H, 2.0 * TIER_H):
-        z_slab = z_g - SLAB_H * 0.5
-        for b_idx, (p0, p1, _, _, _) in enumerate(BAYS):
-            if z_g < 15.0 and b_idx in (0, 1):
-                continue
-            rot_s, L = face_frame(p0, p1, z_slab)
-            mb.box_xform(rot_s @ Matrix.Translation((0.0, -1.75, 0.0)), (L + 0.25, 3.9, SLAB_H), "FrameOlive")
-
-    for t in range(2, N_TIERS):
-        z_bot = t * TIER_H
-        z_slab = z_bot + SLAB_H * 0.5
-        z_open = z_bot + SLAB_H + OPEN_H * 0.5
-        is_mid_walk = (t == 14)
-
+    # LOD0 & LOD1 detailed shaft tiers
+    for t in range(N_TIERS):
+        z_girder = PODIUM_TOP_Z + t * TIER_H + SLAB_H * 0.5
+        z_open = PODIUM_TOP_Z + t * TIER_H + SLAB_H + OPEN_H * 0.5
+        if t > 0:
+            mb.prism_oct(OCT_PTS, z_girder - SLAB_H * 0.5, z_girder + SLAB_H * 0.5, "FrameOlive", scale0=1.0, scale1=1.0)
         for b_idx, (p0, p1, is_wide, _, _) in enumerate(BAYS):
-            rot_s, L = face_frame(p0, p1, z_slab)
+            rot_g, L = face_frame(p0, p1, z_girder)
             rot_o, _ = face_frame(p0, p1, z_open)
             clear_w = L - 2.65
+            sp, panels, has_ac, has_tarp, awn, ac_side = LAYOUT[(t, b_idx)]
 
-            mb.box_xform(rot_s @ Matrix.Translation((0.0, -1.75, 0.0)), (L + 0.25, 3.9, SLAB_H), "FrameOlive")
-            if lod_idx == 0:
-                for gz in (-0.95, 0.0, 0.95):
-                    mb.box_xform(rot_s @ Matrix.Translation((0.0, 0.14, gz)), (L - 0.15, 0.36, 0.62), "PierOlive")
-                for su in (-L * 0.28, L * 0.28):
-                    mb.box_xform(rot_s @ Matrix.Translation((su, 0.26, 0.0)), (0.28, 0.22, SLAB_H * 0.92), "DarkRecess")
-            if is_mid_walk and b_idx in (0, 1, 2, 11):
+            if t > 0 and lod_idx == 0:
+                for rz in (-0.36, 0.0, 0.36):
+                    mb.box_xform(rot_g @ Matrix.Translation((0.0, -0.05, rz)), (clear_w + 0.35, 0.45, 0.24), "FrameOlive")
+                mb.box_xform(rot_g @ Matrix.Translation((-clear_w * 0.28, 0.02, 0.0)), (0.30, 0.52, SLAB_H - 0.1), "ArmorPlate")
+                mb.box_xform(rot_g @ Matrix.Translation((clear_w * 0.28, 0.02, 0.0)), (0.30, 0.52, SLAB_H - 0.1), "ArmorPlate")
+
+            if sp not in ("armor", "skip"):
+                rot_s, _ = face_frame(p0, p1, PODIUM_TOP_Z + t * TIER_H + SLAB_H)
                 mb.box_xform(rot_s @ Matrix.Translation((0.0, 1.35, -0.55)), (L - 0.6, 2.2, 0.55), "DeckSteel")
-                if lod_idx == 0:
-                    mb.box_xform(rot_s @ Matrix.Translation((0.0, 2.35, 0.45)), (L - 0.8, 0.14, 0.14), "MeshSilver")
 
-            sp, panels, has_ac, ac_side, awn, has_tarp = LAYOUT[(t, b_idx)]
             if sp == "hero_hatch":
                 pod_w = clear_w * 0.96
                 pod_h = TIER_H * 1.48
                 rot_h, _ = face_frame(p0, p1, z_open + TIER_H * 0.45)
-                mb.box_xform(rot_h @ Matrix.Translation((0.0, 0.85, 0.0)), (pod_w, 2.2, pod_h), "HeroBrass")
+                mb.box_xform(rot_h @ Matrix.Translation((0.0, -0.35, 0.0)), (pod_w, 2.2, pod_h), "HeroBrass")
                 for sgn in (-1, 1):
                     hx = sgn * (pod_w * 0.24)
-                    mb.box_xform(rot_h @ Matrix.Translation((hx, 2.05, 0.0)), (pod_w * 0.44, 0.85, pod_h * 0.86), "HeroBrass")
+                    mb.box_xform(rot_h @ Matrix.Translation((hx, -1.25, 0.0)), (pod_w * 0.44, 0.85, pod_h * 0.86), "HeroBrass")
                     if lod_idx == 0:
                         for lz in (-pod_h * 0.24, 0.0, pod_h * 0.24):
-                            mb.box_xform(rot_h @ Matrix.Translation((hx, 2.48, lz)), (pod_w * 0.34, 0.28, 0.62), "DarkRecess")
+                            mb.box_xform(rot_h @ Matrix.Translation((hx, -1.68, lz)), (pod_w * 0.34, 0.28, 0.62), "DarkRecess")
                         for cz in (-pod_h * 0.28, pod_h * 0.28):
-                            mb.box_xform(rot_h @ Matrix.Translation((sgn * pod_w * 0.04, 2.55, cz)),
+                            mb.box_xform(rot_h @ Matrix.Translation((sgn * pod_w * 0.04, -1.75, cz)),
                                          (0.55, 0.35, 1.35), "MeshSilver")
                 continue
             if sp == "skip":
                 continue
 
             if sp == "armor":
-                mb.box_xform(rot_o @ Matrix.Translation((0.0, -0.85, 0.0)),
+                mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.65, 0.0)),
                              (clear_w + 0.15, 0.55, OPEN_H + 0.15), "ArmorPlate")
             elif sp in ("mesh", "mesh_tl", "mesh_tr", "mesh_bl"):
                 cut_m = {"mesh": "MeshCutFull", "mesh_tl": "MeshCutTL",
                          "mesh_tr": "MeshCutTR", "mesh_bl": "MeshCutBL"}[sp]
-                mb.cutout_quad(rot_o, clear_w, OPEN_H, -0.58, cut_m)
+                mb.cutout_quad(rot_o, clear_w, OPEN_H, 0.55, cut_m)
             else:
                 w_mat = {"glow_amber": "GlowAmber", "glow_soft": "GlowSoft",
                          "glow_white": "GlowWhite", "glow_crt": "GlowCRT"}.get(sp)
                 if w_mat:
                     for wu in (-0.95, 0.95) if is_wide else (-0.45, 0.45):
-                        mb.box_xform(rot_o @ Matrix.Translation((wu, -3.18, 0.35)),
+                        mb.box_xform(rot_o @ Matrix.Translation((wu, 3.15, 0.35)),
                                      (1.22 if is_wide else 0.80, 0.28, 3.45), w_mat)
                 elif lod_idx == 0:
                     for wu in (-0.95, 0.95) if is_wide else (-0.45, 0.45):
-                        mb.box_xform(rot_o @ Matrix.Translation((wu, -3.22, 0.35)),
+                        mb.box_xform(rot_o @ Matrix.Translation((wu, 3.20, 0.35)),
                                      (1.15 if is_wide else 0.75, 0.24, 3.35), "DarkRecess")
                 if lod_idx == 0:
                     n_pan = len(panels)
                     pan_w = (clear_w - 0.5) / n_pan
                     for pi, pmat in enumerate(panels):
                         pu = -clear_w * 0.5 + 0.25 + (pi + 0.5) * pan_w
-                        mb.box_xform(rot_o @ Matrix.Translation((pu, -0.78, -OPEN_H * 0.5 + 1.05)),
+                        mb.box_xform(rot_o @ Matrix.Translation((pu, 0.55, -OPEN_H * 0.5 + 1.05)),
                                      (pan_w - 0.28, 0.38, 1.92), pmat)
-                    mb.box_xform(rot_o @ Matrix.Translation((0.0, -0.72, -OPEN_H * 0.5 + 2.22)),
+                    mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.52, -OPEN_H * 0.5 + 2.22)),
                                  (clear_w, 0.16, 0.16), "PierOlive")
                     if has_ac:
-                        mb.box_xform(rot_o @ Matrix.Translation((ac_side * clear_w * 0.34, -2.55, -0.45)),
+                        mb.box_xform(rot_o @ Matrix.Translation((ac_side * clear_w * 0.34, 2.45, -0.45)),
                                      (1.35, 0.75, 1.05), "HvacUnit")
                     if awn:
-                        mb.box_xform(rot_o @ Matrix.Translation((0.0, -1.65, OPEN_H * 0.5 - 0.55))
+                        mb.box_xform(rot_o @ Matrix.Translation((0.0, -0.35, OPEN_H * 0.5 - 0.55))
                                      @ Matrix.Rotation(math.radians(-18), 4, "X"),
                                      (clear_w * 0.72, 1.75, 0.16), awn)
                     elif has_tarp:
-                        mb.box_xform(rot_o @ Matrix.Translation((-clear_w * 0.25, -1.15, -OPEN_H * 0.5 + 1.45)),
+                        mb.box_xform(rot_o @ Matrix.Translation((-clear_w * 0.25, 0.72, -OPEN_H * 0.5 + 1.45)),
                                      (1.45, 0.22, 1.35), "TarpCream")
                 else:
-                    # LOD1 single merged balcony wall bar!
-                    mb.box_xform(rot_o @ Matrix.Translation((0.0, -0.78, -OPEN_H * 0.5 + 1.05)),
+                    mb.box_xform(rot_o @ Matrix.Translation((0.0, 0.55, -OPEN_H * 0.5 + 1.05)),
                                  (clear_w - 0.3, 0.38, 1.92), panels[0])
 
     return mb.finalize_object()
@@ -850,7 +867,10 @@ def main():
     for ob in objs:
         ob.select_set(True)
 
+    options = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
+    extra = {"export_vertex_color": "ACTIVE"} if "export_vertex_color" in options else {}
     bpy.ops.export_scene.gltf(
+        **extra,
         filepath=str(OUT_GLB),
         use_selection=True,
         export_format="GLB",
@@ -858,6 +878,7 @@ def main():
         export_apply=True,
         export_texcoords=True,
         export_normals=True,
+        export_attributes=True,
         export_materials="EXPORT",
         export_image_format="AUTO",
         export_cameras=False,

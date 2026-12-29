@@ -7,6 +7,11 @@ const GLB_PATH := "res://assets/buildings/towers/weta_ice_164.glb"
 const SILHOUETTE_PATH := "res://world/silhouettes/blocks/city/weta_ice_164_silhouette.tscn"
 const CONTENT_PATH := "res://world/content/blocks/city/weta_ice_164.tscn"
 
+const KIT_MAT_PATH := "res://assets/tres/doggerland_kit.tres"
+const NIGHT_MAT_PATH := "res://assets/tres/doggerland_kit_night.tres"
+const GLASS_MAT_PATH := "res://assets/tres/cabin_glass.tres"
+const COACHWORK_SHADER_PATH := "res://vfx/shaders/coachwork.gdshader"
+
 
 func _initialize() -> void:
 	var packed: PackedScene = load(GLB_PATH)
@@ -16,9 +21,9 @@ func _initialize() -> void:
 		return
 
 	var glb_root: Node = packed.instantiate()
-	var lod0 := glb_root.find_child("LOD0", true, false) as MeshInstance3D
-	var lod1 := glb_root.find_child("LOD1", true, false) as MeshInstance3D
-	var lod2 := glb_root.find_child("LOD2", true, false) as MeshInstance3D
+	var lod0 := glb_root.find_child("*LOD0", true, false) as MeshInstance3D
+	var lod1 := glb_root.find_child("*LOD1", true, false) as MeshInstance3D
+	var lod2 := glb_root.find_child("*LOD2", true, false) as MeshInstance3D
 	if lod0 == null or lod1 == null or lod2 == null:
 		push_error("bake_weta_ice_164: missing LOD0/LOD1/LOD2 in %s" % GLB_PATH)
 		glb_root.free()
@@ -29,25 +34,43 @@ func _initialize() -> void:
 	print("[WetaBake] LOD1 AABB=", lod1.mesh.get_aabb(), " surfaces=", lod1.mesh.get_surface_count())
 	print("[WetaBake] LOD2 AABB=", lod2.mesh.get_aabb(), " surfaces=", lod2.mesh.get_surface_count())
 
-	for s_idx in lod0.mesh.get_surface_count():
-		var mat := lod0.mesh.surface_get_material(s_idx) as BaseMaterial3D
-		if mat == null:
-			continue
-		if mat.resource_name.begins_with("MeshCut") or mat.resource_name.begins_with("Glow") or mat.resource_name in ["LobbyWarm", "LobbyGlass", "BeaconRed"]:
-			print("[WetaBake] mat=", mat.resource_name,
-				" transp=", mat.transparency,
-				" scissor=", mat.alpha_scissor_threshold,
-				" cull=", mat.cull_mode,
-				" tex=", mat.albedo_texture != null,
-				" emit=", mat.emission_enabled,
-				" emit_energy=", mat.emission_energy_multiplier)
+	var kit_mat: Material = load(KIT_MAT_PATH)
+	var night_mat: Material = load(NIGHT_MAT_PATH)
+	var glass_mat: Material = load(GLASS_MAT_PATH)
+	assert(kit_mat != null and night_mat != null and glass_mat != null, "Missing repo shared materials")
 
-	_bake_silhouette(lod2.mesh)
-	_bake_content(lod0.mesh, lod1.mesh)
+	var m0 := _prepare_mesh(lod0.mesh, kit_mat, night_mat, glass_mat, true)
+	var m1 := _prepare_mesh(lod1.mesh, kit_mat, night_mat, glass_mat, false)
+	var m2 := _prepare_mesh(lod2.mesh, kit_mat, night_mat, glass_mat, false)
+
+	_bake_silhouette(m2)
+	_bake_content(m0, m1)
 
 	glb_root.free()
-	print("[WetaBake] Baked silhouette + content scenes cleanly.")
+	print("[WetaBake] Baked silhouette + content scenes with repo shaders and Blackrock cars cleanly.")
 	quit(0)
+
+
+func _prepare_mesh(src_mesh: Mesh, kit_mat: Material, night_mat: Material, glass_mat: Material, log_debug: bool) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s_idx in src_mesh.get_surface_count():
+		var arrays := src_mesh.surface_get_arrays(s_idx)
+		var orig_mat := src_mesh.surface_get_material(s_idx)
+		var mname: String = orig_mat.resource_name if orig_mat else "surface_%d" % s_idx
+		if log_debug:
+			var cols = arrays[Mesh.ARRAY_COLOR]
+			print("[WetaBake] surf=%d name=%s has_color=%s sample=%s" % [
+				s_idx, mname, cols != null, str(cols[0]) if cols != null and cols.size() > 0 else "none"])
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if mname.begins_with("WetaKit"):
+			out.surface_set_material(s_idx, kit_mat)
+		elif mname.begins_with("WetaNight"):
+			out.surface_set_material(s_idx, night_mat)
+		elif mname.begins_with("WetaGlass"):
+			out.surface_set_material(s_idx, glass_mat)
+		else:
+			out.surface_set_material(s_idx, orig_mat)
+	return out
 
 
 func _bake_silhouette(mesh_lod2: Mesh) -> void:
@@ -64,23 +87,23 @@ func _bake_silhouette(mesh_lod2: Mesh) -> void:
 	body.collision_layer = CollisionLayers.WALL
 	body.collision_mask = 0
 
-	# 4 corner ice pilings for FrozenSea._bind_contacts() ice ridge stamping
+	# 4 corner ice-breaker pilings (-20..+36 m) for FrozenSea._bind_contacts()
 	var piling_idx := 0
-	for sx in [-21.0, 21.0]:
-		for sz in [-21.0, 21.0]:
-			_add_box(root, body, "Col_Piling%d" % piling_idx, Vector3(8.0, 22.0, 8.0), Vector3(sx, 9.0, sz))
+	for sx in [-20.5, 20.5]:
+		for sz in [-20.5, 20.5]:
+			_add_box(root, body, "Col_Piling%d" % piling_idx, Vector3(9.6, 56.0, 9.6), Vector3(sx, 8.0, sz))
 			piling_idx += 1
+	_add_box(root, body, "Col_PilingCenter", Vector3(14.5, 56.0, 14.5), Vector3(0.0, 8.0, 0.0))
 
-	# Main core mass (feeds TowerCores occluder + shaft collision)
-	_add_box(root, body, "Col_MainMass", Vector3(44.0, 262.0, 44.0), Vector3(0.0, 151.0, 0.0))
+	# Elevated WaySystem DECK_LEVEL (+37.5 m) Transfer Podium & SW Hover-Drop Bay ('P')
+	_add_box(root, body, "Col_PodiumDeck", Vector3(55.8, 2.5, 55.8), Vector3(0.0, 36.25, 0.0))
+	_add_box(root, body, "Col_DropBay", Vector3(14.2, 1.1, 8.6), Vector3(-21.5, 36.95, 36.0))
+	_add_box(root, body, "Col_Canopy", Vector3(14.4, 1.15, 6.2), Vector3(7.9, 45.1, 26.4))
 
-	# Walkable street apron, SW hover-drop pad, lobby deck & entrance canopy
-	_add_box(root, body, "Col_Apron", Vector3(58.0, 0.7, 63.0), Vector3(0.0, 0.35, 2.5))
-	_add_box(root, body, "Col_DropBay", Vector3(12.5, 0.3, 6.8), Vector3(-21.5, 0.15, 35.0))
-	_add_box(root, body, "Col_LobbyFloor", Vector3(54.0, 1.0, 54.0), Vector3(0.0, 20.1, 0.0))
-	_add_box(root, body, "Col_Canopy", Vector3(14.4, 1.25, 8.2), Vector3(7.9, 8.2, 27.2))
+	# Main shaft mass (+37.5 .. +282.0 m) for TowerCores occluder + wall collision
+	_add_box(root, body, "Col_MainMass", Vector3(44.0, 244.5, 44.0), Vector3(0.0, 159.75, 0.0))
 
-	# Landable Rooftop Hover-Parking Deck (top at Y = +284.2 m, SE flight approach kept open)
+	# Landable Rooftop Hover-Parking Deck (top at Y = +284.2 m, SE approach kept open)
 	_add_box(root, body, "Col_RoofDeck", Vector3(49.5, 2.0, 49.5), Vector3(0.0, 283.2, 0.0))
 	_add_box(root, body, "Col_Penthouse", Vector3(27.0, 15.6, 21.0), Vector3(-7.5, 289.8, -8.5))
 	_add_box(root, body, "Col_PenthouseWing", Vector3(13.0, 14.0, 12.0), Vector3(-14.5, 289.0, -1.5))
@@ -103,8 +126,9 @@ func _bake_content(mesh_lod0: Mesh, mesh_lod1: Mesh) -> void:
 	root.set_meta(&"gbx_kind", "content")
 	root.set_meta(&"gbx_foundation", "ice")
 
-	_add_bay_light(root, "BayLight0", Vector3(7.9, 7.2, 27.2), 68.0, 11.0, 14.0)
-	_add_bay_light(root, "BayLight1", Vector3(-14.5, 3.2, 27.8), 64.0, 7.5, 10.0)
+	# Warm fixture lighting at +37.5 m Transfer Podium (marquee + kiosk) and rooftop airlock
+	_add_bay_light(root, "BayLight0", Vector3(7.9, 44.1, 26.4), 68.0, 11.0, 14.0)
+	_add_bay_light(root, "BayLight1", Vector3(-15.0, 40.4, 26.8), 64.0, 7.5, 10.0)
 	_add_bay_light(root, "BayLight2", Vector3(-6.5, 289.0, 5.8), 67.0, 9.0, 12.0)
 
 	var shared := Node3D.new()
@@ -123,6 +147,27 @@ func _bake_content(mesh_lod0: Mesh, mesh_lod1: Mesh) -> void:
 	mi1.visibility_range_begin = 390.0
 	mi1.visibility_range_end = 600.0
 	mi1.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+	# Real Blackrock HoverCars (HoverShapes Cruise mesh + coachwork.gdshader) parked on 'P' pads
+	var car_mesh := HoverShapes.get_mesh(HoverShapes.Kind.CAR, false)
+	var coach_mat := ShaderMaterial.new()
+	coach_mat.shader = load(COACHWORK_SHADER_PATH)
+	var parked_specs := [
+		{"name": "ParkedHoverRoof0", "pos": Vector3(13.5, 284.42, -9.6), "yaw": 93.0, "livery": Color("35525a"), "checks": false},
+		{"name": "ParkedHoverRoof1", "pos": Vector3(13.5, 284.42, -15.4), "yaw": 87.0, "livery": Color("7d3b2c"), "checks": false},
+		{"name": "ParkedHoverDeck0", "pos": Vector3(-19.5, 37.65, 36.0), "yaw": -78.0, "livery": Color("b98a1e"), "checks": true},
+	]
+	for spec in parked_specs:
+		var car := MeshInstance3D.new()
+		_attach(root, root, car, spec["name"])
+		car.mesh = car_mesh
+		car.material_override = coach_mat
+		car.position = spec["pos"]
+		car.rotation_degrees.y = spec["yaw"]
+		car.visibility_range_end = 260.0
+		car.set_instance_shader_parameter(&"livery", spec["livery"])
+		car.set_instance_shader_parameter(&"checks", spec["checks"])
+		car.set_instance_shader_parameter(&"cruise", true)
 
 	_save_scene(root, CONTENT_PATH)
 	root.free()

@@ -29,7 +29,7 @@ how a crowd running round a corner reads, whether people brushing past each othe
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
 **Tower shells and bespoke landmarks**: 320 towers share `TowerShell`; `ice_164` (`(222.04, 45, -1682.23)`)
-uses the bespoke Weta Workshop tower (`weta_ice_164*.tscn`, rooftop hover-pad `Y = +284.2 m`, `tools/weta_tower/`).
+uses the bespoke Weta tower (`weta_ice_164*.tscn`, `+37.5 m` `WaySystem` piling podium + `'P'` roof pad `Y = +284.2 m`, `tools/weta_tower/`).
 Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in `docs/postmortems/tower_shells.md`.
 
 ## Decided this week, not yet in CLAUDE.md
