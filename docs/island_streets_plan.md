@@ -31,7 +31,7 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 | Panama Circle | 2.3 km | the ring round Maruyama, 103–130 m. The path is there |
 | Bimini Line | 0.2 km | from the ring to Darwin's Gate, 110–118 m. Its first 130 m stand |
 | Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m |
-| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most |
+| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most. Its first 240 m stand as a draft |
 | Tunnels | 3 | east, Darwin's Gate, 650 m, built once on `walking-arteries`; west 530 m, north 630 m |
 | Pass | 2.7 km | over the lowest saddle, 240 m, up to 20 %, 14 m clear of every tower |
 | Stairs | 152 | down the fall line, every 80–130 m |
@@ -93,7 +93,7 @@ Drawing: `tools/street_kit/bimini_line.py`. Where it lies: `tools/way_planner/bi
 
 Status: **all of it can be walked in the game since 2026-12-29, as a rough draft.** Form, light, passage and people are there; the
 reliefs, the houses of the row, the green and the outside of the mountain are coarse. Stan walks it, and only what he keeps is finished.
-Nothing leads on from the terrace yet. Drawing: `tools/street_kit/darwins_gate.py`, place: `tools/way_planner/darwins_gate_table.gd`. It takes the place of the gallery on
+From the terrace the Shelf goes on. Drawing: `tools/street_kit/darwins_gate.py`, place: `tools/way_planner/darwins_gate_table.gd`. It takes the place of the gallery on
 `walking-arteries`. The picture it goes back to is Stan's: a triangular gallery by the concept artist Chris Falkenberg, leaning pillars
 on one side, a carved wall on the other, sun in stripes, violet flowers.
 
@@ -135,6 +135,16 @@ From the world: the [mirrors of Rjukan](https://visitrjukan.com/en/p/the-giant-s
 the [lava tube of Jameos del Agua](https://cactlanzarote.com/en/visit/jameos-del-agua), and Aogashima itself: its
 [steam vents and kettles](https://www.tokyo-islands.com/island/321/) and its [nest fern](https://tokyogrown.jp/node/572164).
 Drawing: `tools/street_kit/sketch_gate.py`, parts in `gate_kit.py`.
+
+## The Shelf: a draft of its first 240 m
+
+Status: **can be walked in the game since 2026-12-29, a rough draft after sketch B.** Ten straight stretches from the terrace (1177, -148) to
+(1064, -351), street at 98–101 m, five or six steps where the height changes. On the left a wall with a gutter at its foot; on it, at 106 m,
+a walk with two- to four-storey houses, and where the tower on the slope stands close behind, a hive of tin rooms. On the right the drop:
+railings, or houses on legs. Three stairs join street and walk. At the north end a wall with a gate: there the hill is still in the way.
+
+Not there yet: the rock (the hill is still the terrain of the island), ditches down the slope, the second kind of profile, the gallery.
+Drawing: `tools/street_kit/shelf.py`; where it runs and how high: `shelf_line.json`, which `tools/way_planner/shelf_table.gd` reads as well.
 
 ## The order, and when a piece is done
 
