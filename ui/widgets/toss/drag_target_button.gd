@@ -20,10 +20,10 @@ class_name DragTargetButton
 enum DragState { IDLE, AWAITING, NEAREST, ACTIVE }
 
 @export_group("Colors")
-@export var idle_color: Color     = Color(1, 1, 1, 0.20)
-@export var awaiting_color: Color = Color(0.45, 0.80, 1.00, 0.70)
-@export var nearest_color: Color  = Color(0.70, 0.95, 1.00, 0.95)
-@export var active_color: Color   = Color(1.00, 0.80, 0.25, 1.00)
+@export var idle_color: Color     = Color(0.95, 0.96, 0.97, 0.92)
+@export var awaiting_color: Color = Color(0.45, 0.80, 1.00, 0.78)
+@export var nearest_color: Color  = Color(0.494, 0.890, 0.949, 1.0)
+@export var active_color: Color   = Color(0.929, 0.675, 0.271, 1.0)
 
 @export_group("Shape")
 @export var nearest_scale: float = 1.04
@@ -43,15 +43,31 @@ var _dash_offset: float = 0.0
 var _pulse: float = 0.0
 ## RU: 0 = уголки далеко, 1 = уголки прижаты / ENG: 0 = corners far, 1 = tight
 var _corner_tightness: float = 0.0
+var _direct_click_enabled: bool = false
 
 
 func _ready() -> void:
-	disabled = true
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	disabled = not _direct_click_enabled
+	mouse_filter = Control.MOUSE_FILTER_STOP if _direct_click_enabled else Control.MOUSE_FILTER_IGNORE
 	pivot_offset = size * 0.5
 	_home_position = position
-	resized.connect(func() -> void: pivot_offset = size * 0.5)
+	resized.connect(func() -> void:
+		pivot_offset = size * 0.5
+		if drag_state == DragState.IDLE:
+			_home_position = position
+	)
 	_apply_state(true)
+
+
+func enable_direct_click() -> void:
+	_direct_click_enabled = true
+	disabled = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+
+
+func refresh_home_position() -> void:
+	_home_position = position
 
 
 func _process(delta: float) -> void:

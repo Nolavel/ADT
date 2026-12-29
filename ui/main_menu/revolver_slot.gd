@@ -20,7 +20,7 @@ extends RefCounted
 class_name RevolverSlot
 
 ## RU: За этим углом от фронта камора полностью прозрачна.
-const FADE_ARC_DEG: float = 130.0
+const FADE_ARC_DEG: float = 108.0
 ## RU: Дуга, на которой камора добирает масштаб от MIN_SCALE до MAX_SCALE.
 const SCALE_ARC_DEG: float = 90.0
 const MIN_SCALE: float = 0.72
@@ -90,6 +90,9 @@ func is_focused() -> bool:
 func _apply_state(value: bool) -> void:
 	_focused = value
 
+	var font_choice: Font = UiTheme.font_display() if value else UiTheme.font_mono()
+	if font_choice != null:
+		button.add_theme_font_override(&"font", font_choice)
 	button.add_theme_font_size_override(
 		"font_size", button.front_font_size if value else button.idle_font_size
 	)

@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Vertical Trespass UI Overhaul (Shoulder HUD, Central Pause Hub, 4-Tab Settings, Main Menu)
+
+Implemented the finalized Noir Ink + CoD outer-shoulder UI suite across `ui/` and `core/ui/`:
+- **Shared theme & settings persistence:** Added [`UiTheme`](core/ui/ui_theme.gd) (`BlackRock` `A–Z` display, `CGF Locust Resistance` numerals, `SpecialElite` mono, `Averia` body, `#0b0d10`/`#edac45`/`#ae1a14`/`#7ee3f2` palette) and static [`GameSettings`](core/ui/game_settings.gd) persisted in `user://ui_settings.cfg` (no extra autoload), wired live into `PlayerHUD`, `OnFootCameraComponent`, `EnvironmentLightingSystem`, `GrainEffect`, `KeyHintsPanel`, and `ComicEffectSystem`.
+- **In-game [`PlayerHUD`](ui/hud/player_hud/player_hud.gd):** Repositioned vitals/stamina/magazine pips to the player's **outer non-aiming shoulder** via `Camera3D.unproject_position()` with shoulder-flip `[Z]` mirroring, reticle exclusion guard, ADS dimming, calm `16%` auto-fade, crimson `COMBAT` spine (removing `"PEACE"` badge), `Mode.HOVER` flight telemetry, top `StratumStrip`, and single-line bottom `KeyStrip` (`[H]` toggles full `KeyHintsPanel`).
+- **Central Pause Hub ([`MenuController`](core/controllers/menu_controller/menu_controller.gd)):** Added live `ON PERSON` (`EquipmentComponent` / `WeaponComponent` / pockets) and `CITY RECORD` (`HealthComponent` / `NeedsComponent` / `IrisRecords` / `IncidentRegistry`) panels, tabbed `STRATA MAP (10 KM)` ([`StrataMapCanvas`](ui/ingame_menu/strata_map_canvas.gd)), `TRANSIT`, and `INCIDENTS` views, `LAST SAVE` slot 0 restore, and dual-input `DragHandleController` (`ThreeDotsMorph` toss + direct click).
+- **4-tab Settings ([`setting.gd`](ui/settings/setting.gd)):** Split `AUDIO`, `HUD & CAMERA`, `FORWARD+ VIDEO`, and `CONTROLS` with live inspector descriptions, GPU cost tags, `ThreeDotsMorph` wiring, and `Apply`/`Defaults`/`[Esc]`.
+- **Main Menu ([`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd), [`RevolverMenu`](ui/main_menu/revolver_menu.gd)):** Updated to `VERTICAL TRESPASS`, procedural dusk skyline, Slot 0 summary, zero-overlap orbital chamber sockets, and `%Hammer` `PULL OR CLICK · STRIKE` cue.
+
+> *Внедрён обновлённый UI в стиле Noir Ink + внешний плечевой CoD-якорь (авто-затухание, авто-зеркало по `[Z]`, режим ховера `Mode.HOVER`, верхняя лента страты и тихий нижний `KeyStrip`), центральный хаб паузы с живым досье, 10-км картой и двойным вводом (`TOSS` + клик), 4-вкладочные настройки с живым применением `GameSettings` и обновлённое главное меню `Vertical Trespass` с барабаном без наложений.*
+
 ## 2026-12-29 - Weta Workshop Brutalist Tower (`ice_164`, `world-10km-strata`)
 
 Replaced `ice_164` (`(222.04, 45.0, -1682.23)`, `ICE_INNER`) with a bespoke 12-sided `56 × 56 × 300 m`

@@ -59,6 +59,10 @@ func _add_subtitles() -> void:
 	switch.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	switch.custom_minimum_size.x = 300.0
 	switch.button_pressed = SoundSystems.has_subtitles
+	var mono: Font = UiTheme.font_mono()
+	if mono != null:
+		switch.add_theme_font_override(&"font", mono)
+	switch.add_theme_font_size_override(&"font_size", 13)
 	var show_it := func(is_on: bool) -> void:
 		switch.text = "WRITTEN" if is_on else "ONLY SAID"
 		for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color"]:
@@ -78,7 +82,7 @@ func _make_label(text: String, width: float, side: HorizontalAlignment) -> Label
 	label.text = text
 	label.custom_minimum_size.x = width
 	label.horizontal_alignment = side
-	label.add_theme_color_override(&"font_color", TEXT)
+	UiTheme.apply_label_style(label, UiTheme.font_mono(), 12, TEXT)
 	return label
 
 

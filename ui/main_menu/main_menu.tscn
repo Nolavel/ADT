@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c3bpvraiqheef" path="res://ui/main_menu/main_menu_stand.gd" id="1_mu8pm"]
 [ext_resource type="PackedScene" uid="uid://bd645uki0bxhr" path="res://ui/main_menu/revolver_menu.tscn" id="1_uhj5c"]
+[ext_resource type="PackedScene" uid="uid://c4bne6src32qd" path="res://ui/settings/settings.tscn" id="2_settings"]
 
 [node name="Main_Menu_Stand" type="Control" unique_id=555351582]
 layout_mode = 3
@@ -11,14 +12,77 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_mu8pm")
+settings_scene = ExtResource("2_settings")
 
 [node name="Background" type="ColorRect" parent="." unique_id=2055048090]
-layout_mode = 0
+visible = false
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 1)
+color = Color(0.031, 0.039, 0.055, 0)
+
+[node name="LeftColumn" type="VBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 78.0
+offset_top = 86.0
+offset_right = 640.0
+offset_bottom = 540.0
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Kicker" type="Label" parent="LeftColumn"]
+layout_mode = 2
+text = "DOGGERLAND · 10 KM · STRATUM I-III"
+
+[node name="Title" type="Label" parent="LeftColumn"]
+layout_mode = 2
+text = "VERTICAL
+TRESPASS"
+
+[node name="AmberRule" type="ColorRect" parent="LeftColumn"]
+custom_minimum_size = Vector2(280, 3)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.929, 0.675, 0.271, 1)
+
+[node name="DossierCard" type="PanelContainer" parent="LeftColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DosVBox" type="VBoxContainer" parent="LeftColumn/DossierCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DosKicker" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
+layout_mode = 2
+text = "LAST RECORDED POSITION"
+
+[node name="DosLoc" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
+layout_mode = 2
+text = "ICE INNER · CALDERA 01"
+
+[node name="DosMeta" type="Label" parent="LeftColumn/DossierCard/DosVBox"]
+layout_mode = 2
+text = "READY FOR DEPLOYMENT"
 
 [node name="RevolverMenu" parent="." unique_id=160373349 instance=ExtResource("1_uhj5c")]
 layout_mode = 1
 mouse_filter = 1
+
+[node name="FooterHints" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 78.0
+offset_top = -42.0
+offset_right = 1120.0
+offset_bottom = -18.0
+grow_vertical = 0
+text = "[WHEEL / DRAG] ROTATE DRUM  ·  [PULL HAMMER / SPACE / CLICK] FIRE CHAMBER  ·  [HOLD ESC 1s] QUIT"

@@ -105,9 +105,26 @@ func on_world_ready(context: WorldContext) -> void:
 	if registry != null:
 		registry.incident_reported.connect(_on_incident_reported)
 
+	GameSettings.subscribe(_on_game_settings_changed)
+	_apply_viewport_aa()
 	_current_hour = _clock.get_hour_of_day()
 	_last_applied_y = _get_anchor_y()
 	_apply_lighting(_current_hour, _last_applied_y)
+
+
+func _exit_tree() -> void:
+	GameSettings.unsubscribe(_on_game_settings_changed)
+
+
+func _on_game_settings_changed() -> void:
+	_apply_viewport_aa()
+	_apply_lighting(_current_hour, _last_applied_y)
+
+
+func _apply_viewport_aa() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if GameSettings.ssaa_enabled else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func _process(delta: float) -> void:
@@ -373,7 +390,7 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 	_moon.visible = moon_energy > 0.005
 
 	# Strict SINGLE shadow caster invariant across sunset/moonrise handoff.
-	if _settings.shadows_enabled:
+	if _settings.shadows_enabled and GameSettings.shadows_enabled:
 		if sun_alt >= -1.0:
 			_sun.shadow_enabled = true
 			_sun.shadow_opacity = _smoothstep01(-1.0, 3.0, sun_alt)
@@ -474,7 +491,7 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 			fog_sky_affect = lerpf(fog_sky_affect, 1.0, band_factor * 0.7)
 
 		_fog_color = fog_col
-		_fog_density = fog_density
+		_fog_density = fog_density * GameSettings.fog_density_multiplier()
 		_fog_night = night_factor
 		env.fog_sky_affect = fog_sky_affect
 		_lay_fog()

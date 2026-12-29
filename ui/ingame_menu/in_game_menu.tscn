@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://b6mfhcygfx02b" path="res://core/controllers/menu_controller/menu_controller.gd" id="1_x1j37"]
 [ext_resource type="PackedScene" uid="uid://c4bne6src32qd" path="res://ui/settings/settings.tscn" id="2_jc5ie"]
 [ext_resource type="Script" uid="uid://cmsb2tc8h5hh6" path="res://ui/widgets/toss/drag_target_button.gd" id="2_minnd"]
+[ext_resource type="Script" path="res://ui/ingame_menu/strata_map_canvas.gd" id="3_map"]
 [ext_resource type="Script" path="res://ui/widgets/morphs/three_dots_morph.gd" id="9_morph"]
 
 [node name="InGameMenu" type="Control" unique_id=629233379]
@@ -15,6 +16,161 @@ grow_vertical = 2
 script = ExtResource("1_x1j37")
 settings_scene = ExtResource("2_jc5ie")
 
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.027, 0.035, 0.047, 0.86)
+
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 68.0
+grow_horizontal = 2
+
+[node name="TopHBox" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Tabs" type="HBoxContainer" parent="TopBar/TopHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="TabGear" type="Button" parent="TopBar/TopHBox/Tabs"]
+layout_mode = 2
+text = "GEAR & PAUSE"
+
+[node name="TabMap" type="Button" parent="TopBar/TopHBox/Tabs"]
+layout_mode = 2
+text = "STRATA MAP (10 KM)"
+
+[node name="TabTransit" type="Button" parent="TopBar/TopHBox/Tabs"]
+layout_mode = 2
+text = "TRANSIT (M1-M5 · B1/B2)"
+
+[node name="TabIncidents" type="Button" parent="TopBar/TopHBox/Tabs"]
+layout_mode = 2
+text = "INCIDENTS"
+
+[node name="TabSettings" type="Button" parent="TopBar/TopHBox/Tabs"]
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="PausePill" type="Label" parent="TopBar/TopHBox"]
+layout_mode = 2
+text = "WORLD PAUSED · LOCAL DOSSIER"
+
+[node name="DossierColumns" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = 92.0
+offset_right = -56.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+
+[node name="LeftPanel" type="PanelContainer" parent="DossierColumns"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="LeftVBox" type="VBoxContainer" parent="DossierColumns/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LeftTitle" type="Label" parent="DossierColumns/LeftPanel/LeftVBox"]
+layout_mode = 2
+text = "ON PERSON"
+
+[node name="LeftList" type="VBoxContainer" parent="DossierColumns/LeftPanel/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="CenterArena" type="PanelContainer" parent="DossierColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CenterVBox" type="VBoxContainer" parent="DossierColumns/CenterArena"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ArenaSub" type="Label" parent="DossierColumns/CenterArena/CenterVBox"]
+layout_mode = 2
+text = "DRAG & FLICK PUCK  ·  CLICK BUTTON  ·  [ESC] RESUME"
+horizontal_alignment = 1
+
+[node name="ArenaSpacer" type="Control" parent="DossierColumns/CenterArena/CenterVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="FeedbackLabel" type="Label" parent="DossierColumns/CenterArena/CenterVBox"]
+layout_mode = 2
+text = "FLICK PUCK TO PICK A TARGET OR CLICK DIRECTLY"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RightPanel" type="PanelContainer" parent="DossierColumns"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="RightVBox" type="VBoxContainer" parent="DossierColumns/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RightTitle" type="Label" parent="DossierColumns/RightPanel/RightVBox"]
+layout_mode = 2
+text = "CITY RECORD"
+
+[node name="RightList" type="VBoxContainer" parent="DossierColumns/RightPanel/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="SubTabView" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = 92.0
+offset_right = -56.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SubVBox" type="VBoxContainer" parent="SubTabView"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SubHeader" type="Label" parent="SubTabView/SubVBox"]
+layout_mode = 2
+text = "STRATA MAP"
+
+[node name="MapCanvas" type="Control" parent="SubTabView/SubVBox"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_map")
+
+[node name="SubBody" type="VBoxContainer" parent="SubTabView/SubVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
 [node name="btn_continue" type="Button" parent="." unique_id=1459814163]
 layout_mode = 1
 anchors_preset = 8
@@ -22,13 +178,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = -140.0
-offset_right = -277.0
-offset_bottom = -115.0
+offset_left = -120.0
+offset_top = -182.0
+offset_right = 120.0
+offset_bottom = -126.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "continue"
+text = "CONTINUE"
 script = ExtResource("2_minnd")
 
 [node name="btn_out" type="Button" parent="." unique_id=1497352880]
@@ -38,13 +194,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 240.0
-offset_top = 60.0
-offset_right = 276.0
-offset_bottom = 85.0
+offset_left = -120.0
+offset_top = 126.0
+offset_right = 120.0
+offset_bottom = 182.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "out"
+text = "LEAVE CITY"
 script = ExtResource("2_minnd")
 
 [node name="btn_settings" type="Button" parent="." unique_id=783720806]
@@ -54,13 +210,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = 60.0
-offset_right = -281.0
-offset_bottom = 85.0
+offset_left = 88.0
+offset_top = -28.0
+offset_right = 290.0
+offset_bottom = 28.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "settings"
+text = "SETTINGS"
 script = ExtResource("2_minnd")
 
 [node name="btn_last_save" type="Button" parent="." unique_id=1378024771]
@@ -70,29 +226,30 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 240.0
-offset_top = -140.0
-offset_right = 323.0
-offset_bottom = -115.0
+offset_left = -290.0
+offset_top = -28.0
+offset_right = -88.0
+offset_bottom = 28.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "last save"
+text = "LAST SAVE"
 script = ExtResource("2_minnd")
 
 [node name="btn_drag_handle" type="Button" parent="." unique_id=578386606]
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -4.0
-offset_top = -4.0
-offset_right = 4.0
-offset_bottom = 4.0
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
 grow_horizontal = 2
 grow_vertical = 2
+flat = true
 
 [node name="Morph" type="Control" parent="btn_drag_handle"]
 layout_mode = 1
@@ -101,8 +258,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("9_morph")
 spacing = 9.0
 dot_radius = 3.0
-circle_radius = 9.0
-wave_amp = 5.0
+circle_radius = 12.0
+auto_hover_wave = false

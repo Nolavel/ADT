@@ -53,17 +53,35 @@ var _locked: bool = false
 
 # -----------------------------------------------------------------------------
 
-func setup(p_handle: Control, p_targets: Array, p_morph: MorphIcon = null) -> void:
+func setup(p_handle: Control, p_targets: Array, p_morph: MorphIcon = null, p_allow_direct_click: bool = true) -> void:
 	handle = p_handle
 	morph = p_morph
 	targets.clear()
 	for t in p_targets:
 		if t is DragTargetButton:
-			targets.append(t)
+			var dt := t as DragTargetButton
+			targets.append(dt)
+			if p_allow_direct_click:
+				dt.enable_direct_click()
+				dt.pressed.connect(func() -> void: fly_to_target(dt))
 	_handle_home = handle.position
 	handle.button_down.connect(_on_handle_down)
 	handle.button_up.connect(_on_handle_up)
 	_sync_morph()
+
+
+func refresh_home() -> void:
+	if handle != null and _phase == Phase.IDLE:
+		_handle_home = handle.position
+	for t in targets:
+		t.refresh_home_position()
+
+
+func fly_to_target(target: DragTargetButton) -> void:
+	if _locked or _phase != Phase.IDLE or target == null:
+		return
+	SoundSystems.play(&"menu_tick")
+	_fly_to(target)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +93,9 @@ func set_locked(value: bool) -> void:
 	_locked = value
 	if handle != null:
 		handle.disabled = value
+	for t in targets:
+		if t._direct_click_enabled:
+			t.disabled = value
 
 
 func get_phase() -> int:

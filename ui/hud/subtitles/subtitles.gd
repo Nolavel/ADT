@@ -37,10 +37,13 @@ func _on_line_begun(line: VoiceLine, seconds: float) -> void:
 	row.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.add_theme_font_size_override(&"normal_font_size", FONT_SIZE)
+	var body_font: Font = UiTheme.font_body_bold()
+	if body_font != null:
+		row.add_theme_font_override(&"normal_font", body_font)
+	row.add_theme_font_size_override(&"normal_font_size", 21)
 	row.add_theme_color_override(&"default_color", TEXT)
-	row.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-	row.add_theme_constant_override(&"outline_size", 9)
+	row.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.90))
+	row.add_theme_constant_override(&"outline_size", 8)
 	row.text = "[color=#%s]%s[/color]   %s" % [NAME.to_html(false), line.speaker, line.text]
 	add_child(row)
 	var end := row.create_tween()

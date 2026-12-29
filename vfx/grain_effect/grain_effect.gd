@@ -82,9 +82,26 @@ func _ready() -> void:
 	# has never existed anywhere in the project.
 	PlayerState.mode_changed.connect(_on_player_mode_changed)
 
+	GameSettings.subscribe(_apply_game_settings)
+	_apply_game_settings()
+
 	# 🔷️ Запуск анимации появления (fade-in) после задержки
 	await get_tree().create_timer(fade_in_delay).timeout
 	_animate_fade_in()
+
+
+func _exit_tree() -> void:
+	GameSettings.unsubscribe(_apply_game_settings)
+
+
+func _apply_game_settings() -> void:
+	GameSettings.ensure_loaded()
+	effect_enabled = GameSettings.film_grain_enabled
+	grain_intensity = GameSettings.film_grain_strength
+	if _material != null:
+		_material.set_shader_parameter("grain_intensity", grain_intensity)
+		_material.set_shader_parameter("effect_enabled", effect_enabled)
+		_prev_enabled = effect_enabled
 
 
 ## ============================================

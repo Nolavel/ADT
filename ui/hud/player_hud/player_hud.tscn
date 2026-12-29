@@ -11,36 +11,185 @@
 
 [node name="PlayerHUD" type="Control"]
 layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="StatusStack" type="VBoxContainer" parent="."]
+[node name="StratumStrip" type="PanelContainer" parent="."]
 layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 10.0
+offset_right = 210.0
+offset_bottom = 36.0
+grow_horizontal = 2
+mouse_filter = 2
 
-[node name="HealthRow" type="HBoxContainer" parent="StatusStack"]
+[node name="StratumLabel" type="Label" parent="StratumStrip"]
 layout_mode = 2
+text = "STRATUM I · CALDERA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShoulderCard" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 244.0
+offset_bottom = 128.0
+mouse_filter = 2
+
+[node name="CardHBox" type="HBoxContainer" parent="ShoulderCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="SpineBar" type="ColorRect" parent="ShoulderCard/CardHBox"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.929, 0.675, 0.271, 0.7)
+
+[node name="Padding" type="MarginContainer" parent="ShoulderCard/CardHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 7
+
+[node name="CardVBox" type="VBoxContainer" parent="ShoulderCard/CardHBox/Padding"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="StatusStack" type="VBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="HealthRow" type="HBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="StaminaGauge" parent="StatusStack/HealthRow" instance=ExtResource("6_stamina")]
+[node name="StaminaGauge" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow" instance=ExtResource("6_stamina")]
 layout_mode = 2
 size_flags_vertical = 4
+gauge_scale = 1.4
 
-[node name="HealthBar" parent="StatusStack/HealthRow" instance=ExtResource("2_bar")]
+[node name="VitalsCol" type="VBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow"]
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="StanceIndicator" parent="StatusStack/HealthRow" instance=ExtResource("4_stance")]
+[node name="BodyHeader" type="HBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow/VitalsCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BodyLabel" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow/VitalsCol/BodyHeader"]
+layout_mode = 2
+text = "BODY"
+
+[node name="CondLabel" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow/VitalsCol/BodyHeader"]
+layout_mode = 2
+text = ""
+
+[node name="HealthBar" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow/VitalsCol" instance=ExtResource("2_bar")]
+layout_mode = 2
+size_flags_vertical = 4
+segment_width = 40.0
+segment_height = 7.0
+segment_gap = 3.0
+frame_padding = 2.0
+frame_line_width = 1.5
+label_font_size = 10
+
+[node name="StanceIndicator" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/HealthRow" instance=ExtResource("4_stance")]
+visible = false
 layout_mode = 2
 
-[node name="NeedsReadout" type="HBoxContainer" parent="StatusStack"]
+[node name="NeedsReadout" type="HBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack"]
 layout_mode = 2
+mouse_filter = 2
 script = ExtResource("8_needs")
 
-[node name="AmmoIndicator" parent="StatusStack" instance=ExtResource("5_ammo")]
+[node name="AmmoRow" type="HBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack"]
+visible = false
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="PurseReadout" type="Control" parent="StatusStack"]
+[node name="WeaponTag" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/AmmoRow"]
 layout_mode = 2
+size_flags_vertical = 4
+text = "CARBINE"
+
+[node name="AmmoIndicator" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack/AmmoRow" instance=ExtResource("5_ammo")]
+layout_mode = 2
+pip_width = 4.0
+pip_height = 11.0
+pip_spacing = 2.0
+text_gap = 8.0
+font_size = 15
+
+[node name="PurseReadout" type="Control" parent="ShoulderCard/CardHBox/Padding/CardVBox/StatusStack"]
+layout_mode = 2
+mouse_filter = 2
 script = ExtResource("7_purse")
+
+[node name="HoverPanel" type="VBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="HoverTop" type="HBoxContainer" parent="ShoulderCard/CardHBox/Padding/CardVBox/HoverPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HoverSpeed" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/HoverPanel/HoverTop"]
+layout_mode = 2
+text = "0"
+
+[node name="HoverTrim" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/HoverPanel/HoverTop"]
+layout_mode = 2
+size_flags_vertical = 8
+text = "KM/H"
+
+[node name="HoverMeta" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/HoverPanel"]
+layout_mode = 2
+text = "ALT +82m · STRATUM I"
+
+[node name="HoverHint" type="Label" parent="ShoulderCard/CardHBox/Padding/CardVBox/HoverPanel"]
+layout_mode = 2
+text = "[V] VIEW · [SPACE/CTRL] ELEV"
+
+[node name="KeyStrip" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -36.0
+offset_right = 560.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="KeyStripLabel" type="Label" parent="KeyStrip"]
+layout_mode = 2
+text = "[TAB] DRAW  [R] RELOAD  [T] STANCE  [Z] SHOULDER  [X] STATUS  [H] CONTROLS  [ESC] PAUSE"
 
 [node name="KeyHintsPanel" parent="." instance=ExtResource("3_hints")]
 layout_mode = 3

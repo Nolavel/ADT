@@ -205,6 +205,47 @@ func _render() -> void:
 	var c: Vector2 = _center()
 	for slot in _slots:
 		slot.apply(c, _rotation_deg, radius)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _slots.is_empty():
+		return
+	var c: Vector2 = _center()
+	var socket_r: float = maxf(radius - 150.0, 120.0)
+	draw_arc(c, socket_r, 0.0, TAU, 96, Color(0.91, 0.93, 0.95, 0.22), 1.6, true)
+	draw_arc(c, socket_r + 28.0, 0.0, TAU, 72, Color(UiTheme.AMBER.r, UiTheme.AMBER.g, UiTheme.AMBER.b, 0.18), 1.0, true)
+
+	for i: int in _slots.size():
+		var slot: RevolverSlot = _slots[i]
+		var rad: float = deg_to_rad(slot.base_angle_deg + _rotation_deg)
+		var delta: float = slot.delta_to_front(_rotation_deg)
+		var alpha: float = clampf(1.0 - delta / RevolverSlot.FADE_ARC_DEG, 0.0, 1.0)
+		if alpha <= 0.02:
+			continue
+		var pt: Vector2 = c + Vector2(-cos(rad), -sin(rad)) * socket_r
+		if i == _focused_index:
+			draw_circle(pt, 10.0, Color(0.04, 0.05, 0.07, 0.94))
+			draw_arc(pt, 10.0, 0.0, TAU, 24, UiTheme.CYAN, 2.2, true)
+			draw_circle(pt, 4.0, UiTheme.CYAN)
+		else:
+			draw_circle(pt, 7.0, Color(0.04, 0.05, 0.07, 0.92 * alpha))
+			draw_arc(pt, 7.0, 0.0, TAU, 20, Color(0.91, 0.93, 0.95, 0.42 * alpha), 1.6, true)
+
+	if _hammer != null and _focused_index >= 0:
+		var hammer_rect: Rect2 = _hammer.get_rect()
+		var front_btn: RevolverSlotButton = _slots[_focused_index].button
+		var front_rect: Rect2 = front_btn.get_rect()
+		var start_pt := Vector2(hammer_rect.end.x + 8.0, hammer_rect.get_center().y)
+		var end_pt := Vector2(front_rect.position.x - front_btn.frame_padding - 8.0, front_rect.get_center().y)
+		if end_pt.x > start_pt.x + 12.0:
+			var ray_col := Color(UiTheme.CYAN.r, UiTheme.CYAN.g, UiTheme.CYAN.b, 0.72)
+			var total_len: float = end_pt.x - start_pt.x
+			var cur: float = 0.0
+			while cur < total_len:
+				var seg_end: float = minf(cur + 7.0, total_len)
+				draw_line(Vector2(start_pt.x + cur, start_pt.y), Vector2(start_pt.x + seg_end, start_pt.y), ray_col, 1.8, true)
+				cur += 13.0
 
 
 # -----------------------------------------------------------------------------

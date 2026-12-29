@@ -40,22 +40,22 @@ enum ChamberState {
 @export var shortcut_action: StringName = &""
 
 @export_group("Text: idle")
-@export var idle_font_size: int = 20
-@export var idle_color: Color = Color(0.60, 0.57, 0.51)
+@export var idle_font_size: int = 22
+@export var idle_color: Color = Color(0.91, 0.93, 0.95, 0.62)
 
 @export_group("Text: front")
-@export var front_font_size: int = 28
-@export var front_color: Color = Color(0.85, 0.83, 0.78)
+@export var front_font_size: int = 38
+@export var front_color: Color = Color(0.929, 0.675, 0.271, 1.0)
 
 @export_group("Contour")
-@export var ready_color: Color  = Color(0.45, 0.80, 1.00, 0.70)
-@export var armed_color: Color  = Color(0.70, 0.95, 1.00, 0.95)
-@export var struck_color: Color = Color(1.00, 0.80, 0.25, 1.00)
+@export var ready_color: Color  = Color(0.929, 0.675, 0.271, 0.88)
+@export var armed_color: Color  = Color(0.494, 0.890, 0.949, 1.00)
+@export var struck_color: Color = Color(0.929, 0.675, 0.271, 1.00)
 @export var border_width: float  = 2.0
 @export var dash_length: float   = 8.0
 @export var dash_gap: float      = 6.0
 @export var corner_length: float = 18.0
-@export var frame_padding: float = 10.0
+@export var frame_padding: float = 12.0
 
 var chamber_state: int = ChamberState.IDLE
 
