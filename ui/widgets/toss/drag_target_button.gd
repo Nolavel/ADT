@@ -20,20 +20,20 @@ class_name DragTargetButton
 enum DragState { IDLE, AWAITING, NEAREST, ACTIVE }
 
 @export_group("Colors")
-@export var idle_color: Color     = Color(0.95, 0.96, 0.97, 0.92)
-@export var awaiting_color: Color = Color(0.45, 0.80, 1.00, 0.78)
-@export var nearest_color: Color  = Color(0.494, 0.890, 0.949, 1.0)
-@export var active_color: Color   = Color(0.929, 0.675, 0.271, 1.0)
+@export var idle_color: Color     = Color(0.94, 0.89, 0.78, 0.94)
+@export var awaiting_color: Color = Color(0.94, 0.89, 0.78, 0.62)
+@export var nearest_color: Color  = Color(0.86, 0.72, 0.42, 0.98)
+@export var active_color: Color   = Color(0.97, 0.87, 0.62, 1.00)
 
 @export_group("Shape")
-@export var nearest_scale: float = 1.04
+@export var nearest_scale: float = 1.05
 @export var active_scale: float  = 1.10
-@export var lean_distance: float = 10.0   ## RU: сдвиг к хэндлу / ENG: lean toward handle
+@export var lean_distance: float = 12.0   ## RU: сдвиг к хэндлу / ENG: lean toward handle
 @export var border_width: float  = 2.0
 @export var dash_length: float   = 8.0
 @export var dash_gap: float      = 6.0
 @export var corner_length: float = 18.0
-@export var frame_padding: float = 6.0
+@export var frame_padding: float = 8.0
 
 var drag_state: int = DragState.IDLE
 
@@ -125,7 +125,7 @@ func _apply_state(instant: bool) -> void:
 			position = _home_position
 
 	if instant:
-		modulate = _state_color()
+		self_modulate = _state_color()
 		scale = Vector2.ONE * target_scale
 		_corner_tightness = target_tight
 		return
@@ -134,7 +134,7 @@ func _apply_state(instant: bool) -> void:
 		_tween.kill()
 	_tween = create_tween().set_parallel(true)
 	_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	_tween.tween_property(self, "modulate", _state_color(), 0.12)
+	_tween.tween_property(self, "self_modulate", _state_color(), 0.12)
 	_tween.tween_property(self, "scale", Vector2.ONE * target_scale, 0.12)
 	_tween.tween_property(self, "_corner_tightness", target_tight, 0.15)
 

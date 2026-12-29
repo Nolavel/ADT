@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Pause Screen Redesign: Pure Live-Street Torn-Ink Toss (`MenuController`)
+
+Replaced the dark-backdrop Pause dashboard with a clean, live-street torn India-ink Toss cross matching `PlayerHUD` and preserving the authored pause cinematography:
+- Rebuilt [`in_game_menu.tscn`](ui/ingame_menu/in_game_menu.tscn) and [`MenuController`](core/controllers/menu_controller/menu_controller.gd): removed the fullscreen curtain, 3-column dossier, top tab bar, and [`strata_map_canvas.gd`](ui/ingame_menu/strata_map_canvas.gd) so `camera_follow.gd` pullback and `grain_effect.gd` film-grain vignette remain unobstructed.
+- Placed 4 bare `BlackRock` uppercase targets (`CONTINUE`, `LAST SAVE`, `SETTINGS`, `LEAVE CITY`) + central `ThreeDotsMorph` puck (`0.59` horizontal anchor clearing the hero's hood) on uniquely seeded [`hud_ink_blot.gdshader`](vfx/shaders/hud_ink_blot.gdshader) blots with smooth ink bloom/dissolve and subtle brick-red edge tint on `LEAVE CITY`.
+- Updated [`DragTargetButton`](ui/widgets/toss/drag_target_button.gd) to bone/brass (`#f0e3c7` / `#dbb86b`, zero cyan) and tweened `self_modulate` so child ink blots stay true India ink; preserved dual-input Toss flick + direct click flying puck + `[Esc]` resume and wired `LAST SAVE` to `SaveSystem.load_from_slot(0)`. Verified in Godot 4.8 `Forward+` (`open` & `toss aim`), `0` UI errors, `0` orphans.
+
+> *Экран паузы пересобран в чистый крест Toss поверх живой 3D-улицы (сохранены штатный отъезд камеры и виньетка зерна): четыре слова `BlackRock` цвета бумаги на рваных кляксах чёрной туши без рамок и циана, сдвиг креста `0.59` (не перекрывает капюшон героя), латунные уголки при захвате цели, двойной ввод (бросок шайбы `•••` + прямой клик + `Esc`) и загрузка `LAST SAVE` из слота `0`.*
+
 ## 2026-12-29 - Main HUD Redesign: Torn India-Ink Blot + 2.5D Perspective (`PlayerHUD`)
 
 Replaced the rectangular box HUD with the project's authentic torn-ink + 2.5D spatial language (`docs/visual_language.md`, `docs/core_loop.md`):
