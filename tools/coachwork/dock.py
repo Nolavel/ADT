@@ -11,9 +11,9 @@ def lamp(name, p, target, color, watts, w, h):
     return o
 
 
-current = group('Dock 19 | stage')
+current = group('Dock 20 | stage')
 navy = surface('Slipway', (.021,.036,.058), .303, .43, grain=55)
-box('Wet concrete',(0,0,-.256),(95,95,.12),navy)
+box('Wet concrete',(0,0,-.480),(95,95,.12),navy)
 wall = surface('Corrugated concrete', (.053,.077,.086), .68, .1, grain=19)
 mist = surface('Falloff', (.042,.081,.121), .54, glow=.82)
 rust = surface('Sodium', (1,.165,.034), .3, glow=4.8)
@@ -39,8 +39,8 @@ for side in (-1,1):
         for j in range(5):
             box('Cable',(x-.24+.127*j,y-.517,4),(.071,.061,2.91),black,.016)
     for i in range(6):
-        box('Underside rail',(side*4.5,i*3-8,-.116),(.18,2.91,.032),steel,.006)
-        box('Threshold light',(side*3.16,i*2-7,-.193),(.021,1.6,.014),rust if side<0 else tube)
+        box('Underside rail',(side*4.5,i*3-8,-.340),(.18,2.91,.032),steel,.006)
+        box('Threshold light',(side*3.16,i*2-7,-.417),(.021,1.6,.014),rust if side<0 else tube)
     for i in range(15):
         box('Recess',(side*8,-17+i*1.54,2.86),(1.9,1.44,8),wall,.1)
         if i%3==0:
@@ -159,6 +159,8 @@ def camera(name, frame, pos, target, lens, roll=0, aperture=0):
     cameras[name] = (o,frame)
 
 
+camera('Reader',6,(-1.78,-.484,1.226),(-.994,-.902,.926),76)
+camera('Catch',44,(-1.469,-.113,.922),(-.881,-.676,.737),82)
 camera('Pilot',158,(-.36,-.177,1.135),(-.295,.525,.849),18.8,-8,4)
 camera('Cabin',1,(.209,-.174,1.139),(-.246,.425,.761),23,0,4)
 camera('Departure',120,(-4.27,6.916,1.469),(0,.19,.67),58,0,2.8)
@@ -172,7 +174,7 @@ camera('Rise',28,(-4.67,-3.14,2.03),(0,-.19,1.06),43)
 camera('Joint',44,(-2.436,-1.213,1.191),(-.458,-.153,1.389),54)
 camera('Cradle',120,(-1.636,2.463,-.022),(-.99,1.68,.302),54)
 camera('Proof',1,(-4.691,3.786,.916),(0,0,1.06),37)
-for ob in b.data.collections['19 | Dock 19 | stage'].objects:
+for ob in b.data.collections['20 | Dock 20 | stage'].objects:
     ob.hide_set(True)
 sc.camera = cameras['Departure'][0]
 sc.frame_set(1)
@@ -181,8 +183,8 @@ b.ops.object.select_all(action='DESELECT')
 b.context.view_layer.objects.active = b.data.objects['Leaf L']
 b.data.objects['Leaf L'].select_set(True)
 if os.getenv('SAVE','1') == '1':
-    sc.render.filepath = '//PO19_'
-    b.ops.wm.save_as_mainfile(filepath=str(out/'PO19.blend'),compress=True)
+    sc.render.filepath = '//PO20_'
+    b.ops.wm.save_as_mainfile(filepath=str(out/'PO20.blend'),compress=True)
 for view in os.getenv('PROOFS','').split():
     sc.camera, frame = cameras[view]
     sc.frame_set(frame)

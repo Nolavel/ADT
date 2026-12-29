@@ -267,13 +267,14 @@ for i in range(12):
 # The column carries the rolling crossbar. At full travel the grips still
 # leave a clear slot to the horizon bar.
 column = pivot('Pedestal',(-.352,.551,.647),None,(-.193,0,0))
-box('Casting',(0,.053,0),(.313,.383,.162),crash,.051,column)
+# Keep the lower knee pockets clear on both sides of the steering bearing.
+box('Casting',(0,.053,.025),(.141,.383,.12),crash,.032,column)
 for j in range(14):
-    box('Accordion',(0,.134-j*.016,.018),(.304,.011,.161),black,.005,column)
+    box('Accordion',(0,.134-j*.016,.035),(.137,.011,.138),black,.005,column)
 for side in [-1,1]:
-    box('Carrier',(side*.146,.035,.075),(.038,.279,.061),steel,.014,column)
+    box('Carrier',(side*.062,.035,.075),(.038,.279,.061),steel,.014,column)
     for i in range(16):
-        box('Return',(side*.147,.157-i*.014,.104),(.031,.006,.009),grip,.002,column)
+        box('Return',(side*.063,.157-i*.014,.104),(.031,.006,.009),grip,.002,column)
 drum('Bearing',(0,-.16,.002),.065,.165,black,column,Y,.008)
 drum('Marker',(0,-.229,.002),.066,.008,copper,column,Y,.003)
 drum("Control shaft",(0,-.249,.002),.025,.044,steel,column,Y,.005)
@@ -314,7 +315,14 @@ motion(yoke,1,[(1,0),(120,0),(158,11),(198,0),(240,0)])
 motion(pitch_axis,0,[(f,deg*.29) for f,deg in pitch])
 
 # Forward facing guarded switches, left wrist rest and emergency release.
-bank = pivot('06 | Service',(-.598,.173,.623),None,(-1,.02,.471))
+bank = pivot('06 | Service',(-.658,.23,.626),None,(-1,.02,.16))
+bank.scale = (.8,.87,.82)
+# A cantilever joins the switch pack and the breaker panel to the dash beam.
+box('Console spine',(-.662,.47,.565),(.052,.45,.044),black,.008)
+box('Console shoe',(-.659,.266,.585),(.085,.074,.047),steel,.009)
+box('Breaker foot',(-.662,.336,.661),(.045,.046,.173),black,.007)
+for y in (.266,.336):
+    drum('Console nut',(-.696,y,.57),.009,.028,copper,None,X,.001,6)
 box('Wrist panel',(0,0,0),(.161,.051,.211),black,.015,bank)
 screws(bank,.135,.186,-.027)
 for row in range(3):
@@ -324,9 +332,9 @@ for row in range(3):
         drum('Toggle',(x,-.046,z),.0038,.032,chrome,bank,(pi/2+(.36 if i!=row else -.36),0,0),.0013)
         box('Legend',(x,-.026,z-.018),(.018,.002,.005),mint if row==1 else paper,.0005,bank)
 for j in [-1,1]:
-    box('Foot plate',(-.352+j*.092,.708,.368),(.104,.063,.152),steel,.016,None,(-.565,0,0))
+    box('Foot plate',(-.352+j*.092,.899,.368),(.104,.063,.152),steel,.016,None,(-.565,0,0))
     for i in range(5):
-        box('Pedal grip',(-.352+j*.092,.65+i*.013,.346+i*.019),(.094,.007,.008),ink,.002)
+        box('Pedal grip',(-.352+j*.092,.841+i*.013,.346+i*.019),(.094,.007,.008),ink,.002)
 
 # The right-hand data tube sits in a bolted U-cradle. Cloth-covered leads
 # turn back to the lower comms rack through a rubber gland.

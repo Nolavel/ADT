@@ -35,7 +35,7 @@ floor = b.data.materials.new('Matte slate')
 floor.diffuse_color = (.104,.132,.161,1)
 floor.use_nodes = True
 floor.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .59
-b.ops.mesh.primitive_plane_add(size=160,location=(0,0,-.277))
+b.ops.mesh.primitive_plane_add(size=160,location=(0,0,-.420))
 b.context.object.data.materials.append(floor)
 bg = scene.world.node_tree.nodes['Background']
 bg.inputs[0].default_value = (.28,.362,.475,1)
@@ -53,6 +53,11 @@ shots = {
     'Whole':(1,(-6.37,5.73,1.88),(0,.09,.66),59),
     'Frame':(44,(-4.72,1.56,1.645),(-.37,0,1.086),46),
     'Hinge':(44,(-2.57,.82,1.57),(-.494,-.207,1.35),62),
+    'Reader':(6,(-1.591,-.671,1.146),(-1.012,-.929,.922),76),
+    'Latch':(44,(-1.362,-.175,.935),(-.866,-.685,.746),77),
+    'Scan':(9,(-2.07,-.198,1.39),(-.966,-.812,.942),67),
+    'Tread':(44,(-3.615,1.4,1.126),(-.874,-.06,.277),60),
+    'Entry':(44,(-5.47,1.96,1.761),(-.39,.13,.803),38),
     'Plan':(1,(-2.58,2.22,4.16),(0,0,1),56),
     'Quarter':(1,(-4.87,-4.14,1.92),(-.31,-.21,.93),64),
     'Rise':(25,(-5.52,4.68,1.52),(0,.08,1.04),50),
