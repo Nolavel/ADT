@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Darwin's Gate, sketched (`darwins-gate`)
+
+The tunnel through the rim as a sketch, nothing in the game yet: the gate, the garden by day and night, the quarry with hot springs, the
+way out over the ice, a section along and three across on the real heights (`docs/island_streets_plan.md`, `tools/street_kit/sketch_gate.py`).
+
+> *Эскиз тоннеля Darwin's Gate: ворота, сад со светом от зеркал, каменоломня с горячей водой, выход к морю. В игре его пока нет.*
+
 ## 2026-12-29 — pipilazio ordinata PO-18 (Codex)
 
 Cut two continuous coupe doors in the PO-16 skin and fit sliding roof hinges and telescopic rams.

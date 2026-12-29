@@ -266,9 +266,9 @@ def gate():
     eye = (-45, -6.2)
     for i in range(24):
         Y = -60 + i * 11.5; X = max(range(120, 460, 5), key=lambda a: (land(a, Y) + rocky(a, Y) - eye[1]) / (a - eye[0])); z = land(X, Y) + rocky(X, Y) + 12; M = Matrix.Translation((X, Y, z)) @ (Vector((-60 + (i % 3) * 14, 0, 60)) - Vector((X, Y, z))).to_track_quat('Z', 'X').to_matrix().to_4x4(); e.box(-2.3, -2.3, 0, 2.3, 2.3, .1, star if not NIGHT else k.iron, M); e.box(-2.8, -2.8, -.5, 2.8, 2.8, 0, k.iron, M); e.bar((X, Y, z - 14), (X, Y, z), .9, k.iron)
-        if NIGHT or i >= 16: continue
+        if NIGHT or i >= 16 or i % 2: continue
         # the slope is in the way of the garden: a second mirror on the lip of the rift drops the light to the third, over the floor
-        a = 8.9 + i * PITCH; top = Vector((a, 30.5, land(a, 34) + 9)); cone((X, Y, z), top, 1.6, 1.3, beam, 14); cone(top, (a, FAR - 3.4, 25), 1.5, 1.3, beam, 14); e.box(-2.3, -2.3, -.1, 2.3, 2.3, .1, star, Matrix.Translation(top) @ Matrix.Rotation(.6, 4, 'X')); e.bar(top - Vector((0, 0, .2)), top + Vector((0, 4, -9)), .4, k.iron)
+        a = 8.9 + i * PITCH; top = Vector((a, 30.5, land(a, 34) + 9)); cone((X, Y, z), top, 1.0, .9, beam, 14); cone(top, (a, FAR - 3.4, 25), .9, .8, beam, 14); e.box(-1.5, -1.5, -.1, 1.5, 1.5, .1, k.iron, Matrix.Translation(top) @ Matrix.Rotation(.6, 4, 'X')); e.bar(top - Vector((0, 0, .2)), top + Vector((0, 4, -9)), .4, k.iron)
     e.done()
     # the street up to it: slabs, a gutter on either side that the garden feeds, houses to the feet of the towers
     g = Part('street'); m = Part('kerbs')

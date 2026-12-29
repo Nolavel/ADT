@@ -1,6 +1,6 @@
 # NOW
 
-Last updated: 2026-12-29 by Codex (`codex/ordinata-coupe`) and Claude (`first-street`)
+Last updated: 2026-12-29 by Codex (`codex/ordinata-coupe`) and Claude (`darwins-gate`)
 
 ## Current task
 pipilazio ordinata PO-18 is a two-door 2+2 coupe. Rebuild and check the offline Blender study via tools/coachwork/README.md. Blackrock stays in service.
@@ -8,8 +8,8 @@ pipilazio ordinata PO-18 is a two-door 2+2 coupe. Rebuild and check the offline 
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
 taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
-greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line** (branch `first-street`): the first
-130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); next the tunnel, Darwin's Gate. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line**: the first
+130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); the tunnel, Darwin's Gate, is sketched there and waits for Stan's word. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
 minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 
