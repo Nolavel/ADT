@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - A way into the north yard (`north-yard`)
+
+The court of Kits 07-09 stood 1.6 to 3 m over the ground with no way up: a bot stood before its edge from every side. Steps
+from `CALDERA PATH` and from the south, a 6 m slope to the workshop (`DoggerlandNorthHub._add_steps()`). Walked from all three.
+
+> *Во двор с ремонтом, медпунктом и капсульным отелем теперь можно войти: ступени с тропы и с юга, пандус к мастерской.*
+
 ## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
 
 Raise the channels inboard of the headlamps, blend the screen into the roof

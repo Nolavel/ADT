@@ -29,6 +29,7 @@ const PLINTH_DEPTH: float = 18.0
 const CONCRETE_DARK: Color = Color("3b4247")
 const CONCRETE_WORN: Color = Color("4f565b")
 const RUST_DARK: Color = Color("522d20")
+const RISER: float = 0.18
 
 
 static func build(host: Node3D) -> void:
@@ -47,6 +48,10 @@ static func build(host: Node3D) -> void:
 	_add_deck(host, mb, "N_Works_Apron", 38.0, WORKS_Y, -303.5, 20.0, 0.55, 10.0)
 	# Runs clear behind Clinic north wall (-302.9) down east to the Works Apron (9.0 deg slope).
 	_add_ramp(host, mb, "N_Care_to_Works_Ramp", Vector3(17.2, CARE_Y, -306.0), Vector3(28.5, WORKS_Y, -306.0), 3.4)
+	# The decks stand 1.6 to 3 m over the ground: steps from CALDERA PATH and from the south, a slope for the workshop.
+	_add_steps(host, mb, "N_Steps_From_Path", Vector3(-0.5, CARE_Y, -310.0), Vector3(-0.5, 109.7, -316.2), 3.6)
+	_add_steps(host, mb, "N_Steps_South", Vector3(-0.5, CARE_Y, -286.0), Vector3(-0.5, 111.0, -282.2), 3.6)
+	_add_ramp(host, mb, "N_Path_to_Works_Ramp", Vector3(38.0, WORKS_Y, -308.4), Vector3(38.0, 108.6, -316.8), 6.0)
 
 	var meshes := mb.furnish(host)
 	meshes.name = "NorthHubDecks"
@@ -154,6 +159,35 @@ static func _add_ramp(host: Node3D, mb: MassBuilder, node_name: String,
 	body.transform = Transform3D(basis, box_pos)
 	host.add_child(body)
 	DoggerlandKits.add_box(body, Transform3D.IDENTITY, Vector3(width, thick, run))
+
+
+## A flight from its head down to its foot. One walks on the slope along the noses.
+static func _add_steps(host: Node3D, mb: MassBuilder, node_name: String,
+		head: Vector3, foot: Vector3, width: float) -> void:
+	var count := ceili((head.y - foot.y) / RISER)
+	var down := foot - head
+	var tread := Vector2(down.x, down.z).length() / count
+	var ahead := Vector3(down.x, 0.0, down.z).normalized()
+	var turn := Basis(ahead.cross(Vector3.UP), Vector3.UP, -ahead)
+	for i in count:
+		mb.frame = Transform3D(turn, head + down * (float(i) / count))
+		mb.box(Vector3(width, 1.6, tread), Vector3(0.0, -0.8 - RISER * 0.5, -tread * 0.5), CONCRETE_WORN)
+	var slope := Basis.looking_at(down.normalized(), Vector3.UP)
+	var middle := (head + foot) * 0.5
+	mb.frame = Transform3D(slope, middle)
+	for side: float in [-1.0, 1.0]:
+		var x := side * (width * 0.5 + 0.12)
+		mb.box(Vector3(0.24, 1.5, down.length()), Vector3(x, -0.6, 0.0), CONCRETE_DARK)
+		_baluster_rail(mb, Vector3(x, 0.1, down.length() * 0.48), Vector3(x, 0.1, -down.length() * 0.48))
+	mb.frame = Transform3D.IDENTITY
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = CollisionLayers.FLOOR
+	body.collision_mask = 0
+	body.add_to_group(&"floor")
+	body.transform = Transform3D(slope, middle - slope.y * 0.2)
+	host.add_child(body)
+	DoggerlandKits.add_box(body, Transform3D.IDENTITY, Vector3(width, 0.4, down.length()))
 
 
 static func _baluster_rail(mb: MassBuilder, from_p: Vector3, to_p: Vector3,
