@@ -191,12 +191,8 @@ HATCH = KITCHEN @ place(.35, -1.40, 0, PI) @ place(-4.5, 0)
 
 
 def east(k):
-    """Where it will go on to Darwin's Gate one day: a hoarding, and steps to the hollow beside it."""
+    """Where it goes on to Darwin's Gate (darwins_gate.py), and steps to the hollow beside it."""
     I = Matrix(); r = random.Random(61); kit.GROUP = 'east'; g = Part('east'); g.box(89.95, -15.2, -.3, 90.25, 17.6, .16, k.stone)
-    for i in range(12): y = -12.0 + i * .92; h = 3.0 + .25 * (i % 3); g.box(89.72, y, .05, 89.78, y + .90, h, k.tin[(i * 5) % 4]); g.bar((89.95, y + .45, 0), (89.95, y + .45, 3.6), .08, k.iron)
-    g.box(89.62, -12.0, 2.75, 89.72, -1.0, 2.87, k.wood); g.box(89.62, -12.0, .8, 89.72, -1.0, .92, k.wood); k.wall_at(89.6, -12.0, 0, 90.0, -1.0, 3.6, I)
-    g.box(89.45, -9.6, 3.5, 89.7, -3.4, 5.6, k.dark); [g.box(89.6, y - .08, 0, 89.8, y + .08, 5.6, k.rust) for y in (-9.3, -3.7)]; k.word("DARWIN'S GATE", place(89.44, -6.5, 4.62, PI / 2), .72, k.sign_teal, wide=5.6); k.word('THE WAY THROUGH IS BEING CUT', place(89.44, -6.5, 4.0, PI / 2), .3, k.warm, wide=5.4, deep=.01)
-    for y in (-11.2, -6.5, -1.9): g.tube([(89.6, y, 3.35), (89.4, y, 3.35)], .11, k.sign_red, None, 8)
     k.fence(g, [(89.95, -1.0, .1), (89.95, 3.5, .1)], k.rust); k.fence(g, [(89.95, 7.3, .1), (89.95, 17.4, .1)], k.rust); k.fence(g, [(89.95, -15.1, .1), (89.95, -12.0, .1)], k.rust); k.clutter(g, 88.9, -10.8, I, r, 6, .6); k.lampost(g, 89.5, -.6, I, 5.2, 1.5); g.done()
 
 

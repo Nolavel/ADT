@@ -21,6 +21,10 @@ const BEAM_RANGE: float = 150.0
 const POST_COLOR: Color = Color(1.0, 0.66, 0.32)
 const GLOW_COLOR: Color = Color(1.0, 0.64, 0.34)
 const BEAM_COLOR: Color = Color(0.71, 0.92, 0.96)
+## What mirrors bring down by day, and how much of a floodlight is left there by night.
+const SUN_ENERGY: float = 3.0
+const SUN_COLOR: Color = Color(1.0, 0.80, 0.52)
+const NIGHT_SHARE: float = 0.35
 ## Whoever moves, and everything else that is not part of a street.
 const PEOPLE: int = 0xFFFFF & ~(StreetView.HOUSES | StreetView.GROUND)
 
@@ -29,6 +33,8 @@ var _glows: Array[Transform3D] = []
 var _post_lights: Array[Light3D] = []
 var _glow_lights: Array[Light3D] = []
 var _beams: Array[SpotLight3D] = []
+## Those of them that are the sun by day.
+var _sunbeams: Array[SpotLight3D] = []
 var _post_at: PackedInt32Array = PackedInt32Array()
 var _glow_at: PackedInt32Array = PackedInt32Array()
 var _brightness: float = 1.0
@@ -65,7 +71,7 @@ func add(view: StreetView) -> void:
 	for glow in view.piece.glows:
 		_glows.append(view.global_transform.translated_local(glow))
 	for i in view.piece.shafts.size():
-		_add_beam(view.global_transform * view.piece.shafts[i], view.piece.shaft_sizes[i])
+		_add_beam(view.global_transform * view.piece.shafts[i], view.piece.shaft_sizes[i], view.piece.is_sunny)
 
 
 ## How much of the city is awake (EnvironmentLightingSystem). Between the houses they burn all day.
@@ -75,6 +81,9 @@ func set_brightness(city_lights: float) -> void:
 	for beam in _beams:
 		beam.light_energy = BEAM_ENERGY * dusk
 		beam.visible = dusk > 0.0
+	for beam in _sunbeams:
+		beam.light_energy = lerpf(SUN_ENERGY, BEAM_ENERGY * NIGHT_SHARE, dusk)
+		beam.light_color = SUN_COLOR.lerp(BEAM_COLOR, dusk)
 
 
 func _physics_process(_delta: float) -> void:
@@ -96,7 +105,7 @@ func _add(light: Light3D, to: Array[Light3D], at: PackedInt32Array) -> void:
 
 
 ## As bright at its foot as at the lamp: the bake has it that way too. -Z along it, (how long, how wide at the lamp, at its foot).
-func _add_beam(place: Transform3D, size: Vector3) -> void:
+func _add_beam(place: Transform3D, size: Vector3, is_sunny: bool) -> void:
 	var beam := SpotLight3D.new()
 	beam.spot_range = size.x * 1.3
 	beam.spot_angle = rad_to_deg(atan(size.z / size.x))
@@ -110,7 +119,7 @@ func _add_beam(place: Transform3D, size: Vector3) -> void:
 	beam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(beam)
 	beam.global_transform = place
-	_beams.append(beam)
+	(_sunbeams if is_sunny else _beams).append(beam)
 
 
 ## Each to one of the nearest places; it grows dim towards the end of its reach, and changes places in the dark.

@@ -34,6 +34,8 @@ uniform vec4 finish[64];
 uniform float warm_top = 6.0;
 uniform float cold_top = 4.0;
 uniform vec3 cold_tint : source_color = vec3(0.71, 0.92, 0.96);
+/// The light from above by day, where mirrors bring the sun down (StreetPiece.is_sunny). Black: floodlights, and they sleep.
+uniform vec3 brought_sun = vec3(0.0);
 /// The sky of the game is one flat colour, no brighter where there is all of it. What little of it gets into a
 /// slot between houses has to count for more by day, or it is always night in there.
 uniform float skylight = 1.0;
@@ -230,7 +232,7 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = gleam;
 	AO = COLOR.a * COLOR.a * mix(skylight_by_day, skylight, dusk);
-	vec3 chill = cold_tint * cold * cold * cold_top * dusk;
+	vec3 chill = cold * cold * cold_top * mix(brought_sun, cold_tint * (brought_sun.r > 0.0 ? 0.35 : 1.0), dusk);
 	EMISSION = (color * (1.0 - metal) * (warm * burning + chill) + lit) * EXPOSED;
 	if (slope != vec2(0.0)) {
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.0)).xyz);

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_n74xb"]
+
+[resource]
+script = ExtResource("1_n74xb")
+title = "THE QUARRY"
+points = PackedVector3Array(706.5894, 112.60677, -158.41725, 728.11633, 112.022156, -157.1617, 749.64325, 111.43753, -155.90613, 771.17017, 110.852905, -154.65057, 792.697, 110.26829, -153.39502, 814.224, 109.68367, -152.13945, 835.7509, 109.099045, -150.8839, 857.27783, 108.51443, -149.62834)
+half_width = 1.4
+lamp_step = inf

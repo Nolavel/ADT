@@ -266,6 +266,9 @@ func _look_at(drawn: GeometryInstance3D, found: Dictionary[String, Vector3]) -> 
 			## of the ground is not drawn (HoverMetroSystem).
 			if drawn.get_parent() is GroundPicture and box.has("mask") or _is_part_of(drawn, box):
 				continue
+			## Steps go down into a bath, and one wades.
+			if drawn.get_parent() is StreetView and String(drawn.name).contains("_water"):
+				continue
 			if _is_in(faces, (box["place"] as Transform3D).affine_inverse() * place, box["half"]):
 				found["%s, in %s" % [_world.get_path_to(drawn), box["what"]]] = (box["place"] as Transform3D).origin
 				## A stretch of street is one thing from end to end: whatever else it is in has to be said as well.
