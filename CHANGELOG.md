@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - The Shelf, first 240 m as a draft (`shelf-draft`)
+
+From the terrace of Darwin's Gate northwards along the outer slope: a street cut into the hill, houses on the wall over it and on legs
+over the drop, past the tower on the slope. Three stairs and a walk on the wall make it a round. Rough on purpose
+(`tools/street_kit/shelf.py`, `shelf_line.json`, `shelf_table.gd`).
+
+> *Черновик улицы «Полка»: 240 м от террасы тоннеля на север по склону над морем, назад верхним ходом по стене.*
+
 ## 2026-12-29 - Darwin's Gate as a draft one can walk (`gate-draft`)
 
 From the end of the Bimini Line, where the hoarding stood, up a street, through the gate, the garden, the quarry with hot springs and the

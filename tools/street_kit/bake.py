@@ -17,7 +17,7 @@ import kit
 from kit import *
 
 arg = dict(a.split('=') for a in sys.argv[sys.argv.index('--') + 1:]) if '--' in sys.argv else {}
-NAME = arg.get('piece', 'bimini_line'); PIECE = importlib.import_module('darwins_gate').PIECES[NAME] if NAME.startswith('darwins_') else importlib.import_module(NAME); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
+NAME = arg.get('piece', 'bimini_line'); PIECE = next((importlib.import_module(f).PIECES[NAME] for f, start in (('darwins_gate', 'darwins_'), ('shelf', 'shelf_')) if NAME.startswith(start)), None) or importlib.import_module(NAME); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
 ONLY = arg['only'].split(',') if 'only' in arg else None
 # How far apart light is asked for on a big face, by level of detail, metres; a floor shows more of it.
 CELL = (.85, 2.4, 6.0); FLOOR_CELL = (.45, 1.2, 4.0)

@@ -1,0 +1,5 @@
+{"about": "The Shelf from the terrace of Darwin's Gate northwards. nodes: x, z of the middle of the street. levels: its height at each node; where two differ there are steps between. backs: how far the terrace on the wall reaches into the hill at each node. walk: how high that terrace lies.",
+ "nodes": [[1177.15, -148.0], [1173.9, -172.9], [1169.2, -196.4], [1162.7, -219.5], [1154.4, -242.0], [1143.9, -263.6], [1129.2, -282.3], [1111.2, -298.2], [1092.4, -313.1], [1076.0, -330.5], [1064.4, -351.4]],
+ "levels": [99.85, 98.95, 98.05, 98.05, 98.95, 99.85, 100.75, 99.85, 98.95, 97.85, 98.75],
+ "backs": [17.5, 15.0, 11.0, 13.0, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5, 17.5],
+ "walk": 106.0}

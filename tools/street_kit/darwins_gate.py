@@ -278,11 +278,12 @@ def sea(k):
     k.steps(p, c @ Vector((18.4, -8.6, -2.4)), c @ Vector((14, -8.6, 0)), 3.0, s.rib, s.wall); [p.bar((x, y, -3), (x - 6, y, -22), .7, s.dark, c) for x in (22, 12) for y in (-13, -4, 5, 15)]
     for q, z in (((0, -15, 8, 17), 0), ((8, -15, 14, -2.2), 0), ((8, -2.2, 24, 17), -2.4), ((14, -15, 24, -2.2), -2.4)): k.floor_at('stone', q[0], q[1], q[2], q[3], z, c)
     k.wall_at(8, -2.4, -3, 14, -2.0, -.05, c); k.fence(p, [(24 - .1, -15, -2.4), (24 - .1, 17, -2.4)], k.rust, c); k.fence(p, [(8, -2.2, 0), (14, -2.2, 0)], k.rust, c); k.fence(p, [(13.9, -2.2, 0), (13.9, -7.0, 0)], k.rust, c); k.fence(p, [(13.9, -10.2, 0), (13.9, -15, 0)], k.rust, c)
-    for y in (-14.9, 16.9): k.fence(p, [(.2, y, 0), (8 if y > 0 else 14, y, 0)], k.rust, c); k.fence(p, [(8 if y > 0 else 14, y, -2.4), (24, y, -2.4)], k.rust, c)
+    k.fence(p, [(.2, -14.9, 0), (14, -14.9, 0)], k.rust, c) # in the north the Shelf goes on
+    for y in (-14.9, 16.9): k.fence(p, [(8 if y > 0 else 14, y, -2.4), (24, y, -2.4)], k.rust, c)
     k.fence(p, [(8, 16.9, 0), (12.4, 16.9, -2.4)], k.rust, c)
     for y in (-10.6, 12): p.box(19, y - 2, -2.4, 19.9, y + 2, -1.95, s.rib, c); k.wall_at(19, y - 2, -2.4, 19.9, y + 2, -1.95, c); k.spot('seat', 19.45, y, -1.95, -PI / 2, c)
     q = c @ Matrix.Translation((12.6, -13.6, 0)) @ Matrix.Rotation(PI * .5, 4, 'Z'); k.shop(p, 0, 3.6, 0, 2.4, q, r, 'counter', 'TEA', room=1.0); p.box(-.2, -1.3, 2.45, 3.8, 1.2, 2.6, k.tin[1], q); k.wall_at(0, -1.3, 0, 3.6, -1.0, 2.6, q); k.wall_at(0, -.06, 0, 3.6, .32, 1.05, q)
-    for x, y, z, a in ((6, 15.6, 0, PI), (17, -14, -2.4, 0), (17, 15.9, -2.4, PI)): k.lampost(p, 0, 0, c @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z'), 4.8, 1.3)
+    for x, y, z, a in ((7.6, 13.4, 0, PI), (17, -14, -2.4, 0), (17, 15.9, -2.4, PI)): k.lampost(p, 0, 0, c @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z'), 4.8, 1.3)
     for x, y, z, a in ((23, 1, -2.4, -1.5), (23, 2.2, -2.4, -1.7), (23, -5, -2.4, -1.4), (23, 9, -2.4, -1.6), (6, 5, 0, 1), (7, 5.8, 0, -2)): k.spot('haunt', x, y, z, a, c)
     p.done()
 
