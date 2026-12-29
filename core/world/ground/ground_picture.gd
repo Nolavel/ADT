@@ -13,7 +13,7 @@ class_name GroundPicture
 ## Corners of the grid along a piece, less one.
 const CELLS: int = 64
 ## How soon it gets coarser: 1 is when the difference measures a pixel. There is no
-## detail in the paint that would give it away.
+## line in the paint that follows a corner of the grid.
 const FINENESS: float = 0.4
 ## Nothing of a piece this far under the ice shows, metres.
 const UNDER_THE_ICE: float = 1.0
