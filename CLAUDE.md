@@ -225,7 +225,8 @@ one is how this file drifted four times.
   read or write save slots. The driver take and iris sequence stay in Blender. Keep the
   preview out of normal startup, taxi assignment and flight. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.
-  HoverCar swaps whole Blender assemblies together
+  The backlight and windscreen share one surface. Draw the inward faces before the
+  outward faces on all three glazed parts. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim

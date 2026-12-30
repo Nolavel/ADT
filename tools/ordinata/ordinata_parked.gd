@@ -4,6 +4,7 @@ extends StaticBody3D
 # are already at their PO-22 rest pose. Proximity is only for inspecting door travel.
 const FINISH := preload("res://vfx/shaders/ordinata.gdshader")
 const GLASS := preload("res://vfx/shaders/ordinata_glass.gdshader")
+const INSIDE := preload("res://vfx/shaders/ordinata_glass_inside.gdshader")
 const SIDES := [-1.0, 1.0]
 const STROKE := 0.302
 const ARM_SWING := deg_to_rad(180.0 - 18.45)
@@ -28,12 +29,18 @@ func _ready() -> void:
 	coat.shader = FINISH
 	var pane := ShaderMaterial.new()
 	pane.shader = GLASS
+	# The windscreen and backlight share one surface. Object sorting alone
+	# can put the far pane on top of the near one. Draw inside faces first.
+	var cabin := ShaderMaterial.new()
+	cabin.shader = INSIDE
+	cabin.render_priority = -1
+	cabin.next_pass = pane
 	for part: MeshInstance3D in _model.get_children():
 		part.set_surface_override_material(0, coat)
 		if part.mesh.get_surface_count() > 1:
 			# Delay simplification at the roof, glass and both curved door reveals.
 			part.lod_bias = 4.0
-			part.set_surface_override_material(1, pane)
+			part.set_surface_override_material(1, cabin)
 		if part.name.begins_with("Impeller"):
 			_rotors.append(part)
 	for i in 2:

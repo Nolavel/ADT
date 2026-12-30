@@ -59,8 +59,12 @@ func _run() -> void:
 			"Expected exactly two leaves")
 	for panel in ["Coach", "LeafL", "LeafR"]:
 		var part := _car.get_node("Model/" + panel) as MeshInstance3D
-		_check(part.mesh.get_surface_count() == 2 and part.get_surface_override_material(1)
-				!= null, panel + " lost its glass")
+		_check(part.mesh.get_surface_count() == 2, panel + " lost its glass")
+		if part.mesh.get_surface_count() == 2:
+			var inner := part.get_surface_override_material(1)
+			_check(inner != null and inner.next_pass != null and
+					inner.render_priority < inner.next_pass.render_priority,
+					panel + " must draw inside glass before outside glass")
 	for end in ["FL", "FR", "RL", "RR"]:
 		var rotor := _car.get_node("Model/Impeller" + end) as Node3D
 		var duct := _car.get_node("Model/Duct" + end) as Node3D
