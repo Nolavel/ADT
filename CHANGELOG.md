@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - The game closes when it is told to (`clean-exit`)
+
+Whoever quit while the renderer was still compiling pipelines was left with a frozen picture and a process that had to be killed: Godot 4.8 waits
+for ever if a low-priority task is still queued at that moment (godotengine/godot#126038, open). `StreamingSystems` now lets that queue run dry
+first, whichever way one quits. Nine runs out of nine hung before, none after; it takes one to four seconds here without a graphics card.
+
+> *Игра больше не зависает при выходе. Ошибка в самом движке, мы её обошли: перед закрытием ждём, пока он дособерёт шейдеры.*
+
 ## 2026-12-30 - GTA-Style Interaction Alignment (`InteractAlign` + `InteractAnchor`)
 
 Added universal two-stage walk-up + facing alignment before interaction animations so the character never reaches sideways or into empty air:

@@ -134,6 +134,20 @@ func _ready() -> void:
 		cell_state_changed.connect(_log_cell_transition)
 
 
+## The game is being closed: an autoload leaves the tree for no other reason, whichever way one quits.
+## Godot 4.8 never ends if a low-priority task still waits in the WorkerThreadPool at that moment, and the
+## renderer compiles its pipelines in such tasks (godotengine/godot#126038). The picture freezes and the
+## process has to be killed. They are begun in the order they came, so once a last one is through none of
+## them waits any more.
+## To be taken out when the engine has mended it.
+func _exit_tree() -> void:
+	var began := Time.get_ticks_msec()
+	WorkerThreadPool.wait_for_task_completion(
+			WorkerThreadPool.add_task(func() -> void: pass, false, "Nothing waits behind this"))
+	print_verbose("[StreamingSystems] background work was done %d ms after the end"
+			% (Time.get_ticks_msec() - began))
+
+
 func _log_cell_transition(cell_id: String,
 		old_state: CellState, new_state: CellState) -> void:
 	print("[Stream %8.2f] %-14s %s -> %s" % [Time.get_ticks_msec() * 0.001,
