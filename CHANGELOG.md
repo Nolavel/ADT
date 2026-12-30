@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Ordinata glass (Codex, coachwork)
+
+Render the inside faces of the preview glass first. The backlight can no longer
+draw over the windscreen. Check both priorities on the fixed shell and the doors.
+
+> *Убраны тёмные полосы на лобовом стекле купе. Их давало заднее стекло при наложении двух слоёв.*
+
 ## 2026-12-31 — pipilazio ordinata PO-23 (Codex, coachwork)
 
 Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
