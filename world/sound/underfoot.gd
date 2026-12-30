@@ -16,6 +16,7 @@ const STONE: StringName = &"step_stone"
 const GRAVEL: StringName = &"step_gravel"
 const ICE: StringName = &"step_ice"
 const WOOD: StringName = &"step_wood"
+const WATER: StringName = &"step_water"
 
 
 ## Name of the sound of a step on whatever a body stands on, data/sound_bank.tres.

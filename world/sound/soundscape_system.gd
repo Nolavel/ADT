@@ -17,6 +17,8 @@ extends Node
 class_name SoundscapeSystem
 
 const TELL_TICKS: int = 6
+## Farther than any hum carries, and what a taxi flies between two rolls, metres.
+const HUMS_WITHIN: float = 260.0
 const ROLL_CALL_TICKS: int = 60
 const VOICES: int = 34
 const EAR_HEIGHT: float = 1.6
@@ -127,7 +129,7 @@ func _process(delta: float) -> void:
 			if voice.def != null:
 				voice.move(delta, _ear, _ear_velocity)
 	_surroundings.update(delta, SoundSystems.cabin != null)
-	_beds.update(delta, _ear, _surroundings.get_openness(), fposmod(_clock.total_game_hours, 24.0))
+	_beds.update(delta, _ear, _surroundings.get_openness(), _surroundings.get_depth(), fposmod(_clock.total_game_hours, 24.0))
 	_shut_the_city_out(delta)
 
 
@@ -155,7 +157,9 @@ func tell(heard: Heard) -> void:
 
 ## A drone that has been shot down reports no more, and neither may its voice.
 func _call_the_roll() -> void:
-	_hums.assign(get_tree().get_nodes_in_group(Hum.GROUP))
+	## There are hundreds of them along the streets: only those are asked that one may get to hear before the next roll.
+	_hums.assign(get_tree().get_nodes_in_group(Hum.GROUP).filter(func(hum: Hum) -> bool:
+			return _ear.distance_squared_to(hum.global_position) < HUMS_WITHIN * HUMS_WITHIN))
 	_tellers.assign(get_tree().get_nodes_in_group(Heard.GROUP))
 	var present := _tellers.map(func(teller: Node) -> int: return teller.get_instance_id())
 	for id: int in _lent.keys():

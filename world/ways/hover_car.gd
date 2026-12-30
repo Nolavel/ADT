@@ -118,6 +118,7 @@ func _ready() -> void:
 	_beam.spot_angle = 34.0
 	_beam.visible = false
 	add_child(_beam)
+	_reader.scanner_offset = Vector3(0.0, 1.82, 0.4)
 	_reader.label = IrisAccess.make_sign("", 0.0034, 30.0)
 	_reader.label.position = Vector3(0.0, 1.95, 0.4)
 	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y

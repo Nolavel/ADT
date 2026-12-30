@@ -23,6 +23,51 @@ The playable Blackrock, access, seats and fares stay as they were.
 > *У купе два места и ниша для сумок. В Blender водитель в одежде входит с причала,
 > берётся за штурвал, поворачивает его в обе стороны и выходит. В игре остаётся Blackrock.*
 
+## 2026-12-30 - The Shelf gets air (`shelf-air`)
+
+The first 500 m of the street on the slope were built up on both sides from end to end. Now they are tight only under the tower; after it one house at a
+time with yards between them, three houses over the drop instead of eight, two on the roof instead of four, and hamlets on the hill instead of 170 lone
+rooms. The parapet and the line of light of the belt run along it, so the ring reads as one street (`tools/street_kit/shelf.py`).
+
+> *«Полку» проредил: тесно только у башни, дальше дом, двор, дом, и видно лёд. Вдоль всей улицы парапет и линия света, как на остальном кольце.*
+
+## 2026-12-30 - What the belt sounds like (`belt-sound`)
+
+Fifteen loops and steps in water, out of CC0 records and arithmetic (`make_sounds.py`, `docs/CREDITS.md`): warm water beside the street all the way
+round, and for every place and each of the three ways into the caldera something of its own, from the boilers to the breath of the slit. The tunnels
+have ceilings that throw an echo, and under rock the hum of the city steps back 13 dB. Measured at seventeen places with and without.
+
+> *У кольца свой звук: тёплая вода вдоль всей улицы, котлы, теплицы, сети на ветру, капель и редкая чаша в тихой скале, гул закатной щели.
+> Под горой город почти не слышно, в воде шаги хлюпают.*
+
+## 2026-12-30 - Optical Iris-Scanner Beam (`IrisScanEffectSystem` + `PersonRig.EyeAnchor`)
+
+Added a universal, non-blocking `1.0 s` optical retinal-scan ray from every `IrisAccess` lens in the city straight to any character's eyes (player and nearby NPCs):
+- Added universal [`%EyeAnchor`](core/people/person_rig.tscn) (`Marker3D` under `GeneralSkeleton/Head` at `(0, 0.122, 0.088)`) and [`PersonRig.get_eye_world_pos()`](core/people/person_rig.gd) so scans track live head rotation, animations, and `LookAtModifier3D` across both the player and crowd NPCs.
+- Added pooled [`IrisScanEffectSystem`](vfx/iris_scan/iris_scan_effect_system.gd) (`+ .uid`, registered in [`WORLD_SYSTEM_SCRIPTS`](world/world.gd), `POOL_SIZE = 12`, `0.00 ms` idle, `26 m` NPC culling, automatic early break on distance `> 4.6 m` or sharp head turn-away) with two additive optical shaders ([`iris_scan_beam.gdshader`](vfx/shaders/iris_scan_beam.gdshader), [`iris_scan_glint.gdshader`](vfx/shaders/iris_scan_glint.gdshader)): thin translucent tapered ray (`1.1 cm` radius at eye plane -> `~2.5 mm` at lens), 3-phase `1.0 s` sequence (`0.00–0.14 s` cyan lock-on shoot -> `0.14–0.72 s` biometric wave sweep + micro eye reticle -> `0.72–1.00 s` emerald `PASS` / vermilion `BAD` verdict snap & dissolve), and a shadowless diffused `OmniLight3D` (`FaceLight`, capped at `2` active lights city-wide, low specular `0.08`) gently illuminating the face in scan/verdict color.
+- Wired [`IrisAccess`](core/components/iris_access/iris_access.gd) (`scanner_offset`, `trigger_scan()`, automatic firing inside `read()`, `note_unpaid()`, and `wave_through(body)`) with exact optical lens offsets across all 8 city scanners: [`VendingMachine`](world/ways/vending_machine.gd) (also raised pickup gesture height `0.50 -> 0.92 m` for standing `TAKE_BODY` reach), [`FareGates`](world/transit/fare_gates.gd) (including live pass & refusal scans on passing metro crowd NPCs), [`ExchangeMachine`](world/transit/exchange_machine.gd), [`Stall`](world/ways/stall.gd), [`FareBox`](world/ways/fare_box.gd), [`HoverCar`](world/ways/hover_car.gd), [`TubeBell`](world/transit/tubes/tube_bell.gd), and [`ShaftCabin`](world/transit/shafts/shaft_cabin.gd). Verified in Godot 4.8 `Forward+` (`0` errors, `305` scripts / `0` orphans, `70/70` sounds).
+
+> *Добавлена универсальная система визуального луча считывания сетчатки (`1.0 с`) от линз всех городских приборов `IrisAccess` точно в глаза игрока и проходящих NPC (`%EyeAnchor` на кости головы `PersonRig`). Реализован пул [`IrisScanEffectSystem`](vfx/iris_scan/iris_scan_effect_system.gd) (`12` лучей, `0.00 ms` в простое) с двумя оптическими шейдерами (тонкий полупрозрачный конус-луч с бегущей волной и микро-прицелом на глазах: циан при считывании -> изумруд `PASS` / вермильон `NO CREDIT`) и мягким бестеневым рассеянным светом `FaceLight` на лицо (не более 2 активных на сцену). Подключены все 8 типов считывателей в городе (вендинг, турникеты метро с NPC, обменники, ларьки, автобусы, такси, пневмотрубы, лифты).*
+
+## 2026-12-30 - Three ways from the belt into the caldera (`caldera-links`)
+
+Rough, and none like the other: a lava tube the hot water runs out through, a slit laid on the sunset, a stair over the saddle under red gates
+(`links.py`, `link_fit.py`, `LinkTable`). With Darwin's Gate the belt now has a way in on every side. Whoever ran down a steep stair flew from
+its head to its foot and could break a leg: `StepClimber` now looks for the floor as far down as it falls at that speed. For the player and NPCs, on every stair.
+
+> *С кольца внутрь кальдеры ведут ещё три пути: тёплая река в лавовой трубе, прямая щель, в конце которой садится солнце, и лестница через перевал под
+> красными воротами. С лестниц больше не улетаешь на бегу.*
+
+## 2026-12-30 - Diegetic 30th-Century Vending Machines & 6 Consumables (`VendingMachine`)
+
+Built a fully diegetic, zero-menu cashless eye-scan vending automat inspired by `Hoarbound`'s direct look-at-shelf focus and dual Tap/Hold `[F]` gesture:
+- Added [`VendingMachine`](world/ways/vending_machine.gd) (`+ .uid`) with a wide illuminated `2×3` physical glass showcase displaying 6 unmistakable 30th-century snacks & drinks (`Thermo-Udon N-09`, `Kelp Crumb-Block`, `Vermilion Syrup`, `Volt-Sludge 440`, `Abyssal Tuna Pack`, `Spark-Chew Gum`), dynamic per-stratum shelf price tags (`Doggerland` / `Manifold` / `Glare`), a warm-brass 3D compartment highlight frame, and a cashless `IrisAccess` eye-scanner terminal (`EYE ONLY` / `-3  27 LEFT` / `NO CREDIT` / `OWES`).
+- Implemented direct camera-ray + hysteresis look-at-bay focus (`_pick_looked_at_bay()`) with hero head tracking (`set_head_look_point()`), gliding the GTA-style 3D-pinned [`HoldPrompt`](ui/widgets/hold_prompt/hold_prompt.gd) (extended with backward-compatible 2nd-line `sub_caption`, refusal alert tint, and `pulse_tap()`) directly onto whichever physical item the player looks at — no separate vending menu window.
+- Wired `InputSystems.claim_interact()` for dual `[F]` gestures: **Tap `[F]`** buys and stows into [`InventoryComponent`](player/player_components/inventory_component/inventory_component.gd) (added non-mutating `can_add()`), **Hold `[F]` (`0.55 s`)** buys and consumes immediately via [`NeedsComponent.consume_item()`](player/player_components/needs_component/needs_component.gd) (added `rest()` + `consume_item()`).
+- Extended [`ItemResource`](core/items/item_resource.gd) with `@export_group("Consumable")`, authored all 6 items under `data/items/` registered in [`catalog.tres`](data/items/catalog.tres), enabled `EAT`/`DRINK`/`CHEW` rows in [`InventorySheet`](ui/inventory/inventory_sheet.gd), and mounted vending machines on the Caldera lodging landing ([`feeder_lane.gd`](world/doggerland/feeder_lane.gd)) and every `MetroStation` concourse ([`metro_station.gd`](world/transit/metro/metro_station.gd)). Verified in Godot 4.8 `Forward+` (`0` errors, `304` scripts / `0` orphans, `70/70` sounds).
+
+> *Добавлены полностью диегетические вендинговые автоматы XXX века без дублирующих окон-меню (по паттерну `Hoarbound`): за стеклом витрины `2×3` стоят 6 физических продуктов (`Thermo-Udon N-09`, `Kelp Crumb-Block`, `Vermilion Syrup`, `Volt-Sludge 440`, `Abyssal Tuna Pack`, `Spark-Chew Gum`) с ценниками по стратам на полках. Поворот взгляда/головы плавно переводит латунную подсветку ячейки, взгляд головы героя и 3D-подсказку `HoldPrompt` с товара на товар; короткий `Tap [F]` оплачивает через сканер глаза (`EYE ONLY`) и кладёт товар в рюкзак `[I]` (где его можно съесть/выпить на ходу), удержание `Hold [F]` (`0.55 с`) — оплачивает и сразу употребляет на месте. Автоматы установлены в Кальдере у входа `ROOMS` и на конкорсах всех станций метро (`M1–M3`).*
+
 ## 2026-12-30 - The other six places, and the way back (`belt-six`)
 
 Rough, like the first four: a terrace of houses, a dam with a path on its crest, a hall of pipes, a street through the rock where the dead lie,

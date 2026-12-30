@@ -349,4 +349,21 @@ rules:**
   using shared materials + `instance uniform`s (`0` `SubViewport`s); ~54% crowd living
   rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]` opens, instant
   crimson Slot 15 3-flash countdown on `TRANSMITTING`.
+- **Diegetic vending & world shelves (`world/ways/vending_machine.gd`):** never open a
+  duplicate menu listing items already visible inside a physical showcase. Turning the
+  camera/head switches focus directly across the `2×3` physical bays behind the glass
+  (camera-ray + hysteresis + warm-brass bay frame + hero `set_head_look_point()`),
+  gliding the pinned `HoldPrompt` (optional 2nd-line `sub_caption` + `pulse_tap()`)
+  straight onto that item with dual `[F]` gestures: **Tap `[F]`** = Pack into `[I]`,
+  **Hold `[F]` (`0.55 s`)** = Consume now (`EYE`-only `IrisAccess`).
+- **Iris-scanner optical ray (`vfx/iris_scan/`, `core/people/person_rig.tscn`):** every
+  `IrisAccess` machine fires a non-blocking `1.0 s` gossamer translucent tapered optical
+  ray (`iris_scan_beam.gdshader`, `1.1 cm` radius at `%EyeAnchor` -> `~2.5 mm` at lens,
+  `ALPHA <= 0.50`) + micro reticle (`iris_scan_glint.gdshader`) + shadowless diffused
+  `FaceLight` (`OmniLight3D`, `MAX_FACE_LIGHTS = 2`, `light_specular = 0.08`) washing
+  the face in pale cyan `EYE` during the biometric read before snapping to emerald `PASS`
+  or vermilion `BAD` on verdict; pooled (`12` slots, `0.00 ms` idle), live-tracked on
+  both the player and nearby crowd NPCs (`<= 26 m`).
+
+
 

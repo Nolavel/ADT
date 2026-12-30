@@ -193,7 +193,7 @@ func _rebuild() -> void:
 	_update_weight_and_credit()
 	_build_body_rows()
 	_build_pack_rows()
-	_hint_lbl.text = "[I] / [ESC] CLOSE  ·  CLICK WEAPON TO DRAW OR HOLSTER"
+	_hint_lbl.text = "[I] / [ESC] CLOSE  ·  CLICK ITEM TO DRAW, HOLSTER OR CONSUME"
 
 
 func _update_weight_and_credit() -> void:
@@ -326,17 +326,44 @@ func _build_pack_rows() -> void:
 			continue
 		shown += 1
 		var total_w: float = item.weight * float(cnt)
-		var qty_str: String = "×%d  ·  %.1f KG" % [cnt, total_w] if total_w >= 0.05 else "×%d" % cnt
-		_add_static_row(
-			_pack_rows,
-			"PACK",
-			item.display_name.to_upper(),
-			qty_str,
-			COL_PAPER,
-			_item_hint(item, "Carried in pack.")
-		)
+		if not item.consume_verb.is_empty():
+			var item_ref: ItemResource = item
+			var title_str: String = "%s  ×%d" % [item.display_name.to_upper(), cnt]
+			var hint: String = _item_hint(item, item.vending_tagline if not item.vending_tagline.is_empty() else "Click to consume.")
+			_add_action_row(
+				_pack_rows,
+				"PACK",
+				title_str,
+				item.consume_verb,
+				false,
+				func() -> void: _consume_pack_item(item_ref),
+				hint
+			)
+		else:
+			var qty_str: String = "×%d  ·  %.1f KG" % [cnt, total_w] if total_w >= 0.05 else "×%d" % cnt
+			_add_static_row(
+				_pack_rows,
+				"PACK",
+				item.display_name.to_upper(),
+				qty_str,
+				COL_PAPER,
+				_item_hint(item, "Carried in pack.")
+			)
 	if shown == 0:
-		_add_static_row(_pack_rows, "PACK", "NO LOOSE ITEMS", "", COL_PAPER_DIM, "Pick up items or transit tokens in the city.")
+		_add_static_row(_pack_rows, "PACK", "NO LOOSE ITEMS", "", COL_PAPER_DIM, "Buy provisions at vending machines or pick up items.")
+
+
+func _consume_pack_item(item: ItemResource) -> void:
+	if _inventory == null or _player == null or item == null:
+		return
+	var taken: ItemResource = _inventory.take(item.id)
+	if taken == null:
+		return
+	SoundSystems.play(&"menu_tick")
+	var needs := _player.get_node_or_null(^"NeedsComponent") as NeedsComponent
+	if needs != null:
+		needs.consume_item(taken, _player)
+	_rebuild()
 
 
 func _toggle_draw_slot(slot_path: StringName) -> void:

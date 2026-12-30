@@ -1,15 +1,12 @@
 # NOW
-Last updated: 2026-12-30 (`main`: UI/Votive overhaul + `belt-six` + `codex/ordinata-driver`)
+Last updated: 2026-12-30 (`main`: UI/Votive + diegetic `VendingMachine` + `IrisScanEffectSystem` + `belt-six` + `codex/ordinata-driver`)
 
 ## Current task
-**UI & Votive (`docs/visual_language.md` §10)**: Full 7-screen torn-ink UI suite + GTA `HoldPrompt` + GPU temple-capsule `VotiveProjector` landed & regressed (`0` errors).
+**UI, Votive, Vending & Iris Scan (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu look-at-bay `VendingMachine` + universal `1.0 s` optical `IrisScanEffectSystem` (`PersonRig.EyeAnchor` + diffused `FaceLight`, all 8 `IrisAccess` city scanners, player & metro NPCs) landed & verified (`0` errors).
 pipilazio ordinata PO-21 has two seats and a luggage well. The dressed player boards, steers and steps back onto a flat dock in Blender (`tools/coachwork/README.md`). Blackrock stays live. The coupe still needs a runtime dock, door interlock, passenger and blocked-exit tests.
-**A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
-`crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
-ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
-taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
+**A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`, `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops, taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
 greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line**: the first
-130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); from its end Darwin's Gate goes through the rim to a terrace over the ice, the Shelf 500 m along the slope and the belt round the whole island with ten places on it and carriages that fly round it both ways (`docs/island_belt_plan.md`): rough drafts that wait for Stan's walk. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
+130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); from its end Darwin's Gate goes through the rim to a terrace over the ice, the Shelf 500 m along the slope and the belt round the whole island with ten places on it carriages that fly round it both ways, and three ways from it into the caldera: river, slit, stair (`docs/island_belt_plan.md`): rough drafts that wait for Stan's walk. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
 arteries, through the towers and round Maruyama. Up its shaft the Manifold (F) and the Glare. After five
 minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boarding and LOD transitions (in the lanes too), density, handling, prices, hunger. Relay, Gate and Meridian replace out_152, ice_197 and ice_276. Maruyama has weathered Glare cladding and lit service bays 01–04 with worn thresholds. See `tools/tower_study`.
 

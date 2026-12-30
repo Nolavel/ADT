@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"volt_sludge"
+display_name = "Volt-Sludge 440"
+weight = 0.25
+max_stack = 4
+consume_verb = "DRINK"
+food_restore_hours = 0.0
+rest_restore_hours = 6.0
+stamina_restore = 75.0
+health_restore = 0.0
+vending_price_dogger = 3
+vending_price_manifold = 5
+vending_price_glare = 9
+vending_tagline = "NIGHT-SHIFT ENERGY AMPULE  ·  440 ML"

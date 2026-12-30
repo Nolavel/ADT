@@ -18,6 +18,8 @@ const TO_MANIFOLD: Vector2 = Vector2(500.0, 1150.0)
 const TO_GLARE: Vector2 = Vector2(2100.0, 2620.0)
 ## How much quieter the empty city is, dB.
 const NIGHT: float = 5.0
+## How much less of the city one hears inside of a mountain, dB.
+const ROCK: float = 13.0
 ## Wind on the ice, on the summit of Aogashima, on the decks above the clouds.
 const WIND: PackedVector2Array = [Vector2(45.0, 0.55), Vector2(110.0, 0.5), Vector2(300.0, 0.85),
 		Vector2(1500.0, 0.9), Vector2(2700.0, 0.7)]
@@ -50,20 +52,23 @@ func _exit_tree() -> void:
 		bed.stop()
 
 
-func update(delta: float, ear: Vector3, openness: float, hour: float) -> void:
+## depth: 0 under the sky, 1 inside of a mountain (Surroundings).
+func update(delta: float, ear: Vector3, openness: float, depth: float, hour: float) -> void:
 	var high := smoothstep(TO_GLARE.x, TO_GLARE.y, ear.y)
 	var above := smoothstep(TO_MANIFOLD.x, TO_MANIFOLD.y, ear.y)
-	var awake := db_to_linear(-NIGHT * (1.0 - RHYTHM.traffic.sample_baked(hour)))
+	var rock := db_to_linear(-ROCK * depth)
+	var awake := rock * db_to_linear(-NIGHT * (1.0 - RHYTHM.traffic.sample_baked(hour)))
 	## A bed that shares the room with another is as loud as its share of the power.
 	_set_level(&"bed_low", sqrt(1.0 - above) * awake, delta)
 	_set_level(&"bed_mid", sqrt(above * (1.0 - high)) * awake, delta)
-	_set_level(&"bed_high", sqrt(high), delta)
+	_set_level(&"bed_high", sqrt(high) * rock, delta)
 	_set_level(&"wind", _get_wind(ear.y) * openness * openness, delta)
 	if not get_tree().paused:
 		_wait -= delta
 		if _wait <= 0.0:
 			_wait = randf_range(FAR_EVENTS.x, FAR_EVENTS.y)
-			_happen_far_away(ear, above, high)
+			if depth < 0.5:
+				_happen_far_away(ear, above, high)
 
 
 func _set_level(id: StringName, wanted: float, delta: float) -> void:

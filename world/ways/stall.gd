@@ -79,6 +79,7 @@ func _ready() -> void:
 	add_child(_steam)
 	_reader.price = _get_price()
 	_reader.idle_text = str(_reader.price)
+	_reader.scanner_offset = Vector3(-1.3, COUNTER + 0.24, FRONT - 0.06)
 	_reader.label = IrisAccess.make_sign("", 0.0017, 30.0)
 	_reader.label.position = Vector3(-1.05, 0.82, FRONT + 0.012)
 	_reader.add_child(_reader.label)

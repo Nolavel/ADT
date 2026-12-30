@@ -36,6 +36,25 @@ class_name ItemResource
 @export var can_throw: bool = false
 @export var can_use_in_hands: bool = false
 
+@export_group("Consumable")
+## Non-empty verb ("EAT", "DRINK", "CHEW") marks this item as consumable from
+## a VendingMachine or directly from InventorySheet [I].
+@export var consume_verb: String = ""
+## Hours of hunger relieved via NeedsComponent.eat().
+@export var food_restore_hours: float = 0.0
+## Hours of fatigue/sleepiness relieved via NeedsComponent.rest().
+@export var rest_restore_hours: float = 0.0
+## Flat stamina points restored via StaminaComponent.restore_stamina().
+@export var stamina_restore: float = 0.0
+## Optional light HP restored via HealthComponent.heal().
+@export var health_restore: float = 0.0
+## Stratum-tiered EYE prices for automated 30th-century VendingMachines.
+@export var vending_price_dogger: int = 0
+@export var vending_price_manifold: int = 0
+@export var vending_price_glare: int = 0
+## Short factual product note shown in the vending / inventory hint line.
+@export var vending_tagline: String = ""
+
 @export_group("Equipment")
 ## Does this fit a given socket — see ItemTraits.SizeClass.
 @export var size_class: ItemTraits.SizeClass = ItemTraits.SizeClass.POCKET

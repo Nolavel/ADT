@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_hfyt4"]
+
+[resource]
+script = ExtResource("1_hfyt4")
+title = "THE WARM RIVER"
+points = PackedVector3Array(76.17605, 111.65, -583.1511, 69.89924, 111.96, -563.13837, 70.623055, 112.27, -542.43677, 73.436356, 112.58, -522.5719, 74.595825, 112.88, -502.70395, 75.80284, 113.19, -483.0469, 73.06763, 113.5, -464.06888, 65.159386, 112.4, -446.1359, 59.229977, 111.564, -432.10797, 60.4, 111.3, -426.4, 56.02, 112.4, -406.86, 53.22, 113.5, -387.02, 51.44, 112.4, -367.07, 51.06, 111.3, -347.04, 51, 110.2, -327)
+half_width = 0.8
+lamp_step = inf

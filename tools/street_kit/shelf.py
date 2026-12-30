@@ -1,6 +1,7 @@
 # The Shelf for the game, a rough draft of its first 500 m: from the terrace of Darwin's Gate northwards along the outer
 # slope. The sketch it follows is sketch_shelf.py. A street cut into the hill, on its left a wall with a gutter at its
-# foot and houses on it, on its right the drop, with houses on legs. Up the stairs, back along the walk on the wall: a round.
+# foot, on its right the parapet of the belt with its line of light and the drop. Up the stairs, back along the walk on the wall: a round.
+# It is tight where a tower stands over it (TIGHT) and gets air from there on: a house, then a yard, then a house, and one looks out.
 #   shelf_south  five stretches, past the tower on the slope
 #   shelf_north  five more
 #   shelf_gallery  where the hill is steepest: the street goes under a roof on columns, the houses stand on it
@@ -61,7 +62,7 @@ def ground_(k, s, stairs, niches=(), roofed=False):
         if any(q - .5 < x < q + NICHE + .5 for q, _ in niches) or stairs and stairs[0] - 1 < x < stairs[0] + stairs[1] + 2.5: continue
         g.tube([(x, WALL + .2, s.low + 2.3), (x, WALL - .5, s.low + 2.2)], .15, k.pipe[1], s.at, 9); q = [(x - .12, WALL - .56, s.low + 2.2), (x + .12, WALL - .56, s.low + 2.2), (x + .2, WALL - .72, s.low - .1), (x - .2, WALL - .72, s.low - .1)]; g.add([s.at @ Vector(v) for v in q], [(0, 1, 2, 3)], k.fall)
     for x in (4.2, 11.5, 18.5):
-        if not any(q - .3 < x < q + NICHE + .3 for q, _ in niches): k.bulb(g, 0, 3.0, s.put(x, WALL, s.b, PI), watts=150)
+        if not any(q - .3 < x < q + NICHE + .3 for q, _ in niches): k.bulb(g, 0, 3.0, s.put(x, WALL, s.b, PI), watts=240)
     # behind the terrace
     a, b = s.at @ Vector((s.x0(BACKS[i]), BACKS[i], 0)), s.at @ Vector((s.x1(BACKS[i + 1]), BACKS[i + 1], 0)); k.retain(g, (a.x, a.y), (b.x, b.y), lambda x, y: kit.ground(ORIGIN[0] + x, ORIGIN[2] - y) - ORIGIN[1], thick=.7, foot=WALK, low=WALK + 2.4); g.done()
 
@@ -83,9 +84,30 @@ def houses_up(k, s):
     B = min(BACKS[s.i], BACKS[s.i + 1]); a = max(s.x0(FRONT), s.x0(B)) + .5; b = min(s.x1(FRONT), s.x1(B)) - .5; r = s.r
     if B < 14:
         kit.GROUP = 'up_%d' % s.i; p = Part('hive'); n = int((b - a) / 2.9); k.hive(p, s.put(b, B - .1, WALK, PI), n, 3, 30 + s.i, deep=2.3 if B >= 11 else 1.9, walk=.8 if B >= 11 else .7); p.done(); return
+    if s.i not in TIGHT: # one house, and room beside it
+        kit.GROUP = 'up_%d' % s.i; W = 5 * 3.2; x = b - 1.0 if s.i % 2 else a + W + 1.0; k.house(s.put(x, FRONT, WALK, PI), 5, 3.2, r.choice((2, 3)), B - FRONT - .3, 100 + s.i * 10, arcade=3.0, ground=3.7, shops=shops(3, r), lit=.55, pods=.3, cages=.35, name='up'); return
     n, x, j = int((b - a) / 3.2), b, 0
     while n >= 3:
         c = 3 if n >= 6 or n == 3 else min(n, 4); kit.GROUP = 'up_%d_%d' % (s.i, j); W = c * 3.2; k.house(s.put(x, FRONT, WALK, PI), c, 3.2, r.choice((2, 3, 3, 4)), B - FRONT - .3, 100 + s.i * 10 + j, arcade=3.0, ground=3.7, shops=shops(2, r), canopy='LONG LIGHT' if (s.i, j) == (4, 0) else None, lit=.55, pods=.3, cages=.35, name='up'); x -= W + .3; n = int((x - a) / 3.2); j += 1
+
+
+def yard(k, s, y0, y1, kind):
+    """Nothing but air on the wall or on the roof: washing, or fish on racks, and somebody who looks out over the ice. y1 is up the hill."""
+    kit.GROUP = 'yard_%d' % s.i; p, r, z = Part('yard'), s.r, WALK; a, b = max(s.x0(y0), s.x0(y1)) + 2.0, min(s.x1(y0), s.x1(y1)) - 2.0; rows = (y0 + .8, y0 + 2.4) if y1 - y0 > 3 else (y0 + .8,)
+    if kind == 0:
+        for y in rows:
+            [p.bar((x, y, z), (x, y, z + 3.0), .09, k.iron, s.at) for x in (a, b)]; p.wire((a, y, z + 2.95), (b, y, z + 2.95), k.dark, .35, .015, s.at); x = a + r.uniform(.5, 1.6)
+            while x < b - 1.6: w = r.uniform(.7, 1.3); p.box(x, y - .02, z + r.uniform(1.45, 1.75), x + w, y + .02, z + 2.68, r.choice(k.cloth), s.at); x += w + r.uniform(.3, 2.6)
+        k.hum_at('canvas', (a + b) / 2, y0 + 1.5, z + 2, 1.4 + .1 * (s.i % 4), s.at)
+    else:
+        for x in (a + 1.0, a + 6.2, a + 11.4):
+            for y in rows:
+                for e in (x, x + 3.6): p.bar((e, y - .5, z), (e, y, z + 2.1), .08, k.wood, s.at); p.bar((e, y + .5, z), (e, y, z + 2.1), .08, k.wood, s.at)
+                p.bar((x - .2, y, z + 2.05), (x + 3.8, y, z + 2.05), .07, k.wood, s.at); q = x + .25
+                while q < x + 3.4: h = r.uniform(.35, .6); p.prism([(q + .05, z + 2.03), (q, z + 2.03 - h * .6), (q + .03, z + 2.03 - h), (q + .07, z + 2.03 - h), (q + .10, z + 2.03 - h * .6)], y - .025, y + .025, k.wood if r.random() < .5 else k.rust, s.at, axis='y'); q += r.uniform(.16, .5)
+    y = (y0 + y1) / 2; p.wire((a - .6, y, z + 3.6), (b + .6, y, z + 3.6), k.dark, .3, .015, s.at); [p.bar((x, y, z), (x, y, z + 3.6), .1, k.iron, s.at) for x in (a - .6, b + .6)]
+    for n in range(5): x = a + (b - a) * (n + .5) / 5; p.box(x - .16, y - .16, z + 2.85, x + .16, y + .16, z + 3.25, k.warm, s.at); k.lamp_at('street', s.at @ Matrix.Translation((x, y, z + 2.7)), 420, (1.0, .66, .32), .16)
+    k.lampost(p, 0, 0, s.put(b + .6, y0 + .1, z, 0), 4.4, 1.2); e = b - 4.2; y = y0 - .55; p.box(e, y, z, e + 2.4, y + .5, z + .45, k.wood, s.at); k.wall_at(e, y, z, e + 2.4, y + .5, z + .45, s.at); k.spot('seat', e + .7, y + .25, z + .45, PI, s.at); k.spot('haunt', a + 2.4, y0 - .4, z, PI, s.at); k.clutter(p, a - .6, y1 - .9, s.put(0, 0, z), r, 5, .8); p.done()
 
 
 def niche(k, s, x, name):
@@ -93,6 +115,11 @@ def niche(k, s, x, name):
     p = Part('niche'); q = s.put(x + NICHE, WALL + .1, s.b, PI); k.shop(p, 0, NICHE, 0, 2.7, q, s.r, 'counter', name, room=1.3); p.box(0, -1.5, 2.72, NICHE, .1, WALK - s.b - .3, k.stone, q); p.box(0, -1.6, -.3, NICHE, 0, 0, k.floor, q); p.box(0, .1, -.05, NICHE, 1.5, .03, k.iron, q); p.box(0, -1.7, 0, NICHE, -1.4, 2.8, k.heavy, q)
     for a, b in ((-.12, 0), (NICHE, NICHE + .12)): p.box(a, -1.5, 0, b, .15, 2.8, k.stone, q)
     k.floor_at('stone', 0, -1.4, NICHE, .2, 0, q); k.wall_at(0, -1.9, 0, NICHE, -1.4, WALK - s.b - .2, q); k.wall_at(0, -1.4, 2.9, NICHE, 0, WALK - s.b - .3, q); k.wall_at(0, -.06, 0, NICHE, .32, 1.05, q); p.done()
+
+
+def roof_ends(k, s, p):
+    for x, is_end in ((s.x0(0) + .1, s.i - 1 not in NICHES), (s.x1(0) - .1, s.i + 1 not in NICHES)): # across the ends of the roof
+        if is_end: k.fence(p, [(x, OUT_ - .55, WALK), (x, WALL - .1, WALK)], k.rust, s.at)
 
 
 def gallery(k, s):
@@ -103,13 +130,15 @@ def gallery(k, s):
         z = s.a if x < STEPS_AT else s.b; k.column(g, x, OUT_ + .5, z, WALK - 1.3, s.at, .5); k.wall_at(x - .62, OUT_ - .1, z, x + .62, OUT_ + 1.1, WALK - .8, s.at); g.box(x - .35, OUT_ - .4, WALK - 1.3, x + .35, WALL, WALK - .75, k.heavy, s.at)
     for x in (4.0, 9.3, 14.7, 20.0): g.box(x - .7, -.5, WALK - .86, x + .7, -.2, WALK - .75, k.lamp, s.at); k.lamp_at('street', s.at @ Matrix.Translation((x, -.35, WALK - .9)), 900, (1.0, .70, .38), .25)
     for x, y in ((7.9, -1.9), (17.6, .5)): g.box(x, y, WALK - 2.75, x + .03, y + 1.9, WALK - .8, k.cloth[1], s.at); g.bar((x, y - .1, WALK - .85), (x, y + 2.0, WALK - .85), .06, k.iron, s.at)
-    g.done(); kit.GROUP = 'roof_%d' % s.i; a = s.x0(OUT_) + (.3 if s.i % 2 else 5.2); bays = 5; W, D = bays * 3.2, 8.4; at = s.put(a, 3.9, WALK); floors = (2, 1, 3, 2, 2)[s.i % 5]
-    k.house(at, bays, 3.2, floors, D, 300 + s.i, arcade=3.0, ground=3.7, shops=shops(3, s.r), canopy='ROOMS' if s.i == 13 else None, lit=.55, pods=.3, cages=.35, name='on the roof'); p = Part('seaward')
+    g.done(); kit.GROUP = 'roof_%d' % s.i
+    if s.i not in ON_ROOF: # open to the sea
+        p = Part('seaward'); y = OUT_ - .55; k.fence(p, [(s.x0(y), y, WALK), (s.x1(y), y, WALK)], k.rust, s.at); roof_ends(k, s, p); p.done(); yard(k, s, .2, 3.4, s.i % 2); return
+    a = s.x0(OUT_) + (.3 if s.i % 2 else 5.2); bays = 5; W, D = bays * 3.2, 8.4; at = s.put(a, 3.9, WALK); floors = (2, 1, 3, 2, 2)[s.i % 5]
+    k.house(at, bays, 3.2, floors, D, 300 + s.i, arcade=3.0, ground=3.7, shops=shops(3, s.r), canopy='ROOMS' if s.i == 14 else None, lit=.55, pods=.3, cages=.35, name='on the roof'); p = Part('seaward')
     q = at @ place(W, -D - .02, 0, PI); k.front(p, bays, 3.2, floors + 1, .8, 2.9, q, random.Random(s.i), k.wall[s.i % 4], lit=.6, pods=.35, cages=.3); y = OUT_ - .55
     for u, v in ((s.x0(y), a), (a + W, s.x1(y))):
         if v - u > .3: k.fence(p, [(u, y, WALK), (v, y, WALK)], k.rust, s.at)
-    for x, is_end in ((s.x0(0) + .1, s.i - 1 not in NICHES), (s.x1(0) - .1, s.i + 1 not in NICHES)): # across the ends of the roof
-        if is_end: k.fence(p, [(x, OUT_ - .55, WALK), (x, WALL - .1, WALK)], k.rust, s.at)
+    roof_ends(k, s, p)
     k.fence(p, [(.06, .05, .12), (.06, -3.0, .12)], k.rust, at) if a - s.x0(y) > 1.5 else None; p.done()
 
 
@@ -134,11 +163,21 @@ def house_down(k, s, a, bays, floors, canopy=None):
     q = at @ place(W, -D - .02, 0, PI); k.front(p, bays, 3.3, floors + 1, .6, 2.9, q, random.Random(s.i), k.wall[s.i % 4], lit=.6, pods=.35, cages=.3); p.done()
 
 
+def parapet(k, s, a, b):
+    """The one of the belt, level by level, a pier beside the steps between them."""
+    m = _line.setdefault(0, None) or glow('belt_line_0', AMBER, 5.0, uneven=0); _line[0] = m; e0, e1 = STEPS_AT - .15, STEPS_AT + STEPS_LONG + .15; has = abs(s.a - s.b) > .01; p, q = Part('parapet'), Part('line'); here = kit.GROUP; ya, yb = OUT_ - .35, OUT_
+    runs = [(u, v, z) for u, v, z in ((a, min(b, e0), s.a), (max(a, e1), b, s.b)) if v - u > .05] if has else [(a, b, s.b)]
+    for u, v, z in runs:
+        # An end of the stretch is cut as the street bends.
+        c, d = (None if abs(e - f) < .01 else e for e, f in ((u, s.x0(OUT_)), (v, s.x1(OUT_)))); s.slab(p, ya, yb, z - .3, z + .92, k.stone, c, d); s.slab(p, ya - .1, yb + .08, z + .92, z + 1.04, k.pale, c, d); s.slab(q, yb, yb + .07, z + .58, z + .80, m, c, d); s.slab(q, ya - .12, ya, z + .40, z + .80, m, c, d)
+        k.wall_at(u - .1, ya - .05, z - .2, v + .1, yb, z + 1.04, s.at); kit.RAILS.append((s.at @ Vector((u, OUT_ - .1, z)), s.at @ Vector((v, OUT_ - .1, z))))
+    if has and a < e0 and b > e1: h = max(s.a, s.b) + 1.12; p.box(e0, ya - .1, s.low - .3, e1, yb + .08, h, k.stone, s.at); k.wall_at(e0, ya - .1, s.low - .3, e1, yb + .08, h, s.at); kit.RAILS.append((s.at @ Vector((e0, OUT_ - .1, s.a)), s.at @ Vector((e1, OUT_ - .1, s.b))))
+    p.done(); kit.GROUP = 'line_%d' % (s.i // 4); q.done(); kit.GROUP = here
+
+
 def edge(k, s, a, b, bare=False):
     """Where nobody has built over the drop one looks out over the ice."""
-    kit.GROUP = 'edge_%d' % s.i; p = Part('edge'); r = s.r; e0, e1 = STEPS_AT, STEPS_AT + STEPS_LONG; y = OUT_ - .15; pts = [(a, y, s.a if a < e0 else s.b)]
-    if a < e0 < b: pts += [(e0, y, s.a), (e1, y, s.b)]
-    k.fence(p, pts + [(b, y, s.b)], k.rust, s.at)
+    kit.GROUP = 'edge_%d' % s.i; parapet(k, s, a, b); p = Part('edge'); r = s.r; e1 = STEPS_AT + STEPS_LONG
     if b - max(a, e1) > 8:
         x = max(a, e1) + 3; k.lampost(p, 0, 0, s.put(x, OUT_ + .25, s.b), 5.2, 1.6); x += 2.2; p.box(x, OUT_ + .3, s.b, x + 2.4, OUT_ + .85, s.b + .45, k.stone, s.at); k.wall_at(x, OUT_ + .3, s.b, x + 2.4, OUT_ + .85, s.b + .45, s.at); k.spot('seat', x + 1.2, OUT_ + .58, s.b + .45, 0, s.at)
         if not bare:
@@ -152,29 +191,32 @@ def stall(k, s, x, name, y=OUT_ + 1.55, yaw=0.0):
 
 
 def cells(k, first, last):
-    """Rooms further up the hill and down it, each on a little wall or on legs. Nobody gets there."""
-    kit.GROUP = 'far_cells_%d' % first; c = Part('cells'); r = random.Random(first)
-    for _ in range(34):
-        s = Stretch(r.randrange(first, last)); x = r.uniform(0, 24); y = r.uniform(25, 62) if r.random() < .7 else -r.uniform(19, 36); p = s.at @ Vector((x, y, 0)); X, Z = ORIGIN[0] + p.x, ORIGIN[2] - p.y; w, d, h = r.uniform(4, 8), r.uniform(4, 6), r.choice((2.7, 5.2, 5.2, 7.8)); lean = r.uniform(-.25, .25)
-        if X < 1172 and -222 < Z < -140 and y > 0: continue # the tower
-        q = s.put(x, y, s.under(x, y) + (1.4 if y > 0 else 2.6), PI + lean); c.box(0, -d, 0, w, 0, h, r.choice(k.tin + k.wall), q); c.box(-.3, -d - .2, -5, w + .3, .7, 0, k.stone if y > 0 else k.rust, q); c.box(-.2, -d, h, w + .2, .25, h + .25, r.choice(k.tin), q); k.wall_at(-.3, -d - .2, -5, w + .3, .7, h, q)
+    """Six rooms further up the hill, wall to wall, each on a little wall of its own. Nobody gets there."""
+    kit.GROUP = 'far_cells_%d' % first; c = Part('cells'); r = random.Random(first + 7); s = Stretch(HAMLETS[first][0]); x, y = 1.0, HAMLETS[first][1]
+    for n in range(6):
+        w, d, h, yy = r.uniform(4, 6.5), r.uniform(4, 6), r.choice((2.7, 5.2, 5.2)), y + r.uniform(-2.5, 2.5); q = s.put(x + w, yy, max(s.under(x, yy), s.under(x + w, yy)) + .6, PI + r.uniform(-.08, .08)); x += w + r.uniform(.4, 1.8)
+        c.box(0, -d, 0, w, 0, h, r.choice(k.tin + k.wall), q); c.box(-.3, -d - .2, -6, w + .3, .7, 0, k.stone, q); c.box(-.2, -d, h, w + .2, .25, h + .25, r.choice(k.tin), q); k.wall_at(-.3, -d - .2, -6, w + .3, .7, h, q)
         for f in range(int(h / 2.6)):
-            for j in range(int(w / 2.4)): k.window(c, .5 + j * 2.4, f * 2.6 + .8, 1.2, 1.1, q @ place(0, .28), r.random() < .55, r, 0)
+            for m in range(int(w / 2.4)): k.window(c, .5 + m * 2.4, f * 2.6 + .8, 1.2, 1.1, q @ place(0, .28), r.random() < .55, r, 0)
     c.done()
 
 
 # Which stretches have stairs (from where, how long), a house over the drop (from where, bays, floors, canopy) or a stall.
 STAIRS = {0: (6.0, 12.0), 5: (8.5, 9.0), 9: (6.5, 12.4), 15: (6.5, 12.4), 20: (6.5, 9.4)}
-DOWN = {2: (4.5, 5, 2, None), 4: (6.5, 4, 1, 'ROOMS'), 5: (6.0, 5, 3, None), 6: (6.5, 5, 2, 'BATHS'), 15: (6.5, 5, 2, None), 16: (5.5, 4, 3, 'ROOMS'), 17: (6.5, 5, 1, None), 18: (5.0, 4, 2, None)}
+DOWN = {2: (4.5, 5, 2, None), 4: (6.5, 4, 1, 'ROOMS'), 16: (5.5, 4, 3, 'ROOMS')}
 STALLS = {3: (13.0, 'SOUP'), 8: (13.0, 'FISH'), 12: (12.0, 'SOUP'), 20: (13.0, 'TEA')}
 # Under the roof: shops in the rock. And where the square is.
 NICHES = {10: ((8.0, 'WIRE'), (15.5, 'TEA')), 11: ((9.5, 'NOODLES'),), 13: ((12.0, 'LAMPS'),), 14: ((8.0, 'PAWN'), (15.5, 'BROTH'))}
 SQUARE = 19
+# At the foot of the tower the houses stand wall to wall. Farther on these have one on the wall, those one on the roof, the others a yard.
+TIGHT, HOUSES, ON_ROOF = range(5), (7, 9, 15, 18), (10, 14)
+# For each piece: where the rooms on the hill are, a stretch and how far up.
+HAMLETS = {0: (4, 36), 5: (8, 40), 10: (12, 34), 15: (17, 44), 18: (19, 32)}
+AMBER, _line = (1.0, .52, .14), {} # as on the lived-in slope, belt.py
 
 
 def under_roof(k, s):
-    i = s.i; [niche(k, s, *q) for q in NICHES[i]]; gallery(k, s); kit.GROUP = 'edge_%d' % i; p = Part('edge'); y = OUT_ - .15; e0, e1 = STEPS_AT, STEPS_AT + STEPS_LONG
-    k.fence(p, [(s.x0(y), y, s.a), (e0, y, s.a), (e1, y, s.b), (s.x1(y), y, s.b)], k.rust, s.at); x = 9.0; p.box(x - 1.2, OUT_ + .25, s.b, x + 1.2, OUT_ + .8, s.b + .45, k.stone, s.at); k.wall_at(x - 1.2, OUT_ + .25, s.b, x + 1.2, OUT_ + .8, s.b + .45, s.at); k.spot('seat', x, OUT_ + .53, s.b + .45, 0, s.at)
+    i = s.i; [niche(k, s, *q) for q in NICHES[i]]; gallery(k, s); kit.GROUP = 'edge_%d' % i; parapet(k, s, s.x0(OUT_), s.x1(OUT_)); p = Part('edge'); x = 9.0; p.box(x - 1.2, OUT_ + .25, s.b, x + 1.2, OUT_ + .8, s.b + .45, k.stone, s.at); k.wall_at(x - 1.2, OUT_ + .25, s.b, x + 1.2, OUT_ + .8, s.b + .45, s.at); k.spot('seat', x, OUT_ + .53, s.b + .45, 0, s.at)
     k.spot('haunt', 14.8, OUT_ + .6, s.b, PI, s.at); k.spot('haunt', 20.4, 6.0, WALK, PI, s.at); b_ = Part('lane'); [k.bulb(b_, 0, 3.0, s.put(x, s.back(x) - .1, WALK, PI), watts=130) for x in (5.0, 13.0, 21.0)]; b_.done(); p.done()
 
 
@@ -185,13 +227,15 @@ def stretch(k, i):
     if i == SQUARE: kit.GROUP = 'square'; square(k, s)
     kit.GROUP = 'ground_%d' % i; p = Part('walk'); y = WALL - .1; a, b = s.x0(y), s.x1(y)
     for u, v in ((a, hole[0]), (hole[1], b)) if hole else ((a, b),): k.fence(p, [(u, y, WALK), (v, y, WALK)], k.rust, s.at)
-    k.spot('haunt', 11 if i % 2 else 5, WALL + .8, WALK, PI, s.at); k.spot('haunt', 20.5, 1.9, s.b, PI if i % 2 else 0, s.at); p.done(); houses_up(k, s)
+    (i in TIGHT or i in HOUSES) and k.spot('haunt', 11 if i % 2 else 5, WALL + .8, WALK, PI, s.at); k.spot('haunt', 20.5, 1.9, s.b, PI if i % 2 else 0, s.at); p.done(); i % 2 == 0 and k.hum_at('stream', 12.0, IN_ + .7, s.b, .92 + .04 * (i % 5), s.at)
+    if i in TIGHT or i in HOUSES: houses_up(k, s)
+    else: yard(k, s, FRONT - .3, min(BACKS[i], BACKS[i + 1]), i // 2 % 2)
     if i in DOWN: x, bays, floors, canopy = DOWN[i]; house_down(k, s, x, bays, floors, canopy); edge(k, s, s.x0(OUT_), x); edge(k, s, x + bays * 3.3, s.x1(OUT_)) if s.x1(OUT_) - x - bays * 3.3 > .3 else None
     elif i == SQUARE: edge(k, s, s.x0(OUT_), 2.0); edge(k, s, 22.0, s.x1(OUT_))
     else: edge(k, s, s.x0(OUT_), s.x1(OUT_), i in STALLS)
     if i in STALLS: kit.GROUP = 'edge_%d' % i; stall(k, s, *STALLS[i])
     kit.GROUP = 'ground_%d' % i; w = Part('wires')
-    for _ in range(0 if i in STAIRS else 4): x = s.r.uniform(3, 20); w.wire((x, FRONT, s.r.uniform(WALK + 4, WALK + 7)), (x + s.r.uniform(-4, 4), OUT_ - (.2 if i in DOWN else 0), s.b + 5.2), k.dark, .7, .022, s.at)
+    for _ in range(3 if i in (1, 2, 3) else 0): x = s.r.uniform(3, 20); w.wire((x, FRONT, s.r.uniform(WALK + 4, WALK + 7)), (x + s.r.uniform(-4, 4), OUT_ - (.2 if i in DOWN else 0), s.b + 5.2), k.dark, .7, .022, s.at)
     w.done(); return s
 
 

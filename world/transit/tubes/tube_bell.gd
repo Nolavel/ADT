@@ -39,6 +39,7 @@ func _ready() -> void:
 	reader.position = Vector3(0.0, 1.98, -1.7)
 	reader.price = IrisRecords.FARES.tube
 	reader.idle_text = "EYE   %d" % reader.price
+	reader.scanner_offset = Vector3(0.0, -0.02, 0.04)
 	reader.label = IrisAccess.make_sign("", 0.0011, 30.0)
 	reader.label.position = Vector3(0.0, -0.11, 0.0)
 	reader.add_child(reader.label)

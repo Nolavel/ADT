@@ -304,8 +304,10 @@ one third of a second without interruption. The trial emits at most one
 release. It never queries an account. A refusal keeps the step and pawl home.
 
 **Current Godot behaviour is different.** `world/ways/hover_car.gd` opens Blackrock
-on proximity through `_get_doorway()` and `_update_doors()`. Its IrisAccess has
-a billboard over the car. The first paid read is in `_on_driver_changed()` on
+on proximity through `_get_doorway()` and `_update_doors()`. Its `IrisAccess`
+places the lens at local (0, 1.82, 0.4). Its one-second visual effect targets
+`PersonRig.EyeAnchor` on a read. Keep that effect separate from the coupe
+trial’s one-third-second gaze check. The first paid read is in `_on_driver_changed()` on
 DriverSeat.taken. Holding F initiates the seat transition. The meter reads
 again after each fare interval. A future coupe integration should preflight
 access without charging bystanders, keep the driver fare and debt in one

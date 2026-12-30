@@ -47,17 +47,24 @@ def street(k, s, bay, pipe=True, steam=True):
     # the pipe of the city, on brackets over the channel
     if pipe: g.tube([(s.x0(WALL - .35), WALL - .35, .62 + s.z(s.x0(WALL - .35))), (s.x1(WALL - .35), WALL - .35, .62 + s.z(s.x1(WALL - .35)))], .24, k.pipe[1], s.at, 9, 4.0, k.iron); [g.box(x - .08, WALL - .7, s.z(x) - .1, x + .08, WALL + .1, s.z(x) + .4, k.iron, s.at) for x in (2.5, 8.5, 14.5, 20.5)]
     if pipe: k.wall_at(0, WALL - .62, -.2, s.long, WALL, .86, s.tilted)
+    s.i % 2 == 0 and k.hum_at('stream', 12.0, IN_ + .8, s.z(12), .92 + .16 * ((s.i * 7) % 5) / 4, s.at)
     if s.i % 2 and steam: k.steam_at(*(s.at @ Vector((10.0, IN_ + .7, s.z(10) - .1))), 1.5, 2.6, 0, Matrix.Identity(4))
     g.done()
+
+
+# Where a way into the caldera begins: from where to where the wall of the hill is open for it (links.py).
+MOUTHS = {39: (6.0, 18.0), 141: (6.0, 18.0)}
 
 
 def hill_side(k, s, posts=True):
     """What holds the slope back, as high as the slope is there; where it is low, posts with lamps."""
     g = Part('hill side'); n = 8; tops = []
     for j in range(n):
-        a, b = s.long * j / n, s.long * (j + 1) / n; m = (a + b) / 2; h = max(s.under(a, WALL + .9), s.under(m, WALL + .9), s.under(b, WALL + .9)) + .45; h = round(max(1.1, h) / .5) * .5; tops.append(h); z = s.z(m); g.box(a - .08, WALL, z - 4.0, b + .08, WALL + .8, z + h, k.wall[(s.i // 3 + (j == 3)) % 4], s.at); g.box(a - .1, WALL - .08, z + h - .05, b + .1, WALL + .95, z + h + .12, k.stone, s.at); k.wall_at(a - .1, WALL, z - 1, b + .1, WALL + .8, z + h, s.at)
+        a, b = s.long * j / n, s.long * (j + 1) / n; m = (a + b) / 2; h = max(s.under(a, WALL + .9), s.under(m, WALL + .9), s.under(b, WALL + .9)) + .45; h = round(max(1.1, h) / .5) * .5; tops.append(h); z = s.z(m)
+        if s.i in MOUTHS and MOUTHS[s.i][0] - .1 < m < MOUTHS[s.i][1] + .1: continue
+        g.box(a - .08, WALL, z - 4.0, b + .08, WALL + .8, z + h, k.wall[(s.i // 3 + (j == 3)) % 4], s.at); g.box(a - .1, WALL - .08, z + h - .05, b + .1, WALL + .95, z + h + .12, k.stone, s.at); k.wall_at(a - .1, WALL, z - 1, b + .1, WALL + .8, z + h, s.at)
         if h > 3 and j % 2 == 0: g.prism([(WALL + .1, -.6), (WALL - .22, -.6), (WALL - .06, h - .3), (WALL + .1, h - .3)], a + .1, a + .8, k.stone, s.at @ Matrix.Translation((0, 0, z)))
-    for x in (6.0, 18.0):
+    for x in (6.0, 18.0) if s.i not in MOUTHS else ():
         if tops[int(x / s.long * n)] > 3.2: k.bulb(g, 0, 2.7, s.put(x, WALL, 0, PI), watts=170)
         elif posts and x < 12: k.lampost(g, 0, 0, s.put(x, WALL - .95, 0, PI), 4.8, 1.5)
     g.done(); return tops
@@ -124,8 +131,10 @@ def build(first, last, origin):
             if i in belt_more.MORE: gate_here(k, s); belt_more.MORE[i](k, s); continue
             ways = belt_stops.gaps(s)
             high = max(s.under(x, OUT_ - .5) for x in (3, 8, 12, 16, 21)); bay = (8.0, 16.0) if i % 5 == 2 and high < -2.5 and not ways else None
-            street(k, s, bay); tops = hill_side(k, s); cut = sea_side(k, s, bay, ways)
-            if i % 5 == 4 and min(tops[3:6]) > 2.4: # a bench over the warm channel
+            street(k, s, bay, pipe=i not in MOUTHS)
+            if i in MOUTHS: p = Part('plate'); p.box(MOUTHS[i][0], IN_ + .1, -.06, MOUTHS[i][1], WALL + .3, .03, k.pale, s.put(0, 0)); p.done(); belt_places.pipe_dives(k, s, s.x0(WALL), 1); belt_places.pipe_dives(k, s, s.x1(WALL), -1)
+            tops = hill_side(k, s); cut = sea_side(k, s, bay, ways)
+            if i % 5 == 4 and i not in MOUTHS and min(tops[3:6]) > 2.4: # a bench over the warm channel
                 p = Part('bench'); q = s.put(12.0, 0); p.box(-1.5, IN_ + .05, .0, 1.5, IN_ + .6, .45, k.wood, q); k.wall_at(-1.5, IN_ + .05, 0, 1.5, IN_ + .6, .45, q); k.spot('seat', -.7, IN_ + .33, .45, PI, q); k.spot('seat', .7, IN_ + .33, .45, PI, q); p.done()
             if i % 5 in (0, 3) and not ways: k.spot('haunt', 15.0, OUT_ + .7, s.z(15), PI, s.at)
             gate_here(k, s)

@@ -29,6 +29,10 @@ PACKS = {
     "cyber": "TinyWorlds, Scifi City - Ambient Loop",
     "storm": "Tsorthan Grove, Storm Arwen 2022",
     "rumble": "gmason, Underwater or space engine rumble",
+    "sfx1": "rubberduck, 100 CC0 SFX",
+    "drip": "Independent.nu, dripping water loop",
+    "steam": "XilliX, steam release sounds",
+    "boiler": "bart, steam boiler sound loop",
 }
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "sounds")
 records = ""
@@ -259,6 +263,169 @@ def make_wind() -> np.ndarray:
     return unit(storm) + 0.16 * whistle * gusts
 
 
+# ------------------------------------------------------------------ the belt and the ways into the caldera
+
+def held(x: np.ndarray, top: float) -> np.ndarray:
+    """Whoever has long rests between his strokes is made as loud as the others, and then the strokes are too much: they are bent down to `top`
+    times what is heard on the average."""
+    return top * np.tanh(unit(x) / top)
+
+
+def blooping(seconds: float, many: int, low: float, high: float, seed: int) -> np.ndarray:
+    """Bubbles: each a note that climbs while it dies."""
+    random = np.random.default_rng(seed)
+    pieces = []
+    for i in range(24):
+        long = random.uniform(0.03, 0.12)
+        t = np.arange(count(long)) / SR
+        note = np.exp(random.uniform(np.log(low), np.log(high)))
+        pieces.append(fade(np.sin(2.0 * np.pi * note * (t + 0.5 * random.uniform(1.0, 4.0) * t * t)) * np.exp(-t / long * 5.0), 0.002, 0.01))
+    return scatter(seconds, pieces, many, seed + 1, 14.0, (0.8, 1.25))
+
+
+def make_stream() -> np.ndarray:
+    """The channel beside the street: a hand deep, and warm."""
+    water = loop(np.tile(take("sfx2", "*loop_water_02*"), 3), 16.0, 0.3, 0.8)
+    water = shape(water, [(90, -30), (250, -10), (600, -2), (1500, 0), (4000, -6), (9000, -20)])
+    return unit(water) * swell(16.0, [3, 5, 11], 1.6, 401) + 0.35 * unit(blooping(16.0, 150, 420.0, 1500.0, 402))
+
+
+def make_river() -> np.ndarray:
+    """The same water where all of it runs together, between two walls of rock."""
+    water = loop(np.tile(take("sfx2", "*loop_water_01*"), 4), 18.0, 0.2, 0.8)
+    water = shape(water, [(60, -16), (180, -3), (500, 0), (1600, -3), (5000, -13), (11000, -30)])
+    low = noise(18.0, [(50, -14), (110, 0), (240, -4), (600, -20), (3000, -50)], 404)
+    return unit(water) * swell(18.0, [2, 5, 7], 1.8, 405) + 0.40 * low * swell(18.0, [3, 4], 2.4, 406) \
+            + 0.22 * unit(blooping(18.0, 110, 220.0, 800.0, 407))
+
+
+def make_waterfall() -> np.ndarray:
+    """Water over a wall eight metres high, and what it hits below."""
+    water = shape(loop(np.tile(take("sfx2", "*loop_water_01*"), 4), 14.0, 0.9, 0.8), [(100, -14), (400, 0), (2500, 0), (7000, -5), (14000, -16)])
+    spray = noise(14.0, [(300, -30), (1200, -6), (3500, 0), (8000, -4), (15000, -18)], 410)
+    return 0.8 * unit(water) + 0.6 * spray * swell(14.0, [5, 9, 23], 1.5, 411)
+
+
+def make_pool() -> np.ndarray:
+    """A hot spring: slow bubbles from below, and somebody who moves in it now and then."""
+    simmer = loop(np.tile(take("loops", "water_boiling.ogg"), 5), 17.0, 0.2, 0.5)
+    simmer = stretch(np.tile(simmer, 2), 0.62)[:count(17.0)]
+    simmer = loop(np.concatenate([simmer, simmer]), 17.0, 0.0, 1.0)
+    simmer = shape(simmer, [(60, -20), (160, -2), (420, 0), (1200, -7), (3500, -22), (9000, -44)])
+    laps = [shape_once(trim(load(p)), [(120, -14), (400, 0), (2500, -6), (7000, -26)]) for p in find("sfx1", "splash_0*.ogg")]
+    laps = scatter(17.0, laps, 5, 413, 12.0, (0.45, 0.7))
+    return held(0.9 * unit(simmer) + 0.45 * unit(blooping(17.0, 70, 120.0, 420.0, 414)) + 0.30 * unit(laps), 5.0)
+
+
+def make_boiler() -> np.ndarray:
+    """A fire behind an iron door, the plates of the boiler as they stretch, and a pipe that knocks."""
+    seconds = 20.0
+    drum = shape(loop(np.tile(take("boiler", "*.wav"), 2), seconds, 1.0, 1.0), [(35, -10), (80, 0), (220, -2), (700, -12), (2500, -30), (8000, -56)])
+    fire = noise(seconds, [(60, -10), (180, 0), (500, -5), (1400, -15), (4000, -30), (10000, -52)], 420) * swell(seconds, [31, 47, 83], 3.0, 421)
+    knocks = [shape_once(trim(load(p)), [(90, -8), (260, 0), (900, -4), (2500, -18), (6000, -40)]) for p in find("sfx2", "*metal_hit_0*.ogg")]
+    return held(0.8 * unit(drum) + 0.55 * fire + 0.5 * unit(scatter(seconds, knocks, 6, 422, 9.0, (0.45, 0.75))), 5.0)
+
+
+def make_steam() -> np.ndarray:
+    """A valve that leaks all the time and lets go three times a round."""
+    seconds = 19.0
+    leak = noise(seconds, [(700, -34), (2200, -10), (5200, 0), (9000, -3), (15000, -14)], 430)
+    puffs = [shape_once(load(p), [(200, -16), (900, -3), (3000, 0), (9000, -5), (15000, -16)]) for p in find("steam", "*.wav")]
+    puffs = [p * np.minimum(1.0, np.arange(len(p)) / count(0.08)) * np.exp(-np.arange(len(p)) / count(0.55)) for p in puffs]
+    return held(0.22 * leak * swell(seconds, [4, 9], 2.0, 431) + 1.0 * unit(scatter(seconds, puffs, 3, 432, 5.0, (0.8, 1.05))), 4.0)
+
+
+def make_drip() -> np.ndarray:
+    """Drops from a ceiling of rock."""
+    drops = take("drip", "*.flac")
+    drops = drops[:count(19.0) + count(0.6)]
+    return held(shape(loop(drops, 19.0, 0.0, 0.6), [(250, -60), (500, -24), (900, -3), (2500, 0), (8000, -4), (15000, -14)]), 5.0)
+
+
+def howl(seconds: float, notes: list[tuple[float, float]], seed: int) -> np.ndarray:
+    """What wind does to a rope or a slit: a note of nothing but air, that comes and goes by itself."""
+    out = np.zeros(count(seconds))
+    for i, (hz, level) in enumerate(notes):
+        band = noise(seconds, [(hz * 0.86, -50), (hz * 0.975, -4), (hz, 0), (hz * 1.025, -4), (hz * 1.16, -50)], seed + 2 * i)
+        out += db(level) * band * swell(seconds, [2 + i, 5 + i, 9 + 2 * i], 5.5, seed + 2 * i + 1)
+    return out
+
+
+def make_nets() -> np.ndarray:
+    """The nets above the rampart: steel ropes in the wind, and shackles that knock."""
+    ticks = [shape_once(trim(load(p)), [(500, -30), (1500, 0), (5000, -3), (12000, -20)]) for p in find("sfx2", "*metal_0*.ogg")]
+    gale = noise(22.0, [(80, -14), (240, 0), (700, -7), (2000, -22), (7000, -46)], 440) * swell(22.0, [2, 3, 7], 4.0, 441)
+    return 0.8 * unit(howl(22.0, [(312, -2), (371, 0), (468, -5), (742, -13)], 442)) + 0.55 * gale \
+            + 0.16 * unit(scatter(22.0, ticks, 22, 450, 14.0, (1.1, 1.7)))
+
+
+def make_gates() -> np.ndarray:
+    """Wind through a hundred red gates: old wood that works, paper lamps that knock against it."""
+    wood = [shape_once(trim(load(p)), [(120, -16), (350, 0), (1400, -3), (5000, -20)]) for p in find("sfx2", "*wood_0*.ogg")]
+    gale = noise(24.0, [(70, -16), (200, 0), (520, -4), (1500, -15), (5000, -36)], 455) * swell(24.0, [2, 3, 5], 4.6, 456)
+    return held(0.8 * gale + 0.35 * unit(howl(24.0, [(196, 0), (262, -6)], 457)) + 0.34 * unit(scatter(24.0, wood, 13, 461, 12.0, (0.6, 0.95))), 5.0)
+
+
+def make_slit() -> np.ndarray:
+    """Seven hundred metres of slit with the sea at one end: the mountain breathes through it like a pipe of an organ."""
+    air = pipe(26.0, 36.7, 14, 1.1, [(28, -8), (74, 0), (150, -3), (300, -12), (700, -30), (3000, -60)], 465)
+    voice = howl(26.0, [(110, 0), (165, -5), (220, -9), (330, -17)], 466)
+    return unit(air) * swell(26.0, [1, 2, 3], 3.0, 475) + 0.75 * unit(voice)
+
+
+def make_glasshouse() -> np.ndarray:
+    """Pumps for the feed, a fan that turns the warm air over, a mister, drops on leaves."""
+    fan = noise(18.0, [(60, -12), (140, 0), (380, -4), (1000, -16), (4000, -40)], 480) * swell(18.0, [54, 108], 1.0, 481)
+    mist = noise(18.0, [(1500, -30), (4000, -4), (7000, 0), (12000, -8)], 482)
+    gate = np.clip(np.sin(2.0 * np.pi * 3.0 * np.arange(count(18.0)) / count(18.0)) * 6.0, 0.0, 1.0)
+    drops = shape(loop(take("drip", "*.flac"), 18.0, 0.8, 0.6), [(500, -50), (1200, -4), (3500, 0), (11000, -8)])
+    return held(0.55 * fan + 0.13 * mist * gate + 0.5 * unit(drops) \
+            + 0.22 * hum(18.0, [(50, 0, .05), (100, -3, .1), (150, -10, .2), (250, -16, .4)], 483), 5.0)
+
+
+def make_canvas() -> np.ndarray:
+    """A big cloth that the wind lifts and drops."""
+    cloth = [shape_once(trim(take("rpg", "cloth%d.ogg" % i)), [(60, -6), (180, 0), (800, -3), (3000, -12), (9000, -30)]) for i in (1, 2, 3, 4)]
+    gale = noise(18.0, [(60, -10), (170, 0), (480, -6), (1500, -20), (6000, -44)], 490) * swell(18.0, [2, 5, 7], 4.0, 491)
+    return held(0.6 * gale + 0.75 * unit(scatter(18.0, cloth, 21, 492, 11.0, (0.4, 0.7))), 5.0)
+
+
+def make_neon() -> np.ndarray:
+    """A sign that has not been looked after: the mains in the glass, and a contact that sticks."""
+    buzz = hum(13.0, [(100, 0, .02), (200, -3, .03), (300, -7, .05), (400, -8, .08), (600, -13, .1), (900, -17, .2), (1500, -20, .4), (3100, -27, .8)], 495)
+    random = np.random.default_rng(496)
+    lit = np.ones(count(13.0))
+    for at in (2.1, 2.24, 2.31, 7.9, 8.02, 10.6):
+        lit[count(at):count(at + random.uniform(0.03, 0.11))] = 0.12
+    return buzz * lit
+
+
+def bells(seconds: float, strokes: list[tuple[float, float, float]], bright: float) -> np.ndarray:
+    """When, which note, how much softer."""
+    out = np.zeros(count(seconds))
+    for at, hz, level in strokes:
+        stroke = db(level) * fade(bell(hz, 14.0, bright), 0.002, 4.0)
+        np.add.at(out, (count(at) + np.arange(len(stroke))) % len(out), stroke)
+    return out
+
+
+def make_rest() -> np.ndarray:
+    """In the quiet rock: a bowl that somebody strikes, and long nothing after it."""
+    return held(bells(48.0, [(3.0, 174.6, 0.0), (26.5, 233.1, -5.0)], 0.35) + 0.004 * noise(48.0, [(100, 0), (600, -10), (3000, -40)], 498), 5.0)
+
+
+def make_teahouse() -> np.ndarray:
+    """At the top of the red steps: small bells under the eaves, and the gong once a round."""
+    random = np.random.default_rng(500)
+    notes = (1046.5, 1174.7, 1396.9, 1568.0, 1760.0)
+    small = [(random.uniform(0.0, 42.0), notes[int(random.integers(5))], -20.0 - random.uniform(0.0, 9.0)) for _ in range(17)]
+    gong = stretch(trim(take("sfx1", "gong_01.ogg")), 0.42)
+    gong = gong * np.exp(-np.arange(len(gong)) / count(1.6))
+    out = bells(42.0, small, 0.7)
+    np.add.at(out, (count(12.0) + np.arange(len(gong))) % len(out), 0.9 * gong / np.abs(gong).max())
+    return held(out, 5.0)
+
+
 # ------------------------------------------------------------------ once
 
 FAR: Curve = [(60, -8), (200, 0), (900, -4), (2500, -16), (7000, -40)]
@@ -345,6 +512,10 @@ def make_step(kind: str, seed: int) -> np.ndarray:
     if kind == "ice":
         crunch = trim(load(find("snow", "*gravel_and_ice_*")[seed]))
         return add(shape_once(crunch, [(80, -8), (400, 0), (9000, 0)]), 0.35 * trim(take("rpg", "footstep0%d.ogg" % seed)))
+    if kind == "water":
+        splash = trim(load(find("sfx2", "*footstep_wet_0*")[seed % 3]))
+        lap = shape_once(trim(load(find("sfx1", "splash_0*")[seed % 2])), [(150, -10), (500, 0), (5000, -4), (12000, -16)])
+        return add(stretch(splash, 0.80 + 0.045 * seed), 0.55 * stretch(lap, 0.9 + 0.07 * (seed % 5)))
     step = trim(take("rpg", "footstep0%d.ogg" % seed))
     if kind == "stone":
         return add(step, 0.05 * burst(0.09, 0.002, [(400, -20), (2000, 0), (6000, -8)], 240 + seed))
@@ -443,6 +614,10 @@ LOOPS = {
     "inside/car": make_inside_car, "inside/tube": make_inside_tube, "inside/glass": make_inside_glass, "people/murmur": make_murmur,
     "people/stall": make_stall, "city/station": make_station, "city/pump": make_pump, "city/vent": make_vent, "city/low": make_bed_low,
     "city/mid": make_bed_mid, "city/high": make_bed_high, "city/wind": make_wind,
+    "place/stream": make_stream, "place/river": make_river, "place/fall": make_waterfall, "place/pool": make_pool,
+    "place/boiler": make_boiler, "place/steam": make_steam, "place/drip": make_drip, "place/nets": make_nets,
+    "place/gates": make_gates, "place/slit": make_slit, "place/glasshouse": make_glasshouse, "place/canvas": make_canvas,
+    "place/neon": make_neon, "place/rest": make_rest, "place/teahouse": make_teahouse,
 }
 ONCE = {
     **{"city/ice_%d" % i: (lambda i=i: make_ice(i)) for i in range(6)},
@@ -461,7 +636,7 @@ ONCE = {
     "sign/paid": make_paid, "sign/refused": make_refused,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
-            for kind in ("deck", "metal", "stone", "gravel", "ice", "wood") for i in range(8)},
+            for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},
     **{"body/hit_%d" % i: (lambda i=i: make_hit(i)) for i in range(6)},
     **{"body/fall_%d" % i: (lambda i=i: make_fall(i)) for i in range(3)},
     **{"body/swing_%d" % i: (lambda i=i: make_swing(i)) for i in range(3)},

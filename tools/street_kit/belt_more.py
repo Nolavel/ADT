@@ -56,7 +56,7 @@ def slope(k, s):
     if kind == 0: kit.GROUP = 'up_%d' % i; k.house(f @ place(20.4, 8.0, z, PI), 5, 3.3, r.choice((1, 2, 3)), 7.4, 640 + i, arcade=3.0, ground=3.7, shops=(('counter', r.choice(NAMES)), ('door', None), ('shut', None)), lit=.55, pods=.3, cages=.35, name='up', room=1.8)
     elif kind == 2: kit.GROUP = 'up_%d' % i; p = Part('hive'); n = 4; k.hive(p, f @ place(18.0, back - .3, z, PI), n, 2, 660 + i, deep=2.6, walk=.9); p.done()
     if kind == 2: kit.GROUP = 'stall_%d' % i; booth(k, s.put(9.0, -2.75), r, ('TEA', 'BROTH', 'PATCHES', 'BATTERIES')[i // 3 % 4])
-    c = Part('yard'); r.random() < .8 and k.clutter(c, 21.5, 12.0, f @ Matrix.Translation((0, 0, z)), r, 5, .8)
+    kind and k.hum_at('canvas', 11.0, 8.4, z + 2, 1.5 + .1 * kind, f); c = Part('yard'); r.random() < .8 and k.clutter(c, 21.5, 12.0, f @ Matrix.Translation((0, 0, z)), r, 5, .8)
     if kind: # washing, and somebody on a bench over the street
         for y in (7.6, 9.4): c.wire((1.5, y, z + 2.9), (22.0, y, z + 2.9), k.dark, .35, .015, f); [c.box(x, y - .02, z + 1.55, x + 1.0, y + .02, z + 2.65, r.choice(k.cloth), f) for x in (4.0, 6.2, 9.4, 12.6, 14.4, 17.8) if r.random() < .6]
         [c.bar((x, 6.9, z), (x, 6.9, z + 3.0), .1, k.iron, f) for x in (1.5, 22.0)]; c.box(8.5 if not stairs else 1.2, 5.9, z, 11.0 if not stairs else 3.7, 6.4, z + .45, k.wood, f); k.spot('seat', 9.6 if not stairs else 2.4, 6.15, z + .45, PI, f)
@@ -89,7 +89,7 @@ def rampart(k, s):
     for y, gap in ((y0 - .1, hole), (y1 + .05, None)): [k.fence(g, [(a, y, z), (b, y, z)], k.rust, f) for a, b in (((s.x0(y), gap[0]), (gap[1], s.x1(y))) if gap else ((s.x0(y), s.x1(y)),))]
     g.box(11.0, y1 - .7, z, 13.4, y1 - .2, z + .45, k.stone, f); k.spot('seat', 12.0, y1 - .45, z + .45, PI, f); k.spot('haunt', 6.0, y0 + .6, z, PI, f); k.lampost(g, 0, 0, f @ place(3.0, y1 - .3, z, PI), 4.6, 1.4)
     for x in (4.0, 12.0, 20.0): k.bulb(g, 0, 3.0, s.put(x, WALL - .1, 0, PI), watts=240) if not (stairs and x < 21) else None
-    g.done(); kit.GROUP = 'line_dam_%d' % (i // 2); p = Part('line'); strip(s, p, y0 - .32, y0 - .22, z - .32, z - .1, ice); p.done()
+    i in (24, 27, 30) and k.hum_at('nets', 12.0, y1 + 9.0, z + 5, .95 + .04 * (i - 27), f); g.done(); kit.GROUP = 'line_dam_%d' % (i // 2); p = Part('line'); strip(s, p, y0 - .32, y0 - .22, z - .32, z - .1, ice); p.done()
     # what keeps the snow up there: rows of nets, as the slope goes
     kit.GROUP = 'far_nets_%d' % (i // 2); p = Part('nets')
     for y in (27.0, 36.0, 46.0) if i not in (24, 25) else (): # a tube and the metro pass over those two
@@ -115,7 +115,7 @@ def heat(k, s):
     for x in (1.2, 12.0): g.box(x - .2, 8.4, L(x), x + .2, 8.8, L(x) + 7.9, k.iron, f); g.box(x - .2, 8.4, L(x) + 6.0, x + .2, 16.6, L(x) + 6.3, k.iron, f); k.wall_at(x - .25, 8.3, L(x), x + .25, 8.9, L(x) + 6, f)
     # a boiler to a stretch, its door glows
     x = 6.6 + (i % 2) * 9.0; z = L(x); g.tube([(x, 10.0, z), (x, 10.0, z + 7.6)], 2.1, k.wall[3] if i % 2 else k.pipe[0], f, 18, 1.9, k.iron); g.tube([(x, 10.0, z + 7.6), (x, 10.0, z + 8.6)], 1.3, k.iron, f, 14); k.wall_at(x - 2.0, 8.0, z - .2, x + 2.0, 12.0, z + 8, f); g.box(x - .75, 7.72, z + .8, x + .75, 8.1, z + 2.3, k.iron, f); g.box(x - .55, 7.68, z + 1.0, x + .55, 7.74, z + 2.1, hot, f); k.lamp_at('door', f @ Matrix.Translation((x, 7.0, z + 1.7)), 700, (1.0, .42, .12), .3); g.tube([(x, 8.0, z + 3.4), (x, 6.4, z + 3.4), (x, 6.4, z + .1), (x, 4.0, z + .1)], .3, k.pipe[1], f, 9)
-    k.spot('haunt', x + 1.0, 6.6, z, 0, f); k.steam_at(x + 2.6, 4.0, z, 1.6, 4.5, 1, f); k.wall_at(x - .35, 6.0, z, x + .35, 8.0, z + 3.7, f)
+    k.spot('haunt', x + 1.0, 6.6, z, 0, f); k.steam_at(x + 2.6, 4.0, z, 1.6, 4.5, 1, f); k.wall_at(x - .35, 6.0, z, x + .35, 8.0, z + 3.7, f); k.hum_at('boiler', x, 9.0, z + 2, .9 + .07 * (i % 4), f); i % 2 and k.hum_at('steam', x + 2.6, 4.0, z + 1, .92 + .05 * (i % 5), f); i % 3 == 0 and k.hum_at('pump', 2.0, 13.0, z + 2, .7, f)
     # the roof on trusses, half of it gone; from the hill to over the street
     kit.GROUP = 'works_roof_%d' % i; p = Part('roof'); up = lambda x, y, d=0.0: f @ Vector((x, y, L(x) + 13.6 - (FAR_WALL - y) * .2 + d))
     for x in (1.2, 9.2, 17.2): p.bar(up(x, FAR_WALL), up(x, -4.2), .35, k.rust); p.bar(up(x, FAR_WALL, -2.0), up(x, 1.0, -1.2), .22, k.rust); [p.bar(up(x, y), up(x, y - 2.4, -1.6), .14, k.rust) for y in (16.0, 12.4, 8.8, 5.2)]; p.box(x - .2, 4.95, L(x), x + .2, 5.35, L(x) + 11.2, k.rust, f); k.wall_at(x - .2, 4.95, L(x), x + .2, 5.35, L(x) + 11, f)
@@ -148,7 +148,7 @@ def quiet(k, s):
     for x in [.8 + .62 * q for q in range(36)]:
         for h in (.9, 1.5, 2.1, 2.7, 3.3): z = L(x) + h; on = r.random(); g.box(x, WALL - .03, z, x + .44, WALL + .01, z + .42, k.dark, f); on < .30 and g.box(x + .16, WALL - .07, z + .06, x + .27, WALL - .03, z + .06 + r.uniform(.07, .16), ember, f)
     for x in (4.0, 12.0, 20.0): k.lamp_at('door', f @ Matrix.Translation((x, WALL - .9, L(x) + 2.0)), 95, (1.0, .52, .20), .5)
-    g.box(8.2, IN_ + .05, L(9), 11.6, IN_ + .6, L(9) + .45, k.stone, f); k.wall_at(8.2, IN_ + .05, L(9), 11.6, IN_ + .6, L(9) + .45, f); k.spot('seat', 9.0, IN_ + .33, L(9) + .45, PI, f); i % 2 and k.spot('haunt', 15.4, 2.3, L(15), 0, f); g.done()
+    g.box(8.2, IN_ + .05, L(9), 11.6, IN_ + .6, L(9) + .45, k.stone, f); k.wall_at(8.2, IN_ + .05, L(9), 11.6, IN_ + .6, L(9) + .45, f); k.spot('seat', 9.0, IN_ + .33, L(9) + .45, PI, f); i % 2 and k.spot('haunt', 15.4, 2.3, L(15), 0, f); i % 2 and k.hum_at('drip', 9.0, 1.0, L(9) + 4, .9 + .05 * (i % 4), f); i == 164 and k.hum_at('rest', 20.0, 3.0, L(20) + 2, 1.0, f); g.done()
 
 
 # ---------------------------------------------------------------- the warm terraces
@@ -162,7 +162,7 @@ def terraces(k, s):
     if i in (185, 188): kit.GROUP = 'stall_%d' % i; booth(k, s.put(9.0, -2.75), r, 'GREENS' if i == 185 else 'SOUP')
     leaf = k.__dict__.setdefault('leaf', None) or paint('leaf', (.045, .150, .035), rust=0, rough=.8, metal=0); k.leaf = leaf; pane_ = k.__dict__.setdefault('hothouse', None) or lantern('hothouse', (.24, 1.0, .30), .46); k.hothouse = pane_; grow = k.__dict__.setdefault('grow', None) or glow('grow', (.80, 1.0, .72), 6.0, uneven=0); k.grow = grow
     for n in range(3):
-        kit.GROUP = 'glass_%d_%d' % (i, n); g = Part('terrace'); y, h = tier(n); z = base + h; y1 = y + 8.6; n == 0 and foot(s, g, base - 1.4, k.stone); lower = base - 1 if n == 0 else base + tier(n - 1)[1]; front = WALL if n == 0 else y; strip(s, g, front, front + .8, lower - .5, z - .3, k.wall[(i // 3 + n) % 4]); strip(s, g, front - .15, y1, z - .4, z, k.floor); k.wall_at(0, front, lower - .5, s.long, front + 1.2, z - .3, f); floor(k, s, front - .1, y1, z) if n == 0 else k.wall_at(0, front, z - .6, s.long, y1, z, f)
+        kit.GROUP = 'glass_%d_%d' % (i, n); g = Part('terrace'); y, h = tier(n); z = base + h; y1 = y + 8.6; n == 0 and i % 2 == 0 and k.hum_at('glasshouse', 12.0, 10.0, base + tier(0)[1] + 1, .94 + .04 * (i % 4), f); n == 0 and k.hum_at('fall', 23.3, 5.0, base + 2, .95 + .05 * (i % 3), f); n == 0 and foot(s, g, base - 1.4, k.stone); lower = base - 1 if n == 0 else base + tier(n - 1)[1]; front = WALL if n == 0 else y; strip(s, g, front, front + .8, lower - .5, z - .3, k.wall[(i // 3 + n) % 4]); strip(s, g, front - .15, y1, z - .4, z, k.floor); k.wall_at(0, front, lower - .5, s.long, front + 1.2, z - .3, f); floor(k, s, front - .1, y1, z) if n == 0 else k.wall_at(0, front, z - .6, s.long, y1, z, f)
         ends(k, g, s, GLASS_, front + .1, y1, z); hole = stair_on_wall(k, s, g, 5.0, 8.4, z) if stairs and n == 0 else None; u, v = s.x0(front), s.x1(front); [k.fence(g, [(a, front - .06, z), (b, front - .06, z)], k.rust, f) for a, b in (((u, hole[0]), (hole[1], v)) if hole else ((u, v),))]
         if n == 2: bank(k, g, s, (s.x1(y1), y1), (s.x0(y1), y1), z)
         # the house of glass: a low wall, hoops, a skin that shines, and what grows in it under lamps
@@ -208,7 +208,7 @@ def slot(k, s):
     for x in (a + 2.0, m, b - 2.0): lamp(k, p, f @ Matrix.Translation((x, lane, z + 2.9))); k.lamp_at('door', f @ Matrix.Translation((x, lane, z + 2.7)), 150, (1.0, .62, .30), .2)
     u = f @ place(b, ROW1[0], z, PI); k.sign(p, 1.6, 5.0, 5.4, u, 'ROOMS' if i % 2 else 'BEDS', k.sign_red, out_=1.4); k.sign(p, W - 2.2, 4.6, 6.4, u, 'KARAOKE' if i % 2 else 'NOODLES', violet, out_=1.2); p.done()
     for x, y, yaw in ((a - .8, 7.0, 0), (m + 2, lane, 0), (b - 3, 2.2, 0), (a + 3, 2.0, PI)): k.spot('haunt', x, y, L(x), yaw, f)
-    c = Part('wires'); [string(k, c, (x, ROW1[0] - .3, L(x) + 5.6), (x + 3, OUT_, L(x) + 5.4), f, 5, .5) for x in (a + 2, m + 2)]; [c.box(x - .06, OUT_ - .3, L(x), x + .06, OUT_ - .18, L(x) + 5.5, k.iron, f) for x in (a + 5, m + 5)]; c.done(); g.done()
+    k.hum_at('neon', m, 3.4, z + 5, .96 + .04 * (i % 3), f); k.hum_at('vent', m, lane, z + 5, .8 + .1 * (i % 3), f); c = Part('wires'); [string(k, c, (x, ROW1[0] - .3, L(x) + 5.6), (x + 3, OUT_, L(x) + 5.4), f, 5, .5) for x in (a + 2, m + 2)]; [c.box(x - .06, OUT_ - .3, L(x), x + .06, OUT_ - .18, L(x) + 5.5, k.iron, f) for x in (a + 5, m + 5)]; c.done(); g.done()
 
 
 MORE = {**{i: slope for i in SLOPE}, **{i: rampart for i in DAM}, **{i: heat for i in WORKS}, **{i: quiet for i in ROCKS}, **{i: terraces for i in GLASS_}, **{i: slot for i in SLOT}}

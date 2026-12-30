@@ -21,6 +21,10 @@ const LEAST_AHEAD: float = 0.04
 ## top of a railing?
 const TREAD: float = 0.12
 const LEAST_GAIN: float = 0.004
+## Down a stair the floor falls away by more in a tick than Godot looks for by itself (0.1 m), and whoever ran
+## flew from its head to its foot. It is looked for as far as the steepest floor falls at that speed.
+const LEAST_SNAP: float = 0.1
+const SNAP_BY_WAY: float = 1.15
 
 var _body: CharacterBody3D
 ## Going over an edge takes the round foot of a capsule several ticks, and it
@@ -37,6 +41,7 @@ func move_and_slide() -> void:
 	var was_standing := _body.is_on_floor() or Engine.get_physics_frames() - _climbed_at <= 2
 	var wanted := Vector3(_body.velocity.x, 0.0, _body.velocity.z)
 	var rising := _body.velocity.y
+	_body.floor_snap_length = clampf(wanted.length() * _body.get_physics_process_delta_time() * SNAP_BY_WAY, LEAST_SNAP, MAX_STEP)
 	_body.move_and_slide()
 	if was_standing and _body.is_on_wall() and rising <= 0.0 and wanted.length_squared() > 0.01:
 		_climb(wanted)

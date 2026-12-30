@@ -143,6 +143,9 @@ func _add_gates() -> void:
 		var machine := ExchangeMachine.new()
 		machine.transform = get_place(SCREEN - 0.34, -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)
 		add_child(machine)
+	var vending := VendingMachine.new()
+	vending.transform = get_place(-(SCREEN - 0.44), -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+	add_child(vending)
 
 
 ## The foot of the stairs in the platform's own terms, INF without any.

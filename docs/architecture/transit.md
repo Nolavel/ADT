@@ -262,7 +262,7 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   floodlight by night, and so are the cones and the lights `StreetLights` lends there. It always falls the same way, so it can be baked.
 - **A group whose name begins with `line_` is a line of light** and stays in sight for 9 km (`StreetView.LINE_RANGE`): from the sea one sees
   where the belt runs (`docs/island_belt_plan.md`). Its pieces are a quarter each (`BeltTable`), so nobody walks where the player is not. Every group of a street keeps
-  what it mirrors in instance shader variables: 2730 of 8192 places (`global_shader_variables/buffer_size`, 16 to a place). A floor of kind `pad`
+  what it mirrors in instance shader variables: 3630 of 8192 places (`global_shader_variables/buffer_size`, 16 to a place). A floor of kind `pad`
   in a piece is a place where a hover has landed. Levels of detail have no margins and one middle: with them whoever arrived by tube saw neither.
 - **Wet stone knows what there is to mirror**: the drawing names every lit canopy, sign and shop (`Kit.shine`), and the shader works out
   where a ray from the ground meets the eight that count for most on its group. No screen effect and no reflection

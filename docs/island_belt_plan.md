@@ -48,7 +48,7 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
    - baths, 262-269: four rows of pools down to the ice, people with their feet in them, a bathhouse and its chimney.
 3. **Done, rough.** The other six, `belt_more.py`:
    - lived-in slope, 6-17: a terrace five metres over the street, a few houses on it, washing between them, two stalls of the street below for each
-     stair up. The Shelf before it is as dense as it was: thinning it out is part of step 4;
+     stair up. The Shelf before it (`shelf.py`) is tight for its first 115 m under the tower and has air from there on;
    - rampart, 24-31: a dam with a path along its crest, 200 m between two stairs, snow behind it, nets in the slope above;
    - heat works, 84-90: a hall cut into the hill, four mains, a boiler to every stretch, half a roof, three chimneys that are seen from afar;
    - quiet rock, 161-168: the street goes through the rock for 190 m, open to the sea between pillars. The dead lie in its wall, a light burns for
@@ -56,6 +56,25 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
    - warm terraces, 184-191: three rows of glass, water falls from one to the next. One walks on the first, the upper two are to look at;
    - slot, 280-283: two rows of houses at the foot of a tower. Two of its corners come down into the lane, there it is the other wall.
 4. Finish what Stan keeps after he has walked it.
+
+## The links
+
+Status: **rough drafts, all three can be walked.** Darwin's Gate leads into the caldera in the east; these are the other three, each a way of its own
+kind. The scheme had two tunnels up at 126-190 m with hairpins on the outer slope and a road of 2.7 km over the saddle
+(`island_streets_plan.md`). The belt lies as high as the bottom of the caldera, so the tunnels go straight in from it and need no hairpins.
+
+| | Link | From | To Panama Circle | What it is |
+|---|---|---|---|---|
+| north | **The Warm River** | stretch 39, stop The Rampart | 1000 m | a lava tube 13 m wide with the water of the hot springs down its middle, ankle-deep, on its way to the channel of the belt. Two halls with kitchens, ledges to sleep on where the rock is warm. Then 160 m of cutting between two towers with rooms of tin on its wall, and the spring |
+| west | **Last Light** | stretch 141, between the theatre and the quiet rock | 850 m | a slit 7 m wide and 14 m high, dead straight and level for 700 m. It lies on the spot where the sun goes down in the game: around 18:55 it stands in the end of it and lies along the whole floor and on plates of old brass. At its inner end a pit of twelve rows to sit on |
+| south | **The Red Steps** | the stair of the market, stretch 218 | 810 m | a stair over the saddle at 239 m, under some 110 red gates, a line of red light along its rail that is seen from the ice. A tea house and a gong at the top, two smaller kitchens on the way |
+
+- `tools/street_kit/link_fit.py` finds the lines and writes `link_line.json`, `links.py` draws them, `LinkTable` plans them. If the sun of the game ever
+  sets elsewhere (`environment_lighting_system.gd`), `SUNDOWN` there turns the slit, and it has to be drawn anew.
+- Where they begin the wall of the belt is open: `MOUTHS` in `belt.py`.
+- Learned from: [Roden Crater](https://en.wikipedia.org/wiki/Roden_Crater), James Turrell: a tunnel of 260 m through a volcano, laid on a sunrise;
+  [Fushimi Inari](https://en.wikipedia.org/wiki/Fushimi_Inari-taisha): gates up a hill of 233 m, tea houses where the path turns;
+  [Raufarhólshellir](https://en.wikipedia.org/wiki/Raufarh%C3%B3lshellir): a lava tube at least 10 m high with a walk in it.
 
 ## The carriages
 

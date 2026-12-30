@@ -68,6 +68,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	SaveSystem,                  # ← walks the systems above and moves dictionaries to/from disk; last on purpose
 	ComicEffectSystem,           # ← floating reaction words; pure visual, resolved by group like IncidentRegistry
 	ShotEffectSystem,            # ← muzzle flash + tracer; same group-lookup scheme, same "decoration over an event that already happened"
+	IrisScanEffectSystem,        # ← 1.0 s optical eye-scanner beam from IrisAccess lenses to PersonRig EyeAnchor (player + NPCs)
 	WaySystem,                   # ← paths, decks over the ice, docks; cuts the ground, so it stands before everyone who asks how high that is
 	IslandStreets,               # ← the streets of the island as one sees them: houses, their lights, the air between them
 	LowerDoggerland,             # ← the poorest quarter, on the slope by the first station: houses, lifts to their roofs

@@ -48,6 +48,8 @@ func build(parent: Node3D) -> void:
 	floor_body.set_meta(Underfoot.META, Underfoot.STONE)
 	var steel_body := _make_body("SteelFloors", CollisionLayers.FLOOR)
 	steel_body.set_meta(Underfoot.META, Underfoot.METAL)
+	var wet_body := _make_body("Shallows", CollisionLayers.FLOOR)
+	wet_body.set_meta(Underfoot.META, Underfoot.WATER)
 	var wall_body := _make_body("Plinths", CollisionLayers.WALL)
 	wall_body.add_to_group(&"wall")
 	for plate in _plan.places.size():
@@ -65,7 +67,8 @@ func build(parent: Node3D) -> void:
 				continue
 		var is_steel := _plan.kinds[plate] == DeckPlates.Kind.BRIDGE or is_tilted and _plan.sizes[plate].x < NARROW
 		var thick := 0.3 if is_tilted or is_steel else SLAB
-		DoggerlandKits.add_box(steel_body if is_steel else floor_body, _plan.places[plate].translated_local(Vector3.DOWN * thick * 0.5),
+		var body := wet_body if _plan.kinds[plate] == DeckPlates.Kind.WATER else steel_body if is_steel else floor_body
+		DoggerlandKits.add_box(body, _plan.places[plate].translated_local(Vector3.DOWN * thick * 0.5),
 				Vector3(_plan.sizes[plate].x, thick, _plan.sizes[plate].y))
 	for i in _plan.houses.size():
 		_stand_house(i, wall_body)
@@ -74,6 +77,7 @@ func build(parent: Node3D) -> void:
 	_add_buttresses()
 	parent.add_child(floor_body)
 	parent.add_child(steel_body)
+	parent.add_child(wet_body)
 	parent.add_child(wall_body)
 	for is_steel: bool in _floors:
 		var instance := MeshInstance3D.new()
