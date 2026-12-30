@@ -33,6 +33,8 @@ const WARM: Color = Color("ffe2b8")
 var title: String = ""
 var bench: Seats
 var is_on_ground: bool = false
+## The way in, if it is not straight on from ahead of the bus.
+var way_in: PackedVector3Array = PackedVector3Array()
 
 var _board: Label3D
 var _gates: Node3D = null
@@ -88,6 +90,8 @@ func _ready() -> void:
 ## the ramp.
 func get_approach() -> PackedVector3Array:
 	const FRONT: float = -1.55
+	if not way_in.is_empty():
+		return way_in.duplicate()
 	if not is_on_ground:
 		return PackedVector3Array([global_transform * Vector3(FRONT, 0.0, -8.0)])
 	return PackedVector3Array([

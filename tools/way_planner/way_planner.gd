@@ -113,7 +113,8 @@ func plan_quarters(tree: SceneTree) -> void:
 		for name in quarter.ways:
 			_save(quarter.ways[name], name)
 		_save(quarter.plan, table.FILE)
-	_save(BeltTable.make_airway(), "air_belt")
+	_save(BeltTable.make_airway(false), "air_belt")
+	_save(BeltTable.make_airway(true), "air_belt_back")
 	var belt := BeltTable.get_line()
 	for piece: String in belt["pieces"]:
 		var quarter := QuarterPlanner.new(tree, BeltTable.TITLE % piece.trim_prefix("belt_"), walk)

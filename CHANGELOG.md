@@ -22,6 +22,16 @@ Built a fully diegetic, zero-menu cashless eye-scan vending automat inspired by 
 
 > *Добавлены полностью диегетические вендинговые автоматы XXX века без дублирующих окон-меню (по паттерну `Hoarbound`): за стеклом витрины `2×3` стоят 6 физических продуктов (`Thermo-Udon N-09`, `Kelp Crumb-Block`, `Vermilion Syrup`, `Volt-Sludge 440`, `Abyssal Tuna Pack`, `Spark-Chew Gum`) с ценниками по стратам на полках. Поворот взгляда/головы плавно переводит латунную подсветку ячейки, взгляд головы героя и 3D-подсказку `HoldPrompt` с товара на товар; короткий `Tap [F]` оплачивает через сканер глаза (`EYE ONLY`) и кладёт товар в рюкзак `[I]` (где его можно съесть/выпить на ходу), удержание `Hold [F]` (`0.55 с`) — оплачивает и сразу употребляет на месте. Автоматы установлены в Кальдере у входа `ROOMS` и на конкорсах всех станций метро (`M1–M3`).*
 
+## 2026-12-30 - The other six places, and the way back (`belt-six`)
+
+Rough, like the first four: a terrace of houses, a dam with a path on its crest, a hall of pipes, a street through the rock where the dead lie,
+three rows of greenhouses, a lane between two rows of houses and a tower (`belt_more.py`). The carriages now go both ways. Every stop is an
+island between the two lanes with one rule: the far side clockwise, the near side back. The lanes pass right over their sides of it, for a
+carriage that swung in on its way down crossed the other lane. `Airway.dock_ways` leads people over the bridge.
+`GroundOpenings` no longer leaves splinters of ground between two holes: one of them stopped whoever walked past the baths.
+
+> *На поясе стоят все десять мест, пока грубо. Вагоны ходят в обе стороны: остановка это остров, с дальнего края едут по часовой, с ближнего обратно.*
+
 ## 2026-12-29 - Votive Projection Overhaul: Right-Temple Capsule, Optical Beam & 16-Channel GPU Hologram (`VotiveProjector`)
 
 Replaced the opaque blue `QuadMesh` placeholder with a physically grounded, translucent, GPU-instanced holographic projection system:

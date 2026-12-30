@@ -97,7 +97,7 @@ def wall_house(k, s):
             z = (f * HIGH + GROUND_ - HIGH if f > 0 else f * HIGH) + .95
             if z - .5 < ground or r.random() < .16 or portal and f < 2 and portal[0] - 1.2 < mid < portal[1] + 1.2 and f >= 0: continue
             ww = r.choice((1.1, 1.1, 1.5, 2.1)); xx = x + (w - ww) / 2; g.add([q @ Vector(c) for c in ((xx, .05, z), (xx + ww, .05, z), (xx + ww, .05, z + 1.25), (xx, .05, z + 1.25))], [(0, 1, 2, 3)], k.lit if r.random() < .6 else k.glass); g.box(xx - .16, 0, z - .16, xx + ww + .16, .45, z, k.stone, q); g.box(xx - .16, 0, z + 1.25, xx + ww + .16, .55, z + 1.42, k.stone, q)
-        if j % 3 == 0 and not (i in belt_stops.AT and 5 < mid + w / 2 < 25.5) and not (portal and portal[0] - .8 < mid + w / 2 < portal[1] + .8): h = min(ground, s.under(mid + w / 2, BACK_ - 1.5)) - 1.5; g.prism([(0, h), (2.0, h), (.55, TOP - 2.4), (0, TOP - 2.0)], x - .3, x + .3, k.heavy, q)
+        if j % 3 == 0 and not (portal and portal[0] - .8 < mid + w / 2 < portal[1] + .8): h = min(ground, s.under(mid + w / 2, BACK_ - 1.5)) - 1.5; g.prism([(0, h), (2.0, h), (.55, TOP - 2.4), (0, TOP - 2.0)], x - .3, x + .3, k.heavy, q)
     g.done()
     # the street side: rooms on the ground, three galleries with a door for everybody
     kit.GROUP = 'house_%d' % i; p = Part('house'); f0 = s.x0(FRONT_) + .1; f1 = s.x1(FRONT_) - .1

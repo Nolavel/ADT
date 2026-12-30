@@ -1,7 +1,7 @@
 # The belt: one street round the whole island
 
-Status: **approved by Stan on 2026-12-29. Steps 1 and 2 stand: the ring is closed, and four places are there as rough volumes**; the lived-in
-slope has the draft of the Shelf (`island_streets_plan.md`). A carriage flies round it. The other places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
+Status: **approved by Stan on 2026-12-29. Steps 1 to 3 stand: the ring is closed, and all ten places are there as rough volumes.** Carriages
+fly round it both ways. Step 4 waits for Stan's walk. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
 references from landscape architects and futurists first.
 
 ![Map](concepts/island_streets/belt_map.jpg)
@@ -15,8 +15,8 @@ runs no snow lies, there are baths, greenhouses and people who sleep near it. Th
 
 ## What never changes
 
-Street of 8 m at 92-102 m, the warm channel on the side of the hill, one line of light along the edge, and outside the parapet a hover
-carriage that stops in each of the ten places. The colour of the line says where one is.
+Street of 8 m at 92-102 m, the warm channel on the side of the hill, one line of light along the edge, and outside the parapet hover
+carriages that stop in each of the ten places. The colour of the line says where one is.
 
 ## Ten places, each given by what is there
 
@@ -46,20 +46,32 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
    - pass, 216-220: a market on a spur under a roof that spreads like a fan, three quays with hovers, a stair to where the road over the
      saddle will come down. It leaves the head of the stair to the side, or whoever runs down the hill goes down the stair in one leap;
    - baths, 262-269: four rows of pools down to the ice, people with their feet in them, a bathhouse and its chimney.
-3. The other six. The draft on the Shelf becomes part of the lived-in slope and is thinned out.
+3. **Done, rough.** The other six, `belt_more.py`:
+   - lived-in slope, 6-17: a terrace five metres over the street, a few houses on it, washing between them, two stalls of the street below for each
+     stair up. The Shelf before it is as dense as it was: thinning it out is part of step 4;
+   - rampart, 24-31: a dam with a path along its crest, 200 m between two stairs, snow behind it, nets in the slope above;
+   - heat works, 84-90: a hall cut into the hill, four mains, a boiler to every stretch, half a roof, three chimneys that are seen from afar;
+   - quiet rock, 161-168: the street goes through the rock for 190 m, open to the sea between pillars. The dead lie in its wall, a light burns for
+     some. Nothing is sold there;
+   - warm terraces, 184-191: three rows of glass, water falls from one to the next. One walks on the first, the upper two are to look at;
+   - slot, 280-283: two rows of houses at the foot of a tower. Two of its corners come down into the lane, there it is the other wall.
 4. Finish what Stan keeps after he has walked it.
 
-## The carriage
+## The carriages
 
-One lane outside of the parapet, 7.7 km, eight carriages, the next one in 100 seconds, once round in 13.5 minutes. It goes one way, with the
-hill on its right, for there its doors are: Darwin's Gate, the slot, the baths, the pass, warm terraces, quiet rock, sunset steps, heat works,
-the wall, the rampart, the shelf. In the wall one gets to it through an opening of the house, over the baths and the market it flies past.
+Two lanes outside of the parapet, nine metres apart, 7.8 km, eight carriages on each, the next one in 100 seconds, once round in 13.5 minutes.
+All doors are on the right. **Clockwise** flies on the side of the sea with the hill on its right, **back** on the side of the street with the
+sea on its right. So one island lies between them at every stop, and there is one rule for all eleven: over the bridge, then the far side goes
+clockwise, the near side goes back. The boards over the island say so and name the next stop: pale is clockwise, blue is back, and so are the
+edges of the island and the carriages themselves. Clockwise: Darwin's Gate, the slot, the baths, the pass, warm terraces, quiet rock, sunset
+steps, heat works, the wall, the rampart, the shelf.
 
-- `tools/street_kit/belt_lane.py` finds the lane between the hill, the towers and what stands on the belt, and where one can come down. With two
+- `tools/street_kit/belt_lane.py` finds the lanes between the hill, the towers and what stands on the belt. Over a stop they are already where the
+  two sides of its island are, so a carriage only goes down there: one that swung in from farther out crossed the lane of the other. With two
   numbers behind it, it says which stretches between them have room for a stop.
-- `belt_stops.py` draws the platforms. `BeltTable.make_airway()` makes an `Airway` of it, and everything else is the bus: `Dock`, fares,
-  passengers, voice, a seat at the controls. After a change of the lane: the pieces whose stops have moved, then `plan_ways_cli.gd -- quarters`.
-- What it looks like: `tools/coachwork/bus.py -- belt`, the body of the bus with a roof of glass over its front.
+- `belt_stops.py` draws the islands. `BeltTable.make_airway()` makes an `Airway` of each lane, and everything else is the bus: `Dock`, fares,
+  passengers, voice, a seat at the controls. After a change of the lanes: the pieces whose stops have moved, then `plan_ways_cli.gd -- quarters`.
+- What they look like: `tools/coachwork/bus.py -- belt`, the body of the bus with a roof of glass over its front.
 
 ## Whom it learns from
 
