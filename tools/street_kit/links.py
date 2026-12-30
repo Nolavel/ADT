@@ -176,9 +176,9 @@ def pit(k, s):
     f = flat(s); L = s.long; a, b = level(s, 0), level(s, L); h = (b - a) / ROWS; d = L / ROWS; run = d - 1.3; C = 2.0
     for j in range(ROWS):
         kit.GROUP = 'pit_%d' % (j // 4); g = Part('row'); z = a + h * j; x = d * j; e = x + d
-        for u, v in ((-PIT, -C), (C, PIT)): g.box(x, u, z - h - .4, e, v, z, k.stone, f); k.floor_at('stone', x, u, e, v, z, f); k.wall_at(e, u, z - .3, e + .3, v, z + h - .02, f); g.box(e - .7, u + .6, z, e, v - .6, z + .45, k.wood, f); k.wall_at(e - .7, u + .6, z, e, v - .6, z + .45, f)
+        for u, v in ((-PIT, -C), (C, PIT)): g.box(x, u, z - h - .4, e, v, z, k.stone, f); k.floor_at('stone', x, u, e, v, z, f); k.wall_at(e, u, z - .3, e + .3, v, z + h - .02, f); g.box(e - 1.3, u + .6, z, e - .7, v - .6, z + .45, k.wood, f); k.wall_at(e - 1.3, u + .6, z, e - .7, v - .6, z + .45, f) # room behind it: whoever sits with his back in a wall is pushed through it
         g.box(x, -C, z - h - .4, e, C, z, k.paving, f); k.floor_at('stone', x, -C, x + 1.32, C, z, f); k.steps(g, f @ Vector((x + 1.3, 0, z)), f @ Vector((e, 0, z + h)), 2 * C, k.stone, k.link_sun if j % 3 == 0 else k.pale)
-        for y in (-9.0, -6.0, 5.0, 8.5): s.r.random() < .55 and k.spot('seat', e - .35, y, z + .45, PI / 2, f)
+        for y in (-9.0, -6.0, 5.0, 8.5): s.r.random() < .55 and k.spot('seat', e - 1.0, y, z + .45, PI / 2, f)
         for e_ in (1, -1): bank(k, g, s, (e, PIT) if e_ > 0 else (x, -PIT), (x, PIT) if e_ > 0 else (e, -PIT), z); j % 3 == 1 and k.bulb(g, 0, 3.0, f @ place(x + d / 2, e_ * PIT, z, PI if e_ > 0 else 0), watts=420)
         g.done()
     # the wall round the end of the slit, and what closes the pit above
