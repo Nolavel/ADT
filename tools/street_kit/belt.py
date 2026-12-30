@@ -47,6 +47,7 @@ def street(k, s, bay, pipe=True, steam=True):
     # the pipe of the city, on brackets over the channel
     if pipe: g.tube([(s.x0(WALL - .35), WALL - .35, .62 + s.z(s.x0(WALL - .35))), (s.x1(WALL - .35), WALL - .35, .62 + s.z(s.x1(WALL - .35)))], .24, k.pipe[1], s.at, 9, 4.0, k.iron); [g.box(x - .08, WALL - .7, s.z(x) - .1, x + .08, WALL + .1, s.z(x) + .4, k.iron, s.at) for x in (2.5, 8.5, 14.5, 20.5)]
     if pipe: k.wall_at(0, WALL - .62, -.2, s.long, WALL, .86, s.tilted)
+    s.i % 2 == 0 and k.hum_at('stream', 12.0, IN_ + .8, s.z(12), .92 + .16 * ((s.i * 7) % 5) / 4, s.at)
     if s.i % 2 and steam: k.steam_at(*(s.at @ Vector((10.0, IN_ + .7, s.z(10) - .1))), 1.5, 2.6, 0, Matrix.Identity(4))
     g.done()
 

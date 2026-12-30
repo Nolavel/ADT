@@ -83,6 +83,7 @@ SELLS = {52: 'TEA', 54: 'WIRE', 57: 'BROTH', 59: 'BOOTS', 62: 'NOODLES', 64: 'PA
 
 
 def wall_house(k, s):
+    s.i in PORTALS and k.hum_at('nets', 10.0, -9.0, s.z(10) + 5, .84, s.at); s.i in UP and k.hum_at('vent', 6.0, -3.0, s.z(6) + 4, .9, s.at)
     i, r = s.i, random.Random(5100 + s.i); portal = (7.0, 17.0) if i in PORTALS else None; street(k, s, None); hill_side(k, s, posts=False); place_ = line_of(LINE['place'][i])
     # its mass, and the side that takes the wind: small deep windows and buttresses
     kit.GROUP = 'line_hull_%d' % (i // 2); g = Part('hull'); m = k.wall[(i // 6) % 4]; foot = min(s.under(x, BACK_ - .6) for x in (0, 6, 12, 18, 24)) - 1.5; foot = min(foot, -2); sides = [(None, portal[0]), (portal[1], None)] if portal else [(None, None)]; low = GROUND_ + HIGH if portal else GROUND_
@@ -168,6 +169,7 @@ Y1, Y2 = 6.0, 6.0 + ROWS * DEEP_ + 2.2; Y3 = Y2 + ROWS * DEEP_; Y4 = Y3 + 3.4; Z
 
 
 def theatre(k, s):
+    s.i in (113, 115) and k.hum_at('canvas', 12.0, -9.0, s.z(12) + 5, .9 + .1 * (s.i % 4 == 3), s.at)
     i, r = s.i, random.Random(1120 + s.i); f = flat(s); pink = line_of(LINE['place'][i]); street(k, s, None, pipe=False); aisles = (5.0, 19.0)
     if i == STAND[0]: pipe_dives(k, s, s.x0(WALL), 1)
     if i == STAND[-1]: pipe_dives(k, s, s.x1(WALL), -1)
@@ -227,6 +229,7 @@ MARKET = {216: ((3.0, 10.4, 'SALT'), (8.2, 10.4, None), (13.4, 10.4, 'ROPE'), (5
 
 
 def market(k, s):
+    s.i in (216, 218, 220) and k.hum_at('canvas', 12.0, 2.0, s.z(12) + 9, .84 + .05 * (s.i - 216), s.at)
     i, r = s.i, random.Random(2160 + s.i); f = flat(s); yellow = line_of(LINE['place'][i]); street(k, s, None, pipe=False); L = lambda x: level(s, x)
     if i == HALL[0]: pipe_dives(k, s, s.x0(WALL), 1)
     if i == HALL[-1]: pipe_dives(k, s, s.x1(WALL), -1)
@@ -312,7 +315,7 @@ def baths(k, s):
     i, r = s.i, random.Random(2620 + s.i); f = flat(s); teal = line_of(LINE['place'][i]); has = i in HOUSES_; k.pool = getattr(k, 'pool', None) or flow('pool', .06, (.016, .125, .120)); street(k, s, None, pipe=not has)
     if i == HOUSES_[0]: pipe_dives(k, s, s.x0(WALL), 1)
     if i == HOUSES_[-1]: pipe_dives(k, s, s.x1(WALL), -1)
-    if has: bathhouse(k, s, i)
+    if has: bathhouse(k, s, i); k.hum_at('steam', 12.0, 8.0, s.z(12) + 4, .9 + .15 * (i % 2), s.at)
     else: hill_side(k, s)
     way = DOWNS.get((i, 0)); gap = [(way + 3.4, way + 5.0)] if way else []; kit.GROUP = 'belt_%d' % (i // 2); p = Part('parapet'); sea_parapet(k, s, p, gap); strip(s, p, OUT_ - .5, OUT_, deep_of(0) - .6, -.3, k.stone); p.done(); kit.GROUP = 'line_%d' % (i // 4); p = Part('line')
     for a, b in ((None, gap[0][0]), (gap[0][1], None)) if gap else ((None, None),): s.slab(p, OUT_, OUT_ + .07, .58, .80, teal, a, b); s.slab(p, OUT_ - .47, OUT_ - .35, .40, .80, teal, a, b)
@@ -324,7 +327,7 @@ def baths(k, s):
 def pools(k, s, n, r, teal):
     i = s.i; f = flat(s); y0, y1, z = edge_of(n), edge_of(n + 1), deep_of(n); below = n + 1 in rows_at(i); kit.GROUP = 'pools_%d_%d' % (i, n); g = Part('pools'); ya, yb = y0 - 2.6, y1 + 1.6; a, b = max(s.x0(ya), s.x0(yb)) + 1.3, min(s.x1(ya), s.x1(yb)) - 1.3
     strip(s, g, ya, y0, z - .4, z, k.paving); strip(s, g, y1, yb, z - .4, z, k.paving); strip(s, g, yb, ya, z - .4, z, k.paving, None, a); strip(s, g, yb, ya, z - .4, z, k.paving, b, None)
-    floor(k, s, ya, y0, z); floor(k, s, y1, yb, z); floor(k, s, yb, ya, z, None, a); floor(k, s, yb, ya, z, b, None); floor(k, s, yb, ya, z - .85, a, b)
+    floor(k, s, ya, y0, z); floor(k, s, y1, yb, z); floor(k, s, yb, ya, z, None, a); floor(k, s, yb, ya, z, b, None); floor(k, s, yb, ya, z - .85, a, b, 'water'); k.hum_at('pool', (a + b) / 2, (ya + yb) / 2, z, .88 + .06 * ((i + n) % 5), f); n and i % 2 == 0 and k.hum_at('fall', 13.4, y0, z + 1, 1.1 + .08 * n, f)
     for x0, u, x1, v in ((a - .25, yb - .25, b + .25, yb), (a - .25, ya, b + .25, ya + .25), (a - .25, yb, a, ya), (b, yb, b + .25, ya)): g.box(x0, u, z - 1.2, x1, v, z + .015, k.pale, f); k.wall_at(x0, u, z - 1.2, x1, v, z - .08, f)
     # What one wades through is a group of its own: check_ways_cli.gd knows it by its name.
     here = kit.GROUP; kit.GROUP = 'pools_water_%d_%d' % (i, n); w = Part('water'); w.add([f @ Vector(v) for v in ((a, yb, z - .12), (b, yb, z - .12), (b, ya, z - .12), (a, ya, z - .12))], [(0, 1, 2, 3)], k.pool); m = (ya + yb) / 2; e = b; kit.FLIGHTS.append(('steps', f @ Vector((e - 1.9, m, z - .85)), f @ Vector((e, m, z)), 2.4))

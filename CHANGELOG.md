@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - What the belt sounds like (`belt-sound`)
+
+Fifteen loops and steps in water, out of CC0 records and arithmetic (`make_sounds.py`, `docs/CREDITS.md`): warm water beside the street all the way
+round, and for every place and each of the three ways into the caldera something of its own, from the boilers to the breath of the slit. The tunnels
+have ceilings that throw an echo, and under rock the hum of the city steps back 13 dB. Measured at seventeen places with and without.
+
+> *У кольца свой звук: тёплая вода вдоль всей улицы, котлы, теплицы, сети на ветру, капель и редкая чаша в тихой скале, гул закатной щели.
+> Под горой город почти не слышно, в воде шаги хлюпают.*
+
 ## 2026-12-30 - Optical Iris-Scanner Beam (`IrisScanEffectSystem` + `PersonRig.EyeAnchor`)
 
 Added a universal, non-blocking `1.0 s` optical retinal-scan ray from every `IrisAccess` lens in the city straight to any character's eyes (player and nearby NPCs):

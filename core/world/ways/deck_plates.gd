@@ -9,7 +9,7 @@ extends Resource
 class_name DeckPlates
 
 ## The last two only in a QuarterPlan: a flight of steps, and a roof somebody else draws.
-enum Kind { SQUARE, APRON, BRIDGE, PAD, DOCK, STEPS, ROOF }
+enum Kind { SQUARE, APRON, BRIDGE, PAD, DOCK, STEPS, ROOF, WATER }
 
 const CELL: float = 60.0
 

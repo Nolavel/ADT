@@ -52,7 +52,7 @@ def river(k, s, p, ya=RIVER):
     """The water in the middle, its two edges, a line of light under either, and steam."""
     s.slab(p, -ya, ya, -.6, -.10, k.water)
     for e in (1, -1): u, v = sorted((e * ya, e * (ya + .25))); s.slab(p, u, v, -.6, .02, k.stone); u, v = sorted((e * (ya - .09), e * ya)); s.slab(p, u, v, -.12, -.06, k.link_teal)
-    k.floor_at('stone', -.2, -ya, s.long + .2, ya, -.18, s.tilted); s.i % 2 and k.steam_at(*(s.at @ Vector((s.long * .4, 0, s.z(s.long * .4) - .4))), 2.6, 3.4, 0, Matrix.Identity(4))
+    k.floor_at('water', -.2, -ya, s.long + .2, ya, -.18, s.tilted); k.hum_at('river', s.long / 2, 0, s.z(s.long / 2), .9 + .05 * (s.i * 3 % 5), s.at); s.i % 2 and k.steam_at(*(s.at @ Vector((s.long * .4, 0, s.z(s.long * .4) - .4))), 2.6, 3.4, 0, Matrix.Identity(4))
 
 
 def plank(k, s, p, x, ya=RIVER):
@@ -74,6 +74,8 @@ def tube(k, s):
     for j in range(5):
         t0, t1 = j / 5, (j + 1) / 5; R = min(wide(i) + (wide(i + 1) - wide(i)) * t for t in (t0, t1)) * .97
         for e in (1, -1): u, v = sorted((e * (R - .3), e * (R + 1.2))); xs = [s.x0(e * R) + (s.x1(e * R) - s.x0(e * R)) * t for t in (t0, t1)]; k.wall_at(xs[0] - .3, u, -.5, xs[1] + .3, v, 5.0, s.tilted)
+    k.wall_at(0, -6.0, 6.4, L, 6.0, 7.4, s.tilted) # nobody gets there, but an echo does
+    i % 3 == 1 and k.hum_at('drip', L * .5, 3.0, s.z(L * .5) + 4, .88 + .06 * (i % 4), s.at)
     # light: paper lamps on a wire over the water, their light on the banks
     a, b = 1.0, L - 1.0; z0, z1 = s.z(a) + 5.0, s.z(b) + 5.0; string(k, g, (a, -1.2 if i % 2 else 1.2, z0), (b, 1.2 if i % 2 else -1.2, z1), s.at, 5, .6); [k.lamp_at('door', s.at @ Matrix.Translation((x, y, s.z(x) + 3.6)), 850, (1.0, .62, .30), .25) for x, y in ((L * .28, .6), (L * .74, -.6))]
     if i % 4 == 2: plank(k, s, g, L / 2)
@@ -100,7 +102,7 @@ def cut(k, s):
         for e in (1, -1): u, v = sorted((e * 5.3, e * (W + 1.5))); g.box(-.9, u, a - .5, .3, v, a + 6.4, k.stone, f); k.wall_at(-.9, u, a - .5, .3, v, a + 6.3, f)
         g.box(.3, -5.3, a + 6.0, .42, 5.3, a + 6.18, k.link_teal, f); board(k, g, f @ Matrix.Translation((.5, 0, a + 6.7)) @ Matrix.Rotation(-PI / 2, 4, 'Z'), 'THE WARM RIVER', 7.0)
     if last: # the spring
-        q = s.put(L - 7.0, 0); g.box(-.2, -RIVER - .3, -.6, 7.1, RIVER + .3, .02, k.stone, q); k.floor_at('stone', -.2, -RIVER - .3, 7.1, RIVER + .3, .02, q); g.box(-.5, -RIVER, -.6, .2, RIVER, .7, k.stone, q); g.box(-.6, -1.3, -.2, -.5, 1.3, .55, k.fall, q); k.wall_at(-.5, -RIVER, -.6, .2, RIVER, .7, q); k.steam_at(-1.9, 0, 0, 4.2, 6.0, 1, q)
+        q = s.put(L - 7.0, 0); g.box(-.2, -RIVER - .3, -.6, 7.1, RIVER + .3, .02, k.stone, q); k.floor_at('stone', -.2, -RIVER - .3, 7.1, RIVER + .3, .02, q); g.box(-.5, -RIVER, -.6, .2, RIVER, .7, k.stone, q); g.box(-.6, -1.3, -.2, -.5, 1.3, .55, k.fall, q); k.wall_at(-.5, -RIVER, -.6, .2, RIVER, .7, q); k.steam_at(-1.9, 0, 0, 4.2, 6.0, 1, q); k.hum_at('fall', -.6, 0, .4, 1.15, q); k.hum_at('pool', -2.5, 0, 0, .9, q)
     for x, e in ((4.0, 1), (14.0, -1)): k.lampost(g, 0, 0, s.put(x, e * (W - .7), 0, PI if e > 0 else 0), 4.8, 1.6)
     if i % 3 == 1: plank(k, s, g, L * .5)
     g.done(); kit.GROUP = 'cut_house_%d' % i
@@ -146,7 +148,7 @@ def slit(k, s):
     g.box(0, -.35, 0, L, .35, .02, k.water, q); [g.box(0, min(e * .35, e * .42), 0, L, max(e * .35, e * .42), .03, k.link_sun, q) for e in (1, -1)] # a thread of water down the middle, for the sun to lie on
     if hall:
         for e in (1, -1):
-            u, v = sorted((e * W, e * (W + w))); g.box(0, u, -.5, L, v, 6.2, k.basalt, q); k.wall_at(0, u, -.5, L, v, 6, q); u, v = sorted((e * HALF_, e * (W + w))); g.box(0, u, 6.0, L, v, 6.6, k.stone, q); g.prism([(e * HALF_, 6.4), (e * (HALF_ + .5), 6.4), (e * 2.1, HIGH), (e * 1.6, HIGH)], 0, L, k.basalt, q)
+            u, v = sorted((e * W, e * (W + w))); g.box(0, u, -.5, L, v, 6.2, k.basalt, q); k.wall_at(0, u, -.5, L, v, 6, q); u, v = sorted((e * HALF_, e * (W + w))); g.box(0, u, 6.0, L, v, 6.6, k.stone, q); k.wall_at(0, u, 6.0, L, v, 6.6, q); g.prism([(e * HALF_, 6.4), (e * (HALF_ + .5), 6.4), (e * 2.1, HIGH), (e * 1.6, HIGH)], 0, L, k.basalt, q)
             for x in (0.0, L - .5): u, v = sorted((e * HALF_, e * (W + w))); g.box(x, u, -.5, x + .5, v, 6.2, k.basalt, q); k.wall_at(x, u, -.5, x + .5, v, 6, q)
             for x in (6.6, 13.4): k.column(g, x, e * (HALF_ + .5), 0, 5.4, q, .4); k.wall_at(x - .5, e * HALF_ + min(0, e), 0, x + .5, e * HALF_ + max(0, e), 5.4, q)
             for x in (5.0, 13.6): booth(k, s.put(x + (3.4 if e > 0 else 0) - 1.7, e * (W - 1.4), 0, PI if e > 0 else 0), s.r, NAMES_[(i + int(x) + (e > 0)) % len(NAMES_)])
@@ -157,7 +159,8 @@ def slit(k, s):
             # plates of old brass between the frames: they carry the light on
             for x in (3.2, 8.0, 12.8): u, v = sorted((e * (HALF_ - .06), e * HALF_)); s.r.random() < .8 and g.box(x, u, 1.6, x + 4.2, v, 5.8 + s.r.choice((0, 1.2, 2.0)), k.gold, q)
             u, v = sorted((e * (HALF_ - .55), e * HALF_)); g.box(3.0, u, 0, 9.0, v, .45, k.stone, q); k.wall_at(3.0, u, 0, 9.0, v, .45, q); (i + e) % 3 == 0 and k.spot('seat', 6.0, e * (HALF_ - .3), .45, PI if e > 0 else 0, q)
-    g.box(0, -1.6 - w, HIGH, L, 1.6 + w, HIGH + w, k.basalt, q)
+    g.box(0, -1.6 - w, HIGH, L, 1.6 + w, HIGH + w, k.basalt, q); k.wall_at(0, -HALF_ - 1, HIGH, L, HALF_ + 1, HIGH + 1, q)
+    i % 4 == 1 and k.hum_at('slit', L / 2, 0, 9, .97 + .02 * (i % 3), q); i % 5 == 3 and k.hum_at('drip', L / 2, 2.5, 6, .8 + .05 * (i % 4), q)
     # a frame to every stretch, its inner edge burns: seen from the end they are one star
     for e in (1, -1): inner = lambda d: [(e * (HALF_ - d), 0), (e * (HALF_ - d), 8.5), (e * (1.6 - d * .6), HIGH - d)]; a, b = inner(0), inner(.42); g.prism(a + b[::-1], 0, .7, k.stone, q); c = inner(.46); g.prism(b[:2] + c[:2][::-1], .25, .45, k.link_sun, q); g.prism(b[1:] + c[1:][::-1], .25, .45, k.link_sun, q)
     g.box(0, -1.4, HIGH - .45, .7, 1.4, HIGH, k.stone, q)
@@ -202,7 +205,7 @@ def red(k, s):
         for e in (1, -1): p.tube([(x, e * y, z - 1.5), (x, e * y * .985, z + 4.9)], .19, k.gate_red, f, 8); p.box(x - .24, e * y - .24, z - 1.5, x + .24, e * y + .24, z + .55, k.dark, f); k.wall_at(x - .2, e * y - .2, z - 1, x + .2, e * y + .2, z + 4, f)
         p.box(x - .20, -y - .75, z + 4.82, x + .20, y + .75, z + 5.18, k.gate_red, f); p.box(x - .26, -y - .95, z + 5.18, x + .26, y + .95, z + 5.35, k.dark, f); p.box(x - .11, -y, z + 4.22, x + .11, y, z + 4.48, k.gate_red, f)
         if (i + j) % 2 == 0: lamp(k, p, f @ Matrix.Translation((x, 0, z + 3.75)), .34); k.lamp_at('door', f @ Matrix.Translation((x, 0, z + 3.0)), 240, (1.0, .50, .24), .2)
-    p.done(); kit.GROUP = 'line_red_%d' % (i // 4); p = Part('line')
+    i % 3 == 1 and k.hum_at('gates', s.long / 2, 0, at(s.long / 2) + 4, .88 + .07 * (i % 4), f); p.done(); kit.GROUP = 'line_red_%d' % (i // 4); p = Part('line')
     for u, v, za, zb in cuts:
         for e in (1, -1) if s.kind != 'rest' else (-1,): x, w = (s.x0(e * STEP_W) if u is None else u), (s.x1(e * STEP_W) if v is None else v); w - x > .1 and p.bar((x, e * (STEP_W + .16), za + 1.12), (w, e * (STEP_W + .16), zb + 1.12), .09, k.link_red, f)
     p.done()
@@ -217,6 +220,7 @@ def rest(k, s, top):
     for u, v in ((s.x0(y0), a), (b, s.x1(y0))): v - u > .1 and bank(k, g, s, (v, y0), (u, y0), z)
     booth(k, f @ place(m + 1.7, y1 - 1.6, z, PI), s.r, 'TEA' if top else s.r.choice(('EGGS', 'SOUP'))); g.box(a + .5, y0 + 1.6, z, a + 1.0, y0 + 4.0, z + .45, k.wood, f); k.wall_at(a + .5, y0 + 1.6, z, a + 1.0, y0 + 4.0, z + .45, f); k.spot('seat', a + .75, y0 + 2.8, z + .45, -PI / 2, f)
     k.lampost(g, 0, 0, f @ place(b - .7, y0 + 1.0, z, PI / 2), 4.6, 1.5); k.spot('haunt', b - 1.6, y0 + 2.4, z, PI, f)
+    top and k.hum_at('teahouse', m, y1 - 2.4, z + 2.4, 1.0, f)
     if top: # a gong between two posts, and the name of the place
         q = f @ place(b - 1.3, y1 - 5.4, z, 0); [g.box(-.12, e - .12, 0, .12, e + .12, 3.4, k.gate_red, q) for e in (-1.2, 1.2)]; g.box(-.16, -1.7, 3.3, .16, 1.7, 3.6, k.gate_red, q); g.tube([(-.05, 0, 2.0), (.05, 0, 2.0)], .8, k.gold, q, 18); k.wall_at(-.2, -1.3, 0, .2, 1.3, 3.4, q); board(k, g, f @ place(m, y1 - .4, z + 4.2, 0), 'THE RED STEPS', 5.0, k.link_red)
     g.done()

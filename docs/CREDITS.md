@@ -124,6 +124,10 @@ itself, where there is a licence in it. Nobody has to be named; they are, with t
 | Crowd Shouting/Speaking Ambience | StarNinjas | <https://opengameart.org/content/crowd-shoutingspeaking-ambience> |
 | Scifi City - Ambient Loop | TinyWorlds | <https://opengameart.org/content/scifi-city-ambient-loop> |
 | Storm Arwen 2022 | Tsorthan Grove | <https://opengameart.org/content/storm-arwen-2022> |
+| 100 CC0 SFX | rubberduck | <https://opengameart.org/content/100-cc0-sfx> |
+| Dripping water loop | Independent.nu, submitted by qubodup | <https://opengameart.org/content/dripping-water-loop> |
+| Steam release sounds | XilliX | <https://opengameart.org/content/steam-release-sounds> |
+| Steam boiler sound loop | bart | <https://opengameart.org/content/steam-boiler-sound-loop> |
 | Underwater or space engine rumble | gmason | <https://opengameart.org/content/underwater-or-space-engine-rumble> |
 
 ### Voices
