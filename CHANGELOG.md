@@ -20,6 +20,15 @@ Added a two-tier elastic fisheye radial selector on `[Tab]` in ADT's Blackrock t
 
 > *Добавлено двухуровневое эластичное радиальное колесо снаряжения и провизии по удержанию `[Tab]` ([`QuickWheel`](ui/quick_wheel/quick_wheel.gd)) в стилистике Blackrock (рваная индийская тушь, тёплая бумага, латунь и 48-делений часовая шкала). Короткий тап `[Tab]` сохраняет мгновенное достать/убрать, а удержание плавно замедляет время (`0.25×`), раскрывает Вотив на виске и открывает фишай-кольцо: Tier 1 раздувает наведённый сектор с живой сводкой в центре (`5 / 8`, `+12H FOOD`, `EYE`), а увод мыши дальше в Tier 2 раскрывает внешние пилюли поддействий с янтарно-латунным ореолом (`DRAW / RELOAD / HOLSTER`, реальные снэки/напитки из рюкзака, стойка/плечо камеры, `PACK [I] / ATLAS [M]`).*
 
+## 2026-12-31 — pipilazio ordinata PO-23 (Codex, coachwork)
+
+Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
+The GLB keeps both rising doors, linked steps and rotors. The preview has no slot access.
+Compare the export in Blender and capture twelve views in Godot, including the open threshold.
+Normal play still uses Blackrock.
+
+> *В сцене F6 купе стоит на причале. Можно обойти кузов и открыть обе двери по очереди. Сохранения отключены.*
+
 ## 2026-12-30 - Less to do for a weak machine (`weak-machine`)
 
 After the first measurement on a laptop (about 3 FPS). Scripts were nine tenths of what the processor does without drawing: people now decide,
