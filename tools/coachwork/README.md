@@ -210,6 +210,10 @@ The four wheelhouses gain fixed ribs, guards and paired return lines. The lift
 units stay at the parked angle. The heavier tread spars fold below the recessed
 floor. For this flat-dock trial the parked origin is 300 mm above the deck,
 120 mm below the Blackrock ride height. The car is stationary during the take.
+Hide a `Trunnion` hierarchy to inspect its fixed liner. The guards follow the
+bore, 34 mm below the bearing axis. The bay check encloses the duct and fork
+in a sphere about the trunnion, measures its distance to the fixed trim and
+rejects trim that intersects the body shell.
 
 `driver_pose.py` solves limbs at their bind lengths against ankle and hand targets.
 `boarding.py` bakes the pose and retimes the left leaf, pawl and step. The right

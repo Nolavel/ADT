@@ -127,14 +127,33 @@ def shadow(tree,start,end):
     return tree.ray_cast(start,ray.normalized(),ray.length)[0] is not None
 
 
+def check_bay(key):
+    # Duct and fork rotate about the same centre. The outermost vertex
+    # bounds the whole assembly under any combination of the two angles.
+    pivot = objects['Trunnion '+key]
+    centre = pivot.matrix_world.translation
+    assert (objects['Duct '+key].matrix_world.translation-centre).length < .00001
+    radius = max(np.linalg.norm(geometry(o)[0]-np.asarray(centre),axis=1).max()
+                 for o in pivot.children_recursive if o.type in {'MESH','CURVE'})
+    liner = objects['Arch shield '+key]
+    fixed = Part(None,[(o.name,*geometry(o)) for o in liner.children_recursive
+                       if o.type in {'MESH','CURVE'}])
+    _,_,index,distance = fixed.tree.find_nearest(centre)
+    gap = distance-radius
+    print(key,'bay to rotating envelope (mm)',round(float(gap)*1000,2),fixed.names[index],flush=True)
+    assert gap>.003 and not shell.overlap(fixed.tree), key
+
+
+shell = BVHTree.FromObject(objects['Pressing Fixed'],deps)
+assert objects['Pressing Fixed'].matrix_world.is_identity
+for station in ('FL','FR','RL','RR'):
+    check_bay(station)
 parts = indices()
 print('Indexed triangles',sum(len(a.names) for a in parts.values()),flush=True)
 hits, contacts, obscured = defaultdict(set),defaultdict(set),defaultdict(set)
 pulses, reach, headroom, stand, dock, rise = [],[],[],[],[],[]
 radius = .38763407  # CollisionPlayer
 arc = abs(leaf.location.x)+np.linalg.norm(parts[leaf].vertices[:,[0,2]],axis=1).max()
-shell = BVHTree.FromObject(objects['Pressing Fixed'],deps)
-assert objects['Pressing Fixed'].matrix_world.is_identity
 seen = set()
 sole = defaultdict(list)
 flex = defaultdict(list)

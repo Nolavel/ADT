@@ -87,23 +87,30 @@ label('PO  21',(-.041,-.148,-.016),.018,ink,bag)
 
 
 def wheelhouse(key, side, y):
-    # Fixed radial ribs follow the inner arc outside the swept trunnion.
-    root = pivot('Arch shield '+key,(side*.736,y,.375))
-    for i in range(-3,4):
-        arm = pivot('Recess rib',(0,0,0),root,(-i*.293,0,0))
-        box('Cradle rib',(0,0,.5),(.153,.042,.061),steel,.012,arm)
-        box('Rib facing',(side*.073,0,.5),(.016,.026,.035),black,.004,arm)
-        drum('Keeper',(side*.082,0,.5),.009,.007,chrome,arm,X,.001,6)
-    for j in range(-4,4):
-        arm = pivot('Duct liner',(0,0,0),root,(-(j+.5)*.293,0,0))
-        box('Heat guard',(-side*.007,0,.534),(.159,.158,.022),crash,.006,arm)
-    for x,m in [(.056,copper),(.015,black)]:
-        line = [(x*side,.444*sin(j*.032),.444*cos(j*.032)) for j in range(-36,37)]
-        pipe('Return manifold',[line],.011,m,root)
+    # Build out from the actual blind wall (|X|=.662). The well axis is
+    # 34 mm below the trunnion. Keep the liner concentric with the bore.
+    root = pivot('Arch shield '+key,(side*.662,y,.375))
+    bore = pivot('Duct liner',(0,0,-.034),root)
+    for j in range(-6,7):
+        panel = pivot('Heat sector',(0,0,0),bore,(-j*.229,0,0))
+        box('Heat guard',(side*.081,0,.432),(.158,.095,.015),crash,.006,panel)
+        box('Guard lip',(side*.154,0,.422),(.015,.093,.011),steel,.003,panel)
+        for k in (-1,1):
+            drum('Liner fastener',(side*.143,k*.031,.422),.005,.01,chrome,panel,zero,.001,6)
+    for j in range(-3,4):
+        arm = pivot('Recess rib',(0,0,0),root,(-j*.53,0,0))
+        box('Cradle rib',(side*.014,0,.268),(.026,.038,.263),steel,.007,arm)
+        box('Rib facing',(side*.028,0,.229),(.008,.027,.156),black,.003,arm)
+        for z in (.173,.265):
+            drum('Keeper',(side*.034,0,z),.008,.009,chrome,arm,X,.0015,6)
+        box('Cable clip',(side*.048,0,.352),(.048,.02,.068),black,.004,arm)
+        box('Clip band',(side*.073,0,.352),(.005,.022,.070),steel,.002,arm)
+    for radius,m in [(.368,copper),(.336,black)]:
+        line = [(side*.053,radius*sin(j*.032),radius*cos(j*.032)) for j in range(-58,59)]
+        pipe('Return manifold',[line],.009,m,root)
         for i in (-1,1):
-            plug = pivot('Connector',(x*side,i*.408,.182),root,(-i*1.153,0,0))
-            drum('Ferrule',zero,.018,.043,steel,plug,Y,.002,8)
-            drum('Witness ring',(0,.01,0),.0185,.006,warm,plug,Y,.001)
-        for j in (-2,0,2):
-            link = pivot('Isolator',(side*x,0,0),root,(-j*.293,0,0))
-            box('Cable clip',(0,0,.457),(.032,.022,.061),steel,.005,link)
+            a = i*1.856
+            plug = pivot('Connector',(side*.053,radius*sin(a),radius*cos(a)),root,(-a,0,0))
+            drum('Ferrule',zero,.014,.033,steel,plug,Y,.002,8)
+            drum('Witness ring',(0,.008,0),.0145,.005,warm,plug,Y,.001)
+            box('Line block',(-side*.019,i*.018,0),(.059,.023,.024),black,.004,plug)
