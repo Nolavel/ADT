@@ -208,7 +208,7 @@ Require `[Ordinata] PASS` and check the log for errors. The script checks the fl
 at spawn and on each side, one open leaf at a time, travel and stowage, three
 glass surfaces, four impeller pivots and the save replacement. The second command
 needs a display. Use a fresh output directory for each revision. Player uses the
-game camera. Front, Rear, Side, Roof, Nose, Quarter, Right and Open use fixed
+game camera. Front, Rear, Side, Roof, Nose, Quarter, Right, Open and Entry use fixed
 cameras relative to the vehicle. Dusk and Tail revisit the front and rear with
 the city's lighting override. Compare the roof above both hinges, the hood
 reflections across the headlights, the window into the rear haunch, the intake lip,

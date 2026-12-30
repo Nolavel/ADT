@@ -223,7 +223,9 @@ one is how this file drifted four times.
   `tools/ordinata/ordinata_preview.tscn` is an F6 walkaround on a Belt pad in the live city.
   Proximity moves the parked coupe's doors and steps for inspection. The scene cannot
   read or write save slots. The driver take and iris sequence stay in Blender. Keep the
-  preview out of normal startup, taxi assignment and flight. HoverCar swaps whole Blender assemblies together
+  preview out of normal startup, taxi assignment and flight. The capture script keeps
+  the player's camera and UI for the first view and uses a separate camera for cuts.
+  HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim

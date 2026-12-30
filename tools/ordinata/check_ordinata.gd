@@ -7,12 +7,13 @@ const PREVIEW := "res://tools/ordinata/ordinata_preview.tscn"
 const VIEWS := {
 	"Front": [Vector3(-3.85, 1.31, -6.48), 0.61, 24.0],
 	"Rear": [Vector3(-3.65, 1.84, 6.10), 0.62, 25.0],
-	"Side": [Vector3(-2.80, 0.98, -0.04), 0.64, 57.0],
+	"Side": [Vector3(-7.44, 2.74, -0.1), 0.62, 23.0],
 	"Roof": [Vector3(0.03, 8.64, 1.8), 0.64, 37.0],
 	"Nose": [Vector3(0.08, 1.275, -6.3), 0.61, 24.0],
 	"Quarter": [Vector3(-3.28, 1.48, -2.48), 0.916, 28.0],
 	"Right": [Vector3(4.28, 1.21, -5.7), 0.64, 25.0],
-	"Open": [Vector3(-4.95, 1.1, -1.95), 0.98, 31.0],
+	"Open": [Vector3(-5.18, 2.34, -2.48), 0.93, 31.0],
+	"Entry": [Vector3(-2.65, 0.81, 0.58), 0.73, 49.0],
 }
 
 var _car: Node3D
@@ -130,6 +131,8 @@ func _shoot() -> void:
 			for piece in layer.get_children():
 				if piece is CanvasItem and piece.name != &"GrainEffect":
 					piece.hide()
+	# The key hints dissolve over time, even when their parent HUD is hidden.
+	await _wait(Engine.physics_ticks_per_second)
 	var initial := _player.global_position
 	for title: String in VIEWS:
 		if title == "Open":

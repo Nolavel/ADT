@@ -16,7 +16,8 @@ touched, and — where relevant — which parallel track it came from.
 
 Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
 The GLB keeps both rising doors, linked steps and rotors. The preview has no slot access.
-Add a Blender surface comparison and fixed views in Godot. Normal play still uses Blackrock.
+Compare the export in Blender and capture twelve views in Godot, including the open threshold.
+Normal play still uses Blackrock.
 
 > *В сцене F6 купе стоит на причале. Можно обойти кузов и открыть обе двери по очереди. Сохранения отключены.*
 
