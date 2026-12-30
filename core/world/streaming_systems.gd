@@ -69,7 +69,7 @@ const BLOCK_UNLOAD_RADIUS := 500.0   # > STREAM: гистерезис грани
 const STREAM_CHECK_DISTANCE := 50.0
 
 ## Максимум одновременных фоновых load_threaded_request.
-const MAX_CONCURRENT_LOADS := 2
+const MAX_CONCURRENT_LOADS := 4
 
 ## Максимум instantiate()+add_child за кадр (ячейки и слои суммарно).
 ## Фоновая загрузка кадр не грузит — дорого именно инстанцирование.
@@ -77,7 +77,7 @@ const INSTANTIATION_BUDGET_PER_FRAME := 1
 
 ## Temporary debug instrumentation for tracking down streaming-related
 ## "ripple between blocks at max hover speed" — remove once diagnosed.
-const DEBUG_QUEUE_PRINTS: bool = true
+const DEBUG_QUEUE_PRINTS: bool = false
 
 
 # ── Типы ──────────────────────────────────────────────────────────────────────
@@ -201,6 +201,14 @@ func _process(_delta: float) -> void:
 	# Прокачка конвейера — каждый кадр (фоновые загрузки идут и когда
 	# игрок стоит на месте).
 	_pump(player_pos)
+
+
+## How many blocks round the player do not stand yet, below zero before it has looked for the first time.
+func get_waiting() -> int:
+	if not _initialized or not _last_check_position.is_finite():
+		return -1
+	return _cells.values().filter(func(cell: StreamCell) -> bool:
+			return cell.state in [CellState.QUEUED, CellState.LOADING, CellState.READY]).size()
 
 
 func force_update() -> void:
