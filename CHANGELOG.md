@@ -21,6 +21,15 @@ Added a universal, non-blocking `1.0 s` optical retinal-scan ray from every `Iri
 
 > *Добавлена универсальная система визуального луча считывания сетчатки (`1.0 с`) от линз всех городских приборов `IrisAccess` точно в глаза игрока и проходящих NPC (`%EyeAnchor` на кости головы `PersonRig`). Реализован пул [`IrisScanEffectSystem`](vfx/iris_scan/iris_scan_effect_system.gd) (`12` лучей, `0.00 ms` в простое) с двумя оптическими шейдерами (тонкий полупрозрачный конус-луч с бегущей волной и микро-прицелом на глазах: циан при считывании -> изумруд `PASS` / вермильон `NO CREDIT`) и мягким бестеневым рассеянным светом `FaceLight` на лицо (не более 2 активных на сцену). Подключены все 8 типов считывателей в городе (вендинг, турникеты метро с NPC, обменники, ларьки, автобусы, такси, пневмотрубы, лифты).*
 
+## 2026-12-30 - Three ways from the belt into the caldera (`caldera-links`)
+
+Rough, and none like the other: a lava tube the hot water runs out through, a slit laid on the sunset, a stair over the saddle under red gates
+(`links.py`, `link_fit.py`, `LinkTable`). With Darwin's Gate the belt now has a way in on every side. Whoever ran down a steep stair flew from
+its head to its foot and could break a leg: `StepClimber` now looks for the floor as far down as it falls at that speed. For the player and NPCs, on every stair.
+
+> *С кольца внутрь кальдеры ведут ещё три пути: тёплая река в лавовой трубе, прямая щель, в конце которой садится солнце, и лестница через перевал под
+> красными воротами. С лестниц больше не улетаешь на бегу.*
+
 ## 2026-12-30 - Diegetic 30th-Century Vending Machines & 6 Consumables (`VendingMachine`)
 
 Built a fully diegetic, zero-menu cashless eye-scan vending automat inspired by `Hoarbound`'s direct look-at-shelf focus and dual Tap/Hold `[F]` gesture:
