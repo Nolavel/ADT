@@ -132,6 +132,7 @@ func _add_desk() -> void:
 	_board.line_spacing = -8.0
 	_board.position = Vector3(0.0, 1.86, -1.236)
 	add_child(_board)
+	reader.scanner_offset = Vector3(0.0, 1.00, -1.12)
 	reader.label = IrisAccess.make_sign("", 0.0006, 12.0)
 	## Flat on the top of the desk, which leans.
 	reader.label.position = Vector3(0.0, 0.99, -1.12)

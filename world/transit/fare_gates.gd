@@ -193,11 +193,13 @@ func lead_through(citizen: Citizen, inward: bool) -> void:
 		open.assign([2, 3])
 	var i := open[random.randi() % open.size()]
 	if _takes_tokens and _lanes[i].kind == Kind.EYE and random.randf() < REFUSED:
-		citizen.go(_get_front(i, true)).then(func(_who: Citizen) -> void:
-			_lanes[i].reader.say("NO CREDIT", IrisAccess.BAD, 1.8))
+		citizen.go(_get_front(i, true)).then(func(who: Citizen) -> void:
+			_lanes[i].reader.say("NO CREDIT", IrisAccess.BAD, 1.8)
+			if _is_near and who.body != null:
+				_lanes[i].reader.trigger_scan(who.body, IrisAccess.BAD))
 		citizen.wait(1.8)
 		i = _lanes.size() - 1
-	citizen.go(_get_front(i, inward)).then(func(_who: Citizen) -> void: _let_through(i))
+	citizen.go(_get_front(i, inward)).then(func(who: Citizen) -> void: _let_through(i, who))
 	citizen.wait_until(is_open.bind(i)).go(_get_front(i, not inward))
 
 
@@ -205,10 +207,10 @@ func is_open(i: int) -> bool:
 	return not _is_near or _lanes[i].open > 0.6
 
 
-func _let_through(i: int) -> void:
+func _let_through(i: int, who: Citizen = null) -> void:
 	_hold_open(_lanes[i], 1.7)
 	if _is_near and _lanes[i].kind == Kind.EYE:
-		_lanes[i].reader.wave_through()
+		_lanes[i].reader.wave_through(who.body if who != null else null)
 
 
 func _get_front(i: int, is_outside: bool) -> Vector3:
@@ -286,6 +288,8 @@ func _add_lane(kind: Kind, x: float, walls: StaticBody3D) -> Lane:
 	lane.reader.price = _price
 	lane.reader.idle_text = ["EYE   %d" % _price, "TOKEN", "OUT"][kind]
 	lane.reader.idle_color = [IrisAccess.EYE, IrisAccess.BRASS, Color("d6dee2")][kind]
+	if kind == Kind.EYE:
+		lane.reader.scanner_offset = Vector3(x - PITCH * 0.5, 1.0, CABINET_AT + CABINET.z * 0.5)
 	lane.reader.label = IrisAccess.make_sign("", 0.0021, MetroStation.SIGN_RANGE)
 	lane.reader.label.transform = Transform3D(facing, Vector3(x, BEAM + 0.2, side * 0.115))
 	lane.reader.add_child(lane.reader.label)
