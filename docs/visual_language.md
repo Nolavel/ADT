@@ -342,4 +342,11 @@ rules:**
   `DeathScreen`) **never** touch `Input.mouse_mode` directly — they register via
   `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole owner of cursor
   capture and `[Esc]` routing.
+- **Votive projection (`core/components/votive_projector/`):** physical right-temple
+  titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
+  (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent
+  GPU hologram (`vfx/shaders/votive_screen.gdshader` + 16-channel `votive_atlas.png`)
+  using shared materials + `instance uniform`s (`0` `SubViewport`s); ~54% crowd living
+  rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]` opens, instant
+  crimson Slot 15 3-flash countdown on `TRANSMITTING`.
 

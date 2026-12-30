@@ -497,7 +497,7 @@ bone_idx = 6
 unique_name_in_owner = true
 script = ExtResource("4_qa44x")
 bone_local_offset = Vector3(-0.045, 0.1, 0.17)
-projection_size = 0.1
+projection_size = 0.078
 
 [node name="RightHand" type="BoneAttachment3D" parent="GeneralSkeleton" unique_id=1934372941]
 unique_name_in_owner = true

@@ -352,20 +352,31 @@ func _has_edge(action: StringName) -> bool:
 ## MOUSE MODE — cursor visibility/capture is a physical Input.* effect, so it
 ## is applied here, driven by PlayerState.mode and live-street UI overlays.
 ## ============================================
+## Emitted whenever the live-street UI overlay stack flips between empty and
+## non-empty (e.g. Inventory [I] or Strata Map [M] opened/closed), letting
+## diegetic visuals like Player's VotiveProjector unfurl cleanly.
+signal ui_overlay_changed(has_overlay: bool)
+
 var _ui_overlays: Array[Node] = []
 
 
 func register_ui_overlay(overlay: Node) -> void:
 	_prune_ui_overlays()
+	var had: bool = not _ui_overlays.is_empty()
 	if overlay != null and not _ui_overlays.has(overlay):
 		_ui_overlays.append(overlay)
 	_apply_mouse_mode()
+	if had != (not _ui_overlays.is_empty()):
+		ui_overlay_changed.emit(not _ui_overlays.is_empty())
 
 
 func unregister_ui_overlay(overlay: Node) -> void:
+	var had: bool = not _ui_overlays.is_empty()
 	_ui_overlays.erase(overlay)
 	_prune_ui_overlays()
 	_apply_mouse_mode()
+	if had != (not _ui_overlays.is_empty()):
+		ui_overlay_changed.emit(not _ui_overlays.is_empty())
 
 
 func has_ui_overlay() -> bool:

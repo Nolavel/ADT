@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Votive Projection Overhaul: Right-Temple Capsule, Optical Beam & 16-Channel GPU Hologram (`VotiveProjector`)
+
+Replaced the opaque blue `QuadMesh` placeholder with a physically grounded, translucent, GPU-instanced holographic projection system:
+- Rebuilt [`VotiveProjector`](core/components/votive_projector/votive_projector.gd) and updated [`person_rig.tscn`](core/people/person_rig.tscn): added a physical right-temple optical capsule ("таблетка" — dark titanium disc + brushed brass rim + glowing micro-lens seated at `(-0.079, 0.103, 0.068)` near the outer eye corner), a delicate translucent projection fan ([`vfx/shaders/votive_beam.gdshader`](vfx/shaders/votive_beam.gdshader), fading past `10 m`), and a gently curved `16:10` frosted holographic display (`~12.5 × 7.8 cm`, [`vfx/shaders/votive_screen.gdshader`](vfx/shaders/votive_screen.gdshader)) that keeps the NPC's eyes legible through the glass.
+- Generated a shared `1024×1024` `4×4` 16-channel content atlas ([`assets/textures/votive/votive_atlas.png`](assets/textures/votive/votive_atlas.png) via [`tools/votive/generate_votive_atlas.py`](tools/votive/generate_votive_atlas.py)) covering 15 everyday Blackrock channels (news, call waveform, chat, `EYE` market, `M1–M3` metro, tubes, clerk ledger, Glare poster, strata weather, equalizer, radar, manifest, transit pass, city wire, radio) plus Slot 15 high-contrast crimson BRPD witness transmission.
+- All live Votives share ONE screen `ShaderMaterial`, ONE beam `ShaderMaterial`, and ONE atlas texture (`0` `SubViewport`s), driven per person via `instance uniform`s (`votive_seed`, `votive_mode`, `manual_deploy`, `alert_level`, `alert_flash`): ~54% autonomous crowd unfurl/collapse rhythm, GPU vertical feed scroll, audio pulse, and `7.5–12.5 s` horizontal-wipe channel switches with zero per-frame GDScript work while `IDLE`; canonical 3-flash crimson `TRANSMITTING` overrides immediately.
+- Added [`InputSystems.ui_overlay_changed`](core/input/input_systems.gd) and wired [`player.gd`](player/player.gd) so the player's Votive stays sleekly collapsed on the temple while walking, unfurls diegetically when `[I]` Inventory or `[M]` Strata Map opens, and goes dark on death. Verified in Godot 4.8 `Forward+` (`0` errors, `0` orphans, `70/70` sounds).
+
+> *Вотив пересобран из глухого синего квадрата в оптическую систему: на правом виске ближе к внешнему уголку глаза установлена физическая титаново-латунная таблетка с микро-линзой, от неё идёт мягкий полупрозрачный луч-веер к слегка изогнутому полупрозрачному экрану `16:10` (`~12.5×7.8 см`, сквозь стекло видно лицо). Все Вотивы в мире делят 1 общий GPU-шейдер и 16-канальный атлас контента через `instance uniform` (`0` SubViewport): в толпе ~54% экранов живым ритмом плавно раскрываются, скроллят и перелистывают контент сами на GPU, при доносе мгновенно срываются в алый 3-вспышечный сигнал BRPD, а у героя экран свёрнут при ходьбе и диегетически раскрывается при открытии `[I]` / `[M]`.*
+
 ## 2026-12-29 - Step 4C: Death Ink Screen (`FLATLINE`), Quiet Autosave Seal & Full 7-Screen UI Regression
 
 Completed the final UI milestone (`Step 4C`) and verified all 7 screens + spatial interactivity end-to-end in Godot 4.8 `Forward+`:

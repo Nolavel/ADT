@@ -395,6 +395,9 @@ func _ready() -> void:
 	add_child(seat_component)
 	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
+	_votive.set_auto_cycle(false)
+	_votive.set_screen_deployed(false, true)
+	InputSystems.ui_overlay_changed.connect(_on_ui_overlay_changed_for_votive)
 	if navigation_component:
 		navigation_component.path_updated.connect(_on_path_updated)
 		navigation_component.destination_reached.connect(_on_destination_reached)
@@ -1125,7 +1128,20 @@ func _on_died() -> void:
 	_animation_component.play_death()
 	set_movement_enabled(false)
 	_is_dead = true
+	if _votive != null:
+		_votive.go_dark()
 	_try_spawn_comic_effect(&"player_death")
+
+
+func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
+	if _votive == null:
+		return
+	if _is_dead or (_health != null and _health.current_health <= 0.0):
+		_votive.go_dark()
+		return
+	if _votive.get_state() == VotiveProjector.State.DARK:
+		_votive.go_idle()
+	_votive.set_screen_deployed(has_overlay)
 
 
 ## Comic layer handlers. Each is one edge; none of them reads a state per
