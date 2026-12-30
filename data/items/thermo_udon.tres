@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"thermo_udon"
+display_name = "Thermo-Udon N-09"
+weight = 0.35
+max_stack = 2
+consume_verb = "EAT"
+food_restore_hours = 12.0
+rest_restore_hours = 0.0
+stamina_restore = 15.0
+health_restore = 5.0
+vending_price_dogger = 3
+vending_price_manifold = 5
+vending_price_glare = 9
+vending_tagline = "SELF-HEATING NOODLE BOX  ·  SNAP CHOPSTICKS"

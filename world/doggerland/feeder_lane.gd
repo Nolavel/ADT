@@ -60,6 +60,10 @@ func _ready() -> void:
 	_works()
 	_pump()
 	_crossing()
+	var vending := VendingMachine.new()
+	vending.position = Vector3(5.30, LANDING, 9.25)
+	vending.rotation.y = -PI * 0.5
+	add_child(vending)
 	for color: Color in _batches:
 		var mesh := MeshInstance3D.new()
 		mesh.name = "Finish_" + color.to_html(false)

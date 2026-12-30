@@ -34,6 +34,13 @@ signal item_removed(item: ItemResource, count_total: int)
 signal add_rejected(item: ItemResource, reason: String)
 
 
+## Returns true when the item fits within max_carry_weight without mutating state.
+func can_add(item: ItemResource) -> bool:
+	if item == null:
+		return false
+	return get_total_weight() + item.weight <= max_carry_weight
+
+
 ## Попытаться положить предмет. false — инвентарь отказал (перевес).
 func try_add(item: ItemResource) -> bool:
 	if item == null:

@@ -39,12 +39,12 @@ const BURST_RADIUS_SCALE: float = 4.0
 const BURST_TIME: float = 0.28
 const CORNER_SAMPLES: int = 6
 
-## Anchor pin coordinates inside the 460x220 SubViewport. Sprite3D.offset shifts
+## Anchor pin coordinates inside the 520x232 SubViewport. Sprite3D.offset shifts
 ## this exact pixel onto `_billboard.global_position` (the 3D object point).
-const PIN_POS := Vector2(42.0, 184.0)
-const ELBOW_POS := Vector2(96.0, 118.0)
-const FOOT_POS := Vector2(114.0, 118.0)
-const SHIELD_CENTER := Vector2(150.0, 114.0)
+const PIN_POS := Vector2(42.0, 192.0)
+const ELBOW_POS := Vector2(96.0, 122.0)
+const FOOT_POS := Vector2(114.0, 122.0)
+const SHIELD_CENTER := Vector2(150.0, 118.0)
 const LABEL_X: float = 194.0
 
 @export_group("Plate")
@@ -57,6 +57,8 @@ const LABEL_X: float = 194.0
 @export var idle_color: Color = Color(0.94, 0.89, 0.78, 0.96)
 @export var brass_color: Color = Color(0.86, 0.72, 0.42, 0.96)
 @export var active_color: Color = Color(0.97, 0.87, 0.62, 1.0)
+@export var sub_color: Color = Color(0.84, 0.76, 0.59, 0.90)
+@export var alert_color: Color = Color(0.95, 0.36, 0.28, 0.98)
 @export var ink_fill_color: Color = Color(0.02, 0.015, 0.01, 0.68)
 
 @export_group("Type")
@@ -64,7 +66,7 @@ const LABEL_X: float = 194.0
 @export var key_font_size: int = 28
 
 @export_group("World placement")
-@export var canvas_size: Vector2i = Vector2i(460, 220)
+@export var canvas_size: Vector2i = Vector2i(560, 232)
 @export var billboard_pixel_size: float = 0.0042
 ## Tiny vertical lift off the physical mesh origin so the pin sits right on the object.
 @export var anchor_offset: Vector3 = Vector3(0.0, 0.05, 0.0)
@@ -78,6 +80,8 @@ var _ink_blot: ColorRect = null
 var _ink_mat: ShaderMaterial = null
 
 var _caption: String = ""
+var _sub_caption: String = ""
+var _sub_alert: bool = false
 var _shown: bool = false
 var _appear: float = 0.0
 var _appear_vel: float = 0.0
@@ -145,20 +149,25 @@ func _set_face_rendering(on: bool) -> void:
 	)
 
 
-func show_prompt(follow: Node3D, caption: String = "") -> void:
+func show_prompt(follow: Node3D, caption: String = "", sub_caption: String = "", sub_alert: bool = false) -> void:
 	if _commit_lock > 0.0:
 		return
 	if not is_instance_valid(follow):
 		return
 	var resolved_caption: String = _resolve_caption(follow, caption)
+	var resolved_sub: String = sub_caption.strip_edges().to_upper()
 	if _shown and follow == _follow:
-		if resolved_caption != _caption:
+		if resolved_caption != _caption or resolved_sub != _sub_caption or sub_alert != _sub_alert:
 			_caption = resolved_caption
+			_sub_caption = resolved_sub
+			_sub_alert = sub_alert
 			_layout_ink_blot()
 		return
 
 	_follow = follow
 	_caption = resolved_caption
+	_sub_caption = resolved_sub
+	_sub_alert = sub_alert
 	_shown = true
 	_hide_pending = false
 	_appear = 0.0
@@ -181,6 +190,8 @@ func hide_prompt() -> void:
 		return
 	_shown = false
 	_holding = false
+	_sub_caption = ""
+	_sub_alert = false
 	_follow = null
 
 
@@ -192,6 +203,13 @@ func set_holding(on: bool) -> void:
 
 func set_progress(t: float) -> void:
 	_progress_target = clampf(t, 0.0, 1.0)
+
+
+func pulse_tap() -> void:
+	if not _shown:
+		return
+	_punch = 1.0
+	_burst = 0.0
 
 
 func instant_complete() -> void:
@@ -239,7 +257,12 @@ func _caption_font_and_size() -> Array:
 	if _is_pure_blackrock(_caption) and _font_display != null:
 		return [_font_display, 26]
 	var f: Font = _font_mono if _font_mono != null else get_theme_default_font()
-	return [f, 19]
+	return [f, 18]
+
+
+func _sub_caption_font_and_size() -> Array:
+	var f: Font = _font_mono if _font_mono != null else get_theme_default_font()
+	return [f, 13]
 
 
 func _layout_ink_blot() -> void:
@@ -251,13 +274,20 @@ func _layout_ink_blot() -> void:
 		var f: Font = pair[0] as Font
 		var fs: int = int(pair[1])
 		if f != null:
-			text_w = f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
+			text_w = maxf(text_w, f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x)
+	if not _sub_caption.is_empty():
+		var spair: Array = _sub_caption_font_and_size()
+		var sf: Font = spair[0] as Font
+		var sfs: int = int(spair[1])
+		if sf != null:
+			text_w = maxf(text_w, sf.get_string_size(_sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, sfs).x)
 
 	var left: float = SHIELD_CENTER.x - 68.0
-	var right: float = (LABEL_X + text_w + 68.0) if text_w > 0.0 else (SHIELD_CENTER.x + 68.0)
+	var right: float = (LABEL_X + text_w + 56.0) if text_w > 0.0 else (SHIELD_CENTER.x + 68.0)
 	right = minf(right, float(canvas_size.x) - 6.0)
-	var top: float = SHIELD_CENTER.y - 62.0
-	var bottom: float = SHIELD_CENTER.y + 62.0
+	var pad_y: float = 68.0 if not _sub_caption.is_empty() else 62.0
+	var top: float = SHIELD_CENTER.y - pad_y
+	var bottom: float = SHIELD_CENTER.y + pad_y
 	_ink_blot.position = Vector2(left, top)
 	_ink_blot.size = Vector2(maxf(136.0, right - left), bottom - top)
 	if _ink_mat != null:
@@ -315,10 +345,10 @@ func _advance_juice(delta: float) -> void:
 
 	if _burst < 0.0 and _progress >= 0.999 and _progress_target >= 0.999:
 		_burst = 0.0
-	elif _burst >= 0.0 and _burst < BURST_TIME:
-		_burst = minf(_burst + delta, BURST_TIME)
-	if _progress < 0.5:
-		_burst = -1.0
+	elif _burst >= 0.0:
+		_burst += delta
+		if _burst >= BURST_TIME:
+			_burst = -1.0
 
 
 func _advance_springs(delta: float) -> void:
@@ -442,23 +472,42 @@ func _draw_caption(center_y: float, text_col: Color, rule_col: Color, alpha: flo
 	if f == null:
 		return
 	var text_size: Vector2 = f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs)
+	var has_sub: bool = not _sub_caption.is_empty()
+	var main_y_offset: float = -10.0 if has_sub else 0.0
 	var baseline := Vector2(
 		LABEL_X + _shake_x * 0.4,
-		center_y + (f.get_ascent(fs) - f.get_descent(fs)) * 0.5
+		center_y + main_y_offset + (f.get_ascent(fs) - f.get_descent(fs)) * 0.5
 	)
 	draw_string(f, baseline + Vector2(1.5, 1.5), _caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(0.01, 0.01, 0.01, 0.72 * alpha))
 	draw_string(f, baseline, _caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(text_col, alpha))
 
 	# Subtle brass editorial hairline below the factual label
-	var rule_y: float = baseline.y + 8.0
-	var rule_a: float = alpha * (0.85 if (_holding or _progress > 0.02) else 0.42)
+	var sub_w: float = 0.0
+	var sf: Font = null
+	var sfs: int = 13
+	if has_sub:
+		var spair: Array = _sub_caption_font_and_size()
+		sf = spair[0] as Font
+		sfs = int(spair[1])
+		if sf != null:
+			sub_w = sf.get_string_size(_sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, sfs).x
+
+	var rule_y: float = baseline.y + (7.0 if has_sub else 8.0)
+	var rule_a: float = alpha * (0.85 if (_holding or _progress > 0.02) else 0.48)
+	var effective_rule_col: Color = alert_color if _sub_alert else rule_col
 	draw_line(
 		Vector2(baseline.x, rule_y),
-		Vector2(baseline.x + maxf(text_size.x, 42.0), rule_y),
-		Color(rule_col, rule_a),
+		Vector2(baseline.x + maxf(maxf(text_size.x, sub_w), 42.0), rule_y),
+		Color(effective_rule_col, rule_a),
 		1.6,
 		true
 	)
+
+	if has_sub and sf != null:
+		var sub_base := Vector2(baseline.x, rule_y + sf.get_ascent(sfs) + 5.0)
+		var scol: Color = alert_color if _sub_alert else sub_color
+		draw_string(sf, sub_base + Vector2(1.2, 1.2), _sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, sfs, Color(0.01, 0.01, 0.01, 0.72 * alpha))
+		draw_string(sf, sub_base, _sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, sfs, Color(scol, alpha * scol.a))
 
 
 func _draw_perimeter_progress(outline: PackedVector2Array, col: Color, progress: float) -> void:

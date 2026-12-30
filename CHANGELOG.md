@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Diegetic 30th-Century Vending Machines & 6 Consumables (`VendingMachine`)
+
+Built a fully diegetic, zero-menu cashless eye-scan vending automat inspired by `Hoarbound`'s direct look-at-shelf focus and dual Tap/Hold `[F]` gesture:
+- Added [`VendingMachine`](world/ways/vending_machine.gd) (`+ .uid`) with a wide illuminated `2×3` physical glass showcase displaying 6 unmistakable 30th-century snacks & drinks (`Thermo-Udon N-09`, `Kelp Crumb-Block`, `Vermilion Syrup`, `Volt-Sludge 440`, `Abyssal Tuna Pack`, `Spark-Chew Gum`), dynamic per-stratum shelf price tags (`Doggerland` / `Manifold` / `Glare`), a warm-brass 3D compartment highlight frame, and a cashless `IrisAccess` eye-scanner terminal (`EYE ONLY` / `-3  27 LEFT` / `NO CREDIT` / `OWES`).
+- Implemented direct camera-ray + hysteresis look-at-bay focus (`_pick_looked_at_bay()`) with hero head tracking (`set_head_look_point()`), gliding the GTA-style 3D-pinned [`HoldPrompt`](ui/widgets/hold_prompt/hold_prompt.gd) (extended with backward-compatible 2nd-line `sub_caption`, refusal alert tint, and `pulse_tap()`) directly onto whichever physical item the player looks at — no separate vending menu window.
+- Wired `InputSystems.claim_interact()` for dual `[F]` gestures: **Tap `[F]`** buys and stows into [`InventoryComponent`](player/player_components/inventory_component/inventory_component.gd) (added non-mutating `can_add()`), **Hold `[F]` (`0.55 s`)** buys and consumes immediately via [`NeedsComponent.consume_item()`](player/player_components/needs_component/needs_component.gd) (added `rest()` + `consume_item()`).
+- Extended [`ItemResource`](core/items/item_resource.gd) with `@export_group("Consumable")`, authored all 6 items under `data/items/` registered in [`catalog.tres`](data/items/catalog.tres), enabled `EAT`/`DRINK`/`CHEW` rows in [`InventorySheet`](ui/inventory/inventory_sheet.gd), and mounted vending machines on the Caldera lodging landing ([`feeder_lane.gd`](world/doggerland/feeder_lane.gd)) and every `MetroStation` concourse ([`metro_station.gd`](world/transit/metro/metro_station.gd)). Verified in Godot 4.8 `Forward+` (`0` errors, `304` scripts / `0` orphans, `70/70` sounds).
+
+> *Добавлены полностью диегетические вендинговые автоматы XXX века без дублирующих окон-меню (по паттерну `Hoarbound`): за стеклом витрины `2×3` стоят 6 физических продуктов (`Thermo-Udon N-09`, `Kelp Crumb-Block`, `Vermilion Syrup`, `Volt-Sludge 440`, `Abyssal Tuna Pack`, `Spark-Chew Gum`) с ценниками по стратам на полках. Поворот взгляда/головы плавно переводит латунную подсветку ячейки, взгляд головы героя и 3D-подсказку `HoldPrompt` с товара на товар; короткий `Tap [F]` оплачивает через сканер глаза (`EYE ONLY`) и кладёт товар в рюкзак `[I]` (где его можно съесть/выпить на ходу), удержание `Hold [F]` (`0.55 с`) — оплачивает и сразу употребляет на месте. Автоматы установлены в Кальдере у входа `ROOMS` и на конкорсах всех станций метро (`M1–M3`).*
+
 ## 2026-12-29 - Votive Projection Overhaul: Right-Temple Capsule, Optical Beam & 16-Channel GPU Hologram (`VotiveProjector`)
 
 Replaced the opaque blue `QuadMesh` placeholder with a physically grounded, translucent, GPU-instanced holographic projection system:
