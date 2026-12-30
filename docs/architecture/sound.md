@@ -42,6 +42,11 @@ closed set of autoloads on 2026-12-25; until then nothing in the game made a noi
 - **The game stops its sounds before it closes** and waits 150 ms (`SoundSystems.LAST_MIX`): the
   engine reports whatever it still holds then as an error, and CI fails on it. With `--write-movie`
   there is no mix after the last frame, so whoever only wants pictures starts with `-- --silent`.
+- **Inside of a mountain one does not hear the city.** `Surroundings.get_depth()` is 1 where there is a ceiling all over and not far to it, and
+  `CityBeds` is 13 dB softer there. The rays only find what is solid: a tunnel needs a ceiling in its walls (`wall_at`), or it sounds like a street.
+- **A place on the belt is known by its sound** (`assets/sounds/place/`): the drawing of a street says what hums where (`k.hum_at`), and
+  `bake.py … about=1` with `pack_cli.gd` writes it without baking the light again. There are 370 of them; `SoundscapeSystem` asks only those
+  within 260 m, 0.1 ms ten times a second in the thick of it. What one wades in is a floor of kind `water` (`DeckPlates.Kind.WATER`).
 - **Nothing hums for free.** `tell()` runs ten times a second. Look first at who is near at all, and
   only then at where exactly.
 
@@ -106,6 +111,8 @@ the bank compares one with another. What came out of it, headless, over six seco
 | in a taxi, idle / at 65 m/s | −35 / −23 |
 | up a shaft | −22 |
 | in the glass of a tube / thrown out of it | −24 / −21 |
+| the belt by 19 h: plain, rampart, heat works, market | −26, −30, −25, −24 |
+| the warm river, the slit, the top of the red steps | −24, −24, −24 |
 | the carbine, one metre away, loudest 400 ms | −8 |
 
 It costs 0.11 ms of a physics tick and 0.05 ms of a frame on a deck full of people.
