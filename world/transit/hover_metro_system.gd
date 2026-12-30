@@ -148,6 +148,11 @@ func get_stations() -> Dictionary[MetroStation, Lift]:
 	return stations
 
 
+## Every line definition ({id, title, color, axis, runs, trains, stations}).
+func get_lines() -> Array[Dictionary]:
+	return _lines
+
+
 ## Every way trains take.
 func get_runs() -> Array[MetroRun]:
 	var runs: Array[MetroRun] = []

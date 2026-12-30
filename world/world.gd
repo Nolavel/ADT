@@ -105,6 +105,7 @@ var WORLD_UI_SCENES: Array[PackedScene] = [
 	preload("res://ui/hud/aim_reticle/aim_reticle.tscn"),
 	preload("res://ui/hud/player_hud/player_hud.tscn"),
 	preload("res://ui/inventory/inventory_sheet.tscn"),
+	preload("res://ui/strata_map/strata_map_atlas.tscn"),
 	preload("res://ui/hud/subtitles/subtitles.tscn"),
 ]
 

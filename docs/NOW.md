@@ -2,7 +2,7 @@
 Last updated: 2026-12-29 (`world-10km-strata`, UI overhaul + `ice_164` Weta tower; `first-street` merged)
 
 ## Current task
-**UI & Interactivity (`docs/visual_language.md` §10)**: Core 4 screens + GTA-style `HoldPrompt` + craft Steps 1–3 + Step 4A live-street Inventory `[I]` (`ui/inventory/`) landed & verified (`0` errors); next: Step 4B Strata Map `[M]` & 4C Death/Autosave UI. **Real-GPU feel awaits Stan.**
+**UI & Interactivity (`docs/visual_language.md` §10)**: Core 4 screens + GTA `HoldPrompt` + craft Steps 1–3 + Step 4A Inventory `[I]` + Step 4B Strata Map `[M]` landed (`0` errors); next: Step 4C Death Ink Screen & Autosave Seal. **Real-GPU feel awaits Stan.**
 pipilazio ordinata PO-06 clay study in `tools/coachwork/form.py`; Blackrock stays in service. **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,

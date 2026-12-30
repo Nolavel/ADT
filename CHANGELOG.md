@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Step 4B: Live-Street 10-km Strata Map Atlas (`[M]`) (`ui/strata_map/`)
+
+Added the live-street `STRATA ATLAS` (`[M]`) unified with the torn India-ink + warm paper/brass/brick UI canon (`docs/visual_language.md` §10) and synchronized with in-world transit systems:
+- Added [`ui/strata_map/strata_map_atlas.tscn`](ui/strata_map/strata_map_atlas.tscn), [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) registered in [`world.gd`](world/world.gd): centered wide double-wash torn India-ink atlas over the live 3D street (no fullscreen curtain, no pause freeze) with three borderless `BlackRock` stratum tabs (`DOGGERLAND`, `MANIFOLD`, `GLARE`), live clock/elevation readout, color-swatched Massimo Vignelli legend, and `InputSystems` live-overlay registration (`[M]`/`[Esc]` close without triggering Pause).
+- Added read-only [`HoverMetroSystem.get_lines()`](world/transit/hover_metro_system.gd) and rendered live `WayMap` paths, `TubeSystem.plan` arteries in muted `TubeMap` hues, `M1`/`M2`/`M3` metro lines with live moving `MetroTrain` capsules, `ShaftSystem` vertical lift shafts, deduplicated `MetroStation.title` labels, dynamic metric scale bar, `N` compass, mouse wheel zoom, LMB pan, `[1-3]` stratum hotkeys, `[Space]` recenter on player, and a clickable `0–4000 m` vertical altitude rail showing both fog decks and live player elevation. Verified in Godot 4.8 `Forward+` (`Doggerland`, `Zoom`, `Manifold`), `0` errors, `0` orphans, `70/70` sounds.
+
+> *Добавлен живой атлас страт `STRATA ATLAS` по `[M]` поверх не замороженной 3D-улицы (широкая двойная рваная клякса сажи, 3 вкладки `DOGGERLAND · MANIFOLD · GLARE`, вертикальный разрез высот `0–4000 м` с границами слоёв и стрелкой высоты игрока, цветная легенда, реальные линии `WayMap`, `TubeSystem`, `M1/M2/M3` с живыми поездами, 4 шахты лифтов, зум, перетаскивание и `[Space]` центр на игроке). Принято по живым рендерам `Forward+` (`0` ошибок).*
+
 ## 2026-12-29 - Step 4A: Live-Street Torn-Ink Inventory & Pockets (`[I]`) (`ui/inventory/`)
 
 Added the live-street `ON PERSON` inventory sheet (`[I]`) unified with the accepted torn India-ink + warm paper/brass UI standard (`docs/visual_language.md` §10):
