@@ -104,7 +104,9 @@ def yard(k, s, y0, y1, kind):
             for y in rows:
                 for e in (x, x + 3.6): p.bar((e, y - .5, z), (e, y, z + 2.1), .08, k.wood, s.at); p.bar((e, y + .5, z), (e, y, z + 2.1), .08, k.wood, s.at)
                 p.bar((x - .2, y, z + 2.05), (x + 3.8, y, z + 2.05), .07, k.wood, s.at); q = x + .25
-                while q < x + 3.4: h = r.uniform(.45, .7); p.box(q, y - .03, z + 2.0 - h, q + .13, y + .03, z + 2.0, k.pale if r.random() < .6 else k.rust, s.at); q += r.uniform(.24, .42)
+                while q < x + 3.4: h = r.uniform(.35, .6); p.prism([(q + .05, z + 2.03), (q, z + 2.03 - h * .6), (q + .03, z + 2.03 - h), (q + .07, z + 2.03 - h), (q + .10, z + 2.03 - h * .6)], y - .025, y + .025, k.wood if r.random() < .5 else k.rust, s.at, axis='y'); q += r.uniform(.16, .5)
+    y = (y0 + y1) / 2; p.wire((a - .6, y, z + 3.6), (b + .6, y, z + 3.6), k.dark, .3, .015, s.at); [p.bar((x, y, z), (x, y, z + 3.6), .1, k.iron, s.at) for x in (a - .6, b + .6)]
+    for n in range(5): x = a + (b - a) * (n + .5) / 5; p.box(x - .16, y - .16, z + 2.85, x + .16, y + .16, z + 3.25, k.warm, s.at); k.lamp_at('street', s.at @ Matrix.Translation((x, y, z + 2.7)), 420, (1.0, .66, .32), .16)
     k.lampost(p, 0, 0, s.put(b + .6, y0 + .1, z, 0), 4.4, 1.2); e = b - 4.2; y = y0 - .55; p.box(e, y, z, e + 2.4, y + .5, z + .45, k.wood, s.at); k.wall_at(e, y, z, e + 2.4, y + .5, z + .45, s.at); k.spot('seat', e + .7, y + .25, z + .45, PI, s.at); k.spot('haunt', a + 2.4, y0 - .4, z, PI, s.at); k.clutter(p, a - .6, y1 - .9, s.put(0, 0, z), r, 5, .8); p.done()
 
 
