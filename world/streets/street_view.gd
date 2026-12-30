@@ -66,21 +66,24 @@ func _ready() -> void:
 
 func _put_up(group: int) -> void:
 	var mirrored := _find_shines(piece.meshes[group * 3].get_aabb())
+	## The engine measures from the middle of what is seen: with one middle for all three none leaves before the next has come.
+	## No margins either: whoever arrives within one, by tube or by loading, would see neither of the two.
+	var bounds := piece.meshes[group * 3].get_aabb().merge(piece.meshes[group * 3 + 1].get_aabb()) if piece.meshes[group * 3 + 1].get_surface_count() > 0 \
+			else piece.meshes[group * 3].get_aabb()
+	var reach := bounds.size.length() * 0.5
 	for detail in 3:
 		var mesh := piece.meshes[group * 3 + detail]
 		if mesh.get_surface_count() == 0:
 			continue
-		var reach := mesh.get_aabb().size.length() * 0.5
 		var part := _show("%s_%d" % [piece.groups[group], detail], mesh, GROUND if piece.lit.has(group) else HOUSES)
+		part.custom_aabb = bounds
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.set_instance_shader_parameter("mirrored", mirrored[0])
 		part.set_instance_shader_parameter("mirrored_too", mirrored[1])
 		if detail > 0:
 			part.visibility_range_begin = RANGES[detail - 1] + reach
-			part.visibility_range_begin_margin = 3.0
 			part.add_to_group(STAND_IN)
 		part.visibility_range_end = (LINE_RANGE if detail == 2 and piece.groups[group].begins_with(LINE) else RANGES[detail]) + reach
-		part.visibility_range_end_margin = 3.0
 		if detail == 2 and mesh.get_aabb().size.y > THROWS_A_SHADOW:
 			var shade := _show("%s_shade" % piece.groups[group], mesh, HOUSES)
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

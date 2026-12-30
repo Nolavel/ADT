@@ -34,6 +34,9 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
 - `belt_fit.py`, `belt.py`: the belt round the island, `piece=belt_01` to `belt_19`, half a minute each at `samples=14`. The first writes
   `belt_line.json` from the heights; after it only the pieces whose nodes have moved have to be baked. A new piece has to be planned before
   `way_map.gd` names it.
+- `belt_places.py`: what stands on the belt, one function for each place, on the parts of `kit.py`. `BUILT` says which stretch is whose,
+  `ahead()` what else of the hill has to go. Pieces `belt_04`, `05` (wall house), `08` (theatre), `14` (pass), `17` (baths), one to three
+  minutes each. A face whose corners are all covered is taken for one nobody sees: no buttress where two walls meet.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on
