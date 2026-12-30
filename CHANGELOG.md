@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - The other six places, and the way back (`belt-six`)
+
+Rough, like the first four: a terrace of houses, a dam with a path on its crest, a hall of pipes, a street through the rock where the dead lie,
+three rows of greenhouses, a lane between two rows of houses and a tower (`belt_more.py`). The carriages now go both ways. Every stop is an
+island between the two lanes with one rule: the far side clockwise, the near side back. The lanes pass right over their sides of it, for a
+carriage that swung in on its way down crossed the other lane. `Airway.dock_ways` leads people over the bridge.
+`GroundOpenings` no longer leaves splinters of ground between two holes: one of them stopped whoever walked past the baths.
+
+> *На поясе стоят все десять мест, пока грубо. Вагоны ходят в обе стороны: остановка это остров, с дальнего края едут по часовой, с ближнего обратно.*
+
 ## 2026-12-30 - A carriage round the island (`belt-carriage`)
 
 Outside of the parapet of the belt a line of its own: eight carriages with a roof of glass, eleven stops, 13.5 minutes once round. It is the

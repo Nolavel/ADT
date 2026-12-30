@@ -16,6 +16,8 @@ class_name GroundOpenings
 
 const WHOLE: StringName = &"whole_heights"
 const FACES: StringName = &"faces_beside_openings"
+## Metres. A triangle no wider than this is not ground.
+const SPLINTER: float = 0.01
 
 
 ## The heights of the terrain without the holes in it.
@@ -95,7 +97,8 @@ static func punch(terrain: CollisionShape3D, outlines: Array[PackedVector2Array]
 					pieces = left
 				for piece in pieces:
 					for n in range(1, piece.size() - 1):
-						faces.append_array([piece[0], piece[n], piece[n + 1]])
+						if not _is_splinter(piece[0], piece[n], piece[n + 1]):
+							faces.append_array([piece[0], piece[n], piece[n + 1]])
 	var holed := heights.duplicate()
 	for index: int in lost:
 		holed[index] = NAN
@@ -108,6 +111,12 @@ static func punch(terrain: CollisionShape3D, outlines: Array[PackedVector2Array]
 	collider.shape = beside
 	terrain.get_parent().add_child(collider)
 	collider.global_transform = Transform3D.IDENTITY
+
+
+## Between two holes that share an edge rounding leaves a little of the ground. Nobody sees it, but one walks into it.
+static func _is_splinter(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	var longest := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
+	return (b - a).cross(c - a).length() < SPLINTER * longest
 
 
 ## The two of a cell of the grid, by the corner they begin at, cut as the engine cuts them.

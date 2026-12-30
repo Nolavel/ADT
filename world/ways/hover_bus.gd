@@ -36,13 +36,18 @@ const AFTER_THE_DOORS: float = 1.5
 const MARK: Color = Color("edac45")
 const OCHRE: Color = Color("b97a24")
 const PEARL: Color = Color("c9d2cf")
+const BLUE: Color = Color("2f5f8c")
 const WARM: Color = Color("ffe2b8")
 
-## One body in two dresses: the bus of the city, and the carriage round the island with glass over its front.
+## One body in several dresses: the bus of the city, and the carriages round the island with glass over their front,
+## pale one way and blue the other.
 const MODELS: Dictionary[Airway.Coach, PackedScene] = {
 	Airway.Coach.CITY: preload("res://assets/vehicles/bus.glb"), Airway.Coach.BELT: preload("res://assets/vehicles/belt.glb"),
+	Airway.Coach.BELT_BACK: preload("res://assets/vehicles/belt.glb"),
 }
-const LIVERIES: Dictionary[Airway.Coach, Color] = {Airway.Coach.CITY: OCHRE, Airway.Coach.BELT: PEARL}
+const LIVERIES: Dictionary[Airway.Coach, Color] = {
+	Airway.Coach.CITY: OCHRE, Airway.Coach.BELT: PEARL, Airway.Coach.BELT_BACK: BLUE,
+}
 ## Between the linings of its sides, its floor and its ceiling.
 const INSIDE: AABB = AABB(Vector3(-1.335, 0.0, -5.0), Vector3(2.67, CEILING, 10.1))
 ## How high the bars of light are, at the nose and at the stern (HoverFleet).

@@ -40,14 +40,14 @@ class Stretch:
         p.add(v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)], m, fine=min(abs(yb - ya), max(abs(zb - za), .05)) if zb - za < .5 else abs(yb - ya))
 
 
-def street(k, s, bay, pipe=True):
+def street(k, s, bay, pipe=True, steam=True):
     g = Part('street'); s.slab(g, OUT_, IN_, -.5, 0, k.paving); s.slab(g, IN_, IN_ + .2, -.6, .04, k.pale); s.slab(g, IN_ + .2, WALL - .25, -.75, -.22, k.water); s.slab(g, WALL - .25, WALL + .1, -.75, .12, k.stone)
     e = .25; k.floor_at('stone', min(s.x0(OUT_), s.x0(WALL)) - e, OUT_ - .4, max(s.x1(OUT_), s.x1(WALL)) + e, WALL + .1, 0, s.tilted)
     for x in (4.0, 12.0, 20.0): g.box(x, IN_ + .1, -.06, x + 1.6, WALL - .2, .03, k.iron, s.put(0, 0) @ Matrix.Translation((0, 0, s.z(x) - s.z(0)))) # plates over the channel
     # the pipe of the city, on brackets over the channel
     if pipe: g.tube([(s.x0(WALL - .35), WALL - .35, .62 + s.z(s.x0(WALL - .35))), (s.x1(WALL - .35), WALL - .35, .62 + s.z(s.x1(WALL - .35)))], .24, k.pipe[1], s.at, 9, 4.0, k.iron); [g.box(x - .08, WALL - .7, s.z(x) - .1, x + .08, WALL + .1, s.z(x) + .4, k.iron, s.at) for x in (2.5, 8.5, 14.5, 20.5)]
     if pipe: k.wall_at(0, WALL - .62, -.2, s.long, WALL, .86, s.tilted)
-    if s.i % 2: k.steam_at(*(s.at @ Vector((10.0, IN_ + .7, s.z(10) - .1))), 1.5, 2.6, 0, Matrix.Identity(4))
+    if s.i % 2 and steam: k.steam_at(*(s.at @ Vector((10.0, IN_ + .7, s.z(10) - .1))), 1.5, 2.6, 0, Matrix.Identity(4))
     g.done()
 
 
@@ -55,7 +55,7 @@ def hill_side(k, s, posts=True):
     """What holds the slope back, as high as the slope is there; where it is low, posts with lamps."""
     g = Part('hill side'); n = 8; tops = []
     for j in range(n):
-        a, b = s.long * j / n, s.long * (j + 1) / n; m = (a + b) / 2; h = max(s.under(a, WALL + .9), s.under(m, WALL + .9), s.under(b, WALL + .9)) + .45; h = round(max(1.1, h) / .5) * .5; tops.append(h); z = s.z(m); g.box(a - .08, WALL, z - 1.2, b + .08, WALL + .8, z + h, k.wall[(s.i // 3 + (j == 3)) % 4], s.at); g.box(a - .1, WALL - .08, z + h - .05, b + .1, WALL + .95, z + h + .12, k.stone, s.at); k.wall_at(a - .1, WALL, z - 1, b + .1, WALL + .8, z + h, s.at)
+        a, b = s.long * j / n, s.long * (j + 1) / n; m = (a + b) / 2; h = max(s.under(a, WALL + .9), s.under(m, WALL + .9), s.under(b, WALL + .9)) + .45; h = round(max(1.1, h) / .5) * .5; tops.append(h); z = s.z(m); g.box(a - .08, WALL, z - 4.0, b + .08, WALL + .8, z + h, k.wall[(s.i // 3 + (j == 3)) % 4], s.at); g.box(a - .1, WALL - .08, z + h - .05, b + .1, WALL + .95, z + h + .12, k.stone, s.at); k.wall_at(a - .1, WALL, z - 1, b + .1, WALL + .8, z + h, s.at)
         if h > 3 and j % 2 == 0: g.prism([(WALL + .1, -.6), (WALL - .22, -.6), (WALL - .06, h - .3), (WALL + .1, h - .3)], a + .1, a + .8, k.stone, s.at @ Matrix.Translation((0, 0, z)))
     for x in (6.0, 18.0):
         if tops[int(x / s.long * n)] > 3.2: k.bulb(g, 0, 2.7, s.put(x, WALL, 0, PI), watts=170)
@@ -110,6 +110,10 @@ def gate(k, s):
     p.done()
 
 
+def gate_here(k, s):
+    if LINE['place'][s.i] >= 0 and LINE['place'][s.i] != LINE['place'][s.i - 1]: gate(k, s)
+
+
 def build(first, last, origin):
     def made(k):
         k.street_power = 1500
@@ -117,13 +121,14 @@ def build(first, last, origin):
             s = Stretch(i, origin); kit.GROUP = 'belt_%d' % ((i - first) // 2)
             if i in belt_stops.AT: belt_stops.stop(k, s); kit.GROUP = 'belt_%d' % ((i - first) // 2)
             if i in belt_places.BUILT: belt_places.BUILT[i](k, s); continue
+            if i in belt_more.MORE: gate_here(k, s); belt_more.MORE[i](k, s); continue
             ways = belt_stops.gaps(s)
             high = max(s.under(x, OUT_ - .5) for x in (3, 8, 12, 16, 21)); bay = (8.0, 16.0) if i % 5 == 2 and high < -2.5 and not ways else None
             street(k, s, bay); tops = hill_side(k, s); cut = sea_side(k, s, bay, ways)
             if i % 5 == 4 and min(tops[3:6]) > 2.4: # a bench over the warm channel
                 p = Part('bench'); q = s.put(12.0, 0); p.box(-1.5, IN_ + .05, .0, 1.5, IN_ + .6, .45, k.wood, q); k.wall_at(-1.5, IN_ + .05, 0, 1.5, IN_ + .6, .45, q); k.spot('seat', -.7, IN_ + .33, .45, PI, q); k.spot('seat', .7, IN_ + .33, .45, PI, q); p.done()
             if i % 5 in (0, 3) and not ways: k.spot('haunt', 15.0, OUT_ + .7, s.z(15), PI, s.at)
-            if LINE['place'][i] >= 0 and LINE['place'][i] != LINE['place'][i - 1]: gate(k, s)
+            gate_here(k, s)
             kit.GROUP = 'line_%d' % ((i - first) // 4); light_line(k, s, bay, cut, ways)
     return made
 
@@ -141,12 +146,12 @@ def holes(s, ya, yb):
 
 
 def openings(first, last, origin):
-    return [[tuple((s.at @ Vector((x, y, 0)))[:2]) for x, y in q] for s in (Stretch(i, origin) for i in range(first, last)) for q in holes(s, OUT_ - .95, WALL + .85) + belt_places.ahead(s)]
+    return [[tuple((s.at @ Vector((x, y, 0)))[:2]) for x, y in q] for s in (Stretch(i, origin) for i in range(first, last)) for q in holes(s, OUT_ - .95, WALL + .85) + belt_places.ahead(s) + belt_more.ahead_of(s)]
 
 
-def piece(first, last): origin = (LINE['nodes'][first][0], 100.0, LINE['nodes'][first][1]); return SimpleNamespace(build=build(first, last, origin), OPEN=openings(first, last, origin), WIDE=2.0)
+def piece(first, last): origin = (LINE['nodes'][first][0], 100.0, LINE['nodes'][first][1]); return SimpleNamespace(build=build(first, last, origin), OPEN=openings(first, last, origin), WIDE=2.0, KEEP=('tomb',))
 
 
-import belt_places, belt_stops  # they need what is above
+import belt_places, belt_stops, belt_more  # they need what is above
 
 PIECES = {name: piece(*of) for name, of in LINE['pieces'].items()}

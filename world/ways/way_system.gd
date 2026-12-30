@@ -185,6 +185,7 @@ func _build_docks(airway: Airway) -> int:
 		dock.name = "%s_%s%d" % [airway.bus_line.get_slice(" ", 0), airway.dock_titles[i].to_pascal_case(), i]
 		dock.title = airway.dock_titles[i]
 		dock.is_on_ground = not airway.docks_on_street and WorldSystems.find_deck_level(berth.origin.y) < 0
+		dock.way_in = airway.dock_ways.slice(i * Airway.LEGS, (i + 1) * Airway.LEGS)
 		dock.transform = berth * Transform3D(Basis.IDENTITY, Vector3(Dock.FROM_BUS, -Dock.STEP, 0.0))
 		add_child(dock)
 		_docks[airway].append(dock)

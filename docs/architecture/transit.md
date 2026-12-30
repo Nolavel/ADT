@@ -286,8 +286,9 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 - **`Airway`** is a `WayLine` in the air, closed, with one lane or two, how many cars and buses,
   and the docks its buses come down to. `Dock` is the shelter there: over the ice with gates in
   the railing that open with the doors of the bus, in the caldera with a level floor of its own.
-- **The line of the belt** (`air_belt.tres`, `docs/island_belt_plan.md`) stops at platforms a street brings with it
-  (`Airway.docks_on_street`), and its buses wear another body (`Airway.coach`, `HoverBus.MODELS`). A bus one has flown goes back only to
+- **The two lines of the belt** (`air_belt.tres`, `air_belt_back.tres`, `docs/island_belt_plan.md`) stop at islands a street brings
+  with it (`Airway.docks_on_street`), either on its own side of them. The way there leads over a bridge, not straight on from ahead
+  (`Airway.dock_ways`, `Dock.way_in`), and their buses wear another body (`Airway.coach`, `HoverBus.MODELS`, `LIVERIES`). A bus one has flown goes back only to
   a lane of its own kind.
 - A hover is a `Flyer` on an `AirLane`: metres along it and a speed, following the Intelligent
   Driver Model. Nobody overtakes; before a bend everybody slows (`get_limit()`) and leans into it.

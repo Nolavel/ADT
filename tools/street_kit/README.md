@@ -36,8 +36,11 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
   `way_map.gd` names it.
 - `belt_places.py`: what stands on the belt, one function for each place, on the parts of `kit.py`. `BUILT` says which stretch is whose,
   `ahead()` what else of the hill has to go. Pieces `belt_04`, `05` (wall house), `08` (theatre), `14` (pass), `17` (baths), one to three
-  minutes each. A face whose corners are all covered is taken for one nobody sees: no buttress where two walls meet.
-- `belt_lane.py`, `belt_stops.py`: where the carriage flies round the island and the platforms it comes down to. The first writes
+  minutes each. A face whose corners are all covered is taken for one nobody sees: no buttress where two walls meet. A piece can name materials that stay
+  all the same (`KEEP`).
+- `belt_more.py`: the other six places, the same way: `MORE`, `ahead_of()`. Pieces `belt_01`, `02` (slope), `02` (rampart), `06` (heat works),
+  `11` (quiet rock), `12` (terraces), `18` (slot).
+- `belt_lane.py`, `belt_stops.py`: where the carriages fly round the island, both ways, and the islands they come down to. The first writes
   `belt_lane.json` in three seconds; its stops are drawn into the pieces they lie in.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
