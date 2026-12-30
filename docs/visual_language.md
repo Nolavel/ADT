@@ -350,6 +350,10 @@ rules:**
   center-hub readout), and Tier-2 outer curved sub-action pills with warm amber-brass
   halo glow (`DRAW/RELOAD/HOLSTER`, packed `RATIONS`/`DRINKS` eaten directly on release,
   `HANDS`, `STANCE/SHOULDER`, `IRIS ID`).
+- **Action event feed (`ui/hud/event_feed/event_feed.gd`):** up to `3` quiet bottom-left
+  torn-ink strips (`hud_ink_blot.gdshader`, `3 px` brass/brick accent bar, `2.65 s` hold)
+  driven purely by `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals
+  (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent

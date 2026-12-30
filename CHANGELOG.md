@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Compact Blackrock Ink Action Feed (`EventFeed`)
+
+Added a quiet bottom-left torn-ink event feed ([`EventFeed`](ui/hud/event_feed/event_feed.gd) `+ .uid`, [`event_feed.tscn`](ui/hud/event_feed/event_feed.tscn), registered in [`WORLD_UI_SCENES`](world/world.gd)) that observes live `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals (`0.00 ms` idle, zero new autoloads, max `3` stacked strips fading after `2.65 s`): vending buys, pack pickups (`+1 PACK`), Eye Credit charges/credits (`EYE -4`), consumed provisions (`+12H FOOD` / `+35 STAM`), and overweight refusals (`OVERWEIGHT`) now appear crisply on screen instead of console-only logs.
+
+> *Добавлен компактный нижне-левый инк-фид событий ([`EventFeed`](ui/hud/event_feed/event_feed.gd)): покупки в вендинге, подбор предметов (`+1 PACK`), списания `EYE`, съеденные снэки из колеса/инвентаря (`+12H FOOD`) и отказ по перевесу (`OVERWEIGHT`) теперь наглядно всплывают до 3 строк тушью и латунью.*
+
 ## 2026-12-30 - Elastic Two-Tier Quick Gear & Provisions Wheel (`QuickWheel` on Hold `[Tab]`)
 
 Added a two-tier elastic fisheye radial selector on `[Tab]` in ADT's Blackrock torn India-ink, warm aged paper, and brushed brass visual language (`docs/visual_language.md` §10):
