@@ -338,16 +338,24 @@ rules:**
   reticle uses warm paper/brass with subtle dark ink under-stroke (zero cyan); `PlayerHUD`
   fires a dry-brush bristle splatter (`impact_pulse`) + damped recoil on injury; Toss and
   Revolver triggers fire a directional kick + brass burst.
-- **Overlay & input ownership:** live-street overlays (`InventorySheet`, `StrataMapAtlas`,
-  `DeathScreen`) **never** touch `Input.mouse_mode` directly — they register via
-  `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole owner of cursor
-  capture and `[Esc]` routing.
+- **Overlay & input ownership:** live-street overlays (`InventorySheet`, `QuickWheel`,
+  `StrataMapAtlas`, `DeathScreen`) **never** touch `Input.mouse_mode` directly — they
+  register via `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole
+  owner of cursor capture and `[Esc]` routing.
+- **Elastic two-tier quick wheel (`ui/quick_wheel/quick_wheel.gd`):** quick tap `[Tab]`
+  (`< 0.17 s`) keeps instant draw/holster; holding `[Tab]` opens a torn-ink watchmaker
+  radial wheel over `0.25×` slow-mo (real-clock unscaled springs, `1.0` restored on
+  commit/`[Esc]`/death/menu) with a `48`-tick compass dial, elastic fisheye Tier-1
+  expansion (warm aged paper inversion + brass rim + procedural vector icons + live
+  center-hub readout), and Tier-2 outer curved sub-action pills with warm amber-brass
+  halo glow (`DRAW/RELOAD/HOLSTER`, packed `RATIONS`/`DRINKS` eaten directly on release,
+  `HANDS`, `STANCE/SHOULDER`, `IRIS ID`).
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent
   GPU hologram (`vfx/shaders/votive_screen.gdshader` + 16-channel `votive_atlas.png`)
   using shared materials + `instance uniform`s (`0` `SubViewport`s); ~54% crowd living
-  rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]` opens, instant
+  rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]`/`[Tab]` wheel opens, instant
   crimson Slot 15 3-flash countdown on `TRANSMITTING`.
 - **Diegetic vending & world shelves (`world/ways/vending_machine.gd`):** never open a
   duplicate menu listing items already visible inside a physical showcase. Turning the

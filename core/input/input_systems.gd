@@ -53,13 +53,16 @@ signal perception_debug_toggled()
 signal debug_save_pressed()
 signal debug_load_pressed()
 
-## --- Draw / holster (H5, docs/scope_horizon.md) ---
+## --- Draw / holster & Quick Wheel (Tab) ---
 ## Its own action rather than a side effect of toggle_stance: hanging the
 ## draw off the stance key would mean entering COMBAT auto-draws, and raised
-## fists are already a statement on their own. Relayed unconditionally like
-## every other action here — EquipmentComponent decides whether there is
-## anything to draw.
+## fists are already a statement on their own. Relayed unconditionally with
+## three edges (pressed / held / released, real unscaled seconds) just like
+## interact: player.gd treats a quick tap as instant draw/holster, while
+## QuickWheel opens on hold and commits on release.
 signal draw_holster_pressed()
+signal draw_holster_held(duration: float)
+signal draw_holster_released(duration: float)
 
 ## --- Weapon reload (H6, docs/scope_horizon.md) ---
 ## The action has been bound to R since the input map was written and had no
@@ -125,6 +128,11 @@ const RUN_TRIGGER_TIME: float = 0.5
 
 var _secondary_click_duration: float = 0.0
 var _secondary_click_active: bool = false
+
+## Real-clock hold timer for Tab (draw_holster) so slow-motion while QuickWheel
+## is open never distorts hold duration or release detection.
+var _draw_holster_active: bool = false
+var _draw_holster_start_usec: int = 0
 
 # --- Mouse Look ---
 ## Sensitivity baked in here so consumers get camera-ready deltas.
@@ -222,6 +230,8 @@ const POLLED_EDGE_ACTIONS: Array[StringName] = [
 
 
 func _input(event: InputEvent) -> void:
+	if _draw_holster_active and event.is_action_released("draw_holster"):
+		_end_draw_holster()
 	if event is InputEventMouseMotion:
 		if PlayerState.mode != PlayerState.Mode.MENU and not has_ui_overlay():
 			_mouse_look_delta += event.relative * MOUSE_SENSITIVITY
@@ -268,9 +278,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_load"):
 		debug_load_pressed.emit()
 
-	# --- Draw / holster and reload — see their signals' own comments ---
+	# --- Draw / holster & Quick Wheel (Tab): real-clock hold relay ---
 	if event.is_action_pressed("draw_holster"):
-		draw_holster_pressed.emit()
+		_begin_draw_holster()
+	if event.is_action_released("draw_holster"):
+		_end_draw_holster()
 	if event.is_action_pressed("weapon_reload"):
 		weapon_reload_pressed.emit()
 
@@ -298,6 +310,10 @@ func _handle_mouse_button_event(event: InputEvent) -> void:
 		lodging_hours_increase_pressed.emit()
 	if event.is_action_pressed("lodging_hours_down"):
 		lodging_hours_decrease_pressed.emit()
+
+
+func _process(_delta: float) -> void:
+	_tick_draw_holster()
 
 
 func _physics_process(delta: float) -> void:
@@ -511,6 +527,44 @@ func _tick_secondary_click(delta: float) -> void:
 
 	_secondary_click_duration += delta
 	secondary_click_held.emit(get_viewport().get_mouse_position(), _secondary_click_duration)
+
+
+## ============================================
+## DRAW / HOLSTER & QUICK WHEEL (Tab)
+## ============================================
+## Measured in real unscaled wall-clock seconds so slow-motion while the wheel
+## is open never distorts hold duration.
+func _begin_draw_holster() -> void:
+	if _draw_holster_active:
+		return
+	_draw_holster_active = true
+	_draw_holster_start_usec = Time.get_ticks_usec()
+	draw_holster_pressed.emit()
+
+
+func _end_draw_holster() -> void:
+	if not _draw_holster_active:
+		return
+	var duration: float = float(Time.get_ticks_usec() - _draw_holster_start_usec) * 1e-6
+	_draw_holster_active = false
+	_draw_holster_start_usec = 0
+	draw_holster_released.emit(duration)
+
+
+func _tick_draw_holster() -> void:
+	if not _draw_holster_active:
+		return
+	if not Input.is_action_pressed("draw_holster"):
+		_end_draw_holster()
+		return
+	var duration: float = float(Time.get_ticks_usec() - _draw_holster_start_usec) * 1e-6
+	draw_holster_held.emit(duration)
+
+
+## Latches a single shoulder-switch edge programmatically (used by QuickWheel's
+## STANCE -> SHOULDER outer action so camera shoulder flip stays single-sourced).
+func trigger_switch_shoulder() -> void:
+	_latch_edge(&"switch_shoulder")
 
 
 ## ============================================

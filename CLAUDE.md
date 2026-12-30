@@ -220,7 +220,13 @@ one is how this file drifted four times.
   include quarter frames during approach and release. Keep Blackrock's
   four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
-  The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together
+  `tools/ordinata/ordinata_preview.tscn` is an F6 walkaround on a Belt pad in the live city.
+  Proximity moves the parked coupe's doors and steps for inspection. The scene cannot
+  read or write save slots. The driver take and iris sequence stay in Blender. Keep the
+  preview out of normal startup, taxi assignment and flight. The capture script keeps
+  the player's camera and UI for the first view and uses a separate camera for cuts.
+  The backlight and windscreen share one surface. Draw the inward faces before the
+  outward faces on all three glazed parts. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim

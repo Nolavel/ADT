@@ -20,6 +20,30 @@ picture off behind it, so that the blocks are put up in two seconds and not in e
 
 > *Запуск вдвое быстрее, и вместо серого окна видно название игры и полоску. Город открывается сразу целым.*
 
+## 2026-12-30 - Elastic Two-Tier Quick Gear & Provisions Wheel (`QuickWheel` on Hold `[Tab]`)
+
+Added a two-tier elastic fisheye radial selector on `[Tab]` in ADT's Blackrock torn India-ink, warm aged paper, and brushed brass visual language (`docs/visual_language.md` §10):
+- Extended [`InputSystems`](core/input/input_systems.gd) with real-clock wall-time `draw_holster_held(duration)` / `draw_holster_released(duration)` signals (immune to slow-motion time scaling) plus `trigger_switch_shoulder()`, and gated [`player.gd`](player/player.gd) so a quick tap `[Tab]` (`< 0.17 s`) keeps instant draw/holster cycling while holding `[Tab]` opens the wheel and commits on release.
+- Added [`QuickWheel`](ui/quick_wheel/quick_wheel.gd) (`+ .uid`, [`quick_wheel.tscn`](ui/quick_wheel/quick_wheel.tscn), registered in [`WORLD_UI_SCENES`](world/world.gd) and [`data/key_hints.tres`](data/key_hints.tres)): organic `hud_ink_blot.gdshader` torn-ink backdrop, `48`-tick watchmaker compass dial that opens outward around active sub-actions, spring-damped fisheye sector expansion (warm aged paper inversion + brushed brass rim + procedural vector icons), dynamic center hub live readout (`5 / 8 · 80 RES`, `+12H FOOD`, `EYE CREDIT`), and Tier-2 outer curved sub-action pills with warm amber-brass halo glow (`HANDS` `HOLSTER/PEACE/COMBAT`, body/pocket firearms `DRAW/RELOAD/HOLSTER`, live packed `RATIONS` & `DRINKS` consumed directly on release, `STANCE` `PEACE/COMBAT/SHOULDER`, `IRIS ID` `PACK [I]/ATLAS [M]`). Applies smooth `0.25×` slow-motion over the live street (guaranteed `1.0` restore on commit, `[Esc]` cancel, death, or menu transition) and unfurls the hero's temple Votive via `InputSystems.register_ui_overlay()`. Verified in Godot 4.8 `Forward+` (`QUICK_WHEEL_TEST=PASS`, `0` errors, `313` scripts / `0` orphans, `86/86` sounds).
+
+> *Добавлено двухуровневое эластичное радиальное колесо снаряжения и провизии по удержанию `[Tab]` ([`QuickWheel`](ui/quick_wheel/quick_wheel.gd)) в стилистике Blackrock (рваная индийская тушь, тёплая бумага, латунь и 48-делений часовая шкала). Короткий тап `[Tab]` сохраняет мгновенное достать/убрать, а удержание плавно замедляет время (`0.25×`), раскрывает Вотив на виске и открывает фишай-кольцо: Tier 1 раздувает наведённый сектор с живой сводкой в центре (`5 / 8`, `+12H FOOD`, `EYE`), а увод мыши дальше в Tier 2 раскрывает внешние пилюли поддействий с янтарно-латунным ореолом (`DRAW / RELOAD / HOLSTER`, реальные снэки/напитки из рюкзака, стойка/плечо камеры, `PACK [I] / ATLAS [M]`).*
+
+## 2026-12-31 — Ordinata glass (Codex, coachwork)
+
+Render the inside faces of the preview glass first. The backlight can no longer
+draw over the windscreen. Check both priorities on the fixed shell and the doors.
+
+> *Убраны тёмные полосы на лобовом стекле купе. Их давало заднее стекло при наложении двух слоёв.*
+
+## 2026-12-31 — pipilazio ordinata PO-23 (Codex, coachwork)
+
+Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
+The GLB keeps both rising doors, linked steps and rotors. The preview has no slot access.
+Compare the export in Blender and capture twelve views in Godot, including the open threshold.
+Normal play still uses Blackrock.
+
+> *В сцене F6 купе стоит на причале. Можно обойти кузов и открыть обе двери по очереди. Сохранения отключены.*
+
 ## 2026-12-30 - Less to do for a weak machine (`weak-machine`)
 
 After the first measurement on a laptop (about 3 FPS). Scripts were nine tenths of what the processor does without drawing: people now decide,
