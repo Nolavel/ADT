@@ -1,4 +1,4 @@
-"""Cut the PO-19 coupe on the original subdivision surface, in metres."""
+"""Cut the PO-20 coupe on the original subdivision surface, in metres."""
 import os
 from math import copysign
 from pathlib import Path
@@ -144,7 +144,7 @@ battens = (
 )
 
 
-def pane_x(y,z):
+def fairing(y,z):
     u = (y+.98)/.14
     j = min(max(int(u),0),len(battens)-4)
     t = u-j
@@ -154,14 +154,27 @@ def pane_x(y,z):
 
 
 # Control the daylight opening in side elevation, independently of the metal.
-window = [(-.497,1.252),(-.285,1.274),(-.076,1.267),(.086,1.24),
-          (.255,1.195),(.444,1.129),(.58,1.070),(.657,1.03),
-          (.682,1.01),(.656,1.002),(.548,1.003),(.285,1.012),
+window = [(-.497,1.252),(-.285,1.274),(-.076,1.267),(.086,1.253),
+          (.255,1.205),(.444,1.135),(.58,1.077),(.672,1.032),
+          (.699,1.009),(.665,1.001),(.548,1.003),(.285,1.012),
           (-.097,1.032),(-.444,1.049),(-.773,1.069),(-.915,1.083),
           (-.961,1.093),(-.961,1.107),(-.929,1.135),(-.778,1.191),
           (-.648,1.225)]
 # Opening in the sheet, including the rebate.
-glass = Contour([(y,pane_x(y,z)+.006+1.1*(1.32-z)) for y,z in window])
+glass = Contour([(y,fairing(y,z)+.006+1.1*(1.32-z)) for y,z in window])
+
+
+def smooth(t):
+    t = min(1,max(0,t))
+    return t*t*(3-2*t)
+
+
+def pane_x(y,z):
+    # Allow for extra adhesive at the two tighter radii. Keep the lower
+    # edge at its original station through the straight part of the belt.
+    upper = smooth((y+.10)/.21)*smooth((z-1.04)/.155)
+    tip = smooth((y-.515)/.166)
+    return fairing(y,z) - .00325*upper - .00265*tip
 
 
 def laminate(point):
@@ -256,7 +269,7 @@ bm.free()
 
 groups = {}
 for key in ('Fixed','L','R'):
-    groups[key] = b.data.collections.new('19 | '+key)
+    groups[key] = b.data.collections.new('20 | '+key)
     sc.collection.children.link(groups[key])
 
 
@@ -315,11 +328,6 @@ def bead(name,key,rail,radius,material):
     line.use_cyclic_u = True
     curve.materials.append(b.data.materials[material])
     return mesh_object(name,curve,groups[key])
-
-
-def smooth(t):
-    t = min(1,max(0,t))
-    return t*t*(3-2*t)
 
 
 def inward(p):
@@ -432,6 +440,6 @@ for name,(vs,fs,mats,_) in parts.items():
 
 body.hide_set(True)
 body.hide_render = True
-sc['PO19 apertures'] = True
+sc['PO20 apertures'] = True
 b.context.view_layer.update()
 b.ops.wm.save_as_mainfile(filepath=str(out/'Press.blend'), compress=True)

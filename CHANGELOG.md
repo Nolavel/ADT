@@ -20,6 +20,12 @@ went with it: the hill was cut away under a street on legs, and between two leve
 
 > *На поясе четыре места: дом-стена, закатный театр, рынок на перевале и купальни. Пока грубо, но везде можно ходить.*
 
+## 2026-12-30 — pipilazio ordinata PO-20 (Codex, parallel coachwork)
+
+Slim the screen pillars and put the drives above the glass. Add fixed readers, rotating catches and a folding step.
+Check gaze, refusal, step travel and front-seat clearances in Blender. Leave Blackrock and fares alone.
+*У купе появились сканеры глаз, подвижные замки и ступени. Проверена геометрия посадки на передний ряд.*
+
 ## 2026-12-29 - The belt is closed (`belt-ring`)
 
 One can walk round the whole island: 7.2 km from the end of the Shelf back to the terrace of Darwin's Gate, plain on purpose. Everywhere a

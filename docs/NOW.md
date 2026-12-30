@@ -1,9 +1,9 @@
 # NOW
 
-Last updated: 2026-12-29 by Codex (`codex/ordinata-frame`) and Claude (`darwins-gate`)
+Last updated: 2026-12-30 by Codex (`codex/ordinata-access`) and Claude (`darwins-gate`)
 
 ## Current task
-pipilazio ordinata PO-19 has two roof doors with bonded panes and a fixed aperture frame. Rebuild and check the offline Blender study via tools/coachwork/README.md. Blackrock stays in service.
+pipilazio ordinata PO-20 has a Blender-only scan, catch, step and entry check (tools/coachwork/README.md). Blackrock stays live. PersonRig boarding and access to the rear seats remain open.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
