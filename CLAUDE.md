@@ -251,6 +251,9 @@ one is how this file drifted four times.
   graphics at ~55 FPS — the budget is tight and every effect is a real cost, but
   Forward+ features are not off-limits. Do not switch back without explicit
   discussion. → `docs/postmortems/renderer_forward_plus.md`
+  On that class of machine the project is **CPU-bound**: startup and frame cost
+  are measured there, not on a fast desktop.
+  → `docs/postmortems/low_end_startup_cost.md`
 - **GDScript for all gameplay code, and for everything else.** Do not introduce
   C#.
 - `lights_and_shadows/directional_shadow/size` is tuned to **1024** for the FPS
