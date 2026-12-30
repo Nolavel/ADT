@@ -49,6 +49,11 @@ func get_openness() -> float:
 	return _openness
 
 
+## 0 anywhere under the sky or in a street, 1 inside of a mountain: a ceiling all over, and not far to it.
+func get_depth() -> float:
+	return smoothstep(0.5, 0.85, _roof) * (1.0 - smoothstep(0.28, 0.55, _openness))
+
+
 ## In a cabin there is no echo to speak of, whatever the rays say.
 func update(delta: float, is_in_cabin: bool) -> void:
 	var aside := 0.0

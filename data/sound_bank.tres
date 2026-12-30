@@ -138,6 +138,29 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/inside/glass.ogg" id="136_glass"]
 [ext_resource type="AudioStream" path="res://assets/sounds/ride/tube_takes.wav" id="137_takes"]
 [ext_resource type="AudioStream" path="res://assets/sounds/ride/tube_throws.wav" id="138_throws"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/stream.ogg" id="place_stream"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/river.ogg" id="place_river"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/fall.ogg" id="place_fall"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/pool.ogg" id="place_pool"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/boiler.ogg" id="place_boiler"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/steam.ogg" id="place_steam"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/drip.ogg" id="place_drip"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/nets.ogg" id="place_nets"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/gates.ogg" id="place_gates"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/slit.ogg" id="place_slit"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/glasshouse.ogg" id="place_glasshouse"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/canvas.ogg" id="place_canvas"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/neon.ogg" id="place_neon"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/rest.ogg" id="place_rest"]
+[ext_resource type="AudioStream" path="res://assets/sounds/place/teahouse.ogg" id="place_teahouse"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_0.wav" id="step_water_0"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_1.wav" id="step_water_1"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_2.wav" id="step_water_2"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_3.wav" id="step_water_3"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_4.wav" id="step_water_4"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_5.wav" id="step_water_5"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_6.wav" id="step_water_6"]
+[ext_resource type="AudioStream" path="res://assets/sounds/step/water_7.wav" id="step_water_7"]
 
 [sub_resource type="Resource" id="Resource_av6qw"]
 script = ExtResource("2_kucic")
@@ -785,6 +808,151 @@ reach = 70.0
 spread = 0.08
 most = 2
 
+[sub_resource type="Resource" id="Resource_place_stream"]
+script = ExtResource("2_kucic")
+id = &"stream"
+streams = Array[AudioStream]([ExtResource("place_stream")])
+loudness = -10.0
+near = 2.5
+reach = 24.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_river"]
+script = ExtResource("2_kucic")
+id = &"river"
+streams = Array[AudioStream]([ExtResource("place_river")])
+loudness = -6.0
+near = 4.0
+reach = 48.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_fall"]
+script = ExtResource("2_kucic")
+id = &"fall"
+streams = Array[AudioStream]([ExtResource("place_fall")])
+loudness = -5.0
+near = 3.0
+reach = 42.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_pool"]
+script = ExtResource("2_kucic")
+id = &"pool"
+streams = Array[AudioStream]([ExtResource("place_pool")])
+loudness = -4.0
+near = 3.0
+reach = 30.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_boiler"]
+script = ExtResource("2_kucic")
+id = &"boiler"
+streams = Array[AudioStream]([ExtResource("place_boiler")])
+loudness = -2.0
+near = 4.0
+reach = 55.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_steam"]
+script = ExtResource("2_kucic")
+id = &"steam"
+streams = Array[AudioStream]([ExtResource("place_steam")])
+loudness = -6.0
+near = 3.0
+reach = 45.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_drip"]
+script = ExtResource("2_kucic")
+id = &"drip"
+streams = Array[AudioStream]([ExtResource("place_drip")])
+loudness = -8.0
+near = 5.0
+reach = 40.0
+most = 1
+
+[sub_resource type="Resource" id="Resource_place_nets"]
+script = ExtResource("2_kucic")
+id = &"nets"
+streams = Array[AudioStream]([ExtResource("place_nets")])
+loudness = -4.0
+near = 6.0
+reach = 75.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_gates"]
+script = ExtResource("2_kucic")
+id = &"gates"
+streams = Array[AudioStream]([ExtResource("place_gates")])
+loudness = -8.0
+near = 6.0
+reach = 60.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_slit"]
+script = ExtResource("2_kucic")
+id = &"slit"
+streams = Array[AudioStream]([ExtResource("place_slit")])
+loudness = -4.0
+near = 12.0
+reach = 150.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_glasshouse"]
+script = ExtResource("2_kucic")
+id = &"glasshouse"
+streams = Array[AudioStream]([ExtResource("place_glasshouse")])
+loudness = -5.0
+near = 4.0
+reach = 36.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_canvas"]
+script = ExtResource("2_kucic")
+id = &"canvas"
+streams = Array[AudioStream]([ExtResource("place_canvas")])
+loudness = -7.0
+near = 5.0
+reach = 45.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_neon"]
+script = ExtResource("2_kucic")
+id = &"neon"
+streams = Array[AudioStream]([ExtResource("place_neon")])
+loudness = -13.0
+near = 2.0
+reach = 16.0
+most = 2
+
+[sub_resource type="Resource" id="Resource_place_rest"]
+script = ExtResource("2_kucic")
+id = &"rest"
+streams = Array[AudioStream]([ExtResource("place_rest")])
+loudness = -14.0
+near = 8.0
+reach = 110.0
+most = 1
+
+[sub_resource type="Resource" id="Resource_place_teahouse"]
+script = ExtResource("2_kucic")
+id = &"teahouse"
+streams = Array[AudioStream]([ExtResource("place_teahouse")])
+loudness = -14.0
+near = 5.0
+reach = 70.0
+most = 1
+
+[sub_resource type="Resource" id="Resource_step_water"]
+script = ExtResource("2_kucic")
+id = &"step_water"
+streams = Array[AudioStream]([ExtResource("step_water_0"), ExtResource("step_water_1"), ExtResource("step_water_2"), ExtResource("step_water_3"), ExtResource("step_water_4"), ExtResource("step_water_5"), ExtResource("step_water_6"), ExtResource("step_water_7")])
+loudness = -5.0
+near = 1.6
+reach = 24.0
+spread = 0.08
+most = 6
+
 [resource]
 script = ExtResource("1_0j746")
-sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he"), SubResource("Resource_glass"), SubResource("Resource_takes"), SubResource("Resource_throws")])
+sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he"), SubResource("Resource_glass"), SubResource("Resource_takes"), SubResource("Resource_throws"), SubResource("Resource_place_stream"), SubResource("Resource_place_river"), SubResource("Resource_place_fall"), SubResource("Resource_place_pool"), SubResource("Resource_place_boiler"), SubResource("Resource_place_steam"), SubResource("Resource_place_drip"), SubResource("Resource_place_nets"), SubResource("Resource_place_gates"), SubResource("Resource_place_slit"), SubResource("Resource_place_glasshouse"), SubResource("Resource_place_canvas"), SubResource("Resource_place_neon"), SubResource("Resource_place_rest"), SubResource("Resource_place_teahouse"), SubResource("Resource_step_water")])

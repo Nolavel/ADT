@@ -21,6 +21,34 @@ Added universal two-stage walk-up + facing alignment before interaction animatio
 
 > *Добавлена универсальная GTA-система подгонки персонажа к точке взаимодействия перед анимацией ([`InteractAlign`](core/characters/interact_align.gd) + переиспользуемый 3D-якорь [`InteractAnchor`](core/components/interact_anchor/interact_anchor.gd)): при нажатии `[F]` сбоку или на расстоянии персонаж сам спокойно дошагивает ногами до правильной точки перед объектом, естественно разворачивается лицом и запускает анимацию/действие из верной позиции (если уже стоит ровно — срабатывает мгновенно; любое нажатие `WASD`/прыжка сразу отменяет подход). Подключены `VendingMachine`, все `HoldSpot`-аппараты (`ExchangeMachine`, `Stall`, `ShaftCabin`, `FareGates`, `FareBox`, `SearchComponent`), подбор предметов (`InteractComponent`) и статичные уличные скамейки (`SeatComponent`).*
 
+## 2026-12-30 — pipilazio ordinata PO-21 (Codex, parallel coachwork)
+
+Fit two seats and a lined luggage well in the coupe. Reinforce the folding step,
+lower the parked hover and add carriers, lines and guards inside all four bays.
+Use the player's dressed mesh and skin for a baked left-side boarding, steering
+and exit study. Check the reopened take in Blender with `tools/coachwork/check_driver.py`.
+The playable Blackrock, access, seats and fares stay as they were.
+
+> *У купе два места и ниша для сумок. В Blender водитель в одежде входит с причала,
+> берётся за штурвал, поворачивает его в обе стороны и выходит. В игре остаётся Blackrock.*
+
+## 2026-12-30 - The Shelf gets air (`shelf-air`)
+
+The first 500 m of the street on the slope were built up on both sides from end to end. Now they are tight only under the tower; after it one house at a
+time with yards between them, three houses over the drop instead of eight, two on the roof instead of four, and hamlets on the hill instead of 170 lone
+rooms. The parapet and the line of light of the belt run along it, so the ring reads as one street (`tools/street_kit/shelf.py`).
+
+> *«Полку» проредил: тесно только у башни, дальше дом, двор, дом, и видно лёд. Вдоль всей улицы парапет и линия света, как на остальном кольце.*
+
+## 2026-12-30 - What the belt sounds like (`belt-sound`)
+
+Fifteen loops and steps in water, out of CC0 records and arithmetic (`make_sounds.py`, `docs/CREDITS.md`): warm water beside the street all the way
+round, and for every place and each of the three ways into the caldera something of its own, from the boilers to the breath of the slit. The tunnels
+have ceilings that throw an echo, and under rock the hum of the city steps back 13 dB. Measured at seventeen places with and without.
+
+> *У кольца свой звук: тёплая вода вдоль всей улицы, котлы, теплицы, сети на ветру, капель и редкая чаша в тихой скале, гул закатной щели.
+> Под горой город почти не слышно, в воде шаги хлюпают.*
+
 ## 2026-12-30 - Optical Iris-Scanner Beam (`IrisScanEffectSystem` + `PersonRig.EyeAnchor`)
 
 Added a universal, non-blocking `1.0 s` optical retinal-scan ray from every `IrisAccess` lens in the city straight to any character's eyes (player and nearby NPCs):
