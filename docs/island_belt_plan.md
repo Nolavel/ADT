@@ -48,7 +48,7 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
    - baths, 262-269: four rows of pools down to the ice, people with their feet in them, a bathhouse and its chimney.
 3. **Done, rough.** The other six, `belt_more.py`:
    - lived-in slope, 6-17: a terrace five metres over the street, a few houses on it, washing between them, two stalls of the street below for each
-     stair up. The Shelf before it is as dense as it was: thinning it out is part of step 4;
+     stair up. The Shelf before it (`shelf.py`) is tight for its first 115 m under the tower and has air from there on;
    - rampart, 24-31: a dam with a path along its crest, 200 m between two stairs, snow behind it, nets in the slope above;
    - heat works, 84-90: a hall cut into the hill, four mains, a boiler to every stretch, half a roof, three chimneys that are seen from afar;
    - quiet rock, 161-168: the street goes through the rock for 190 m, open to the sea between pillars. The dead lie in its wall, a light burns for

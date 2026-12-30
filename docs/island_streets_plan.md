@@ -140,10 +140,13 @@ Drawing: `tools/street_kit/sketch_gate.py`, parts in `gate_kit.py`.
 
 Status: **can be walked in the game since 2026-12-29, a rough draft after sketch B.** Twenty-one straight stretches from the terrace (1177, -148) to
 (975, -599), street at 98–101 m, five or six steps where the height changes. On the left a wall with a gutter at its foot; on it, at 106 m,
-a walk with two- to four-storey houses, and where the tower on the slope stands close behind, a hive of tin rooms. On the right the drop:
-railings, or houses on legs. Five stairs join street and walk. From 240 to
-360 m, where the hill is steepest, the second profile: the street goes under a roof on columns, shops in the rock, the houses stand on the roof with
-their backs to the sea and a lane behind them; halfway it is open to the sky. At 460 m a square of 20 x 12 m out over the drop. At the
+a walk. On the right the parapet of the belt with its line of light, and the drop. Five stairs join street and walk.
+
+**Tight under the tower, air after it** (thinned out on 2026-12-30; `TIGHT`, `HOUSES`, `ON_ROOF`, `DOWN` in the drawing). For the first five stretches houses
+stand wall to wall on the wall, a hive of tin rooms where the tower is close behind, two houses on legs over the drop. From there on one house at a
+time, and yards between them: washing, fish on racks, a bench that looks at the ice. One more house over the drop, at 390 m. From 240 to 360 m, where
+the hill is steepest, the second profile: the street goes under a roof on columns, shops in the rock; a house stands on each end of the roof, between
+them it is a terrace; halfway it is open to the sky. On the hill above there are five hamlets of six rooms where 170 rooms lay about. At 460 m a square of 20 x 12 m out over the drop. At the
 north end a wall with a gate: there a spur of the hill is in the way.
 
 Not there yet: ditches down the slope.

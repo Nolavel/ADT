@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - The Shelf gets air (`shelf-air`)
+
+The first 500 m of the street on the slope were built up on both sides from end to end. Now they are tight only under the tower; after it one house at a
+time with yards between them, three houses over the drop instead of eight, two on the roof instead of four, and hamlets on the hill instead of 170 lone
+rooms. The parapet and the line of light of the belt run along it, so the ring reads as one street (`tools/street_kit/shelf.py`).
+
+> *«Полку» проредил: тесно только у башни, дальше дом, двор, дом, и видно лёд. Вдоль всей улицы парапет и линия света, как на остальном кольце.*
+
 ## 2026-12-30 - What the belt sounds like (`belt-sound`)
 
 Fifteen loops and steps in water, out of CC0 records and arithmetic (`make_sounds.py`, `docs/CREDITS.md`): warm water beside the street all the way
