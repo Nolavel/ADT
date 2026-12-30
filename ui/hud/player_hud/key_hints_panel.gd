@@ -217,6 +217,9 @@ func _ready() -> void:
 ## gold as the category headers.
 func _style_title() -> void:
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mono: Font = UiTheme.font_mono()
+	if mono != null:
+		_title_label.add_theme_font_override(&"font", mono)
 	_title_label.add_theme_font_size_override("font_size", header_font_size)
 	_title_label.add_theme_color_override("font_color", header_color)
 	## Letter-spacing without a RichTextLabel: one theme constant on a plain
@@ -625,6 +628,9 @@ func _reposition() -> void:
 ## worth shipping a font file for. Falls back to the platform default if
 ## none of these are installed, same as any other SystemFont use.
 func _build_mono_font() -> Font:
+	var bundled: Font = UiTheme.font_mono()
+	if bundled != null:
+		return bundled
 	var system_font := SystemFont.new()
 	system_font.font_names = ["Consolas", "Courier New", "DejaVu Sans Mono", "monospace"]
 	return system_font

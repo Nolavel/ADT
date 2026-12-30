@@ -44,6 +44,10 @@
 extends Node
 class_name SaveSystem
 
+## Emitted right after a slot file is flushed to disk so quiet UI indicators
+## (such as the corner brass AutosaveSeal) can react without coupling SaveSystem to UI.
+signal saved(slot: int)
+
 ## Directory saves live under, one JSON file per slot.
 const SAVE_DIRECTORY: String = "user://saves"
 ## Written into every save's "version" field. Bump only alongside a migration
@@ -110,6 +114,7 @@ func save_to_slot(slot: int = 0) -> bool:
 	var payload := {"version": SAVE_FORMAT_VERSION, "systems": systems_payload}
 	file.store_string(JSON.stringify(payload))
 	file.close()
+	saved.emit(slot)
 	return true
 
 

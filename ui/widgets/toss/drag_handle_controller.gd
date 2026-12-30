@@ -53,17 +53,35 @@ var _locked: bool = false
 
 # -----------------------------------------------------------------------------
 
-func setup(p_handle: Control, p_targets: Array, p_morph: MorphIcon = null) -> void:
+func setup(p_handle: Control, p_targets: Array, p_morph: MorphIcon = null, p_allow_direct_click: bool = true) -> void:
 	handle = p_handle
 	morph = p_morph
 	targets.clear()
 	for t in p_targets:
 		if t is DragTargetButton:
-			targets.append(t)
+			var dt := t as DragTargetButton
+			targets.append(dt)
+			if p_allow_direct_click:
+				dt.enable_direct_click()
+				dt.pressed.connect(func() -> void: fly_to_target(dt))
 	_handle_home = handle.position
 	handle.button_down.connect(_on_handle_down)
 	handle.button_up.connect(_on_handle_up)
 	_sync_morph()
+
+
+func refresh_home() -> void:
+	if handle != null and _phase == Phase.IDLE:
+		_handle_home = handle.position
+	for t in targets:
+		t.refresh_home_position()
+
+
+func fly_to_target(target: DragTargetButton) -> void:
+	if _locked or _phase != Phase.IDLE or target == null:
+		return
+	SoundSystems.play(&"menu_tick")
+	_fly_to(target)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +93,9 @@ func set_locked(value: bool) -> void:
 	_locked = value
 	if handle != null:
 		handle.disabled = value
+	for t in targets:
+		if t._direct_click_enabled:
+			t.disabled = value
 
 
 func get_phase() -> int:
@@ -189,17 +210,17 @@ func _fly_to(target: DragTargetButton) -> void:
 		else:
 			t.set_drag_state(DragTargetButton.DragState.AWAITING)
 
-	var dest: Vector2 = target.get_global_rect().get_center() - handle.size * 0.5
+	var start_center: Vector2 = _handle_center()
+	var dest_center: Vector2 = target.get_global_rect().get_center()
+	var dest: Vector2 = dest_center - handle.size * 0.5
+	var flight_dir: Vector2 = (dest_center - start_center).normalized()
 
 	var tw: Tween = handle.create_tween()
 	tw.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(handle, "global_position", dest, flight_time)
 	await tw.finished
 
-	## RU: хэндл остаётся лежать на цели — домой не возвращаем.
-	##     Позицию сбросит reset_handle() при следующем открытии виджета.
-	## ENG: the handle stays where it landed — no return home.
-	##      reset_handle() restores it when the widget is reopened.
+	target.play_impact_kick(flight_dir)
 	_set_phase(Phase.IDLE)
 	handle.z_index = 0
 	handle.disabled = false

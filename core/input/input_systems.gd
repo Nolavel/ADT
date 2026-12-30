@@ -223,19 +223,23 @@ const POLLED_EDGE_ACTIONS: Array[StringName] = [
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		if PlayerState.mode != PlayerState.Mode.MENU:
+		if PlayerState.mode != PlayerState.Mode.MENU and not has_ui_overlay():
 			_mouse_look_delta += event.relative * MOUSE_SENSITIVITY
 		return
 	if event is InputEventMouseButton:
+		if has_ui_overlay():
+			return
 		_handle_mouse_button_event(event)
 
 
-## Escape ("pause") works regardless of the current pause state or mode. The
-## decision of what to do with this signal belongs to MenuSystem; InputSystems
-## only notifies. Everything below it is the same relay this file has always
-## done, moved off the polling path.
+## Escape ("pause") works regardless of the current pause state or mode. If a
+## live-street UI overlay (Inventory [I], Strata Map [M]) is open, Escape closes
+## the top overlay first instead of opening Pause behind it.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		if _close_top_ui_overlay():
+			get_viewport().set_input_as_handled()
+			return
 		pause_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
@@ -346,13 +350,66 @@ func _has_edge(action: StringName) -> bool:
 
 ## ============================================
 ## MOUSE MODE — cursor visibility/capture is a physical Input.* effect, so it
-## is applied here, driven by PlayerState.mode rather than read from it.
+## is applied here, driven by PlayerState.mode and live-street UI overlays.
 ## ============================================
+## Emitted whenever the live-street UI overlay stack flips between empty and
+## non-empty (e.g. Inventory [I] or Strata Map [M] opened/closed), letting
+## diegetic visuals like Player's VotiveProjector unfurl cleanly.
+signal ui_overlay_changed(has_overlay: bool)
+
+var _ui_overlays: Array[Node] = []
+
+
+func register_ui_overlay(overlay: Node) -> void:
+	_prune_ui_overlays()
+	var had: bool = not _ui_overlays.is_empty()
+	if overlay != null and not _ui_overlays.has(overlay):
+		_ui_overlays.append(overlay)
+	_apply_mouse_mode()
+	if had != (not _ui_overlays.is_empty()):
+		ui_overlay_changed.emit(not _ui_overlays.is_empty())
+
+
+func unregister_ui_overlay(overlay: Node) -> void:
+	var had: bool = not _ui_overlays.is_empty()
+	_ui_overlays.erase(overlay)
+	_prune_ui_overlays()
+	_apply_mouse_mode()
+	if had != (not _ui_overlays.is_empty()):
+		ui_overlay_changed.emit(not _ui_overlays.is_empty())
+
+
+func has_ui_overlay() -> bool:
+	_prune_ui_overlays()
+	return not _ui_overlays.is_empty()
+
+
+func _close_top_ui_overlay() -> bool:
+	_prune_ui_overlays()
+	if _ui_overlays.is_empty():
+		return false
+	var top: Node = _ui_overlays[_ui_overlays.size() - 1]
+	if top.has_method(&"close_overlay"):
+		top.call(&"close_overlay")
+		return true
+	_ui_overlays.pop_back()
+	_apply_mouse_mode()
+	return true
+
+
+func _prune_ui_overlays() -> void:
+	var alive: Array[Node] = []
+	for n: Node in _ui_overlays:
+		if is_instance_valid(n):
+			alive.append(n)
+	_ui_overlays = alive
+
+
 func _on_player_mode_changed(_old_mode: PlayerState.Mode, _new_mode: PlayerState.Mode) -> void:
 	_apply_mouse_mode()
 
 func _apply_mouse_mode() -> void:
-	if PlayerState.mode == PlayerState.Mode.MENU:
+	if PlayerState.mode == PlayerState.Mode.MENU or has_ui_overlay():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	## Captured in every non-menu mode. The visible-cursor branch existed for

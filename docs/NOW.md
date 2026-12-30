@@ -1,9 +1,9 @@
 # NOW
-
-Last updated: 2026-12-30 by Codex (`codex/ordinata-access`) and Claude (`darwins-gate`)
+Last updated: 2026-12-30 (`main`: UI/Votive overhaul + `belt-carriage` + `codex/ordinata-access`)
 
 ## Current task
-pipilazio ordinata PO-20 has a Blender-only scan, catch, step and entry check (tools/coachwork/README.md). Blackrock stays live. PersonRig boarding and access to the rear seats remain open.
+**UI & Votive (`docs/visual_language.md` §10)**: Full 7-screen torn-ink UI suite + GTA `HoldPrompt` + GPU temple-capsule `VotiveProjector` landed & regressed (`0` errors).
+pipilazio ordinata PO-20 has a Blender-only scan, catch, step and entry check (`tools/coachwork/README.md`). Blackrock stays live. PersonRig boarding and rear-seat access remain open.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,
@@ -29,9 +29,9 @@ how a crowd running round a corner reads, whether people brushing past each othe
 **World `10000 × 10000 × 4000 m`**: `docs/world_10km_strata_plan.md`. **Real-GPU FPS awaits Stan**:
 `godot --path . -s res://tools/render_probe/frame_cost_cli.gd` says what costs how much.
 
-**Tower shells and night city**: 320 towers share geometry between streaming states.
-Relay Three on the ice walk (1535.72, 82.5, 285.38). Check the ice at the piles and shore.
-Counters and camera positions in `docs/postmortems/tower_shells.md`.
+**Tower shells and bespoke landmarks**: 320 towers share `TowerShell`; `ice_164` (`(222.04, 45, -1682.23)`)
+uses the bespoke Weta tower (`weta_ice_164*.tscn`, `+37.5 m` `WaySystem` piling podium + `'P'` roof pad `Y = +284.2 m`, `tools/weta_tower/`).
+Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in `docs/postmortems/tower_shells.md`.
 
 ## Decided this week, not yet in CLAUDE.md
 

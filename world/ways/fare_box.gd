@@ -39,6 +39,7 @@ func _ready() -> void:
 	slot.name = "Slot"
 	slot.position = HoverBus.TOKEN_BOX - Vector3(0.15, 0.3, 0.0)
 	slot.reach = 1.0
+	slot.prompt_label = "FARE"
 	slot.is_wanted = _can_drop_a_token
 	slot.used.connect(_on_token_dropped)
 	add_child(slot)

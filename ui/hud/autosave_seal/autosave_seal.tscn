@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/autosave_seal/autosave_seal.gd" id="1_seal"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="2_blot"]
+[ext_resource type="Script" path="res://ui/widgets/morphs/three_dots_morph.gd" id="3_morph"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_seal_ink"]
+shader = ExtResource("2_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.35
+shader_parameter/entrance_seed = 41.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.90)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.92)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 0.96
+shader_parameter/edge_ragged = 0.068
+shader_parameter/warp_scale = 5.4
+shader_parameter/rect_size = Vector2(112, 112)
+
+[node name="AutosaveSeal" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_seal")
+
+[node name="SealRoot" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -94.0
+offset_top = -90.0
+offset_right = -26.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="InkBlot" type="ColorRect" parent="SealRoot"]
+material = SubResource("ShaderMaterial_seal_ink")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Morph" type="Control" parent="SealRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_morph")
+spacing = 11.0
+dot_radius = 3.2
+circle_radius = 11.5
+circle_speed = 2.6
+color = Color(0.95, 0.82, 0.5, 1)
+auto_hover_wave = false

@@ -39,7 +39,7 @@ Startup scene: `res://world/world.tscn`. Physics is **Jolt** (`physics/3d/physic
 | `docs/COLLISION_LAYERS.md` | Single source of truth for 3D physics layers and the named query-mask profiles |
 | `docs/blackrock_authorities.md` | BRPD / BRMA / `IrisAccess` — the two rungs of law enforcement and the credential seam. Design only; BRPD is the half that already exists. |
 | `docs/attribution.md` | Observation → Incident → Report → Attribution design. Only §7 is in the horizon; the rest is deliberately unbuilt. |
-| `docs/visual_language.md` | How the game looks and states things — comic/noir frame, onomatopoeia rules. Artist-facing. |
+| `docs/visual_language.md` | **Binding visual & UI contract** — comic/noir frame, onomatopoeia rules, and accepted UI/HUD/menu/HoldPrompt art direction (§10). Read before any UI or art change. |
 | `docs/3D_ART_BIBLE.md` | **Immutable visual style contract.** Read before any asset-creation or Blender task; `docs/blender_task_template.md` says how to apply it. |
 | `tools/tower_study/README.md` | Maruyama citadel, entrance wear and service lighting, facade finishes, clearance tiers and Blender runtime bake for out_152 (Relay), ice_197 (Gate), ice_276 (Meridian). |
 | `docs/ITEM_FITTER.md` | How to actually use the Item Fitter dock, and the two ways it silently does nothing |

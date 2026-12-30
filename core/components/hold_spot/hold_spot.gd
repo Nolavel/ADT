@@ -15,6 +15,7 @@ const LOOK_TICKS: int = 4
 
 @export var reach: float = 1.1
 @export var hold_time: float = 0.45
+@export var prompt_label: String = ""
 
 ## Whether there is anything to do here at the moment.
 var is_wanted: Callable = func() -> bool: return true
@@ -41,7 +42,7 @@ func _physics_process(_delta: float) -> void:
 	if can_use and not _has_key and _is_key_free():
 		_has_key = true
 		InputSystems.claim_interact(self)
-		_get_prompt().show_prompt(self)
+		_get_prompt().show_prompt(self, prompt_label)
 	elif not can_use:
 		_let_go()
 

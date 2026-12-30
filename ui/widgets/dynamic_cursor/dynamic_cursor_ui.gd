@@ -51,12 +51,12 @@ const MORPH_OPEN_PATH_THRESHOLD: float = 0.035
 
 # === НАСТРОЙКИ КУРСОРА ===
 @export_group("Основной курсор")
-@export var cursor_radius: float = 8.0
-@export var cursor_thickness: float = 2.0
-## Ничего под курсором — приглушённый серый.
-@export var cursor_color_idle: Color = Color(0.62, 0.64, 0.66, 0.75)
-## Под курсором NPC или предмет.
-@export var cursor_color_target: Color = Color(1.0, 1.0, 1.0, 0.95)
+@export var cursor_radius: float = 7.5
+@export var cursor_thickness: float = 1.8
+## Ничего под курсором — приглушённая тёплая бумага.
+@export var cursor_color_idle: Color = Color(0.94, 0.89, 0.78, 0.56)
+## Под курсором NPC или предмет — яркая бумага/латунь.
+@export var cursor_color_target: Color = Color(0.97, 0.87, 0.62, 0.96)
 ## Скорость перехода между ними. Не мгновенно: подсветка, появляющаяся
 ## рывком, читается как мигание, а не как отклик.
 @export var cursor_color_speed: float = 10.0
@@ -78,7 +78,7 @@ const MORPH_OPEN_PATH_THRESHOLD: float = 0.035
 @export var bracket_offset_max: float = 34.0
 @export var bracket_width: float = 8.0
 @export var bracket_height: float = 20.0
-@export var bracket_color: Color = Color(0.3, 0.8, 1.0, 0.9)
+@export var bracket_color: Color = Color(0.86, 0.72, 0.42, 0.92)
 ## Пружина, а не lerp: скобки должны слегка проскакивать и оседать, иначе
 ## движение читается как переключение состояния.
 @export var bracket_spring_stiffness: float = 90.0
@@ -106,7 +106,7 @@ const MORPH_OPEN_PATH_THRESHOLD: float = 0.035
 @export_group("3D UI")
 @export var bracket_3d_offset: float = 12.0
 @export var bracket_3d_max_offset: float = 30.0
-@export var bracket_3d_color: Color = Color(0.3, 0.8, 1.0, 0.9)
+@export var bracket_3d_color: Color = Color(0.86, 0.72, 0.42, 0.9)
 @export var bracket_3d_animation_speed: float = 8.0
 
 # === СОСТОЯНИЕ 3D UI ===
@@ -379,6 +379,9 @@ func _draw_weapon_morph() -> void:
 			paths, _color_with_alpha(shape_color, 0.14 * morph_glow * juice), line_width * 2.2
 		)
 
+	# Subtle dark India-ink under-stroke so warm paper/brass reads on bright ice & sky.
+	var ink_under := Color(0.018, 0.014, 0.010, shape_color.a * 0.56)
+	_draw_morph_paths(paths, ink_under, line_width + 2.4)
 	_draw_morph_paths(paths, shape_color, line_width)
 
 	if juice > 0.001:
@@ -390,8 +393,10 @@ func _draw_weapon_morph() -> void:
 
 	var dot_visibility: float = 1.0 - _morph_gap_curve(t)
 	if dot_visibility > 0.001:
-		var dot_color: Color = _color_with_alpha(current_cursor_color, 0.3 * dot_visibility)
-		draw_circle(cursor_position, cursor_radius * 0.3 * punch_scale, dot_color)
+		var dot_r: float = cursor_radius * 0.28 * punch_scale
+		draw_circle(cursor_position, dot_r + 1.0, Color(0.018, 0.014, 0.010, 0.45 * dot_visibility))
+		var dot_color: Color = _color_with_alpha(current_cursor_color, 0.55 * dot_visibility)
+		draw_circle(cursor_position, dot_r, dot_color)
 
 
 func _build_morph_paths(

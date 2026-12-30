@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/inventory/inventory_sheet.gd" id="1_inv"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="2_blot"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inv_top"]
+shader = ExtResource("2_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 21.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.94)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 1.04
+shader_parameter/edge_ragged = 0.052
+shader_parameter/warp_scale = 4.6
+shader_parameter/rect_size = Vector2(890, 380)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inv_bottom"]
+shader = ExtResource("2_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 53.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.94)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 1.04
+shader_parameter/edge_ragged = 0.052
+shader_parameter/warp_scale = 4.8
+shader_parameter/rect_size = Vector2(880, 380)
+
+[node name="InventorySheet" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_inv")
+
+[node name="Sheet" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.65
+anchor_top = 0.48
+anchor_right = 0.65
+anchor_bottom = 0.48
+offset_left = -285.0
+offset_top = -212.0
+offset_right = 285.0
+offset_bottom = 212.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="InkBlotTop" type="ColorRect" parent="Sheet"]
+material = SubResource("ShaderMaterial_inv_top")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -134.0
+offset_top = -108.0
+offset_right = 180.0
+offset_bottom = -126.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="InkBlotBottom" type="ColorRect" parent="Sheet"]
+material = SubResource("ShaderMaterial_inv_bottom")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -126.0
+offset_top = 104.0
+offset_right = 172.0
+offset_bottom = 98.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="Sheet"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 11
+
+[node name="Header" type="HBoxContainer" parent="Sheet/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Sheet/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "ON PERSON"
+
+[node name="WeightLabel" type="Label" parent="Sheet/Content/Header"]
+layout_mode = 2
+text = "0.0 / 30 KG"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="WeightTrack" type="ColorRect" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.94, 0.89, 0.78, 0.16)
+
+[node name="WeightFill" type="ColorRect" parent="Sheet/Content/WeightTrack"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+anchor_right = 0.08
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.86, 0.72, 0.42, 1)
+
+[node name="BodyHeader" type="Label" parent="Sheet/Content"]
+layout_mode = 2
+text = "ON BODY"
+
+[node name="BodyRows" type="VBoxContainer" parent="Sheet/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="MidRule" type="ColorRect" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.94, 0.89, 0.78, 0.14)
+
+[node name="PackHeader" type="Label" parent="Sheet/Content"]
+layout_mode = 2
+text = "PACK AND CREDIT"
+
+[node name="CreditRow" type="HBoxContainer" parent="Sheet/Content"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="Spacer" type="Control" parent="Sheet/Content/CreditRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+
+[node name="EyeLabel" type="Label" parent="Sheet/Content/CreditRow"]
+layout_mode = 2
+text = "EYE  30"
+
+[node name="TokensLabel" type="Label" parent="Sheet/Content/CreditRow"]
+layout_mode = 2
+text = "TOKENS  0"
+
+[node name="PackRows" type="VBoxContainer" parent="Sheet/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="BottomRule" type="ColorRect" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.94, 0.89, 0.78, 0.14)
+
+[node name="HintLabel" type="Label" parent="Sheet/Content"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+text = "[I] / [ESC] CLOSE  ·  CLICK WEAPON TO DRAW OR HOLSTER"
+horizontal_alignment = 1
+vertical_alignment = 1

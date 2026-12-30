@@ -89,6 +89,8 @@ func register_def(def: ComicEffectDef) -> void:
 func try_spawn(id: StringName, world_pos: Vector3, follow: Node3D = null) -> void:
 	if _camera == null or _player == null:
 		return
+	if not GameSettings.allows_comic_visual(id):
+		return
 	var def: ComicEffectDef = _defs.get(id) as ComicEffectDef
 	if def == null or def.texts.is_empty():
 		return

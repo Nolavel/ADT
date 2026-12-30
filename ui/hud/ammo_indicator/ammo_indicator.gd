@@ -41,19 +41,19 @@ extends Control
 
 @export_group("Colours")
 ## A round still in the magazine.
-@export var loaded_color: Color = Color(0.86, 0.78, 0.42, 0.95)
+@export var loaded_color: Color = Color(0.929, 0.675, 0.271, 0.95)
 ## A round already spent — drawn rather than omitted, so the row's width
 ## does not change as it empties and the eye has a total to compare against.
-@export var spent_color: Color = Color(0.30, 0.30, 0.30, 0.75)
+@export var spent_color: Color = Color(0.91, 0.93, 0.95, 0.16)
 ## The whole row once the magazine is empty. Reuses StatusBarWidget's own
 ## critical colour so "red" means the same thing everywhere in this HUD —
 ## the same reasoning StanceIndicator records for COMBAT.
 @export var empty_color: Color = Color(0.68, 0.10, 0.08, 0.95)
-@export var text_color: Color = Color(0.92, 0.92, 0.92, 0.95)
+@export var text_color: Color = Color(0.95, 0.96, 0.97, 0.98)
 ## The reserve figure, dimmer than the magazine's — it is the secondary
 ## reading, and giving both the same weight makes neither stand out.
-@export var reserve_color: Color = Color(0.62, 0.62, 0.62, 0.9)
-@export var font_size: int = 12
+@export var reserve_color: Color = Color(0.91, 0.93, 0.95, 0.56)
+@export var font_size: int = 15
 ## Colour the row flashes when a reload is refused.
 @export var refusal_color: Color = Color(0.90, 0.32, 0.18, 1.0)
 ## How long that flash takes to fade, seconds.
@@ -171,7 +171,9 @@ func _apply_minimum_size() -> void:
 	if _capacity > 0:
 		pips_width = _capacity * pip_width + maxf(_capacity - 1, 0) * pip_spacing
 	var text_width: float = 0.0
-	var font: Font = get_theme_default_font()
+	var font: Font = UiTheme.font_body_bold()
+	if font == null:
+		font = get_theme_default_font()
 	if font != null:
 		text_width = font.get_string_size(
 			_label_text() + _reserve_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size
@@ -225,7 +227,9 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(x, top), Vector2(pip_width, pip_height)), fill, true)
 		x += pip_width + pip_spacing
 
-	var font: Font = get_theme_default_font()
+	var font: Font = UiTheme.font_body_bold()
+	if font == null:
+		font = get_theme_default_font()
 	if font == null:
 		return
 	var baseline := (badge_height + font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5

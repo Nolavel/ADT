@@ -1,0 +1,114 @@
+# =============================================================================
+# strata_profile_rail.gd — Vertical 0–4000 m altitude cross-section rail on the
+# right edge of the Strata Map Atlas ([M]).
+#
+# Shows the three atmospheric strata (Doggerland, Manifold, Glare), both fog
+# inversion decks (1000 m & 2500 m), and a live warm-brass altitude tick for
+# the player. Clicking any band switches the active map stratum.
+# =============================================================================
+class_name StrataProfileRail
+extends Control
+
+signal stratum_selected(level: int)
+
+const MAX_ALT_M: float = 4000.0
+const LOWER_DECK_M: float = 1000.0
+const UPPER_DECK_M: float = 2500.0
+
+const COL_PAPER := Color(0.94, 0.89, 0.78, 0.90)
+const COL_PAPER_MUTED := Color(0.84, 0.79, 0.69, 0.48)
+const COL_BRASS := Color(0.86, 0.72, 0.42, 1.0)
+const COL_BRASS_BRIGHT := Color(0.98, 0.88, 0.62, 1.0)
+const COL_DECK := Color(0.94, 0.89, 0.78, 0.24)
+const COL_SPINE := Color(0.94, 0.89, 0.78, 0.20)
+
+var selected_stratum: int = 0
+var player_altitude_m: float = 90.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func set_state(selected: int, altitude_m: float) -> void:
+	selected_stratum = clampi(selected, 0, 2)
+	player_altitude_m = clampf(altitude_m, 0.0, MAX_ALT_M)
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var alt: float = _y_to_alt(mb.position.y)
+			var picked: int = 2 if alt >= UPPER_DECK_M else (1 if alt >= LOWER_DECK_M else 0)
+			stratum_selected.emit(picked)
+			accept_event()
+
+
+func _alt_to_y(alt_m: float) -> float:
+	var pad_top: float = 18.0
+	var pad_bot: float = 18.0
+	var span: float = maxf(size.y - pad_top - pad_bot, 10.0)
+	var t: float = clampf(alt_m / MAX_ALT_M, 0.0, 1.0)
+	return pad_top + span * (1.0 - t)
+
+
+func _y_to_alt(py: float) -> float:
+	var pad_top: float = 18.0
+	var pad_bot: float = 18.0
+	var span: float = maxf(size.y - pad_top - pad_bot, 10.0)
+	var t: float = 1.0 - clampf((py - pad_top) / span, 0.0, 1.0)
+	return t * MAX_ALT_M
+
+
+func _draw() -> void:
+	if size.x < 10.0 or size.y < 40.0:
+		return
+	var mono: Font = UiTheme.font_mono()
+	var num_font: Font = UiTheme.font_body_bold()
+	if mono == null:
+		return
+
+	var spine_x: float = 14.0
+	var y_top: float = _alt_to_y(MAX_ALT_M)
+	var y_bot: float = _alt_to_y(0.0)
+	var y_upper: float = _alt_to_y(UPPER_DECK_M)
+	var y_lower: float = _alt_to_y(LOWER_DECK_M)
+
+	# Vertical spine hairline
+	draw_line(Vector2(spine_x, y_top), Vector2(spine_x, y_bot), COL_SPINE, 1.4)
+
+	# Active stratum brass bracket along the spine
+	var band_y0: float = y_lower if selected_stratum == 0 else (y_upper if selected_stratum == 1 else y_top)
+	var band_y1: float = y_bot if selected_stratum == 0 else (y_lower if selected_stratum == 1 else y_upper)
+	draw_line(Vector2(spine_x, band_y0 + 3.0), Vector2(spine_x, band_y1 - 3.0), COL_BRASS, 3.0)
+
+	# Fog inversion deck dividers (1000 m and 2500 m)
+	for deck_y: float in [y_upper, y_lower]:
+		draw_dashed_line(Vector2(spine_x - 4.0, deck_y), Vector2(size.x - 4.0, deck_y), COL_DECK, 1.2, 4.0)
+
+	# Stratum band titles
+	var bands: Array[Dictionary] = [
+		{"level": 2, "name": "GLARE", "alt": "2.5-4 KM", "mid": (y_top + y_upper) * 0.5},
+		{"level": 1, "name": "MANIFOLD", "alt": "1-2.5 KM", "mid": (y_upper + y_lower) * 0.5},
+		{"level": 0, "name": "DOGGER", "alt": "0-1 KM", "mid": (y_lower + y_bot) * 0.5},
+	]
+	for b: Dictionary in bands:
+		var active: bool = int(b["level"]) == selected_stratum
+		var col: Color = COL_BRASS_BRIGHT if active else COL_PAPER_MUTED
+		var mid_y: float = float(b["mid"])
+		draw_string(mono, Vector2(spine_x + 9.0, mid_y - 2.0), String(b["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, col)
+		var sf: Font = num_font if num_font != null else mono
+		draw_string(sf, Vector2(spine_x + 9.0, mid_y + 13.0), String(b["alt"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, COL_PAPER_MUTED)
+
+	# Live player elevation needle
+	var py: float = _alt_to_y(player_altitude_m)
+	var tri := PackedVector2Array([
+		Vector2(spine_x - 2.0, py),
+		Vector2(spine_x - 9.0, py - 4.5),
+		Vector2(spine_x - 9.0, py + 4.5),
+	])
+	draw_colored_polygon(tri, COL_BRASS_BRIGHT)
+	draw_line(Vector2(spine_x - 2.0, py), Vector2(spine_x + 7.0, py), COL_BRASS_BRIGHT, 1.6)

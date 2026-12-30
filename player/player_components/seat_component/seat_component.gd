@@ -11,8 +11,8 @@ extends Node
 class_name SeatComponent
 
 const HOLD_TIME: float = 0.28
-## The prompt stands this far over the seat.
-const PROMPT_UP: float = 0.55
+## The prompt pins directly onto the seat / steering yoke.
+const PROMPT_UP: float = 0.24
 
 var _player: CharacterBody3D
 var _interact: InteractComponent
@@ -109,7 +109,16 @@ func _look_for_a_seat() -> void:
 	seats.add_child(_anchor)
 	_anchor.position = seats.places[place].origin + Vector3.UP * PROMPT_UP
 	InputSystems.claim_interact(self)
-	_get_prompt().show_prompt(_anchor)
+	_get_prompt().show_prompt(_anchor, _seat_caption(seats))
+
+
+func _seat_caption(seats: Seats) -> String:
+	var owner_node: Node = seats.get_parent()
+	if owner_node is HoverCar:
+		return "TAXI" if (owner_node as HoverCar).is_taxi else "HOVER"
+	if owner_node is HoverBus:
+		return "BUS"
+	return "SEAT"
 
 
 func _can_sit() -> bool:

@@ -338,6 +338,27 @@ func setup() -> void:
 	camera_current_pos = camera.global_position
 	_tps_pitch_deg = tps_angle
 	_framing_blend = _framing_target()
+	GameSettings.subscribe(_apply_game_settings)
+	_apply_game_settings()
+
+
+func _exit_tree() -> void:
+	GameSettings.unsubscribe(_apply_game_settings)
+
+
+func _apply_game_settings() -> void:
+	GameSettings.ensure_loaded()
+	if camera != null:
+		camera.fov = GameSettings.base_fov
+	var wanted_view: PlayerState.ViewMode = (
+		PlayerState.ViewMode.TPS_WIDE if GameSettings.default_view_mode == 1 else PlayerState.ViewMode.TPS
+	)
+	if PlayerState.view_mode != wanted_view and PlayerState.mode == PlayerState.Mode.ON_FOOT:
+		PlayerState.set_view_mode(wanted_view)
+
+
+func is_shoulder_right() -> bool:
+	return _shoulder.is_right()
 
 
 ## Set the first sightline once. Free look and subsequent mode changes keep their yaw.
@@ -367,6 +388,8 @@ func enter() -> void:
 	# the camera would otherwise start inside the character and swing out.
 	_collision_distance = -1.0
 	_framing_blend = _framing_target()
+	if camera != null:
+		camera.fov = GameSettings.base_fov
 
 
 func exit() -> void:
@@ -405,17 +428,19 @@ func _handle_tps_follow(delta: float) -> void:
 	# deg_to_rad() later), so it needs an explicit rad_to_deg() conversion —
 	# this mismatch was the bug that made vertical look nearly unresponsive.
 	var look := InputSystems.get_look_delta()
+	var sens_mul: float = GameSettings.mouse_sensitivity
 	# Mouse right -> relative.x > 0. Positive rotation.y in Godot turns the
 	# view LEFT (forward sweeps toward -X), so adding here inverted the
 	# horizontal look. Subtract so mouse right turns the camera right.
 	var x_sign := -1.0 if invert_look_x else 1.0
-	camera_target_yaw -= look.x * look_sensitivity_x * x_sign
+	camera_target_yaw -= look.x * look_sensitivity_x * sens_mul * x_sign
 	camera_target_yaw = wrapf(camera_target_yaw, -PI, PI)
 	# TPS_PITCH_SENSITIVITY_RATIO is an anatomical proportion (vertical feels
 	# heavier than horizontal), not a user setting — applied on top of
 	# look_sensitivity_y rather than folded into it.
-	var y_sign := -1.0 if invert_look_y else 1.0
-	_tps_pitch_deg -= rad_to_deg(look.y) * look_sensitivity_y * TPS_PITCH_SENSITIVITY_RATIO * y_sign
+	var effective_invert_y: bool = invert_look_y != GameSettings.invert_y
+	var y_sign := -1.0 if effective_invert_y else 1.0
+	_tps_pitch_deg -= rad_to_deg(look.y) * look_sensitivity_y * sens_mul * TPS_PITCH_SENSITIVITY_RATIO * y_sign
 	_tps_pitch_deg = clamp(_tps_pitch_deg, tps_pitch_min_deg, tps_pitch_max_deg)
 
 	# --- Lock-on (combat state overrides yaw only when locked) ---

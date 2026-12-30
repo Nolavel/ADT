@@ -2,22 +2,36 @@
 # volume_rows.gd — VolumeRows: how loud the player wants it, a line for each part.
 #
 # The parts and what they are worth are SoundSystems' business, and it is the one that
-# keeps them. A line only says where it stands.
+# keeps them. A line only says where it stands. Shares exact paper/brass palette
+# and column grid with setting.gd so every tab reads as one hand-inked sheet.
 # =============================================================================
 extends VBoxContainer
 class_name VolumeRows
+
+signal hint_requested(hint_text: String)
 
 const TITLES: Dictionary[SoundSystems.Part, String] = {
 	SoundSystems.Part.ALL: "EVERYTHING",
 	SoundSystems.Part.CITY: "THE CITY",
 	SoundSystems.Part.OWN: "CLOSE BY",
 }
-const LINE: Color = Color("4a545e")
-const FULL: Color = Color("edac45")
-const TEXT: Color = Color("c7baa1")
+const HINTS: Dictionary[SoundSystems.Part, String] = {
+	SoundSystems.Part.ALL: "Master gain across the whole mix — saved immediately.",
+	SoundSystems.Part.CITY: "Distant traffic, strata wind, rails, and crowd murmur.",
+	SoundSystems.Part.OWN: "Footsteps, holster steel, shots, and close voices.",
+}
+const LABEL_WIDTH: float = 168.0
+const SLIDER_WIDTH: float = 250.0
+const VALUE_WIDTH: float = 56.0
+const LINE: Color = Color(0.78, 0.73, 0.63, 0.28)
+const FULL: Color = Color(0.86, 0.72, 0.42, 1.0)
+const BRIGHT: Color = Color(0.97, 0.87, 0.62, 1.0)
+const TEXT: Color = Color(0.94, 0.89, 0.78, 0.92)
+const MUTED: Color = Color(0.78, 0.73, 0.63, 0.56)
 
 
 func _ready() -> void:
+	add_theme_constant_override(&"separation", 24)
 	for part: SoundSystems.Part in TITLES:
 		_add_row(part)
 	_add_subtitles()
@@ -25,26 +39,20 @@ func _ready() -> void:
 
 func _add_row(part: SoundSystems.Part) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 22)
-	var title := _make_label(TITLES[part], 150.0, HORIZONTAL_ALIGNMENT_RIGHT)
-	var number := _make_label("", 44.0, HORIZONTAL_ALIGNMENT_LEFT)
-	var slider := HSlider.new()
-	slider.max_value = 1.0
-	slider.step = 0.05
-	slider.custom_minimum_size = Vector2(300.0, 28.0)
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.add_theme_stylebox_override(&"slider", _make_line(LINE))
-	slider.add_theme_stylebox_override(&"grabber_area", _make_line(FULL))
-	slider.add_theme_stylebox_override(&"grabber_area_highlight", _make_line(FULL))
-	for icon: StringName in [&"grabber", &"grabber_highlight"]:
-		slider.add_theme_icon_override(icon, _make_grabber(FULL if icon == &"grabber" else TEXT))
-	var show_it := func(value: float) -> void: number.text = "%d" % roundi(value * 100.0)
-	slider.value = SoundSystems.get_volume(part)
+	row.add_theme_constant_override(&"separation", 20)
+	var title := _make_label(TITLES[part], LABEL_WIDTH, HORIZONTAL_ALIGNMENT_RIGHT, TEXT, UiTheme.font_mono(), 15)
+	var number := _make_label("", VALUE_WIDTH, HORIZONTAL_ALIGNMENT_LEFT, FULL, UiTheme.font_body_bold(), 16)
+	var slider := make_ink_slider(0.0, 1.0, 0.05, SoundSystems.get_volume(part), SLIDER_WIDTH)
+	var show_it := func(value: float) -> void: number.text = "%d%%" % roundi(value * 100.0)
 	show_it.call(slider.value)
+	var hint_text: String = HINTS[part]
 	slider.value_changed.connect(func(value: float) -> void:
-			SoundSystems.set_volume(part, value)
-			SoundSystems.play(&"menu_tick")
-			show_it.call(value))
+		SoundSystems.set_volume(part, value)
+		SoundSystems.play(&"menu_tick")
+		show_it.call(value)
+		hint_requested.emit(hint_text))
+	slider.mouse_entered.connect(func() -> void: hint_requested.emit(hint_text))
+	row.mouse_entered.connect(func() -> void: hint_requested.emit(hint_text))
 	for piece: Control in [title, slider, number]:
 		row.add_child(piece)
 	add_child(row)
@@ -52,37 +60,97 @@ func _add_row(part: SoundSystems.Part) -> void:
 
 func _add_subtitles() -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 22)
-	var switch := Button.new()
-	switch.flat = true
-	switch.toggle_mode = true
-	switch.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	switch.custom_minimum_size.x = 300.0
-	switch.button_pressed = SoundSystems.has_subtitles
-	var show_it := func(is_on: bool) -> void:
-		switch.text = "WRITTEN" if is_on else "ONLY SAID"
-		for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color"]:
-			switch.add_theme_color_override(state, FULL if is_on else TEXT)
-	show_it.call(switch.button_pressed)
-	switch.toggled.connect(func(is_on: bool) -> void:
-			SoundSystems.has_subtitles = is_on
-			SoundSystems.play(&"menu_tick")
-			show_it.call(is_on))
-	row.add_child(_make_label("VOICES", 150.0, HORIZONTAL_ALIGNMENT_RIGHT))
-	row.add_child(switch)
+	row.add_theme_constant_override(&"separation", 20)
+	var hint_text := "Floating voice captions in the street — toggles live."
+	var choice_box := HBoxContainer.new()
+	choice_box.add_theme_constant_override(&"separation", 20)
+	choice_box.custom_minimum_size.x = SLIDER_WIDTH + VALUE_WIDTH + 20.0
+
+	var btn_written := make_flat_choice("WRITTEN")
+	var btn_said := make_flat_choice("ONLY SAID")
+	var refresh := func(is_on: bool) -> void:
+		style_flat_choice(btn_written, is_on)
+		style_flat_choice(btn_said, not is_on)
+	refresh.call(SoundSystems.has_subtitles)
+
+	btn_written.pressed.connect(func() -> void:
+		SoundSystems.has_subtitles = true
+		SoundSystems.play(&"menu_tick")
+		refresh.call(true)
+		hint_requested.emit(hint_text))
+	btn_said.pressed.connect(func() -> void:
+		SoundSystems.has_subtitles = false
+		SoundSystems.play(&"menu_tick")
+		refresh.call(false)
+		hint_requested.emit(hint_text))
+	for ctrl: Control in [row, btn_written, btn_said]:
+		ctrl.mouse_entered.connect(func() -> void: hint_requested.emit(hint_text))
+
+	choice_box.add_child(btn_written)
+	choice_box.add_child(btn_said)
+	row.add_child(_make_label("VOICES", LABEL_WIDTH, HORIZONTAL_ALIGNMENT_RIGHT, TEXT, UiTheme.font_mono(), 15))
+	row.add_child(choice_box)
 	add_child(row)
 
 
-func _make_label(text: String, width: float, side: HorizontalAlignment) -> Label:
+static func make_ink_slider(min_v: float, max_v: float, step_v: float, value_v: float, width: float = SLIDER_WIDTH) -> HSlider:
+	var slider := HSlider.new()
+	slider.min_value = min_v
+	slider.max_value = max_v
+	slider.step = step_v
+	slider.value = value_v
+	slider.custom_minimum_size = Vector2(width, 26.0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.add_theme_stylebox_override(&"slider", _make_line(LINE))
+	slider.add_theme_stylebox_override(&"grabber_area", _make_line(FULL))
+	slider.add_theme_stylebox_override(&"grabber_area_highlight", _make_line(BRIGHT))
+	slider.add_theme_icon_override(&"grabber", _make_grabber(FULL))
+	slider.add_theme_icon_override(&"grabber_highlight", _make_grabber(BRIGHT))
+	return slider
+
+
+static func make_flat_choice(label_text: String) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var mono: Font = UiTheme.font_mono()
+	if mono != null:
+		btn.add_theme_font_override(&"font", mono)
+	btn.add_theme_font_size_override(&"font_size", 15)
+	return btn
+
+
+static func style_flat_choice(btn: Button, active: bool) -> void:
+	var normal_col: Color = FULL if active else MUTED
+	var hover_col: Color = BRIGHT if active else TEXT
+	btn.add_theme_color_override(&"font_color", normal_col)
+	btn.add_theme_color_override(&"font_hover_color", hover_col)
+	btn.add_theme_color_override(&"font_pressed_color", BRIGHT)
+	btn.add_theme_color_override(&"font_focus_color", normal_col)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.border_width_bottom = 2 if active else 0
+	sb.border_color = FULL if active else Color(0.0, 0.0, 0.0, 0.0)
+	sb.content_margin_left = 2.0
+	sb.content_margin_right = 2.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 4.0
+	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+		btn.add_theme_stylebox_override(state, sb)
+
+
+static func _make_label(text: String, width: float, side: HorizontalAlignment, color: Color, font: Font, size: int) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.custom_minimum_size.x = width
 	label.horizontal_alignment = side
-	label.add_theme_color_override(&"font_color", TEXT)
+	UiTheme.apply_label_style(label, font, size, color)
 	return label
 
 
-func _make_line(color: Color) -> StyleBoxFlat:
+static func _make_line(color: Color) -> StyleBoxFlat:
 	var line := StyleBoxFlat.new()
 	line.bg_color = color
 	line.content_margin_top = 1.5
@@ -90,7 +158,7 @@ func _make_line(color: Color) -> StyleBoxFlat:
 	return line
 
 
-func _make_grabber(color: Color) -> ImageTexture:
-	var image := Image.create_empty(6, 20, false, Image.FORMAT_RGBA8)
+static func _make_grabber(color: Color) -> ImageTexture:
+	var image := Image.create_empty(5, 18, false, Image.FORMAT_RGBA8)
 	image.fill(color)
 	return ImageTexture.create_from_image(image)

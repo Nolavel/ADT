@@ -12,15 +12,16 @@ extends Node3D
 
 ## ВИЗУАЛЬНАЯ ИНДИКАЦИЯ
 @export_group("Визуальная индикация")
-@export var indicator_sprite_texture: Texture2D ## Текстура спрайта-индикатора
-@export var base_height_offset: float = 1.0 ## Высота над верхней точкой объекта
+@export var indicator_sprite_texture: Texture2D ## Текстура спрайта-индикатора (перекрывается единой точкой-якорем)
+@export var use_unified_anchor_pin: bool = true ## Единая латунная точка-якорь (переходит в HoldPrompt без шва)
+@export var base_height_offset: float = 0.06 ## Высота точки-якоря прямо на объекте (совпадает с HoldPrompt)
 @export var sprite_billboard_mode: bool = true ## Billboard режим
-@export var sprite_pixel_size: float = 0.01 ## Размер пикселя спрайта
+@export var sprite_pixel_size: float = 0.0022 ## Размер пикселя спрайта (совпадает с точкой HoldPrompt)
 
 ## НАСТРОЙКИ АНИМАЦИИ
 @export_group("Настройки анимации")
-@export var fade_duration: float = 0.3 ## Длительность появления/исчезновения
-@export var appear_height_offset: float = 0.5 ## На сколько выше появляется спрайт
+@export var fade_duration: float = 0.22 ## Длительность появления/исчезновения
+@export var appear_height_offset: float = 0.14 ## Небольшой мягкий спуск на объект
 @export var cooldown_after_throw: float = 1.0 ## Задержка показа спрайта после броска
 
 ## СИСТЕМА ТРЯСКИ
@@ -28,7 +29,7 @@ extends Node3D
 @export var enable_shake: bool = true ## Включить тряску при долгом ожидании
 @export var shake_wait_time: float = 5.0 ## Время ожидания до начала тряски
 @export var shake_duration: float = 2.0 ## Длительность тряски
-@export var shake_strength: float = 0.1 ## Сила тряски
+@export var shake_strength: float = 0.06 ## Сила тряски
 
 ## НАСТРОЙКИ RAYCAST
 @export_group("Raycast Detection")
@@ -39,16 +40,10 @@ extends Node3D
 ## tumbled the object into any orientation, not a nearby wall.
 @export var raycast_collision_mask: int = CollisionLayers.GROUND
 
+static var _pin_texture: ImageTexture = null
+
 ## === ВНУТРЕННИЕ ПЕРЕМЕННЫЕ ===
-## The node the tick hangs over. ANY Node3D, not necessarily an
-## InteractableObject: the hover's DoorAnchor is a plain Marker3D under a
-## CharacterBody3D, and HoverEntryTrigger drives this indicator itself the same
-## way it already drives HoldPrompt and the ground decal.
 var anchor: Node3D = null
-## The anchor narrowed to InteractableObject, or null when the driver is
-## somebody else. Only the SHAKE gate reads it — an object that knows whether
-## it is detected or carried can suppress the knock by itself; a driven
-## indicator's owner is responsible for that instead.
 var parent_object: InteractableObject = null
 var indicator_sprite: Node3D = null ## Контейнер для спрайта
 var sprite_3d: Sprite3D = null      ## Сам спрайт
@@ -65,25 +60,42 @@ var sprite_shake_offset: float = 0.0   ## Смещение для тряски
 var shake_timer: Timer = null
 var throw_cooldown_timer: Timer = null
 var is_shaking: bool = false
-## Which shake the deferred _stop_shake() below belongs to.
-##
-## _start_shake() awaits a timer for shake_duration and then calls
-## _stop_shake(), which kills tween_sprite — and tween_sprite is shared with
-## the show and hide animations. If the lift-and-fade started inside that
-## window, the late _stop_shake() killed IT instead, leaving the sprite parked
-## half-transparent with is_sprite_visible still true, i.e. a tick that never
-## comes back. Rare while the only way out was losing focus entirely; once
-## entering reach also lifts the tick (InteractableObject.on_reach_changed)
-## it is every crossing of pickup_distance. A late stop now compares this and
-## returns if another shake, or a show/hide, has taken the tween since.
 var shake_generation: int = 0
 
 ## Raycasts для определения направления пола
 var raycasts: Array[RayCast3D] = []
 var is_scanning: bool = false
 
+
+static func _get_pin_texture() -> ImageTexture:
+	if _pin_texture != null:
+		return _pin_texture
+	const SZ: int = 64
+	const HALF: float = 31.5
+	var img := Image.create_empty(SZ, SZ, false, Image.FORMAT_RGBA8)
+	var soot := Color(0.018, 0.014, 0.010, 0.74)
+	var brass := Color(0.86, 0.72, 0.42, 0.96)
+	var paper := Color(0.94, 0.89, 0.78, 0.98)
+	for y: int in SZ:
+		for x: int in SZ:
+			var d: float = Vector2(float(x) - HALF, float(y) - HALF).length()
+			var col := Color(0.0, 0.0, 0.0, 0.0)
+			if d < 25.0:
+				var halo_a: float = clampf(1.0 - (d - 16.0) / 9.0, 0.0, 1.0)
+				col = Color(soot.r, soot.g, soot.b, soot.a * halo_a * halo_a)
+			var ring_dist: float = absf(d - 14.5)
+			if ring_dist < 2.6:
+				var ring_a: float = clampf(1.0 - maxf(ring_dist - 1.3, 0.0) / 1.3, 0.0, 1.0)
+				col = col.blend(Color(brass.r, brass.g, brass.b, brass.a * ring_a))
+			if d < 7.2:
+				var core_a: float = clampf(1.0 - maxf(d - 5.4, 0.0) / 1.8, 0.0, 1.0)
+				col = col.blend(Color(paper.r, paper.g, paper.b, paper.a * core_a))
+			img.set_pixel(x, y, col)
+	_pin_texture = ImageTexture.create_from_image(img)
+	return _pin_texture
+
+
 func _ready() -> void:
-	## Получаем ссылку на родительский объект
 	anchor = get_parent() as Node3D
 	parent_object = anchor as InteractableObject
 	
@@ -91,38 +103,38 @@ func _ready() -> void:
 		push_error("InteractiveVisualIndicator: parent must be a Node3D to hang over")
 		return
 	
-	if indicator_sprite_texture:
+	if use_unified_anchor_pin or indicator_sprite_texture:
 		_setup_indicator_sprite()
 		_setup_timers()
 		_setup_raycasts()
 
+
 func _setup_indicator_sprite() -> void:
-	## Создаём контейнер для спрайта
 	indicator_sprite = Node3D.new()
 	indicator_sprite.visible = false
 	
-	## Создаём спрайт
 	sprite_3d = Sprite3D.new()
-	sprite_3d.texture = indicator_sprite_texture
-	sprite_3d.pixel_size = sprite_pixel_size
+	sprite_3d.texture = _get_pin_texture() if use_unified_anchor_pin else indicator_sprite_texture
+	sprite_3d.pixel_size = 0.0022 if use_unified_anchor_pin else sprite_pixel_size
 	sprite_3d.modulate.a = 0.0
-	sprite_3d.no_depth_test = true ## Всегда поверх других объектов
+	sprite_3d.no_depth_test = true
 	
-	## Настройки рендеринга
-	sprite_3d.gi_mode = GeometryInstance3D.GI_MODE_DISABLED ## Отключаем GI
-	sprite_3d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF ## Без теней
+	sprite_3d.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	sprite_3d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite_3d.visibility_range_end_margin = 0.0
-	sprite_3d.ignore_occlusion_culling = true ## Игнорировать окклюзию
-	sprite_3d.render_priority = 1
+	sprite_3d.ignore_occlusion_culling = true
+	sprite_3d.render_priority = 6
 	
 	if sprite_billboard_mode:
 		sprite_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	
 	indicator_sprite.add_child(sprite_3d)
-	get_tree().current_scene.call_deferred("add_child", indicator_sprite)
+	var host: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	if host != null:
+		host.call_deferred("add_child", indicator_sprite)
+
 
 func _setup_timers() -> void:
-	## Таймер для тряски
 	if enable_shake:
 		shake_timer = Timer.new()
 		shake_timer.wait_time = shake_wait_time
@@ -130,15 +142,14 @@ func _setup_timers() -> void:
 		shake_timer.timeout.connect(_start_shake)
 		add_child(shake_timer)
 	
-	## Таймер кулдауна после броска
 	throw_cooldown_timer = Timer.new()
 	throw_cooldown_timer.wait_time = cooldown_after_throw
 	throw_cooldown_timer.one_shot = true
 	throw_cooldown_timer.timeout.connect(_on_throw_cooldown_finished)
 	add_child(throw_cooldown_timer)
 
+
 func _setup_raycasts() -> void:
-	## Создаём 6 RayCast3D по всем направлениям (вверх, вниз, вперёд, назад, влево, вправо)
 	var directions = [
 		Vector3.UP,
 		Vector3.DOWN,
@@ -152,17 +163,19 @@ func _setup_raycasts() -> void:
 		var raycast = RayCast3D.new()
 		raycast.target_position = dir * raycast_length
 		raycast.collision_mask = raycast_collision_mask
-		raycast.enabled = false ## Изначально выключены
+		raycast.enabled = false
 		add_child(raycast)
 		raycasts.append(raycast)
+
 
 func _process(_delta: float) -> void:
 	if not is_sprite_visible or not indicator_sprite or not anchor:
 		return
 	
-	## Вычисляем позицию спрайта относительно направления пола
-	var sprite_pos = anchor.global_position - ground_direction * (base_height_offset + sprite_current_height + sprite_shake_offset)
+	var eff_height: float = 0.05 if use_unified_anchor_pin else base_height_offset
+	var sprite_pos = anchor.global_position - ground_direction * (eff_height + sprite_current_height + sprite_shake_offset)
 	indicator_sprite.global_position = sprite_pos
+
 
 func _exit_tree() -> void:
 	if indicator_sprite:
@@ -176,14 +189,14 @@ func on_object_detected() -> void:
 	if not can_show_sprite:
 		return
 	
-	## Проверяем существование спрайтов
 	if not sprite_3d or not indicator_sprite:
-		if indicator_sprite_texture:
+		if use_unified_anchor_pin or indicator_sprite_texture:
 			_setup_indicator_sprite()
 			await get_tree().process_frame
 	
 	_show_indicator_sprite()
 	_start_shake_cycle()
+
 
 func on_object_lost() -> void:
 	if not sprite_3d:
@@ -192,6 +205,15 @@ func on_object_lost() -> void:
 	_hide_indicator_sprite_with_lift()
 	_stop_shake_cycle()
 
+
+## Seamless zero-frame handoff when HoldPrompt takes over the exact same 3D pin.
+func on_handoff_to_prompt() -> void:
+	if not sprite_3d:
+		return
+	_hide_indicator_sprite_instant()
+	_stop_shake_cycle()
+
+
 func on_object_picked_up() -> void:
 	if not sprite_3d:
 		return
@@ -199,14 +221,13 @@ func on_object_picked_up() -> void:
 	_hide_indicator_sprite_instant()
 	_stop_shake_cycle()
 
+
 func on_object_dropped() -> void:
-	## Блокируем показ спрайта
 	can_show_sprite = false
 	
 	_hide_indicator_sprite_instant()
 	_stop_shake_cycle()
 	
-	## СНАЧАЛА ждём завершения сканирования, ПОТОМ запускаем кулдаун
 	_start_ground_detection_and_cooldown()
 
 func _on_throw_cooldown_finished() -> void:
