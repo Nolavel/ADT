@@ -1,7 +1,7 @@
 # The belt: one street round the whole island
 
 Status: **approved by Stan on 2026-12-29. Steps 1 and 2 stand: the ring is closed, and four places are there as rough volumes**; the lived-in
-slope has the draft of the Shelf (`island_streets_plan.md`). The hover carriage and the other places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
+slope has the draft of the Shelf (`island_streets_plan.md`). A carriage flies round it. The other places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
 references from landscape architects and futurists first.
 
 ![Map](concepts/island_streets/belt_map.jpg)
@@ -48,6 +48,18 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
    - baths, 262-269: four rows of pools down to the ice, people with their feet in them, a bathhouse and its chimney.
 3. The other six. The draft on the Shelf becomes part of the lived-in slope and is thinned out.
 4. Finish what Stan keeps after he has walked it.
+
+## The carriage
+
+One lane outside of the parapet, 7.7 km, eight carriages, the next one in 100 seconds, once round in 13.5 minutes. It goes one way, with the
+hill on its right, for there its doors are: Darwin's Gate, the slot, the baths, the pass, warm terraces, quiet rock, sunset steps, heat works,
+the wall, the rampart, the shelf. In the wall one gets to it through an opening of the house, over the baths and the market it flies past.
+
+- `tools/street_kit/belt_lane.py` finds the lane between the hill, the towers and what stands on the belt, and where one can come down. With two
+  numbers behind it, it says which stretches between them have room for a stop.
+- `belt_stops.py` draws the platforms. `BeltTable.make_airway()` makes an `Airway` of it, and everything else is the bus: `Dock`, fares,
+  passengers, voice, a seat at the controls. After a change of the lane: the pieces whose stops have moved, then `plan_ways_cli.gd -- quarters`.
+- What it looks like: `tools/coachwork/bus.py -- belt`, the body of the bus with a roof of glass over its front.
 
 ## Whom it learns from
 

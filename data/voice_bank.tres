@@ -71,9 +71,11 @@
 [ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_theft.ogg" id="desk_sky_theft"]
 [ext_resource type="AudioStream" path="res://assets/voices/desk_sky/desk_sky_told.ogg" id="desk_sky_told"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_axis_gate.ogg" id="dock_axis_gate"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_darwins_gate.ogg" id="dock_darwins_gate"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_dry_dock.ogg" id="dock_dry_dock"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_east_foot.ogg" id="dock_east_foot"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_east_ice.ogg" id="dock_east_ice"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_heat_works.ogg" id="dock_heat_works"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_north.ogg" id="dock_maruyama_north"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_south.ogg" id="dock_maruyama_south"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_maruyama_west.ogg" id="dock_maruyama_west"]
@@ -81,6 +83,7 @@
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_north_foot.ogg" id="dock_north_foot"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_north_west.ogg" id="dock_north_west"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_open_bay.ogg" id="dock_open_bay"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_quiet_rock.ogg" id="dock_quiet_rock"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_axis_gate.ogg" id="dock_sky_axis_gate"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_east_ice.ogg" id="dock_sky_east_ice"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_sky/dock_sky_south_west.ogg" id="dock_sky_south_west"]
@@ -88,6 +91,14 @@
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_south_foot.ogg" id="dock_south_foot"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_south_west.ogg" id="dock_south_west"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_sump_hill.ogg" id="dock_sump_hill"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_sunset_steps.ogg" id="dock_sunset_steps"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_baths.ogg" id="dock_the_baths"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_pass.ogg" id="dock_the_pass"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_rampart.ogg" id="dock_the_rampart"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_shelf.ogg" id="dock_the_shelf"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_slot.ogg" id="dock_the_slot"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_the_wall.ogg" id="dock_the_wall"]
+[ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_warm_terraces.ogg" id="dock_warm_terraces"]
 [ext_resource type="AudioStream" path="res://assets/voices/line_low/dock_west_foot.ogg" id="dock_west_foot"]
 [ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_go_0.ogg" id="drone_go_0"]
 [ext_resource type="AudioStream" path="res://assets/voices/drone_net/drone_go_1.ogg" id="drone_go_1"]
@@ -657,6 +668,13 @@ speaker = "LINE"
 text = "Next stop, Axis Gate."
 stream = ExtResource("dock_axis_gate")
 
+[sub_resource type="Resource" id="line_dock_darwins_gate"]
+script = ExtResource("line")
+id = &"dock_darwins_gate"
+speaker = "LINE"
+text = "Next stop, Darwin's Gate."
+stream = ExtResource("dock_darwins_gate")
+
 [sub_resource type="Resource" id="line_dock_dry_dock"]
 script = ExtResource("line")
 id = &"dock_dry_dock"
@@ -677,6 +695,13 @@ id = &"dock_east_ice"
 speaker = "LINE"
 text = "Next stop, East Ice."
 stream = ExtResource("dock_east_ice")
+
+[sub_resource type="Resource" id="line_dock_heat_works"]
+script = ExtResource("line")
+id = &"dock_heat_works"
+speaker = "LINE"
+text = "Next stop, Heat Works."
+stream = ExtResource("dock_heat_works")
 
 [sub_resource type="Resource" id="line_dock_maruyama_north"]
 script = ExtResource("line")
@@ -727,6 +752,13 @@ speaker = "LINE"
 text = "Next stop, Open Bay."
 stream = ExtResource("dock_open_bay")
 
+[sub_resource type="Resource" id="line_dock_quiet_rock"]
+script = ExtResource("line")
+id = &"dock_quiet_rock"
+speaker = "LINE"
+text = "Next stop, Quiet Rock."
+stream = ExtResource("dock_quiet_rock")
+
 [sub_resource type="Resource" id="line_dock_sky_axis_gate"]
 script = ExtResource("line")
 id = &"dock_sky_axis_gate"
@@ -775,6 +807,62 @@ id = &"dock_sump_hill"
 speaker = "LINE"
 text = "Next stop, Sump Hill."
 stream = ExtResource("dock_sump_hill")
+
+[sub_resource type="Resource" id="line_dock_sunset_steps"]
+script = ExtResource("line")
+id = &"dock_sunset_steps"
+speaker = "LINE"
+text = "Next stop, Sunset Steps."
+stream = ExtResource("dock_sunset_steps")
+
+[sub_resource type="Resource" id="line_dock_the_baths"]
+script = ExtResource("line")
+id = &"dock_the_baths"
+speaker = "LINE"
+text = "Next stop, The Baths."
+stream = ExtResource("dock_the_baths")
+
+[sub_resource type="Resource" id="line_dock_the_pass"]
+script = ExtResource("line")
+id = &"dock_the_pass"
+speaker = "LINE"
+text = "Next stop, The Pass."
+stream = ExtResource("dock_the_pass")
+
+[sub_resource type="Resource" id="line_dock_the_rampart"]
+script = ExtResource("line")
+id = &"dock_the_rampart"
+speaker = "LINE"
+text = "Next stop, The Rampart."
+stream = ExtResource("dock_the_rampart")
+
+[sub_resource type="Resource" id="line_dock_the_shelf"]
+script = ExtResource("line")
+id = &"dock_the_shelf"
+speaker = "LINE"
+text = "Next stop, The Shelf."
+stream = ExtResource("dock_the_shelf")
+
+[sub_resource type="Resource" id="line_dock_the_slot"]
+script = ExtResource("line")
+id = &"dock_the_slot"
+speaker = "LINE"
+text = "Next stop, The Slot."
+stream = ExtResource("dock_the_slot")
+
+[sub_resource type="Resource" id="line_dock_the_wall"]
+script = ExtResource("line")
+id = &"dock_the_wall"
+speaker = "LINE"
+text = "Next stop, The Wall."
+stream = ExtResource("dock_the_wall")
+
+[sub_resource type="Resource" id="line_dock_warm_terraces"]
+script = ExtResource("line")
+id = &"dock_warm_terraces"
+speaker = "LINE"
+text = "Next stop, Warm Terraces."
+stream = ExtResource("dock_warm_terraces")
 
 [sub_resource type="Resource" id="line_dock_west_foot"]
 script = ExtResource("line")
@@ -1373,4 +1461,4 @@ stream = ExtResource("talk_sky_3_0")
 
 [resource]
 script = ExtResource("bank")
-lines = Array[ExtResource("line")]([SubResource("line_closing_low_0"), SubResource("line_closing_low_1"), SubResource("line_closing_sky_0"), SubResource("line_closing_sky_1"), SubResource("line_comes_m1_axis_gate"), SubResource("line_comes_m1_east_ice"), SubResource("line_comes_m1_north_west"), SubResource("line_comes_m1_open_bay"), SubResource("line_comes_m1_south_east"), SubResource("line_comes_m1_south_west"), SubResource("line_comes_m2_caldera"), SubResource("line_comes_m2_sea_end"), SubResource("line_comes_m3_sky_axis_gate"), SubResource("line_comes_m3_sky_east_ice"), SubResource("line_comes_m3_sky_south_west"), SubResource("line_cruiser_go_0"), SubResource("line_cruiser_go_1"), SubResource("line_cruiser_go_2"), SubResource("line_cruiser_leaves_0"), SubResource("line_cruiser_leaves_1"), SubResource("line_cruiser_leaves_2"), SubResource("line_cruiser_there_0"), SubResource("line_cruiser_there_1"), SubResource("line_desk_glare_assault"), SubResource("line_desk_glare_at_east"), SubResource("line_desk_glare_at_middle"), SubResource("line_desk_glare_at_north"), SubResource("line_desk_glare_at_north_east"), SubResource("line_desk_glare_at_north_west"), SubResource("line_desk_glare_at_south"), SubResource("line_desk_glare_at_south_east"), SubResource("line_desk_glare_at_south_west"), SubResource("line_desk_glare_at_west"), SubResource("line_desk_glare_empty"), SubResource("line_desk_glare_nobody"), SubResource("line_desk_glare_seen"), SubResource("line_desk_glare_theft"), SubResource("line_desk_glare_told"), SubResource("line_desk_low_assault"), SubResource("line_desk_low_at_east"), SubResource("line_desk_low_at_middle"), SubResource("line_desk_low_at_north"), SubResource("line_desk_low_at_north_east"), SubResource("line_desk_low_at_north_west"), SubResource("line_desk_low_at_south"), SubResource("line_desk_low_at_south_east"), SubResource("line_desk_low_at_south_west"), SubResource("line_desk_low_at_west"), SubResource("line_desk_low_empty"), SubResource("line_desk_low_nobody"), SubResource("line_desk_low_seen"), SubResource("line_desk_low_theft"), SubResource("line_desk_low_told"), SubResource("line_desk_sky_assault"), SubResource("line_desk_sky_at_east"), SubResource("line_desk_sky_at_middle"), SubResource("line_desk_sky_at_north"), SubResource("line_desk_sky_at_north_east"), SubResource("line_desk_sky_at_north_west"), SubResource("line_desk_sky_at_south"), SubResource("line_desk_sky_at_south_east"), SubResource("line_desk_sky_at_south_west"), SubResource("line_desk_sky_at_west"), SubResource("line_desk_sky_empty"), SubResource("line_desk_sky_nobody"), SubResource("line_desk_sky_seen"), SubResource("line_desk_sky_theft"), SubResource("line_desk_sky_told"), SubResource("line_dock_axis_gate"), SubResource("line_dock_dry_dock"), SubResource("line_dock_east_foot"), SubResource("line_dock_east_ice"), SubResource("line_dock_maruyama_north"), SubResource("line_dock_maruyama_south"), SubResource("line_dock_maruyama_west"), SubResource("line_dock_metro_caldera"), SubResource("line_dock_north_foot"), SubResource("line_dock_north_west"), SubResource("line_dock_open_bay"), SubResource("line_dock_sky_axis_gate"), SubResource("line_dock_sky_east_ice"), SubResource("line_dock_sky_south_west"), SubResource("line_dock_south_east"), SubResource("line_dock_south_foot"), SubResource("line_dock_south_west"), SubResource("line_dock_sump_hill"), SubResource("line_dock_west_foot"), SubResource("line_drone_go_0"), SubResource("line_drone_go_1"), SubResource("line_drone_leaves_0"), SubResource("line_drone_leaves_1"), SubResource("line_drone_sees_0"), SubResource("line_drone_sees_1"), SubResource("line_drone_watches_0"), SubResource("line_drone_watches_1"), SubResource("line_drone_watches_2"), SubResource("line_hailer_0"), SubResource("line_hailer_1"), SubResource("line_hailer_2"), SubResource("line_here_axis_gate"), SubResource("line_here_branch_row"), SubResource("line_here_caldera"), SubResource("line_here_east_ice"), SubResource("line_here_midway"), SubResource("line_here_north_west"), SubResource("line_here_open_bay"), SubResource("line_here_outer_ice"), SubResource("line_here_sea_end"), SubResource("line_here_sky_axis_gate"), SubResource("line_here_sky_east_ice"), SubResource("line_here_sky_south_west"), SubResource("line_here_south_east"), SubResource("line_here_south_west"), SubResource("line_here_tange"), SubResource("line_inspector_asks_0"), SubResource("line_inspector_asks_1"), SubResource("line_inspector_passes_0"), SubResource("line_inspector_passes_1"), SubResource("line_inspector_throws_0"), SubResource("line_inspector_throws_1"), SubResource("line_next_m1_axis_gate"), SubResource("line_next_m1_east_ice"), SubResource("line_next_m1_north_west"), SubResource("line_next_m1_open_bay"), SubResource("line_next_m1_south_east"), SubResource("line_next_m1_south_west"), SubResource("line_next_m2_axis_gate"), SubResource("line_next_m2_branch_row"), SubResource("line_next_m2_caldera"), SubResource("line_next_m2_midway"), SubResource("line_next_m2_outer_ice"), SubResource("line_next_m2_sea_end"), SubResource("line_next_m2_tange"), SubResource("line_next_m3_sky_axis_gate"), SubResource("line_next_m3_sky_east_ice"), SubResource("line_next_m3_sky_south_west"), SubResource("line_notice_low_0"), SubResource("line_notice_low_1"), SubResource("line_notice_low_2"), SubResource("line_notice_low_3"), SubResource("line_notice_low_4"), SubResource("line_notice_low_5"), SubResource("line_notice_low_6"), SubResource("line_notice_sky_0"), SubResource("line_notice_sky_1"), SubResource("line_notice_sky_2"), SubResource("line_notice_sky_3"), SubResource("line_talk_glare_0_0"), SubResource("line_talk_glare_1_0"), SubResource("line_talk_glare_1_1"), SubResource("line_talk_glare_2_0"), SubResource("line_talk_low_0_0"), SubResource("line_talk_low_0_1"), SubResource("line_talk_low_1_0"), SubResource("line_talk_low_1_1"), SubResource("line_talk_low_2_0"), SubResource("line_talk_low_3_0"), SubResource("line_talk_low_3_1"), SubResource("line_talk_low_4_0"), SubResource("line_talk_low_5_0"), SubResource("line_talk_low_5_1"), SubResource("line_talk_low_6_0"), SubResource("line_talk_low_6_1"), SubResource("line_talk_low_7_0"), SubResource("line_talk_low_7_1"), SubResource("line_talk_sky_0_0"), SubResource("line_talk_sky_1_0"), SubResource("line_talk_sky_1_1"), SubResource("line_talk_sky_2_0"), SubResource("line_talk_sky_2_1"), SubResource("line_talk_sky_3_0")])
+lines = Array[ExtResource("line")]([SubResource("line_closing_low_0"), SubResource("line_closing_low_1"), SubResource("line_closing_sky_0"), SubResource("line_closing_sky_1"), SubResource("line_comes_m1_axis_gate"), SubResource("line_comes_m1_east_ice"), SubResource("line_comes_m1_north_west"), SubResource("line_comes_m1_open_bay"), SubResource("line_comes_m1_south_east"), SubResource("line_comes_m1_south_west"), SubResource("line_comes_m2_caldera"), SubResource("line_comes_m2_sea_end"), SubResource("line_comes_m3_sky_axis_gate"), SubResource("line_comes_m3_sky_east_ice"), SubResource("line_comes_m3_sky_south_west"), SubResource("line_cruiser_go_0"), SubResource("line_cruiser_go_1"), SubResource("line_cruiser_go_2"), SubResource("line_cruiser_leaves_0"), SubResource("line_cruiser_leaves_1"), SubResource("line_cruiser_leaves_2"), SubResource("line_cruiser_there_0"), SubResource("line_cruiser_there_1"), SubResource("line_desk_glare_assault"), SubResource("line_desk_glare_at_east"), SubResource("line_desk_glare_at_middle"), SubResource("line_desk_glare_at_north"), SubResource("line_desk_glare_at_north_east"), SubResource("line_desk_glare_at_north_west"), SubResource("line_desk_glare_at_south"), SubResource("line_desk_glare_at_south_east"), SubResource("line_desk_glare_at_south_west"), SubResource("line_desk_glare_at_west"), SubResource("line_desk_glare_empty"), SubResource("line_desk_glare_nobody"), SubResource("line_desk_glare_seen"), SubResource("line_desk_glare_theft"), SubResource("line_desk_glare_told"), SubResource("line_desk_low_assault"), SubResource("line_desk_low_at_east"), SubResource("line_desk_low_at_middle"), SubResource("line_desk_low_at_north"), SubResource("line_desk_low_at_north_east"), SubResource("line_desk_low_at_north_west"), SubResource("line_desk_low_at_south"), SubResource("line_desk_low_at_south_east"), SubResource("line_desk_low_at_south_west"), SubResource("line_desk_low_at_west"), SubResource("line_desk_low_empty"), SubResource("line_desk_low_nobody"), SubResource("line_desk_low_seen"), SubResource("line_desk_low_theft"), SubResource("line_desk_low_told"), SubResource("line_desk_sky_assault"), SubResource("line_desk_sky_at_east"), SubResource("line_desk_sky_at_middle"), SubResource("line_desk_sky_at_north"), SubResource("line_desk_sky_at_north_east"), SubResource("line_desk_sky_at_north_west"), SubResource("line_desk_sky_at_south"), SubResource("line_desk_sky_at_south_east"), SubResource("line_desk_sky_at_south_west"), SubResource("line_desk_sky_at_west"), SubResource("line_desk_sky_empty"), SubResource("line_desk_sky_nobody"), SubResource("line_desk_sky_seen"), SubResource("line_desk_sky_theft"), SubResource("line_desk_sky_told"), SubResource("line_dock_axis_gate"), SubResource("line_dock_darwins_gate"), SubResource("line_dock_dry_dock"), SubResource("line_dock_east_foot"), SubResource("line_dock_east_ice"), SubResource("line_dock_heat_works"), SubResource("line_dock_maruyama_north"), SubResource("line_dock_maruyama_south"), SubResource("line_dock_maruyama_west"), SubResource("line_dock_metro_caldera"), SubResource("line_dock_north_foot"), SubResource("line_dock_north_west"), SubResource("line_dock_open_bay"), SubResource("line_dock_quiet_rock"), SubResource("line_dock_sky_axis_gate"), SubResource("line_dock_sky_east_ice"), SubResource("line_dock_sky_south_west"), SubResource("line_dock_south_east"), SubResource("line_dock_south_foot"), SubResource("line_dock_south_west"), SubResource("line_dock_sump_hill"), SubResource("line_dock_sunset_steps"), SubResource("line_dock_the_baths"), SubResource("line_dock_the_pass"), SubResource("line_dock_the_rampart"), SubResource("line_dock_the_shelf"), SubResource("line_dock_the_slot"), SubResource("line_dock_the_wall"), SubResource("line_dock_warm_terraces"), SubResource("line_dock_west_foot"), SubResource("line_drone_go_0"), SubResource("line_drone_go_1"), SubResource("line_drone_leaves_0"), SubResource("line_drone_leaves_1"), SubResource("line_drone_sees_0"), SubResource("line_drone_sees_1"), SubResource("line_drone_watches_0"), SubResource("line_drone_watches_1"), SubResource("line_drone_watches_2"), SubResource("line_hailer_0"), SubResource("line_hailer_1"), SubResource("line_hailer_2"), SubResource("line_here_axis_gate"), SubResource("line_here_branch_row"), SubResource("line_here_caldera"), SubResource("line_here_east_ice"), SubResource("line_here_midway"), SubResource("line_here_north_west"), SubResource("line_here_open_bay"), SubResource("line_here_outer_ice"), SubResource("line_here_sea_end"), SubResource("line_here_sky_axis_gate"), SubResource("line_here_sky_east_ice"), SubResource("line_here_sky_south_west"), SubResource("line_here_south_east"), SubResource("line_here_south_west"), SubResource("line_here_tange"), SubResource("line_inspector_asks_0"), SubResource("line_inspector_asks_1"), SubResource("line_inspector_passes_0"), SubResource("line_inspector_passes_1"), SubResource("line_inspector_throws_0"), SubResource("line_inspector_throws_1"), SubResource("line_next_m1_axis_gate"), SubResource("line_next_m1_east_ice"), SubResource("line_next_m1_north_west"), SubResource("line_next_m1_open_bay"), SubResource("line_next_m1_south_east"), SubResource("line_next_m1_south_west"), SubResource("line_next_m2_axis_gate"), SubResource("line_next_m2_branch_row"), SubResource("line_next_m2_caldera"), SubResource("line_next_m2_midway"), SubResource("line_next_m2_outer_ice"), SubResource("line_next_m2_sea_end"), SubResource("line_next_m2_tange"), SubResource("line_next_m3_sky_axis_gate"), SubResource("line_next_m3_sky_east_ice"), SubResource("line_next_m3_sky_south_west"), SubResource("line_notice_low_0"), SubResource("line_notice_low_1"), SubResource("line_notice_low_2"), SubResource("line_notice_low_3"), SubResource("line_notice_low_4"), SubResource("line_notice_low_5"), SubResource("line_notice_low_6"), SubResource("line_notice_sky_0"), SubResource("line_notice_sky_1"), SubResource("line_notice_sky_2"), SubResource("line_notice_sky_3"), SubResource("line_talk_glare_0_0"), SubResource("line_talk_glare_1_0"), SubResource("line_talk_glare_1_1"), SubResource("line_talk_glare_2_0"), SubResource("line_talk_low_0_0"), SubResource("line_talk_low_0_1"), SubResource("line_talk_low_1_0"), SubResource("line_talk_low_1_1"), SubResource("line_talk_low_2_0"), SubResource("line_talk_low_3_0"), SubResource("line_talk_low_3_1"), SubResource("line_talk_low_4_0"), SubResource("line_talk_low_5_0"), SubResource("line_talk_low_5_1"), SubResource("line_talk_low_6_0"), SubResource("line_talk_low_6_1"), SubResource("line_talk_low_7_0"), SubResource("line_talk_low_7_1"), SubResource("line_talk_sky_0_0"), SubResource("line_talk_sky_1_0"), SubResource("line_talk_sky_1_1"), SubResource("line_talk_sky_2_0"), SubResource("line_talk_sky_2_1"), SubResource("line_talk_sky_3_0")])

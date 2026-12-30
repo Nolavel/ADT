@@ -15,4 +15,4 @@ class_name VoiceLine
 
 ## As a title stands in the names of the lines about it: OUTER ICE, outer_ice.
 static func slug(title: String) -> String:
-	return title.to_lower().replace(" ", "_").replace("-", "_")
+	return title.to_lower().replace(" ", "_").replace("-", "_").replace("'", "")

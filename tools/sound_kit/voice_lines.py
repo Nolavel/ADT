@@ -16,6 +16,9 @@ DOCKS = {
     "METRO CALDERA": "Metro Caldera", "EAST FOOT": "East Foot", "SUMP HILL": "Sump Hill", "SOUTH FOOT": "South Foot",
     "DRY DOCK": "Dry Dock", "WEST FOOT": "West Foot", "NORTH FOOT": "North Foot",
     "MARUYAMA SOUTH": "Maruyama South", "MARUYAMA WEST": "Maruyama West", "MARUYAMA NORTH": "Maruyama North",
+    "DARWIN'S GATE": "Darwin's Gate", "THE SLOT": "The Slot", "THE BATHS": "The Baths", "THE PASS": "The Pass",
+    "WARM TERRACES": "Warm Terraces", "QUIET ROCK": "Quiet Rock", "SUNSET STEPS": "Sunset Steps", "HEAT WORKS": "Heat Works",
+    "THE WALL": "The Wall", "THE RAMPART": "The Rampart", "THE SHELF": "The Shelf",
 }
 LINES_OF = {
     "M1": ["EAST ICE", "SOUTH-EAST", "SOUTH-WEST", "OPEN BAY", "NORTH-WEST", "AXIS GATE"],
@@ -23,8 +26,8 @@ LINES_OF = {
     "M3": ["SKY EAST ICE", "SKY SOUTH-WEST", "SKY AXIS GATE"],
 }
 BUSES = {
-    "low": list(DOCKS)[:7] + LINES_OF["M1"],
-    "sky": LINES_OF["M3"] + list(DOCKS)[7:],
+    "low": list(DOCKS)[:7] + LINES_OF["M1"] + list(DOCKS)[10:],
+    "sky": LINES_OF["M3"] + list(DOCKS)[7:10],
 }
 ## What there is to know about a stop before one gets there.
 REMARKS = {
@@ -48,7 +51,7 @@ DESKS = {"low": "Doggerland", "sky": "The Manifold", "glare": "The Glare"}
 
 
 def slug(title: str) -> str:
-    return title.lower().replace(" ", "_").replace("-", "_")
+    return title.lower().replace(" ", "_").replace("-", "_").replace("'", "")
 
 
 def _pa() -> dict[str, tuple[str, str]]:

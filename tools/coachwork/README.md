@@ -62,7 +62,8 @@ of all three from afar (`get_far_mesh()`). `TAILS` in artery_trail.gdshader is w
 
 `bus.py` builds it from outside and from within, saves Bus.blend and exports
 `assets/vehicles/bus.glb`. It **overwrites the Blender source** too; after an edit by hand run
-export.py on Bus.blend.
+export.py on Bus.blend. With `-- belt` it makes the carriage of the belt round the island instead (Belt.blend,
+`belt.glb`): the same numbers, glass over the front.
 
 | Part | Triangles | |
 | --- | ---: | --- |

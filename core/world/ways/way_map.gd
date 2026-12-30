@@ -65,6 +65,7 @@ const AIRWAYS: Array[Airway] = [
 	preload("res://data/ways/air_b2.tres"),
 	preload("res://data/ways/air_b3.tres"),
 	preload("res://data/ways/air_caldera.tres"),
+	preload("res://data/ways/air_belt.tres"),
 	preload("res://data/ways/air_ring_high.tres"),
 	preload("res://data/ways/air_ring_low.tres"),
 	preload("res://data/ways/air_finger_0.tres"),

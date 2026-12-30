@@ -63,8 +63,9 @@ def hill_side(k, s, posts=True):
     g.done(); return tops
 
 
-def sea_side(k, s, bay):
-    """The parapet, and what the street stands on. bay: from where to where it is open for a look-out."""
+def sea_side(k, s, bay, ways=()):
+    """The parapet, and what the street stands on. bay: from where to where it is open for a look-out. ways: the same for
+    a stop of the carriage."""
     g = Part('sea side'); n = 8; drop = [s.under(s.long * (j + .5) / n, OUT_ - .5) for j in range(n)]; cut = [d > .5 for d in drop]; y = OUT_ - .4
     for j in range(n):
         a, b = s.long * j / n, s.long * (j + 1) / n; m = (a + b) / 2; z = s.z(m)
@@ -74,23 +75,30 @@ def sea_side(k, s, bay):
             for yy in (OUT_ + .5, WALL - 1.0): g.box(m - .5, yy - .45, z + min(s.under(m, yy) - 2, -1), m + .5, yy + .45, z - .7, k.heavy, s.at)
             g.box(m - .6, OUT_ - .2, z - 1.5, m + .6, WALL, z - .5, k.stone, s.at)
     if min(drop) <= -9: s.slab(g, OUT_ - .1, WALL, -1.0, -.5, k.heavy)
-    runs = [(None, bay[0]), (bay[1], None)] if bay else [(None, None)]
+    runs = pieces_of([bay] if bay else ways)
     if not any(cut):
         for a, b in runs: s.slab(g, OUT_ - .35, OUT_, -.5, .92, k.stone, a, b); s.slab(g, OUT_ - .45, OUT_ + .08, .92, 1.04, k.pale, a, b); u, v = s.x0(OUT_) if a is None else a, s.x1(OUT_) if b is None else b; k.wall_at(u - .1, OUT_ - .4, -.2, v + .1, OUT_, 1.04, s.tilted); kit.RAILS.append((s.at @ Vector((u, OUT_ - .1, s.z(u))), s.at @ Vector((v, OUT_ - .1, s.z(v)))))
     else:
         for j in range(n):
-            if not cut[j]: a, b = s.long * j / n, s.long * (j + 1) / n; s.slab(g, OUT_ - .35, OUT_, -.5, .92, k.stone, a - .1, b + .1); s.slab(g, OUT_ - .45, OUT_ + .08, .92, 1.04, k.pale, a - .1, b + .1); k.wall_at(a - .1, OUT_ - .4, -.2, b + .1, OUT_, 1.04, s.tilted); kit.RAILS.append((s.at @ Vector((a, OUT_ - .1, s.z(a))), s.at @ Vector((b, OUT_ - .1, s.z(b)))))
+            for a, b in () if cut[j] else [(max(s.long * j / n, a or 0), min(s.long * (j + 1) / n, b or s.long)) for a, b in runs]:
+                if b - a < .05: continue
+                s.slab(g, OUT_ - .35, OUT_, -.5, .92, k.stone, a - .1, b + .1); s.slab(g, OUT_ - .45, OUT_ + .08, .92, 1.04, k.pale, a - .1, b + .1); k.wall_at(a - .1, OUT_ - .4, -.2, b + .1, OUT_, 1.04, s.tilted); kit.RAILS.append((s.at @ Vector((a, OUT_ - .1, s.z(a))), s.at @ Vector((b, OUT_ - .1, s.z(b)))))
     if bay: # out over the edge
         a, b = bay; m = (a + b) / 2; q = s.put(m, 0); w = (b - a) / 2; g.box(-w, OUT_ - 3.6, -.45, w, OUT_, 0, k.floor, q); g.prism([(OUT_ - 3.4, -.45), (OUT_ + .2, -.45), (OUT_ + .2, -2.6)], -w + .4, -w + .8, k.rust, q); g.prism([(OUT_ - 3.4, -.45), (OUT_ + .2, -.45), (OUT_ + .2, -2.6)], w - .8, w - .4, k.rust, q); k.floor_at('stone', -w, OUT_ - 3.6, w, OUT_ + .2, 0, q)
         k.fence(g, [(-w, OUT_ - .1, 0), (-w + .05, OUT_ - 3.55, 0), (w - .05, OUT_ - 3.55, 0), (w, OUT_ - .1, 0)], k.rust, q); g.box(-1.5, OUT_ - 1.7, 0, 1.5, OUT_ - 1.1, .45, k.stone, q); k.wall_at(-1.5, OUT_ - 1.7, 0, 1.5, OUT_ - 1.1, .45, q); k.spot('seat', -.6, OUT_ - 1.4, .45, 0, q); k.spot('haunt', w - .8, OUT_ - 2.9, 0, 0, q)
     g.done(); return any(cut)
 
 
-def light_line(k, s, bay, cut):
+def light_line(k, s, bay, cut, ways=()):
     """Along the parapet, or along the wall where the street is in a cutting, and seen from the sea as well."""
     p = Part('line'); m = line_of(LINE['place'][s.i])
-    for a, b in ([(None, bay[0]), (bay[1], None)] if bay else [(None, None)]): s.slab(p, OUT_, OUT_ + .07, .58, .80, m, a, b); s.slab(p, OUT_ - .92 if cut else OUT_ - .47, OUT_ - .80 if cut else OUT_ - .35, .40, .80, m, a, b)
+    for a, b in pieces_of([bay] if bay else ways): s.slab(p, OUT_, OUT_ + .07, .58, .80, m, a, b); s.slab(p, OUT_ - .92 if cut else OUT_ - .47, OUT_ - .80 if cut else OUT_ - .35, .40, .80, m, a, b)
     p.done()
+
+
+def pieces_of(gaps):
+    """What is left of a stretch between some gaps: from and to, None for its ends."""
+    ends = [None] + [v for gap in gaps for v in gap] + [None]; return list(zip(ends[::2], ends[1::2]))
 
 
 def gate(k, s):
@@ -107,14 +115,16 @@ def build(first, last, origin):
         k.street_power = 1500
         for i in range(first, last):
             s = Stretch(i, origin); kit.GROUP = 'belt_%d' % ((i - first) // 2)
+            if i in belt_stops.AT: belt_stops.stop(k, s); kit.GROUP = 'belt_%d' % ((i - first) // 2)
             if i in belt_places.BUILT: belt_places.BUILT[i](k, s); continue
-            high = max(s.under(x, OUT_ - .5) for x in (3, 8, 12, 16, 21)); bay = (8.0, 16.0) if i % 5 == 2 and high < -2.5 else None
-            street(k, s, bay); tops = hill_side(k, s); cut = sea_side(k, s, bay)
+            ways = belt_stops.gaps(s)
+            high = max(s.under(x, OUT_ - .5) for x in (3, 8, 12, 16, 21)); bay = (8.0, 16.0) if i % 5 == 2 and high < -2.5 and not ways else None
+            street(k, s, bay); tops = hill_side(k, s); cut = sea_side(k, s, bay, ways)
             if i % 5 == 4 and min(tops[3:6]) > 2.4: # a bench over the warm channel
                 p = Part('bench'); q = s.put(12.0, 0); p.box(-1.5, IN_ + .05, .0, 1.5, IN_ + .6, .45, k.wood, q); k.wall_at(-1.5, IN_ + .05, 0, 1.5, IN_ + .6, .45, q); k.spot('seat', -.7, IN_ + .33, .45, PI, q); k.spot('seat', .7, IN_ + .33, .45, PI, q); p.done()
-            if i % 5 in (0, 3): k.spot('haunt', 15.0, OUT_ + .7, s.z(15), PI, s.at)
+            if i % 5 in (0, 3) and not ways: k.spot('haunt', 15.0, OUT_ + .7, s.z(15), PI, s.at)
             if LINE['place'][i] >= 0 and LINE['place'][i] != LINE['place'][i - 1]: gate(k, s)
-            kit.GROUP = 'line_%d' % ((i - first) // 4); light_line(k, s, bay, cut)
+            kit.GROUP = 'line_%d' % ((i - first) // 4); light_line(k, s, bay, cut, ways)
     return made
 
 
@@ -137,6 +147,6 @@ def openings(first, last, origin):
 def piece(first, last): origin = (LINE['nodes'][first][0], 100.0, LINE['nodes'][first][1]); return SimpleNamespace(build=build(first, last, origin), OPEN=openings(first, last, origin), WIDE=2.0)
 
 
-import belt_places  # it needs what is above
+import belt_places, belt_stops  # they need what is above
 
 PIECES = {name: piece(*of) for name, of in LINE['pieces'].items()}
