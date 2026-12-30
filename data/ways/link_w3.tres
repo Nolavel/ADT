@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_ml6fm"]
+
+[resource]
+script = ExtResource("1_ml6fm")
+title = "LAST LIGHT"
+points = PackedVector3Array(-715.24, 99.39, -64.52, -695.93, 99.39, -69.69, -676.61, 99.39, -74.87, -657.29, 99.39, -80.05, -637.97, 99.39, -85.22, -618.65, 99.39, -90.4, -599.33, 99.39, -95.57, -580.01, 99.39, -100.75, -560.7, 99.39, -105.93, -541.38, 99.39, -111.1, -522.06, 99.39, -116.28, -502.74, 99.39, -121.46, -496.94, 99.79, -123.01)
+half_width = 0.8
+lamp_step = inf
