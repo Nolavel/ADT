@@ -27,6 +27,7 @@ func _ready() -> void:
 	_built.furnish(self, body).visibility_range_end = 200.0
 	_sign.idle_text = "TOKEN > EYE +%d" % IrisRecords.FARES.token_worth
 	_sign.idle_color = IrisAccess.BRASS
+	_sign.scanner_offset = Vector3(0.22, 1.1, SIZE.z * 0.5 + 0.03)
 	_sign.label = IrisAccess.make_sign("", 0.0013, 40.0)
 	_sign.label.position = Vector3(0.0, 1.5, SIZE.z * 0.5 + 0.012)
 	_sign.add_child(_sign.label)
@@ -48,6 +49,7 @@ func _on_used(player: CharacterBody3D) -> void:
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 	records.pay_in(player.get_actor_id(), IrisRecords.FARES.token_worth)
 	_sign.say("+%d   %d" % [IrisRecords.FARES.token_worth, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
+	_sign.trigger_scan(player, IrisAccess.GOOD)
 
 
 static func _build(to: MassBuilder) -> void:

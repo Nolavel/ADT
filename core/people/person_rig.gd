@@ -32,9 +32,14 @@ var _held: MeshInstance3D = null
 @onready var body: MeshInstance3D = %Body
 @onready var look_at_modifier: LookAtModifier3D = %LookAt
 @onready var head: BoneAttachment3D = %Head
+@onready var eye_anchor: Marker3D = %EyeAnchor
 @onready var votive: VotiveProjector = %VotiveProjector
 @onready var right_grip: Node3D = %RightGrip
 @onready var left_grip: Node3D = %LeftGrip
+
+
+func get_eye_world_pos() -> Vector3:
+	return eye_anchor.global_position if is_instance_valid(eye_anchor) else global_position + Vector3(0.0, 1.56, 0.0)
 
 
 func _ready() -> void:

@@ -26,6 +26,7 @@ func _init(bus: HoverBus) -> void:
 func _ready() -> void:
 	_eye.price = IrisRecords.FARES.bus
 	_eye.idle_text = "EYE  %d" % _eye.price
+	_eye.scanner_offset = Vector3(HoverBus.HALF_WIDTH + 0.02, 2.24, HoverBus.DOORS[0])
 	_brass.idle_text = "TOKEN"
 	_brass.idle_color = IrisAccess.BRASS
 	for door in 2:

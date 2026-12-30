@@ -128,6 +128,7 @@ func _ready() -> void:
 	_reader.price = 0
 	_reader.idle_text = "EYE ONLY"
 	_reader.idle_color = IrisAccess.EYE
+	_reader.scanner_offset = Vector3(0.49, 1.26, SIZE.z * 0.5 + 0.025)
 	_reader.label = IrisAccess.make_sign("", 0.00084, 36.0)
 	_reader.label.position = Vector3(0.49, 1.54, SIZE.z * 0.5 + 0.016)
 	_reader.add_child(_reader.label)
@@ -211,12 +212,12 @@ func purchase(player: CharacterBody3D, item: ItemResource, consume_now: bool) ->
 		if needs != null:
 			needs.consume_item(item, player)
 		if player.has_method(&"play_pickup_gesture"):
-			player.call(&"play_pickup_gesture", to_global(Vector3(-0.18, 0.50, SIZE.z * 0.5)))
+			player.call(&"play_pickup_gesture", to_global(Vector3(-0.18, 0.92, SIZE.z * 0.5)))
 		return {"ok": true, "reason": "-%d EYE · %s" % [price, _consumed_label(item)]}
 
 	if inv != null and inv.try_add(item):
 		if player.has_method(&"play_pickup_gesture"):
-			player.call(&"play_pickup_gesture", to_global(Vector3(-0.18, 0.50, SIZE.z * 0.5)))
+			player.call(&"play_pickup_gesture", to_global(Vector3(-0.18, 0.92, SIZE.z * 0.5)))
 		return {"ok": true, "reason": "-%d EYE · PACKED IN [I]" % price}
 	return {"ok": false, "reason": "PACK FULL"}
 

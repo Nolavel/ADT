@@ -26,8 +26,12 @@ var idle_color: Color = EYE
 ## Both optional: whatever it is mounted on may have a sign of its own.
 var label: Label3D = null
 var lamp: GeometryInstance3D = null
+## Local position of the physical optical scanner lens on this IrisAccess node.
+## If left ZERO and `label` exists, falls back to `label.position`.
+var scanner_offset: Vector3 = Vector3.ZERO
 
 var _shown: float = 0.0
+var _scan_system: IrisScanEffectSystem = null
 
 static var _lights: Dictionary[Color, StandardMaterial3D] = {}
 
@@ -52,10 +56,13 @@ func read(body: Node3D) -> IrisRecords.Answer:
 		IrisRecords.Answer.PASS:
 			var left := records.get_credit(identity)
 			say("-%d   %d LEFT" % [before - left, left], GOOD)
+			trigger_scan(body, GOOD)
 		IrisRecords.Answer.NO_CREDIT:
 			say("NO CREDIT", BAD)
+			trigger_scan(body, BAD)
 		IrisRecords.Answer.OWES:
 			say("OWES %d" % records.get_owed(identity), BAD)
+			trigger_scan(body, BAD)
 	return answer
 
 
@@ -64,11 +71,28 @@ func note_unpaid(body: Node3D) -> void:
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 	records.note_unpaid(body.get_actor_id())
 	say("UNPAID", BAD)
+	trigger_scan(body, BAD)
 
 
-## Somebody of the crowd.
-func wave_through() -> void:
+## Somebody of the crowd. Optional `body` lets nearby passing NPCs get visibly scanned.
+func wave_through(body: Node3D = null) -> void:
 	say("-%d" % price, GOOD, 0.7)
+	if body != null:
+		trigger_scan(body, GOOD)
+
+
+## Fires the 1.0 s visual optical ray from this scanner's lens to `body`'s EyeAnchor.
+func trigger_scan(body: Node3D, verdict_color: Color = GOOD) -> void:
+	if body == null or not is_inside_tree():
+		return
+	if not is_instance_valid(_scan_system):
+		_scan_system = get_tree().get_first_node_in_group(IrisScanEffectSystem.GROUP_IRIS_SCAN_SYSTEM) as IrisScanEffectSystem
+	if _scan_system == null:
+		return
+	var origin: Vector3 = scanner_offset
+	if origin == Vector3.ZERO and label != null:
+		origin = label.position
+	_scan_system.fire(self, origin, body, verdict_color, EYE)
 
 
 func say(text: String, color: Color, seconds: float = SHOWN_FOR) -> void:
