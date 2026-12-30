@@ -309,13 +309,37 @@ rules:**
   - **Settings (`ui/settings/`):** double-wash ink sheet right of the player, 4 borderless
     `BlackRock` tabs (`SOUND · VIEW · VIDEO · CONTROLS`), shared `VolumeRows` hairline
     slider / flat-switch grid, instant auto-save with live 3D preview, bottom Toss `BACK · ••• · RESET`.
-  - **Main Menu (`ui/main_menu/`):** `main_menu_noir.gdshader` backdrop, left `BlackRock`
-    title on soft ink wash + single-line Slot 0 status (no card), right 6-chamber ink-brass
-    `RevolverMenu` with direct chamber clicks routing through the hammer strike.
-- **In-world interactivity (`ui/widgets/hold_prompt/`):** GTA-style spatial callout —
-  a brass/paper pin dot locked directly onto the 3D object anchor (`Sprite3D.offset`),
-  an angled brass leader stem extending clear of the object/hero, the tapered `[F]`
-  shield on a torn-ink blot with perimeter brass hold-progress trace + `F → circle → dot`
-  morph, and a **1–2 word factual caption** (`CARBINE`, `TAXI`, `TOKEN > EYE`, `BROTH` —
-  strictly naming the thing, never advising, per §2).
+  - **Main Menu (`ui/main_menu/`):** `main_menu_noir.gdshader` backdrop with damped mouse
+    depth parallax, left `BlackRock` title on soft ink wash + single-line Slot 0 status
+    (no card), right 6-chamber ink-brass `RevolverMenu` with direct chamber clicks routing
+    through the hammer strike recoil + brass flash.
+  - **Inventory & Pockets (`ui/inventory/`):** live-street (no pause freeze) double-wash
+    torn-ink `ON PERSON` sheet right of the hero (`[I]`), shared column grid (`ON BODY` +
+    `PACK AND CREDIT`), brass weight hairline, `EYE` credit + `TOKENS`, and direct click
+    `DRAW` / `HOLSTER`; closes cleanly on `[I]` or `[Esc]` via `InputSystems.register_ui_overlay()`.
+  - **Strata Map Atlas (`ui/strata_map/`):** centered wide double-wash torn-ink `STRATA ATLAS`
+    over the live street (`[M]`, no pause freeze), 3 borderless `BlackRock` stratum tabs
+    (`DOGGERLAND · MANIFOLD · GLARE`), clickable `0–4000 m` vertical altitude rail, real
+    `WayMap`, muted `TubeMap`-harmonized `TubeSystem` arteries, `HoverMetroSystem` `M1`/`M2`/`M3`
+    lines + live `MetroTrain` markers, `ShaftSystem` lift shafts, wheel zoom, drag pan, and
+    `[Space]` recenter.
+  - **Death Ink Screen & Autosave Seal (`ui/death_screen/`, `ui/hud/autosave_seal/`):**
+    on `HealthComponent.died`, `vfx/shaders/death_ink_wash.gdshader` creeps inward from
+    the viewport edges with a dried-brick hem behind one `BlackRock` word (`FLATLINE`) and
+    a dual-input Toss bar (`LAST SAVE · ••• · LEAVE CITY`); on `SaveSystem.saved(slot)`,
+    a textless bottom-right brass `ThreeDotsMorph` seal spins on a tiny soot puff for `~1.5 s`.
+- **In-world interactivity & reticle (`ui/widgets/hold_prompt/`, `world/interactables/`, `ui/widgets/dynamic_cursor/`):**
+  GTA-style spatial callout — a brass/paper pin dot locked directly onto the 3D object
+  anchor (`Sprite3D.offset`, shared seamlessly with far `InteractiveVisualIndicator` via
+  zero-frame `on_handoff_to_prompt()`), an angled brass leader stem extending clear of the
+  object/hero, the tapered `[F]` shield on a torn-ink blot with perimeter brass hold-progress
+  trace + `F → circle → dot` morph, and a **1–2 word factual caption** (`CARBINE`, `TAXI`,
+  `TOKEN > EYE`, `BROTH` — strictly naming the thing, never advising, per §2). `MouseCursorUI`
+  reticle uses warm paper/brass with subtle dark ink under-stroke (zero cyan); `PlayerHUD`
+  fires a dry-brush bristle splatter (`impact_pulse`) + damped recoil on injury; Toss and
+  Revolver triggers fire a directional kick + brass burst.
+- **Overlay & input ownership:** live-street overlays (`InventorySheet`, `StrataMapAtlas`,
+  `DeathScreen`) **never** touch `Input.mouse_mode` directly — they register via
+  `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole owner of cursor
+  capture and `[Esc]` routing.
 

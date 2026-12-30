@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-29 - Step 4C: Death Ink Screen (`FLATLINE`), Quiet Autosave Seal & Full 7-Screen UI Regression
+
+Completed the final UI milestone (`Step 4C`) and verified all 7 screens + spatial interactivity end-to-end in Godot 4.8 `Forward+`:
+- Added [`vfx/shaders/death_ink_wash.gdshader`](vfx/shaders/death_ink_wash.gdshader), [`ui/death_screen/death_screen.tscn`](ui/death_screen/death_screen.tscn), and [`DeathScreen`](ui/death_screen/death_screen.gd) registered in [`world.gd`](world/world.gd): subscribes to `HealthComponent.died`, creeps heavy torn India-ink with a subtle dried-brick rim inward from all four edges behind one `BlackRock` word (`FLATLINE`) and a dual-input Toss bar (`LAST SAVE · ••• · LEAVE CITY`), eats `[Esc]` so Pause cannot open behind death, and reloads slot `0` cleanly via `SaveSystem.load_from_slot(0)`.
+- Added [`SaveSystem.saved(slot)`](core/world/save_system/save_system.gd) signal, [`ui/hud/autosave_seal/autosave_seal.tscn`](ui/hud/autosave_seal/autosave_seal.tscn), and [`AutosaveSeal`](ui/hud/autosave_seal/autosave_seal.gd): textless bottom-right warm-brass `ThreeDotsMorph` spinning on a tiny torn soot puff for `~1.5 s` on any disk save, sleeping (`0.00 ms`) at rest.
+- Synced [`docs/visual_language.md`](docs/visual_language.md) §10 with all Steps 1–4 screen and input-overlay contracts, and passed the full 7-screen `Forward+` regression suite (`Main Menu`, `PlayerHUD`, `Pause`, `Settings`, `Inventory [I]`, `Strata Map [M]`, `Death + Autosave Seal`, `HoldPrompt`, `0` editor/runtime errors, `0` orphans, `70/70` sounds).
+
+> *Завершён последний этап UI (`Шаг 4C`): добавлен экран смерти `FLATLINE` (рваная сажа с кирпичной кромкой от краёв экрана + Toss `LAST SAVE · ••• · LEAVE CITY` по сигналу `HealthComponent.died`), тихая латунная печать автосохранения `ThreeDotsMorph` в правом нижнем углу без текста по сигналу `SaveSystem.saved(slot)`, обновлён канон `docs/visual_language.md` (§10) и пройден полный регресс всех 7 экранов UI в Godot 4.8 `Forward+` (`0` ошибок).*
+
 ## 2026-12-29 - Step 4B: Live-Street 10-km Strata Map Atlas (`[M]`) (`ui/strata_map/`)
 
 Added the live-street `STRATA ATLAS` (`[M]`) unified with the torn India-ink + warm paper/brass/brick UI canon (`docs/visual_language.md` §10) and synchronized with in-world transit systems:

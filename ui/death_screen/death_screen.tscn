@@ -1,0 +1,287 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/death_screen/death_screen.gd" id="1_death"]
+[ext_resource type="Shader" path="res://vfx/shaders/death_ink_wash.gdshader" id="2_wash"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="3_blot"]
+[ext_resource type="Script" path="res://ui/widgets/toss/drag_target_button.gd" id="4_target"]
+[ext_resource type="Script" path="res://ui/widgets/morphs/three_dots_morph.gd" id="5_morph"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wash"]
+shader = ExtResource("2_wash")
+shader_parameter/progress = 0.0
+shader_parameter/wash_seed = 27.0
+shader_parameter/ink_color = Color(0.014, 0.01, 0.008, 0.96)
+shader_parameter/brick_rim_color = Color(0.32, 0.052, 0.034, 0.94)
+shader_parameter/center_dim = 0.44
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_word_blot"]
+shader = ExtResource("3_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.40
+shader_parameter/entrance_seed = 11.0
+shader_parameter/blob_color = Color(0.016, 0.012, 0.009, 0.92)
+shader_parameter/hurt_tint = Color(0.26, 0.04, 0.028, 0.95)
+shader_parameter/hurt_mix = 0.28
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 1.04
+shader_parameter/edge_ragged = 0.068
+shader_parameter/warp_scale = 4.6
+shader_parameter/rect_size = Vector2(540, 170)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_save"]
+shader = ExtResource("3_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 33.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.93)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 1.0
+shader_parameter/edge_ragged = 0.062
+shader_parameter/warp_scale = 5.2
+shader_parameter/rect_size = Vector2(300, 118)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_leave"]
+shader = ExtResource("3_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.42
+shader_parameter/entrance_seed = 67.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.93)
+shader_parameter/hurt_tint = Color(0.24, 0.038, 0.025, 0.95)
+shader_parameter/hurt_mix = 0.22
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 1.0
+shader_parameter/edge_ragged = 0.064
+shader_parameter/warp_scale = 5.3
+shader_parameter/rect_size = Vector2(310, 118)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blot_puck"]
+shader = ExtResource("3_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.35
+shader_parameter/entrance_seed = 89.0
+shader_parameter/blob_color = Color(0.018, 0.014, 0.01, 0.95)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 0.95
+shader_parameter/edge_ragged = 0.065
+shader_parameter/warp_scale = 5.6
+shader_parameter/rect_size = Vector2(180, 144)
+
+[node name="DeathScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_death")
+
+[node name="DeathWash" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_wash")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="WordWrap" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.42
+anchor_right = 0.5
+anchor_bottom = 0.42
+offset_left = -220.0
+offset_top = -54.0
+offset_right = 220.0
+offset_bottom = 54.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="InkBlot" type="ColorRect" parent="WordWrap"]
+material = SubResource("ShaderMaterial_word_blot")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -34.0
+offset_right = 64.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WordLabel" type="Label" parent="WordWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "FLATLINE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BrickRule" type="ColorRect" parent="WordWrap"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_top = -12.0
+offset_right = -96.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.82, 0.24, 0.17, 0.78)
+
+[node name="btn_last_save" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.64
+anchor_right = 0.5
+anchor_bottom = 0.64
+offset_left = -318.0
+offset_top = -28.0
+offset_right = -122.0
+offset_bottom = 28.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
+flat = true
+text = "LAST SAVE"
+script = ExtResource("4_target")
+
+[node name="InkBlot" type="ColorRect" parent="btn_last_save"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_save")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -56.0
+offset_top = -32.0
+offset_right = 56.0
+offset_bottom = 32.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="btn_leave" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.64
+anchor_right = 0.5
+anchor_bottom = 0.64
+offset_left = 122.0
+offset_top = -28.0
+offset_right = 324.0
+offset_bottom = 28.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
+flat = true
+text = "LEAVE CITY"
+script = ExtResource("4_target")
+
+[node name="InkBlot" type="ColorRect" parent="btn_leave"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_leave")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -56.0
+offset_top = -32.0
+offset_right = 56.0
+offset_bottom = 32.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="btn_drag_handle" type="Button" parent="."]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.64
+anchor_right = 0.5
+anchor_bottom = 0.64
+offset_left = -27.0
+offset_top = -27.0
+offset_right = 27.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clean")
+flat = true
+
+[node name="InkBlot" type="ColorRect" parent="btn_drag_handle"]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_blot_puck")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -63.0
+offset_top = -45.0
+offset_right = 63.0
+offset_bottom = 45.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Morph" type="Control" parent="btn_drag_handle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_morph")
+color = Color(0.94, 0.89, 0.78, 0.96)
+auto_hover_wave = false
+
+[node name="NoticeLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.75
+anchor_right = 0.5
+anchor_bottom = 0.75
+offset_left = -300.0
+offset_top = -14.0
+offset_right = 300.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
