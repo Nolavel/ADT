@@ -184,7 +184,8 @@ pipe('Monitor loom', [[(.074,.55,.836),(.134,.545,.87),(.171,.619,.881),(.158,.7
                        [(.074,.572,.837),(.14,.571,.843),(.167,.647,.846),(.174,.74,.747)]],
      .009,grip)
 # Left cluster leans toward the pilot.
-left = pivot('03 | Flight distribution',(-.632,.311,.863),None,(-.349,.166,.741))
+left_origin = (-.639,.424,.895) if driver_take else (-.632,.311,.863)
+left = pivot('03 | Flight distribution',left_origin,None,(-.349,.166,.741))
 left.scale = (.82,.85,.92)
 box('Breaker panel',(0,.021,-.021),(.185,.058,.332),enamel,.028,left)
 box('Breaker plate',(0,-.006,-.019),(.179,.016,.304),bakelite,.006,left)
@@ -278,9 +279,13 @@ for side in [-1,1]:
 drum('Bearing',(0,-.16,.002),.065,.165,black,column,Y,.008)
 drum('Marker',(0,-.229,.002),.066,.008,copper,column,Y,.003)
 drum("Control shaft",(0,-.249,.002),.025,.044,steel,column,Y,.005)
-yoke = pivot('Yoke | roll',(-.352,.282,.692))
+yoke = pivot('Yoke | roll',(-.352,.268 if driver_take else .282,.692))
 pitch_axis = pivot('Yoke | pitch',zero,yoke)
-box('Moulded bridge',(0,0,0),(.256,.081,.069),grip,.029,pitch_axis)
+if driver_take:
+    # Leave the lower fingers a return path behind the grips.
+    box('Moulded bridge',(0,0,-.012),(.238,.073,.05),grip,.022,pitch_axis)
+else:
+    box('Moulded bridge',(0,0,0),(.256,.081,.069),grip,.029,pitch_axis)
 box('Crash bar',(0,-.037,.002),(.167,.047,.078),enamel,.018,pitch_axis)
 for i in range(8):
     box('Cross rib',(0,-.061,.032-i*.008),(.141,.004,.0035),steel,.0016,pitch_axis)
@@ -289,6 +294,8 @@ label('P / O',(0,-.069,.005),.0094,paper,pitch_axis)
 for sign in [-1,1]:
     hand = pivot('Grip',(.109*sign,0,.024),pitch_axis,(-.409,sign*.164,0))
     box('Heel',(0,0,.023),(.079,.078,.123),bakelite,.027,hand)
+    if driver_take:
+        hand.scale = (.68,.66,.9)
     box('Palm',(0,.007,.073),(.071,.071,.149),grip,.029,hand)
     box('Thumb guard',(0,-.014,.127),(.096,.082,.067),enamel,.022,hand)
     box('Escutcheon',(0,-.012,.115),(.097,.083,.011),steel,.005,hand)
@@ -310,12 +317,28 @@ for sign in [-1,1]:
                         (side*.035,-.05,.148)]],.0022,copper,hand)
     rubs(hand,sign*-.011,-.0552,.144,.034,19,copper)
     rubs(hand,.001,-.0603,.093,.034,8,warm)
-    box('Trigger',(0,.048,.101),(.039,.027,.05),steel,.008,hand,(.215,0,0))
+    if driver_take:
+        box('Trigger',(0,.04,.119),(.039,.014,.04),steel,.006,hand,(.215,0,0))
+    else:
+        box('Trigger',(0,.048,.101),(.039,.027,.05),steel,.008,hand,(.215,0,0))
 motion(yoke,1,[(1,0),(120,0),(158,11),(198,0),(240,0)])
 motion(pitch_axis,0,[(f,deg*.29) for f,deg in pitch])
 
+if driver_take:
+    # The control slides into the dash before either knee crosses the sill.
+    for f, y in ((1,.447),(112,.447),(138,.268),(288,.268),(314,.447),(425,.447)):
+        yoke.location.y = y
+        yoke.keyframe_insert('location',index=1,frame=f)
+    # The steering shaft nests inside its outer bearing.
+    for name in ('Bearing','Marker','Control shaft'):
+        ob = next(o for o in column.children if o.name.split('.')[0]==name)
+        for f, v in ((1,.128),(112,.128),(138,0),(288,0),(314,.128),(425,.128)):
+            ob.location.y += v
+            ob.keyframe_insert('location',index=1,frame=f)
+            ob.location.y -= v
+
 # Forward facing guarded switches, left wrist rest and emergency release.
-bank = pivot('06 | Service',(-.658,.23,.626),None,(-1,.02,.16))
+bank = pivot('06 | Service',(-.658,.39 if driver_take else .23,.626),None,(-1,.02,.16))
 bank.scale = (.8,.87,.82)
 # A cantilever joins the switch pack and the breaker panel to the dash beam.
 box('Console spine',(-.662,.47,.565),(.052,.45,.044),black,.008)
@@ -332,9 +355,16 @@ for row in range(3):
         drum('Toggle',(x,-.046,z),.0038,.032,chrome,bank,(pi/2+(.36 if i!=row else -.36),0,0),.0013)
         box('Legend',(x,-.026,z-.018),(.018,.002,.005),mint if row==1 else paper,.0005,bank)
 for j in [-1,1]:
-    box('Foot plate',(-.352+j*.092,.899,.368),(.104,.063,.152),steel,.016,None,(-.565,0,0))
-    for i in range(5):
-        box('Pedal grip',(-.352+j*.092,.841+i*.013,.346+i*.019),(.094,.007,.008),ink,.002)
+    if driver_take:
+        pedal = pivot('Foot control',(-.365+j*.125,.775,.268),None,(-.44,0,0))
+        box('Pedal lever',(0,.096,.042),(.031,.18,.029),black,.005,pedal)
+        box('Foot plate',zero,(.114,.035,.159),steel,.013,pedal)
+        for i in range(6):
+            box('Pedal grip',(0,-.019,.025*i-.062),(.104,.005,.011),grip,.002,pedal)
+    else:
+        box('Foot plate',(-.352+j*.092,.899,.368),(.104,.063,.152),steel,.016,None,(-.565,0,0))
+        for i in range(5):
+            box('Pedal grip',(-.352+j*.092,.841+i*.013,.346+i*.019),(.094,.007,.008),ink,.002)
 
 # The right-hand data tube sits in a bolted U-cradle. Cloth-covered leads
 # turn back to the lower comms rack through a rubber gland.

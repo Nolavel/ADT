@@ -1,9 +1,9 @@
 # NOW
-Last updated: 2026-12-30 (`main`: UI/Votive overhaul + `belt-carriage` + `codex/ordinata-access`)
+Last updated: 2026-12-30 (`main`: UI/Votive overhaul + `belt-six` + `codex/ordinata-driver`)
 
 ## Current task
 **UI & Votive (`docs/visual_language.md` §10)**: Full 7-screen torn-ink UI suite + GTA `HoldPrompt` + GPU temple-capsule `VotiveProjector` landed & regressed (`0` errors).
-pipilazio ordinata PO-20 has a Blender-only scan, catch, step and entry check (`tools/coachwork/README.md`). Blackrock stays live. PersonRig boarding and rear-seat access remain open.
+pipilazio ordinata PO-21 has two seats and a luggage well. The dressed player boards, steers and steps back onto a flat dock in Blender (`tools/coachwork/README.md`). Blackrock stays live. The coupe still needs a runtime dock, door interlock, passenger and blocked-exit tests.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`,
 `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the
 ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops,

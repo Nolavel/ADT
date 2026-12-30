@@ -182,7 +182,59 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-20 coupe study
+## pipilazio ordinata PO-21 two-seat coupe
+
+Build the parked take with Blender 4.3.2 from the project root. Use an output
+directory outside Godot's import tree. The first two commands create the same
+`Press.blend` as PO-20 and can be skipped if you already have it.
+
+```sh
+export OUT="$PWD/../PO21"
+VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
+blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
+DRIVER=1 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
+blender -b "$OUT/PO21.blend" --python-exit-code 1 -P tools/coachwork/check_driver.py
+```
+
+`driver_skin.py` reads the current `man_hood` near mesh, UVs, skin weights,
+inverse binds and the 56-bone hierarchy in `person_rig.tscn`. The narrow reader
+expects the checked-in compressed resources. It needs either the Python
+`zstandard` package in Blender or a system libzstd. Revisit the reader if the
+resources are reimported. Texture masks use approximate Blender swatches.
+The generated blend packs both textures, the action and the Rocketbox notice
+from `docs/CREDITS.md`. No external resources are needed for playback.
+
+`touring.py` replaces the rear seats with a transverse luggage well. Hide the
+`Reference holdall` hierarchy to inspect the lining, tie-downs and scuff strips.
+The four wheelhouses gain fixed ribs, guards and paired return lines. The lift
+units stay at the parked angle. The heavier tread spars fold below the recessed
+floor. For this flat-dock trial the parked origin is 300 mm above the deck,
+120 mm below the Blackrock ride height. The car is stationary during the take.
+
+`driver_pose.py` solves limbs at their bind lengths against ankle and hand targets.
+`boarding.py` bakes the pose and retimes the left leaf, pawl and step. The right
+door stays shut. At 24 fps, check the reader at frame 8, step at 61, right leg in at
+83, seat at 123 and grip from 142 to 284. The yoke retracts 179 mm for knee room.
+Watch roll and pitch at 199 and 218. The inside release at 241 requires no scan.
+The leaf clears at 276. The driver steps down, turns away and is clear at 425.
+Use the Bench, Hands and Inboard cameras or scrub the armature action.
+
+`check_driver.py` evaluates all 425 integer frames. It tests the clothed mesh
+against rigid assemblies, records soft seat contact and separates hand contact
+with the yoke and footwear contact with supports. It checks the gaze trial, door
+angles, stationary waiting capsule, step sweep, boot height over the threshold,
+wrist attachment and sampled views of the main display and left gauges. Distances
+are sampled from skinned vertices. They are specific to this outfit and pose.
+The clearance buck in the older PO-20 checks uses a different measurement.
+
+This is a Blender motion study. No runtime swap, payment change, flight model,
+cloth simulation or finger pressure simulation. Before wiring it to HoverCar,
+test an actual dock and both exits, including blocked routes, a passenger and
+different equipment. Keep the door open until the moving body clears it.
+Resolve a free landing point outside the door sweep. Never copy Blackrock's
+1.55 m exit distance. Keep the existing driver transaction and seat ownership.
+
+## pipilazio ordinata PO-20 coupe study (archived 2+2 layout)
 
 This is a Blender 4.3.2 look and motion study. Blackrock remains the playable car.
 Use a fresh directory outside the import tree. Regeneration replaces the generated files.
@@ -268,10 +320,7 @@ probes head, trunk and boots separately through each open front doorway.
 The seated leg check uses two 420 mm segments per leg, at a fixed pose.
 These are geometric samples. No PersonRig, clothing, connected whole-body
 motion, rear-row access, strength, aerodynamics or in-game performance signoff.
-Before replacing Blackrock, verify the player transition on an actual dock,
-the exit when the other side is blocked, a fold-forward front seat for
-rear access and clearance with a backpack. Keep the interaction paused
-while a body is in the opening.
+PO-21 supersedes the rear seating and the need for a fold-forward front seat.
 
 Lighting references: [Jordan Cronenweth on practicals and off-camera neon](https://theasc.com/article/blade-runner-cronenweths-photography/)
 and the [1982 spinner switch panel](https://propstoreauction.com/lot-details/index/catalog/359/lot/119552).

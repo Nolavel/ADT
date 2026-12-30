@@ -44,7 +44,7 @@ def iris_head(key,side):
     shell_ring('Reader enamel',.884,[(1,.004),(1,.0062),(.98,.007)],black)
     window = surface('Iris lens',(.009,.064,.061),.104,.5)
     glass_dot = surface('Iris glint',(.13,.51,.53),.1,.35,.52)
-    at = V((side*1.92,-.43,1.8*.94-.42))
+    at = V((side*1.92,-.43,1.8*.94+deck_z))
     local = V((0,0,.014))
     optic = pivot('Iris optic '+key,local,head)
     optic.rotation_euler = (head.rotation_euler.to_matrix().transposed() @ (at-p)-local).to_track_quat('Z','Y').to_euler()
@@ -63,7 +63,7 @@ def iris_head(key,side):
     b.context.view_layer.update()
     # The default proof stages two arrivals to test both leaves in one take.
     # An explicit one-sided trial or refusal can be baked as a separate take.
-    request = os.getenv('SCAN','LR')
+    request = 'L' if driver_take else os.getenv('SCAN','LR')
     assert request in ('LR','L','R','DENY')
     present = key in request or request=='DENY'
     gate = EyeTrial(side,optic.matrix_world)
@@ -106,8 +106,9 @@ def iris_head(key,side):
 def boarding_step(key,side,release):
     # Two pairs of equal links keep the tread level throughout the stroke.
     # The knuckles are staggered along Y so the bars nest under the floor.
-    span = .316
-    stroke = [(1,180),(23,180),(42,25),(72,25),(91,180),(240,180)]
+    # Clear the recessed PO-21 pan at stow and the dock at mid-travel.
+    span, height, angle = (.302,.076,18.45) if driver_take else (.316,.114,25)
+    stroke = [(1,180),(23,180),(42,angle),(72,angle),(91,180),(240,180)]
     if not release:
         stroke = [(1,180),(240,180)]
     for j in (-1,1):
@@ -117,13 +118,26 @@ def boarding_step(key,side,release):
         box('Step bearer',(side*.724,y,.210),(.085,.06,.076),steel,.009)
         for k in (-1,1):
             offset = .048*k
-            pos = V((side*(.877+offset),y+k*.021,.114))
-            box('Step cheek',pos+V((0,-k*.019,.024)),(.047,.014,.08),steel,.005)
+            pos = V((side*(.877+offset),y+k*.021,height))
+            extension = .114-height
+            box('Step cheek',pos+V((0,-k*.019,.024+extension/2)),
+                (.047,.014,.08+extension),steel,.005)
             drum('Step pivot',pos,.018,.046,steel,None,Y,.002)
             pivot_name = 'Step link '+key
             arm = pivot(pivot_name,pos)
             motion(arm,1,[(f,side*a) for f,a in stroke])
-            box('Flat link',(side*span*.5,0,0),(span,.018,.028),black,.005,arm)
+            if driver_take:
+                box('Tread spar',(side*span*.5,0,0),(span,.026,.046),steel,.007,arm)
+                for face in (-1,1):
+                    box('Spar flange',(side*span*.5,0,face*.02),
+                        (span-.04,.034,.009),black,.003,arm)
+                    box('Web relief',(side*span*.50,face*.013,0),
+                        (span*.70,.003,.019),ink,.001,arm)
+                    for mount in (.02,span-.02):
+                        drum('Pivot cap',(side*mount,face*.015,0),.012,.005,
+                             copper,arm,Y,.001,6)
+            else:
+                box('Flat link',(side*span*.5,0,0),(span,.018,.028),black,.005,arm)
             drum('Step journal',(side*span,0,0),.018,.044,steel,arm,Y,.002)
             if j==-1 and k==-1:
                 axis = pivot('Step leveller '+key,(side*span,0,0),arm)

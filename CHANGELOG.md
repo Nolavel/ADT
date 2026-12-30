@@ -12,6 +12,17 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 — pipilazio ordinata PO-21 (Codex, parallel coachwork)
+
+Fit two seats and a lined luggage well in the coupe. Reinforce the folding step,
+lower the parked hover and add carriers, lines and guards inside all four bays.
+Use the player's dressed mesh and skin for a baked left-side boarding, steering
+and exit study. Check the reopened take in Blender with `tools/coachwork/check_driver.py`.
+The playable Blackrock, access, seats and fares stay as they were.
+
+> *У купе два места и ниша для сумок. В Blender водитель в одежде входит с причала,
+> берётся за штурвал, поворачивает его в обе стороны и выходит. В игре остаётся Blackrock.*
+
 ## 2026-12-30 - The other six places, and the way back (`belt-six`)
 
 Rough, like the first four: a terrace of houses, a dam with a path on its crest, a hall of pipes, a street through the rock where the dead lie,
