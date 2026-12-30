@@ -7,8 +7,8 @@
 # PatrolDroneController (world/police_drone/controllers/) extends this same
 # base to drive DroneBase. A child of the actor node it drives (same shape
 # as input_hover_controller.gd feeding HoverBase). Fetches its ActorBase
-# parent once in _ready() and calls _decide(delta) every physics frame —
-# nothing else. A subclass overrides _decide() and nothing else needs to
+# parent once in _ready() and calls _decide(delta) every physics frame, or
+# every _decides_every of them — nothing else. A subclass overrides _decide() and nothing else needs to
 # change when the decision approach changes: body, movement and perception
 # all sit on the other side of this one method and don't know it happened.
 # =============================================================================
@@ -17,6 +17,10 @@ class_name NPCControllerBase
 
 ## Parent actor body this controller drives. Set once in _ready().
 var _actor: ActorBase = null
+## It decides once in so many physics frames, about all of the time since. People need not think
+## sixty times a second; whoever steers something in flight does.
+var _decides_every: int = 1
+var _since: float = 0.0
 
 
 func _ready() -> void:
@@ -29,7 +33,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_decide(delta)
+	_since += delta
+	if (Engine.get_physics_frames() + get_index()) % _decides_every != 0:
+		return
+	var passed := _since
+	_since = 0.0
+	_decide(passed)
 
 
 ## The only layer that changes when the AI approach changes. Everything else

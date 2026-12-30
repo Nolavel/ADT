@@ -32,6 +32,8 @@ class_name NavigationComponent
 ## that it only shifts the end of the path. Not above WorldNavigationSystem's
 ## AGENT_RADIUS: the shift may use up the clearance to a wall, never enter it.
 const REPATH_DISTANCE: float = 1.0
+## Not asked for so many physics frames it has been somewhere else, and searches anew.
+const RESUMES_AFTER: int = 6
 ## A body farther than this from the navmesh is not on its way back to it, it is
 ## outside the ring. The middle of the widest building is 28 m from the outside.
 const MAX_DISTANCE_TO_NAVMESH: float = 32.0
@@ -106,16 +108,17 @@ func set_target_position(target_pos: Vector3) -> void:
 
 ## Horizontal direction to walk in this frame to get to target, or ZERO when
 ## there is nowhere closer to go: it is reached, or the rest of the way is
-## inside a building. Meant to be called every physics frame, with a target that
-## may move.
+## inside a building. Meant to be called again and again on the way, every physics
+## frame or every few, with a target that may move.
 func steer_to(target: Vector3) -> Vector3:
 	if not parent_body:
 		return Vector3.ZERO
 
 	var frame := Engine.get_physics_frames()
-	var is_resuming := frame - _steer_frame > 1
+	var passed := frame - _steer_frame
+	var is_resuming := passed > RESUMES_AFTER
 	_steer_frame = frame
-	var is_blocked := _is_blocked(is_resuming)
+	var is_blocked := _is_blocked(is_resuming, maxi(passed, 1) * get_physics_process_delta_time())
 	var drift := _flat(target - _steer_target)
 	if is_resuming or drift.length() > REPATH_DISTANCE or _is_worth_searching_again():
 		_steer_target = target
@@ -241,9 +244,8 @@ func _find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return PackedVector3Array([to])
 
 
-## Asked once every frame of steering, and true once per obstacle bumped into.
-func _is_blocked(is_resuming: bool) -> bool:
-	var delta := get_physics_process_delta_time()
+## Asked every time it steers, `delta` seconds after the last, and true once per obstacle bumped into.
+func _is_blocked(is_resuming: bool, delta: float) -> bool:
 	var speed := _flat(parent_body.global_position - _last_position).length() / delta
 	_last_position = parent_body.global_position
 	if is_resuming or speed >= BLOCKED_SPEED:

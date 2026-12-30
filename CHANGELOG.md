@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Less to do for a weak machine (`weak-machine`)
+
+After the first measurement on a laptop (about 3 FPS). Scripts were nine tenths of what the processor does without drawing: people now decide,
+walk and move their limbs as often as somebody can see it, the crowd without bodies is asked in turns, lifts and seats look less often. A tick
+costs 5.1 ms instead of 7.7 at the start, a third less in most places. On integrated graphics the 3D picture is drawn smaller (VIDEO > RENDER SCALE), and a slow frame has to
+catch up with four ticks at most. `frame_cost_cli.gd` says where the time goes: ticks, scripts, drawing, GPU. Not measured on the laptop yet.
+
+> *Слабой машине стало меньше работы: шаг игры на треть дешевле, на встроенной графике картинка рисуется меньше и растягивается.
+> На ноутбуке ещё не мерили.*
+
 ## 2026-12-30 — pipilazio ordinata PO-22 (Codex, coachwork)
 
 The driver plants the rear boot, loads the left step and a sliding grab handle,

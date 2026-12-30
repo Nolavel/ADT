@@ -117,6 +117,16 @@ func set_active(is_active: bool) -> void:
 	_player.active = is_active
 
 
+## Whether the body moves it on by itself (advance()), as often as it moves at all, and not the engine in every frame.
+func set_by_hand(is_by_hand: bool) -> void:
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if is_by_hand \
+			else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+func advance(delta: float) -> void:
+	_player.advance(delta)
+
+
 func update_animation_blend(delta: float) -> void:
 	if _is_down:
 		if _npc.is_knocked_down():

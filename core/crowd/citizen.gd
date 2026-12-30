@@ -38,6 +38,9 @@ class Step:
 
 
 ## Seconds a body may be late before it is asked to try something else.
+## Somebody without a body who waits for something to happen looks for it this often, and anybody at all that often, seconds.
+const LOOKS_UP: float = 0.1
+const LOOKS_AGAIN: float = 0.3
 const PATIENCE: float = 7.0
 ## A body counts as having got there within this, metres.
 const NEAR: float = 0.45
@@ -92,6 +95,8 @@ var _yaw: float = 0.0
 var _velocity: Vector3
 var _since: float = 0.0
 var _ends: float = 0.0
+## Until then nothing can happen to somebody without a body, so CrowdSystem does not even ask.
+var idle_until: float = 0.0
 var _posture: PersonManner.Posture = PersonManner.Posture.STAND
 ## Where in the cycle of the movement they are, 0 to 1.
 var _part: float = randf()
@@ -180,6 +185,7 @@ func drop_plans(now: float) -> void:
 	_settle(now)
 	_step = null
 	_ends = now
+	idle_until = 0.0
 
 
 func is_out_of_plans() -> bool:
@@ -244,6 +250,17 @@ func pick_posture(upright: bool = false) -> PersonManner.Posture:
 # -- As time goes by ------------------------------------------------------
 
 func tick(now: float) -> void:
+	_go_on(now)
+	idle_until = 0.0
+	if body != null:
+		return
+	if _step == null:
+		idle_until = now + LOOKS_UP
+	elif _step.kind == Kind.GO or _step.kind == Kind.WAIT:
+		idle_until = minf(_ends, now + (LOOKS_UP if _step.kind == Kind.WAIT and _step.until.is_valid() else LOOKS_AGAIN))
+
+
+func _go_on(now: float) -> void:
 	if body != null:
 		if _is_kept_from_it():
 			_is_astray = true

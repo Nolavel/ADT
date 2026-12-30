@@ -278,6 +278,15 @@ func _rebuild_tab() -> void:
 					_commit_setting(),
 				"Screen-space edge smoothing for distant catwalks, wires, and tower silhouettes."
 			)
+			_add_choice_row(
+				"RENDER SCALE",
+				["AUTO", "100%", "75%", "50%"],
+				GameSettings.render_scale,
+				func(idx: int) -> void:
+					GameSettings.render_scale = idx
+					_commit_setting(),
+				"How large the street is drawn; lettering stays sharp. AUTO draws less on integrated GPUs."
+			)
 		Tab.CONTROLS:
 			_set_hint("Mouse sensitivity and axis apply live; press [H] in-game for full key hints.")
 			_add_slider_row(

@@ -1,10 +1,13 @@
 # =============================================================================
-# frame_cost_cli.gd — what one frame costs the GPU, and which system is to blame.
+# frame_cost_cli.gd — what one frame costs the scripts and the GPU, and which system is to blame.
 #
 #   godot --path . -s res://tools/render_probe/frame_cost_cli.gd
 #   godot --path . -s res://tools/render_probe/frame_cost_cli.gd -- spawn high
 #
 # The words after -- pick places out of PLACES.
+# First it says how the game runs as it is played. A frame does as many physics ticks as it takes to keep
+# up with the clock: a slow frame makes the next one slower, so look at the ticks before anything else.
+# Then it stands still for the picture alone.
 # Puts the player and a camera in a few places of the city, waits until everybody is
 # there, and measures. Then it hides one system after the other and looks how much less
 # there is to do. It opens a window: what it says is about the machine it runs on.
@@ -24,9 +27,13 @@ const SETTLE_TICKS: int = 150
 const FRAMES: int = 40
 const SECONDS: float = 1.5
 const WORST: int = 7
+## Of the game as it is played, seconds.
+const PLAYED: float = 4.0
 
 var _viewport: RID
 var _camera: Camera3D
+var _ticks: Stopwatch
+var _frames: Stopwatch
 
 
 func _initialize() -> void:
@@ -44,7 +51,10 @@ func _run() -> void:
 	_camera = Camera3D.new()
 	_camera.far = 11000.0
 	root.add_child(_camera)
-	print("[FrameCost] %s, %s" % [RenderingServer.get_video_adapter_name(), root.size])
+	_ticks = Stopwatch.new(root, true)
+	_frames = Stopwatch.new(root, false)
+	print("[FrameCost] %s, %s, %s, %d threads" % [RenderingServer.get_video_adapter_name(), root.size,
+			OS.get_processor_name(), OS.get_processor_count()])
 	var wanted := OS.get_cmdline_user_args()
 	for title in PLACES:
 		if wanted.is_empty() or Array(wanted).any(func(word: String) -> bool: return title.containsn(word)):
@@ -66,6 +76,7 @@ func _look_from(title: String) -> void:
 	paused = false
 	for _tick in SETTLE_TICKS:
 		await physics_frame
+	await _play(title)
 	var was := current_scene.process_mode
 	current_scene.process_mode = Node.PROCESS_MODE_DISABLED
 	var all := await _measure()
@@ -87,6 +98,23 @@ func _look_from(title: String) -> void:
 	current_scene.process_mode = was
 
 
+## With everything going on.
+func _play(title: String) -> void:
+	_ticks.reset()
+	_frames.reset()
+	var gpu := 0.0
+	var cpu := 0.0
+	var from := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - from < PLAYED * 1e6 or _frames.count < 3:
+		await process_frame
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(_viewport)
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(_viewport) + RenderingServer.get_frame_setup_time_cpu()
+	var frames := float(_frames.count)
+	print("[FrameCost] %s, played: %.1f frames a second; %.1f ticks a frame of %.2f ms, scripts %.2f ms, drawing %.2f ms, GPU %.2f ms" % [
+			title, frames / (Time.get_ticks_usec() - from) * 1e6, _ticks.count / frames, _ticks.get_mean(),
+			_frames.get_mean(), cpu / frames, gpu / frames])
+
+
 ## Of one frame, milliseconds: from one to the next, on the GPU, on the CPU.
 func _measure() -> Vector3:
 	for _frame in 3:
@@ -102,3 +130,45 @@ func _measure() -> Vector3:
 	gpu.sort()
 	cpu.sort()
 	return Vector3(each, gpu[gpu.size() / 2], cpu[cpu.size() / 2])
+
+
+## From before the first script to after the last one, in every tick or in every frame.
+class Stopwatch extends RefCounted:
+	var count: int = 0
+	var _sum: int = 0
+	var _from: int = 0
+
+	func _init(root: Node, is_physics: bool) -> void:
+		for is_last: bool in [false, true]:
+			var hand := Hand.new()
+			hand.pressed = _stop if is_last else _start
+			hand.process_mode = Node.PROCESS_MODE_ALWAYS
+			hand.process_priority = 1 << 30 if is_last else -(1 << 30)
+			hand.process_physics_priority = hand.process_priority
+			root.add_child(hand)
+			hand.set_physics_process(is_physics)
+			hand.set_process(not is_physics)
+
+	func reset() -> void:
+		count = 0
+		_sum = 0
+
+	func get_mean() -> float:
+		return _sum / 1000.0 / maxi(count, 1)
+
+	func _start() -> void:
+		_from = Time.get_ticks_usec()
+
+	func _stop() -> void:
+		_sum += Time.get_ticks_usec() - _from
+		count += 1
+
+
+class Hand extends Node:
+	var pressed: Callable
+
+	func _process(_delta: float) -> void:
+		pressed.call()
+
+	func _physics_process(_delta: float) -> void:
+		pressed.call()
