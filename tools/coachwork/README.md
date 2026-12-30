@@ -229,7 +229,11 @@ godot --headless --import
 The export has 79,348 triangles in 26 pieces before engine LODs. It groups fixed
 parts, keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.
-The three glass surfaces use a separate material. The broad sky reflection follows
+The windscreen and backlight share one surface and each leaf has its own glass.
+Sort the inward faces before the outward faces on all three. Sorting by object
+centre alone can lay two dark bars over the windscreen where the camera sees
+through the backlight. Check Nose, Front, Rear and the underside of the lifted leaf.
+The broad sky reflection follows
 the view and city light level. It approximates an environment, so individual
 buildings need not appear in it.
 
