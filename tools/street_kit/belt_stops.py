@@ -1,38 +1,47 @@
-# Where the carriage of the belt comes down (belt_lane.py): a platform outside of the parapet, two ways out to it, and the name of the place
-# over the one people wait at. The roof, the bench, the board and the gates are world/ways/dock.gd, and it says where they have to be.
-# In the frame of a dock: X the way the carriage goes, Y towards it, Z up; the origin is on the floor under the back wall.
+# Where the carriages of the belt come down (belt_lane.py): an island between the two lanes, a bridge to it, and over either side of it
+# the name of the next stop there. The clockwise ones are pale and stop on the side of the sea, those back are blue and stop on the side
+# of the street. The roofs, benches, boards and gates are world/ways/dock.gd, back to back, and it says where they have to be.
+# In the frame of an island: X the way the clockwise carriage goes, Y towards it, out to the sea, Z up; the origin is on the floor.
 from belt import *
 
-LANE = json.load(open(HERE + '/belt_lane.json')); AT = {d['stretch']: d for d in LANE['docks']}
-BEHIND, AHEAD, EDGE, NEAR = -7.4, 9.8, 2.86, -.62
-# The ways out, and the doors of the carriage, by X.
-WAYS, DOORS = ((6.6, 9.4), (-6.6, -4.2)), (3.7, -.95)
+LANE = json.load(open(HERE + '/belt_lane.json')); AT = {d['stretch']: d for d in LANE['stops']}; ORDER = [d['title'] for d in LANE['stops']]
+LONG, EDGE, HALF_APART = 9.8, 2.88, 4.5
+# The bridge, and the doors of the carriages, by X.
+BRIDGE, DOORS = (-9.6, -6.8), (3.7, -.95)
 
 
-def frame(s, d): h = d['ahead']; return Matrix.Translation((d['origin'][0] - s.origin[0], -(d['origin'][1] - s.origin[2]), d['level'] - s.origin[1])) @ Matrix.Rotation(math.atan2(-h[1], h[0]), 4, 'Z')
+def frame(s, d): h = d['ahead']; return Matrix.Translation((d['middle'][0] - s.origin[0], -(d['middle'][1] - s.origin[2]), d['level'] - s.origin[1])) @ Matrix.Rotation(math.atan2(-h[1], h[0]), 4, 'Z')
 
 
 def gaps(s):
-    """Where the parapet of a stretch is open for its stop, from and to."""
+    """Where the parapet of a stretch is open for the bridge to its stop, from and to."""
     if s.i not in AT: return []
-    f = s.at.inverted() @ frame(s, AT[s.i]); return sorted(tuple(sorted((f @ Vector((x, -1.0, 0))).x for x in way)) for way in WAYS)
+    f = s.at.inverted() @ frame(s, AT[s.i]); y = -(AT[s.i]['inner'] + HALF_APART + OUT_); return [tuple(sorted((f @ Vector((x, y, 0))).x for x in BRIDGE))]
 
 
 def stop(k, s):
-    d = AT[s.i]; f = frame(s, d); m = line_of(LINE['place'][s.i]); in_house = d['back'] > 9; p = Part('stop'); kit.GROUP = 'stop_%d' % s.i
-    p.box(BEHIND, NEAR, -.45, AHEAD, EDGE, .015, k.floor, f); k.floor_at('stone', BEHIND, NEAR - .5, AHEAD, EDGE, .015, f); p.box(BEHIND, EDGE - .5, -.8, AHEAD, EDGE, -.45, k.rust, f); p.box(BEHIND, EDGE - .32, .015, AHEAD, EDGE - .18, .022, k.yellow, f)
-    if not in_house: [p.box(a, -1.3, -.3, b, NEAR + .05, .02, k.pale, f) for a, b in WAYS]
+    d = AT[s.i]; f = frame(s, d); m = line_of(LINE['place'][s.i]); in_house = d['inner'] > 10; p = Part('stop'); kit.GROUP = 'stop_%d' % s.i; street = -(d['inner'] + HALF_APART - (15.0 if in_house else -OUT_ + .42)); a, b = BRIDGE
+    ways = [k.paint_ways] if hasattr(k, 'paint_ways') else [k.__dict__.setdefault('paint_ways', (glow('way_clockwise', (1.0, .78, .48), 2.2, uneven=0), glow('way_back', (.10, .42, 1.0), 2.6, uneven=0)))]; pale, blue = ways[0]
+    p.box(-LONG, -EDGE, -.45, LONG, EDGE, .015, k.floor, f); k.floor_at('stone', -LONG, -EDGE, LONG, EDGE, .015, f); p.box(a, street - .1, -.4, b, -EDGE + .05, .012, k.iron, f); k.floor_at('stone', a, street - .7, b, -EDGE + .1, .015, f); p.box(a, street - .6, -.3, b, street + .02, .018, k.pale, f)
+    for e, way in ((1, pale), (-1, blue)): p.box(-LONG, e * (EDGE - .3), .015, LONG, e * (EDGE - .16), .022, k.yellow, f); p.box(-LONG, min(e * EDGE, e * (EDGE + .015)), -.32, LONG, max(e * EDGE, e * (EDGE + .015)), -.1, way, f)
     under = lambda x, y: (lambda q: kit.ground(s.origin[0] + q.x, s.origin[2] - q.y) - d['level'])(f @ Vector((x, y, 0)))
-    for x in (-6.4, -1.6, 3.2, 8.4):
-        p.prism([(NEAR - .2, -.45), (EDGE - .3, -.45), (EDGE - .3, -.7), (NEAR - .2, -5.2)], x, x + .35, k.rust, f)
-        if under(x, 1.8) > -9 and not in_house: p.box(x - .2, 1.2, under(x, 1.6) - 1.5, x + .55, 1.95, -.6, k.heavy, f)
-    a = BEHIND
-    for door in sorted(DOORS) + [None]: b = AHEAD if door is None else door - .97; k.fence(p, [(a, EDGE - .05, 0), (b, EDGE - .05, 0)], k.rust, f, every=1.4); a = b + 1.94
-    for x in (BEHIND + .05, AHEAD - .05): k.fence(p, [(x, NEAR if not in_house else NEAR - .4, 0), (x, EDGE - .05, 0)], k.rust, f)
-    # its name over the way out where people wait
-    a, b = WAYS[0]; y = NEAR - .02
-    if in_house: a, b, y = 1.0, 9.0, NEAR - .1
+    for x in (-8.4, -2.8, 2.8, 8.0): # beams from the street, under the nearer berth
+        p.box(x - .3, street - .5, -1.9, x + .3, EDGE - .5, -1.3, k.rust, f); p.box(x - .25, -EDGE + .4, -1.3, x + .25, EDGE - .4, -.45, k.rust, f)
+        for y in (-1.6, 1.6):
+            if under(x, y) > -14: p.box(x - .35, y - .35, under(x, y) - 1.5, x + .35, y + .35, -1.8, k.heavy, f)
+        if under(x, 0) <= -14: p.bar((x, EDGE - .8, -1.8), (x, street - .3, -7.5), .4, k.rust, f)
+    for e in (1, -1): # railings along both edges, but for the doors and the bridge
+        u = -LONG if e > 0 else b
+        for door in sorted(e * q for q in DOORS) + [None]: v = LONG if door is None else door - .97; k.fence(p, [(u, e * (EDGE - .05), 0), (v, e * (EDGE - .05), 0)], k.rust, f, every=1.4); u = v + 1.94
+    k.fence(p, [(LONG - .05, -EDGE + .05, 0), (LONG - .05, EDGE - .05, 0)], k.rust, f); k.fence(p, [(a + .04, street, 0), (a + .04, -EDGE, 0), (-LONG + .05, -EDGE + .1, 0), (-LONG + .05, EDGE - .05, 0)], k.rust, f); k.fence(p, [(b - .04, street, 0), (b - .04, -EDGE + .05, 0)], k.rust, f)
+    # the name of the place over the bridge
+    y = street - .02
     for x in (a - .18, b + .02): p.box(x, y - .1, -.3, x + .16, y + .1, 3.0, k.iron, f); k.wall_at(x, y - .1, 0, x + .16, y + .1, 3.0, f)
-    p.box(a - .3, y - .14, 2.9, b + .3, y + .14, 3.5, k.dark, f); name = d['title']; q = f @ Matrix.Translation(((a + b) / 2, y, 0)); k.word(name, q @ place(0, -.15, 3.03, PI), .36, k.warm, wide=b - a + .2, deep=.015); k.word(name, q @ place(0, .15, 3.03), .36, k.warm, wide=b - a + .2, deep=.015)
-    p.box(a - .3, y - .15, 3.5, b + .3, y + .15, 3.58, m, f); k.lampost(p, 0, 0, f @ place(BEHIND + .7, NEAR + .3, 0), 4.6, 1.2); p.done()
-    kit.GROUP = 'line_stop_%d' % s.i; p = Part('edge'); p.box(BEHIND, EDGE - .02, -.32, AHEAD, EDGE + .015, -.1, m, f); p.done()
+    p.box(a - .3, y - .14, 2.9, b + .3, y + .14, 3.5, k.dark, f); p.box(a - .3, y - .15, 3.5, b + .3, y + .15, 3.58, m, f); q = f @ Matrix.Translation(((a + b) / 2, y, 0)); [k.word(d['title'], q @ place(0, e * .15, 3.03, 0 if e > 0 else PI), .36, k.warm, wide=b - a + .2, deep=.015) for e in (1, -1)]
+    # and over the island, on the side of either, where it goes
+    n = ORDER.index(d['title']); x = -5.6; p.box(x - .08, -.08, 0, x + .08, .08, 3.95, k.iron, f); k.wall_at(x - .1, -.1, 0, x + .1, .1, 3.9, f)
+    for e, way, title, to in ((1, pale, 'CLOCKWISE', ORDER[(n + 1) % len(ORDER)]), (-1, blue, 'BACK', ORDER[n - 1])):
+        u, v = sorted((e * .12, e * (EDGE - .1))); p.box(x - .1, u, 2.75, x + .1, v, 3.85, k.dark, f); p.box(x - .13, u, 3.75, x + .13, v, 3.9, way, f)
+        for g in (1, -1): q = f @ Matrix.Translation((x + g * .105, (u + v) / 2, 0)) @ Matrix.Rotation(-g * PI / 2, 4, 'Z'); k.word(title, q @ place(0, 0, 3.3), .30, way, wide=2.4, deep=.01); k.word('TO ' + to, q @ place(0, 0, 2.87), .27, k.warm, wide=2.5, deep=.01)
+    for e in (1, -1): k.lampost(p, 0, 0, f @ place(8.9, e * 1.2, 0, 0 if e > 0 else PI), 4.6, 1.0)
+    p.done()

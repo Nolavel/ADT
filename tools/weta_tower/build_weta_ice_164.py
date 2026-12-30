@@ -423,7 +423,9 @@ for i in range(12):
     e_prev = (a - a_prev).normalized()
     n_prev = Vector((e_prev.y, -e_prev.x)).normalized()
     n_bis = (nrm + n_prev).normalized()
-    PIERS.append((a, n_bis, (a - Vector((0, 0))).length > 26.0))
+    is_corner = a.length > 26.0
+    # The ones at the corners stand 0.3 m further in: their feet were in the way on the bridges round the podium (check_ways_cli.gd).
+    PIERS.append((a * (1.0 - 0.3 / R_OCT) if is_corner else a, n_bis, is_corner))
 
 
 def face_frame(p0, p1, z_c):

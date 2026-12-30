@@ -33,14 +33,19 @@ static func fill(to: QuarterPlanner, line: Dictionary, piece: String) -> void:
 	to.add_way(piece, "THE BELT", way, 1.4)
 
 
-## The carriage outside of the parapet, once round the island (tools/street_kit/belt_lane.py). Its docks are measured
-## along the line as the game draws it, a little longer than the one of the drawing.
-static func make_airway() -> Airway:
+## The carriages outside of the parapet, once round the island and once back (tools/street_kit/belt_lane.py). At every stop
+## both have their dock on one island, back to back. The docks are measured along the line as the game draws it.
+static func make_airway(is_back: bool) -> Airway:
+	const WALLS_APART: float = 0.1
+	## In the frame of an island: along the clockwise way, and out to the sea.
+	const BRIDGE_AT: float = -8.2
+	const LANDING: float = -2.2
+	const FRONT: float = 1.65
 	var drawn: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LANE))
 	var air := Airway.new()
-	air.title = "BELT AIR"
-	air.bus_line = "BELT  ISLAND RING"
-	air.coach = Airway.Coach.BELT
+	air.title = "BELT AIR BACK" if is_back else "BELT AIR"
+	air.bus_line = "BELT  BACK" if is_back else "BELT  CLOCKWISE"
+	air.coach = Airway.Coach.BELT_BACK if is_back else Airway.Coach.BELT
 	air.is_ring = true
 	air.lanes = PackedInt32Array([1])
 	air.lane_aside = 0.0
@@ -48,16 +53,19 @@ static func make_airway() -> Airway:
 	air.buses = CARRIAGES
 	air.pace = PACE
 	air.docks_on_street = true
-	for point: Array in drawn["points"]:
+	for point: Array in drawn["lanes"]["back" if is_back else "clockwise"]:
 		air.points.append(Vector3(point[0], point[1], point[2]))
-	for dock: Dictionary in drawn["docks"]:
-		var wall := Vector3(dock["origin"][0], dock["level"], dock["origin"][1])
-		var along := air.find(wall)
-		var berth := wall
-		for _pass in 4:
-			berth = wall - air.place(along).basis.x * Dock.FROM_BUS
-			along = air.find(berth)
+	for stop: Dictionary in drawn["stops"]:
+		var middle := Vector3(stop["middle"][0], stop["level"], stop["middle"][1])
+		var ahead := Vector3(stop["ahead"][0], 0.0, stop["ahead"][1])
+		var sea := -ahead.cross(Vector3.UP)
+		var side := -1.0 if is_back else 1.0
+		var berth := middle + sea * side * (WALLS_APART + Dock.FROM_BUS)
+		var along := air.find(berth)
 		var lane := air.place(along)
-		air.add_dock(dock["title"], 1, along, (berth - lane.origin).dot(lane.basis.x), lane.origin.y - wall.y - Dock.STEP)
+		air.add_dock(stop["title"], 1, along, (berth - lane.origin).dot(lane.basis.x), lane.origin.y - middle.y - Dock.STEP)
+		## Off the street, over the bridge, and to the side where this one stops.
+		var bridge := middle + ahead * BRIDGE_AT
+		air.dock_ways.append_array([bridge - sea * (float(stop["inner"]) + 1.5), bridge + sea * LANDING, bridge + sea * side * FRONT])
 	print("[BeltTable] %s: %d m, %d docks, %d carriages" % [air.title, roundi(air.get_length()), air.dock_at.size(), air.buses])
 	return air
