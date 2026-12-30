@@ -42,6 +42,9 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
   `11` (quiet rock), `12` (terraces), `18` (slot).
 - `belt_lane.py`, `belt_stops.py`: where the carriages fly round the island, both ways, and the islands they come down to. The first writes
   `belt_lane.json` in three seconds; its stops are drawn into the pieces they lie in.
+- `link_fit.py`, `links.py`: the three ways from the belt into the caldera, `piece=link_n1` to `n5` (river), `w1` to `w4` (slit), `s1` to `s4`
+  (stair), one to four minutes each. The first writes `link_line.json`. `Part.add` turns a thing by its volume: a skin seen from one side goes
+  through `sheet()`, a block that sticks in its neighbours through `boulder()` (`belt_more.py`).
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on

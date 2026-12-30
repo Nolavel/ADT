@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Three ways from the belt into the caldera (`caldera-links`)
+
+Rough, and none like the other: a lava tube the hot water runs out through, a slit laid on the sunset, a stair over the saddle under red gates
+(`links.py`, `link_fit.py`, `LinkTable`). With Darwin's Gate the belt now has a way in on every side. Whoever ran down a steep stair flew from
+its head to its foot and could break a leg: `StepClimber` now looks for the floor as far down as it falls at that speed. For the player and NPCs, on every stair.
+
+> *С кольца внутрь кальдеры ведут ещё три пути: тёплая река в лавовой трубе, прямая щель, в конце которой садится солнце, и лестница через перевал под
+> красными воротами. С лестниц больше не улетаешь на бегу.*
+
 ## 2026-12-30 - The other six places, and the way back (`belt-six`)
 
 Rough, like the first four: a terrace of houses, a dam with a path on its crest, a hall of pipes, a street through the rock where the dead lie,

@@ -122,6 +122,13 @@ func plan_quarters(tree: SceneTree) -> void:
 		quarter.finish()
 		_save(quarter.ways[piece], piece)
 		_save(quarter.plan, BeltTable.FILE % piece)
+	var links := LinkTable.get_line()
+	for piece: String in links["pieces"]:
+		var quarter := QuarterPlanner.new(tree, LinkTable.get_title(links, piece), walk)
+		LinkTable.fill(quarter, links, piece)
+		quarter.finish()
+		_save(quarter.ways[piece], piece)
+		_save(quarter.plan, LinkTable.FILE % piece)
 
 
 ## Into the towers of the caldera beside the path, where the ground is level enough at
