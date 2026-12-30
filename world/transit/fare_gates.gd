@@ -96,8 +96,10 @@ func _ready() -> void:
 		var slot := HoldSpot.new()
 		slot.name = "Slot"
 		slot.position = Vector3(_lanes[-1].x - 0.42, 0.75, 1.0)
-		slot.reach = 0.95
+		slot.reach = 1.25
 		slot.prompt_label = "TOKEN GATE"
+		slot.align_stand_offset = Vector3(0.36, 0.0, 0.56)
+		slot.play_gesture_on_use = true
 		slot.is_wanted = _can_drop_a_token
 		slot.used.connect(_on_token_dropped)
 		add_child(slot)

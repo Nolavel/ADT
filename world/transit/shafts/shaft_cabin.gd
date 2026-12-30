@@ -143,6 +143,8 @@ func _add_desk() -> void:
 	## The key comes up between the eye and the board.
 	spot.position = Vector3(0.0, 0.96, -1.10)
 	spot.prompt_label = "LIFT"
+	spot.align_stand_offset = Vector3(0.0, 0.0, 0.68)
+	spot.play_gesture_on_use = true
 	add_child(spot)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = WARM

@@ -364,6 +364,12 @@ rules:**
   the face in pale cyan `EYE` during the biometric read before snapping to emerald `PASS`
   or vermilion `BAD` on verdict; pooled (`12` slots, `0.00 ms` idle), live-tracked on
   both the player and nearby crowd NPCs (`<= 26 m`).
+- **GTA-style interaction alignment (`core/characters/interact_align.gd`, `core/components/interact_anchor/`):**
+  every world prop, machine, loose pickup, or static bench uses `InteractAlign.of(player)`
+  (via `InteractAnchor` or `HoldSpot.align_stand_offset`) to walk cleanly to the prop's
+  standing spot and rotate into `+Z` facing before playing its animation; zero delay when
+  already aligned (`<= 0.14 m`, `<= 14°`), and instant cancel on any `WASD` or jump input.
+
 
 
 

@@ -39,8 +39,11 @@ func _ready() -> void:
 	var slot := HoldSpot.new()
 	slot.name = "Slot"
 	slot.position = HoverBus.TOKEN_BOX - Vector3(0.15, 0.3, 0.0)
-	slot.reach = 1.0
+	slot.reach = 1.15
 	slot.prompt_label = "FARE"
+	slot.align_face_only = true
+	slot.align_radius = 0.62
+	slot.play_gesture_on_use = true
 	slot.is_wanted = _can_drop_a_token
 	slot.used.connect(_on_token_dropped)
 	add_child(slot)

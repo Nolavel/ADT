@@ -71,6 +71,21 @@ func on_interact_held(duration: float) -> void:
 		var seats := _seats
 		var place := _place
 		_let_go()
+		var is_static_bench: bool = (not seats.has_controls) and (not seats.leans) \
+				and not (seats.get_parent() is HoverCar) \
+				and not (seats.get_parent() is HoverBus) \
+				and not (seats.get_parent() is MetroCar)
+		if is_static_bench:
+			var stand_pos: Vector3 = seats.get_front(place)
+			var seat_xf: Transform3D = seats.get_place(place)
+			var seat_yaw: float = seat_xf.basis.get_euler().y + PI
+			var align: InteractAlign = InteractAlign.of(_player)
+			if align != null:
+				align.approach_and_do(stand_pos, seat_xf.origin, func() -> void:
+					if is_instance_valid(seats) and seats.is_free(place) and not _sitting.is_sitting():
+						_sitting.sit(seats, place)
+				, Callable(), seat_yaw)
+				return
 		_sitting.sit(seats, place)
 
 

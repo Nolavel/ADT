@@ -84,6 +84,7 @@ var _player: CharacterBody3D = null
 var _prompt: HoldPrompt = null
 
 var _focus_anchor: Node3D = null
+var _interact_anchor: InteractAnchor = null
 var _bay_highlight: Node3D = null
 var _focused_bay: int = -1
 var _has_key: bool = false
@@ -139,6 +140,14 @@ func _ready() -> void:
 	_focus_anchor.name = "FocusAnchor"
 	_focus_anchor.position = Vector3(-0.41, 1.63, SIZE.z * 0.5 + 0.03)
 	add_child(_focus_anchor)
+
+	# GTA-style standing & facing anchor cleanly aligned to showcase + iris lens
+	_interact_anchor = InteractAnchor.new()
+	_interact_anchor.name = "InteractAnchor"
+	_interact_anchor.position = Vector3(0.22, 1.26, SIZE.z * 0.5)
+	_interact_anchor.stand_offset = Vector3(0.0, 0.0, 0.84)
+	_interact_anchor.face_offset = Vector3(0.16, 0.0, 0.0)
+	add_child(_interact_anchor)
 
 	# Glowing warm-brass frame inside the glass that illuminates the looked-at bay
 	_bay_highlight = _make_bay_highlight()
@@ -429,14 +438,8 @@ func on_interact_held(duration: float) -> void:
 
 	_hold_fired = true
 	var item: ItemResource = _stock[_focused_bay]
-	var res: Dictionary = purchase(_player, item, true)
-	_show_feedback(String(res.get("reason", "")), not bool(res.get("ok", false)))
-	if prompt != null:
-		if bool(res.get("ok", false)):
-			prompt.instant_complete()
-		else:
-			prompt.set_holding(false)
-			prompt.set_progress(0.0)
+	var buyer: CharacterBody3D = _player
+	_align_and_purchase(buyer, item, true)
 
 
 func on_interact_released(duration: float) -> void:
@@ -452,10 +455,33 @@ func on_interact_released(duration: float) -> void:
 	_press_started = false
 	if duration < HOLD_CONSUME_TIME and _focused_bay >= 0 and _focused_bay < _stock.size():
 		var item: ItemResource = _stock[_focused_bay]
-		var res: Dictionary = purchase(_player, item, false)
+		var buyer: CharacterBody3D = _player
+		_align_and_purchase(buyer, item, false)
+
+
+func _align_and_purchase(buyer: CharacterBody3D, item: ItemResource, consume_now: bool) -> void:
+	if not is_instance_valid(buyer) or item == null:
+		return
+	var finish := func() -> void:
+		if not is_inside_tree() or not is_instance_valid(buyer):
+			return
+		var res: Dictionary = purchase(buyer, item, consume_now)
 		_show_feedback(String(res.get("reason", "")), not bool(res.get("ok", false)))
-		if prompt != null and bool(res.get("ok", false)):
-			prompt.pulse_tap()
+		var prompt: HoldPrompt = _get_prompt()
+		if prompt != null:
+			if bool(res.get("ok", false)):
+				if consume_now:
+					prompt.instant_complete()
+				else:
+					prompt.pulse_tap()
+			else:
+				prompt.set_holding(false)
+				prompt.set_progress(0.0)
+
+	if is_instance_valid(_interact_anchor):
+		_interact_anchor.align_player(buyer, finish)
+	else:
+		finish.call()
 
 
 func _show_feedback(text: String, is_alert: bool) -> void:
