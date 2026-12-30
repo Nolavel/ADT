@@ -13,7 +13,7 @@ def lamp(name, p, target, color, watts, w, h):
 
 current = group('Dock 20 | stage')
 navy = surface('Slipway', (.021,.036,.058), .303, .43, grain=55)
-box('Wet concrete',(0,0,-.480),(95,95,.12),navy)
+box('Wet concrete',(0,0,deck_z-.06),(95,95,.12),navy)
 wall = surface('Corrugated concrete', (.053,.077,.086), .68, .1, grain=19)
 mist = surface('Falloff', (.042,.081,.121), .54, glow=.82)
 rust = surface('Sodium', (1,.165,.034), .3, glow=4.8)
@@ -176,15 +176,18 @@ camera('Cradle',120,(-1.636,2.463,-.022),(-.99,1.68,.302),54)
 camera('Proof',1,(-4.691,3.786,.916),(0,0,1.06),37)
 for ob in b.data.collections['20 | Dock 20 | stage'].objects:
     ob.hide_set(True)
-sc.camera = cameras['Departure'][0]
+if driver_take:
+    exec(compile(Path(__file__).with_name('boarding.py').read_text(), 'boarding.py', 'exec'))
+sc.camera = cameras['Walkup' if driver_take else 'Departure'][0]
 sc.frame_set(1)
 b.context.view_layer.update()
 b.ops.object.select_all(action='DESELECT')
 b.context.view_layer.objects.active = b.data.objects['Leaf L']
 b.data.objects['Leaf L'].select_set(True)
 if os.getenv('SAVE','1') == '1':
-    sc.render.filepath = '//PO20_'
-    b.ops.wm.save_as_mainfile(filepath=str(out/'PO20.blend'),compress=True)
+    tag = 'PO21' if driver_take else 'PO20'
+    sc.render.filepath = '//'+tag+'_'
+    b.ops.wm.save_as_mainfile(filepath=str(out/(tag+'.blend')),compress=True)
 for view in os.getenv('PROOFS','').split():
     sc.camera, frame = cameras[view]
     sc.frame_set(frame)

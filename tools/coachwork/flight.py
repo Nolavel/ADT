@@ -14,6 +14,10 @@ sc = b.context.scene
 assert sc.get('PO20 apertures')
 sc.frame_start, sc.frame_end = 1, 240
 sc.render.fps = 24
+# The parked two-seat study shares the PO-20 shell. The default still
+# builds the original take for the PO-20 geometry and optics regressions.
+driver_take = os.getenv('DRIVER', '0') == '1'
+deck_z = -.30 if driver_take else -.42
 zero = (0, 0, 0)
 X, Y = (0, pi/2, 0), (pi/2, 0, 0)
 rng = random.Random(17)
@@ -429,36 +433,39 @@ for key,side in [('L',-1),('R',1)]:
 
 
 current = group('Pressure cell')
-box('Tunnel floor', (0,-.01,.247), (1.302,2.26,.074), ink,.028)
-box('Aft stop', (0,-1.04,.601), (1.296,.197,.711), crash,.06)
-box('Toe box', (0,1.024,.551), (1.298,.132,.64), crash,.03)
-box('Upper beam', (0,.861,.856), (1.369,.254,.171), crash,.058)
-box('Lower beam', (0,.774,.673), (1.423,.251,.284), vinyl,.045)
-box('Parcel shelf', (0,-1.197,.915), (1.51,.45,.082), vinyl,.035)
-for side in (-1,1):
-    box('Threshold', (side*.703,0,.293), (.133,1.803,.052),steel,.021)
-    box('Step', (side*.728,0,.326), (.08,1.73,.015), black,.005)
-    for j in range(3):
-        box('Step groove', (side*(.706+j*.02),0,.335), (.004,1.55,.002),chrome,.0008)
-    for sy in (-1,1):
-        box('Jamb', (side*.716,sy*.923,.638), (.131,.014,.576),crash,.031)
-    for row in range(2):
-        root = pivot('Seat', (side*.365, -.024-row*.646, .352))
-        h = .66-row*.09
-        box('Squab', (0,0,0), (.514,.491,.115), vinyl,.051,root)
-        back = pivot('Back', (0,-.196,.022),root,(.19,0,0))
-        box('Pan', (0,0,h/2), (.452,.105,h),crash,.05,back)
-        for j in (-1,1):
-            box('Bolster', (j*.199,.066,.286), (.115,.149,.51), vinyl,.05,back)
-            box('Side roll', (j*.211,0,.046), (.082,.458,.087), vinyl,.039,root)
-            pipe('Welt', [[(j*.15,.132,.09),(j*.15,.132,.458)]],.0025,steel,back)
-        for i in range(7):
-            box('Flute', (0,.074,.084+i*.066),(.289,.074,.065),vinyl,.018,back)
-        box('Restraint', (0,.02,h+.069),(.31,.153,.193),vinyl,.056,back)
-        box('Buckle',(-side*.27,-.061,.062),(.038,.065,.078),black,.009,root)
-        box('Eject',(-side*.27,-.061,.102),(.027,.044,.006),red,.002,root)
-box('Spine',(0,.127,.419),(.21,1.21,.219),crash,.039)
-box('Armrest',(0,-.135,.558),(.23,.454,.078),vinyl,.032)
+if driver_take:
+    exec(compile(Path(__file__).with_name('touring.py').read_text(), 'touring.py', 'exec'))
+else:
+    box('Tunnel floor', (0,-.01,.247), (1.302,2.26,.074), ink,.028)
+    box('Aft stop', (0,-1.04,.601), (1.296,.197,.711), crash,.06)
+    box('Toe box', (0,1.024,.551), (1.298,.132,.64), crash,.03)
+    box('Upper beam', (0,.861,.856), (1.369,.254,.171), crash,.058)
+    box('Lower beam', (0,.774,.673), (1.423,.251,.284), vinyl,.045)
+    box('Parcel shelf', (0,-1.197,.915), (1.51,.45,.082), vinyl,.035)
+    for side in (-1,1):
+        box('Threshold', (side*.703,0,.293), (.133,1.803,.052),steel,.021)
+        box('Step', (side*.728,0,.326), (.08,1.73,.015), black,.005)
+        for j in range(3):
+            box('Step groove', (side*(.706+j*.02),0,.335), (.004,1.55,.002),chrome,.0008)
+        for sy in (-1,1):
+            box('Jamb', (side*.716,sy*.923,.638), (.131,.014,.576),crash,.031)
+        for row in range(2):
+            root = pivot('Seat', (side*.365, -.024-row*.646, .352))
+            h = .66-row*.09
+            box('Squab', (0,0,0), (.514,.491,.115), vinyl,.051,root)
+            back = pivot('Back', (0,-.196,.022),root,(.19,0,0))
+            box('Pan', (0,0,h/2), (.452,.105,h),crash,.05,back)
+            for j in (-1,1):
+                box('Bolster', (j*.199,.066,.286), (.115,.149,.51), vinyl,.05,back)
+                box('Side roll', (j*.211,0,.046), (.082,.458,.087), vinyl,.039,root)
+                pipe('Welt', [[(j*.15,.132,.09),(j*.15,.132,.458)]],.0025,steel,back)
+            for i in range(7):
+                box('Flute', (0,.074,.084+i*.066),(.289,.074,.065),vinyl,.018,back)
+            box('Restraint', (0,.02,h+.069),(.31,.153,.193),vinyl,.056,back)
+            box('Buckle',(-side*.27,-.061,.062),(.038,.065,.078),black,.009,root)
+            box('Eject',(-side*.27,-.061,.102),(.027,.044,.006),red,.002,root)
+    box('Spine',(0,.127,.419),(.21,1.21,.219),crash,.039)
+    box('Armrest',(0,-.135,.558),(.23,.454,.078),vinyl,.032)
 
 # Tilt the entire duct about the transverse trunnion, then bias the two
 # stations differently for yaw. The local +Z axis is the reaction vector.
@@ -481,6 +488,8 @@ for station,y in [('F',1.414),('R',-1.38)]:
             a = j*tau/8
             drum('Plate bolt',(side*.684,y+.097*cos(a),.375+.097*sin(a)),
                  .01,.019,chrome,None,X,.002,6)
+        if driver_take:
+            wheelhouse(key, side, y)
         fork = pivot('Trunnion '+key,origin)
         drum('Rotary union',(-side*.381,0,0),.078,.036,black,fork,X,.004)
         drum('Supply ring',(-side*.39,0,0),.081,.014,copper,fork,X,.003)

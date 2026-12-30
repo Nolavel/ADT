@@ -213,6 +213,9 @@ one is how this file drifted four times.
   Each coupe door carries its own bonded glass and inner panel. The roof beams,
   aperture rails, iris heads and striker plates stay on the body. A trial
   eye alignment animates the coupe catch and step without reading an account.
+  The coupe has two seats and a luggage well behind them. The PO-21 parked
+  study uses the dressed player, a retracting yoke and a lowered boarding
+  height. Keep Blackrock's four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
   The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
