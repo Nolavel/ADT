@@ -32,6 +32,13 @@ State and cross-scene concerns live in a small set of autoloads, each with one c
 
 **`WORLD_UI_SCENES` order is draw order, and one entry depends on it.** The scenes are added to the shared `CanvasLayer` in array order, so an earlier entry draws under a later one. `vfx/grain_effect/grain_effect.tscn` is deliberately first: it reads `SCREEN_TEXTURE`, so being first is what makes that texture the 3D world alone and leaves the HUD widgets crisp on top of the grain. Re-sorting this array is not cosmetic.
 
+**What one sees meanwhile** is `Arrival` (`ui/arrival/arrival.gd`): the name of the game and a line. The 3D picture is off behind it, because
+blocks are put up one in a frame and a frame of the whole city is dear; it goes when those round the player stand (`StreamingSystems.get_waiting()`).
+There is none for tools that run the game by a script (`-s`), when it is filmed, and without a window. `threading/worker_pool/low_priority_thread_ratio`
+is 0.75: files and shader pipelines share the lane for background tasks, and with the 0.3 of the engine that is a single thread out of four.
+The log says how long it took: `[World] ... Initialized`, `[Arrival] The city stands`. Do not time a launch with `--verbose`: it prints several
+lines for every mesh, and on a Windows console that takes longer than the work.
+
 Any node/scene in these lists can implement `on_world_ready(context: WorldContext)`, called once after player/camera/systems exist (`core/world/world_context.gd` exposes `context.get_system(SomeClass)`). Adding a new system/entity/UI scene = one line in the relevant array, not new bootstrap code. This mechanism is strictly about game-system/UI lifecycle — actual world content (tiles/blocks) is `StreamingSystems`' job, entirely separate.
 
 

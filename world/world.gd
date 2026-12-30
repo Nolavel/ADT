@@ -129,6 +129,10 @@ var _systems: Array[Node] = []
 
 
 func _ready() -> void:
+	if Arrival.is_wanted(get_tree()):
+		add_child(Arrival.new())
+		## It has to be on the screen before the systems take the main thread for themselves.
+		await get_tree().process_frame
 	await get_tree().process_frame
 	_init_world()
 
@@ -209,7 +213,7 @@ func _init_world() -> void:
 	# initialize() — то есть ДО первого тика физики после спавна игрока.
 	StreamingSystems.initialize(stream_container, player)
 
-	print("[World] ✅ Initialized")
+	print("[World] ✅ Initialized %.1f s after the start" % (Time.get_ticks_msec() / 1000.0))
 
 
 func _load_world_data() -> WorldData:

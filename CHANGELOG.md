@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - A faster launch behind a curtain (`fast-start`)
+
+The city round the player stands after 19 s instead of 37 here, without a graphics card. Two thirds of it is one line in `project.godot`: loading
+had one thread out of four and stood in line behind the shader pipelines. The rest is `Arrival`: the name of the game and a line, the 3D
+picture off behind it, so that the blocks are put up in two seconds and not in eight. Building the coarser meshes takes 0.65 s and stays as it is.
+
+> *Запуск вдвое быстрее, и вместо серого окна видно название игры и полоску. Город открывается сразу целым.*
+
 ## 2026-12-30 - Elastic Two-Tier Quick Gear & Provisions Wheel (`QuickWheel` on Hold `[Tab]`)
 
 Added a two-tier elastic fisheye radial selector on `[Tab]` in ADT's Blackrock torn India-ink, warm aged paper, and brushed brass visual language (`docs/visual_language.md` §10):
