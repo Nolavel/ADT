@@ -461,6 +461,7 @@ var _debug_witness_ceiling: WitnessReport.ObservationLevel = WitnessReport.Obser
 
 func _ready() -> void:
 	super._ready()
+	_decides_every = 3
 	_npc = _actor as NPCBase
 	if not _npc:
 		return

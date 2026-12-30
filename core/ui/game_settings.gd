@@ -14,6 +14,10 @@ const CONFIG_PATH := "user://ui_settings.cfg"
 enum HudMode { SHOULDER, CORNER, OFF }
 enum ComicMode { ALL, COMBAT_ONLY, OFF }
 enum FogQuality { LOW, TUNED, HIGH }
+## How large the 3D picture is drawn before it is stretched over the window. The HUD is always sharp.
+enum RenderScale { AUTO, FULL, THREE_QUARTERS, HALF }
+## What AUTO draws on a GPU that shares its memory with the processor, lines.
+const LINES_ON_INTEGRATED: float = 648.0
 
 static var _loaded: bool = false
 static var _listeners: Array[Callable] = []
@@ -30,6 +34,7 @@ static var fog_quality: int = FogQuality.TUNED
 static var film_grain_enabled: bool = true
 static var film_grain_strength: float = 0.14
 static var ssaa_enabled: bool = true
+static var render_scale: int = RenderScale.AUTO
 
 
 static func ensure_loaded() -> void:
@@ -51,6 +56,7 @@ static func ensure_loaded() -> void:
 	film_grain_enabled = bool(cfg.get_value("video", "film_grain_enabled", true))
 	film_grain_strength = clampf(float(cfg.get_value("video", "film_grain_strength", 0.14)), 0.0, 0.35)
 	ssaa_enabled = bool(cfg.get_value("video", "ssaa_enabled", true))
+	render_scale = clampi(int(cfg.get_value("video", "render_scale", RenderScale.AUTO)), 0, 3)
 
 
 static func save() -> void:
@@ -68,6 +74,7 @@ static func save() -> void:
 	cfg.set_value("video", "film_grain_enabled", film_grain_enabled)
 	cfg.set_value("video", "film_grain_strength", film_grain_strength)
 	cfg.set_value("video", "ssaa_enabled", ssaa_enabled)
+	cfg.set_value("video", "render_scale", render_scale)
 	cfg.save(CONFIG_PATH)
 
 
@@ -85,6 +92,7 @@ static func reset_defaults() -> void:
 	film_grain_enabled = true
 	film_grain_strength = 0.14
 	ssaa_enabled = true
+	render_scale = RenderScale.AUTO
 	save()
 	notify_changed()
 
@@ -129,3 +137,18 @@ static func fog_density_multiplier() -> float:
 			return 1.25
 		_:
 			return 1.0
+
+
+## Of a window that many lines high.
+static func get_render_scale(lines: int) -> float:
+	ensure_loaded()
+	match render_scale:
+		RenderScale.FULL:
+			return 1.0
+		RenderScale.THREE_QUARTERS:
+			return 0.75
+		RenderScale.HALF:
+			return 0.5
+	var is_weak := RenderingServer.get_video_adapter_type() in [
+			RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
+	return clampf(LINES_ON_INTEGRATED / maxi(lines, 1), 0.5, 1.0) if is_weak else 1.0

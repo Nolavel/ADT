@@ -26,6 +26,8 @@ const PAUSE: float = 1.6
 ## How far from the door one is taken for waiting, metres.
 const WAITING_ROOM: float = 2.6
 const DETAIL_RANGE: float = 900.0
+## While it stands open it looks who is there only so often.
+const WAITING_TICKS: int = 6
 
 const STEEL: Color = Color("384856")
 const DARK: Color = Color("202d35")
@@ -93,6 +95,10 @@ func is_open_at(level: int) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if _phase == Phase.WAITING:
+		if (Engine.get_physics_frames() + get_instance_id()) % WAITING_TICKS != 0:
+			return
+		delta *= WAITING_TICKS
 	match _phase:
 		Phase.WAITING:
 			_wait(delta)

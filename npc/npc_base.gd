@@ -55,6 +55,9 @@ class_name NPCBase
 ## Clearance above BodyMetrics' head-top landmark for ActorInfoLabel — an
 ## interface offset, not a body measurement, so it lives here rather than as
 ## another BodyMetrics ratio.
+## After so many ticks in one place one just stands, and then looks what is underfoot only this often.
+const STANDS_TICKS: int = 6
+const LOOKS_DOWN_TICKS: int = 12
 const ACTOR_INFO_LABEL_CLEARANCE: float = 0.25
 ## Additional clearance stacking DebugActionLabel above ActorInfoLabel's own
 ## position, not another independent offset from head-top — keeps the two
@@ -117,6 +120,9 @@ const DEBUG_ACTION_LABEL_CLEARANCE: float = 0.35
 ## Movement intent for this frame, written by whatever controller drives
 ## this NPC. direction is expected normalised and horizontal (Y ignored);
 ## speed_ratio is 0..1, a fraction of walk_speed.
+var _stood_at: Vector3 = Vector3.INF
+var _stood_for: int = 0
+var _stride: int = 1
 var _move_direction: Vector3 = Vector3.ZERO
 var _move_speed_ratio: float = 0.0
 ## True while movement direction should also drive body rotation — the
@@ -361,7 +367,33 @@ func is_seated() -> bool:
 	return _is_seated
 
 
+## Whoever has stood in one place for a moment is still standing there: that needs no look at the world round
+## them every tick. Not on board of anything, where the floor goes away with them.
+func _just_stands() -> bool:
+	if not velocity.is_zero_approx() or not is_on_floor() or not global_position.is_equal_approx(_stood_at) \
+			or Carriage.carrying(self) != null:
+		_stood_at = global_position
+		_stood_for = 0
+		return false
+	_stood_for += 1
+	return _stood_for > STANDS_TICKS and (_stood_for + get_instance_id()) % LOOKS_DOWN_TICKS != 0
+
+
+## Far from the player nobody sees whether somebody takes one step or two halves of it: they move only in
+## every so many ticks, that much farther.
+func set_stride(ticks: int) -> void:
+	if ticks == _stride:
+		return
+	_stride = ticks
+	if _animation:
+		_animation.set_by_hand(ticks > 1)
+
+
 func _physics_process(delta: float) -> void:
+	var stride := 1 if Carriage.carrying(self) != null else _stride
+	if (Engine.get_physics_frames() + get_index()) % stride != 0:
+		return
+	delta *= stride
 	if _knocked_down:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -372,8 +404,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	if _is_seated:
 		velocity = Vector3.ZERO
-	else:
+	elif not _just_stands():
+		velocity *= stride
 		_legs.move_and_slide()
+		velocity /= stride
 	if _knocked_down:
 		_update_knockdown(delta)
 	elif not _is_seated:
@@ -383,6 +417,8 @@ func _physics_process(delta: float) -> void:
 	if _animation:
 		_animation.update_animation_blend(delta)
 		_animation.update_head_look(delta)
+		if _stride > 1:
+			_animation.advance(delta)
 	if _votive:
 		_votive.update_projection(delta)
 	if _debug_action_label:

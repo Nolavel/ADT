@@ -106,7 +106,8 @@ func on_world_ready(context: WorldContext) -> void:
 		registry.incident_reported.connect(_on_incident_reported)
 
 	GameSettings.subscribe(_on_game_settings_changed)
-	_apply_viewport_aa()
+	get_window().size_changed.connect(_apply_picture)
+	_apply_picture()
 	_current_hour = _clock.get_hour_of_day()
 	_last_applied_y = _get_anchor_y()
 	_apply_lighting(_current_hour, _last_applied_y)
@@ -117,14 +118,15 @@ func _exit_tree() -> void:
 
 
 func _on_game_settings_changed() -> void:
-	_apply_viewport_aa()
+	_apply_picture()
 	_apply_lighting(_current_hour, _last_applied_y)
 
 
-func _apply_viewport_aa() -> void:
+func _apply_picture() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if GameSettings.ssaa_enabled else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.scaling_3d_scale = GameSettings.get_render_scale(get_window().size.y)
 
 
 func _process(delta: float) -> void:
