@@ -104,13 +104,23 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 ## The quarters on the slopes, after everything they have to keep clear of.
 func plan_quarters(tree: SceneTree) -> void:
 	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
-	for table: GDScript in [LowerDoggerlandTable, WestShoreTable, BiminiLineTable]:
+	for table: GDScript in [LowerDoggerlandTable, WestShoreTable, BiminiLineTable,
+			DarwinsGateTable.West, DarwinsGateTable.Middle, DarwinsGateTable.East,
+			ShelfTable.South, ShelfTable.North]:
 		var quarter := QuarterPlanner.new(tree, table.TITLE, walk)
 		table.fill(quarter)
 		quarter.finish()
 		for name in quarter.ways:
 			_save(quarter.ways[name], name)
 		_save(quarter.plan, table.FILE)
+	_save(BeltTable.make_airway(), "air_belt")
+	var belt := BeltTable.get_line()
+	for piece: String in belt["pieces"]:
+		var quarter := QuarterPlanner.new(tree, BeltTable.TITLE % piece.trim_prefix("belt_"), walk)
+		BeltTable.fill(quarter, belt, piece)
+		quarter.finish()
+		_save(quarter.ways[piece], piece)
+		_save(quarter.plan, BeltTable.FILE % piece)
 
 
 ## Into the towers of the caldera beside the path, where the ground is level enough at

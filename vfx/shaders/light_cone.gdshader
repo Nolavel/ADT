@@ -8,6 +8,9 @@ global uniform float city_lights;
 
 uniform vec3 tint : source_color = vec3(0.81, 0.93, 0.96);
 uniform float strength = 0.085;
+/// Sunlight that mirrors bring: there by day, and by night only a little of it, from floodlights.
+uniform bool is_sunny = false;
+uniform vec3 sun_tint : source_color = vec3(1.0, 0.80, 0.52);
 uniform float long = 50.0;
 
 varying float up;
@@ -34,5 +37,6 @@ void vertex() {
 void fragment() {
 	float across = pow(clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.6);
 	float dust = 0.7 + 0.6 * drift(vec2(world.y * 0.22 + TIME * 0.05, (world.x + world.z) * 0.16 - TIME * 0.03));
-	ALBEDO = tint * strength * across * pow(up, 1.4) * dust * smoothstep(1.0, 9.0, length(VERTEX)) * smoothstep(0.0, 0.25, city_lights);
+	float dusk = smoothstep(0.0, 0.25, city_lights);
+	ALBEDO = (is_sunny ? mix(sun_tint, tint * 0.35, dusk) : tint * dusk) * strength * across * pow(up, 1.4) * dust * smoothstep(1.0, 9.0, length(VERTEX));
 }

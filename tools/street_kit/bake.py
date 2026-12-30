@@ -17,18 +17,20 @@ import kit
 from kit import *
 
 arg = dict(a.split('=') for a in sys.argv[sys.argv.index('--') + 1:]) if '--' in sys.argv else {}
-PIECE = importlib.import_module(arg.get('piece', 'bimini_line')); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
+NAME = arg.get('piece', 'bimini_line'); PIECE = next((importlib.import_module(f).PIECES[NAME] for f, start in (('darwins_gate', 'darwins_'), ('shelf', 'shelf_'), ('belt', 'belt_')) if NAME.startswith(start)), None) or importlib.import_module(NAME); SAMPLES = int(arg.get('samples', 96)); OUT = BUILD + arg.get('piece', 'bimini_line') + '/'
 ONLY = arg['only'].split(',') if 'only' in arg else None
 # How far apart light is asked for on a big face, by level of detail, metres; a floor shows more of it.
 CELL = (.85, 2.4, 6.0); FLOOR_CELL = (.45, 1.2, 4.0)
 # Narrower than this a face has one light across, and if it is no longer either, one light at all.
 NARROW = .36
+# Of a group that nobody comes near (its name begins with far_) light is asked for so many times farther apart.
+FAR_OFF = 5.0
 
 
 class Faces:
     """The faces of a group cut into cells, and the points where light is asked for."""
 
-    def __init__(s): s.points, s.normals, s.cells = [], [], []
+    def __init__(s, wide=1.0): s.points, s.normals, s.cells, s.wide = [], [], [], wide
 
     def ask(s, p, n): s.points.append(p); s.normals.append(n); return len(s.points) - 1
 
@@ -41,7 +43,7 @@ class Faces:
         if len(c) != 4:
             asked = [s.ask(p + (middle - p) * .25, n) for p in c] if L > .3 else [s.ask(middle, n)] * len(c)
             s.cells += [((c[0], c[i], c[i + 1]), n, (asked[0], asked[i], asked[i + 1]), material) for i in range(1, len(c) - 1)]; return
-        a = max(np.linalg.norm(c[1] - c[0]), np.linalg.norm(c[2] - c[3])); b = max(np.linalg.norm(c[3] - c[0]), np.linalg.norm(c[2] - c[1])); step = (FLOOR_CELL if n[2] > .9 else CELL)[detail]
+        a = max(np.linalg.norm(c[1] - c[0]), np.linalg.norm(c[2] - c[3])); b = max(np.linalg.norm(c[3] - c[0]), np.linalg.norm(c[2] - c[1])); step = (FLOOR_CELL if n[2] > .9 else CELL)[detail] * s.wide
         na, nb = (max(1, int(np.ceil(v / step - .2))) for v in (a, b)); at = lambda u, v: (c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[3] * (1 - u) + c[2] * u) * v
         # A corner lies on its neighbours: light is asked for a little further in.
         ia, ib = min(.05 / max(a, 1e-6), .5 / na, .25), min(.05 / max(b, 1e-6), .5 / nb, .25); us = np.linspace(0, 1, na + 1); vs = np.linspace(0, 1, nb + 1); inner = lambda t, e: min(max(t, e), 1 - e); asked = {}
@@ -80,7 +82,7 @@ def point(v): return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
 
 def about():
     """What the game has to know besides the picture, as kit.py has gathered it."""
-    return {**boxes(), 'walls': [in_game(m) + [round(s[0], 4), round(s[2], 4), round(s[1], 4)] for g, m, s in kit.WALLS], 'floors': [[kind, in_game(m), [round(v, 4) for v in s]] for kind, m, s in kit.FLOORS],
+    return {**boxes(), 'sunny': bool(getattr(PIECE, 'SUNNY', False)), 'walls': [in_game(m) + [round(s[0], 4), round(s[2], 4), round(s[1], 4)] for g, m, s in kit.WALLS], 'floors': [[kind, in_game(m), [round(v, 4) for v in s]] for kind, m, s in kit.FLOORS],
         'flights': [[kind, point(a), point(b), w] for kind, a, b, w in kit.FLIGHTS], 'rails': [point(a) + point(b) for a, b in kit.RAILS], 'spots': [[what, in_game(m, True), name] for what, m, name in kit.SPOTS],
         'lamps': [[what, in_game(m, shines=True)] for g, what, m in kit.LAMPS], 'steams': [point(p) + [w, h, warm] for p, w, h, warm in kit.STEAMS], 'hums': [[what] + point(p) + [pitch] for what, p, pitch in kit.HUMS],
         'shines': [point(c) + point(u) + point(v) + [round(x, 4) for x in light] + [int(both), int(cold)] for c, u, v, light, both, cold in kit.SHINES], 'open': [[[x, -y] for x, y in q] for q in getattr(PIECE, 'OPEN', [])]}
@@ -98,7 +100,7 @@ def make(k, detail):
     kit.DETAIL, kit.DRAWS = detail, detail == 0; kit.forget(); PIECE.build(k); groups = {}
     for group, v, faces, materials, both in kit.HELD:
         if ONLY and group not in ONLY: continue
-        f = groups.setdefault(group, Faces())
+        f = groups.setdefault(group, Faces(FAR_OFF if group.startswith('far_') else getattr(PIECE, 'WIDE', 1.0)))
         for face, material, two in zip(faces, materials, both):
             c = [v[i] for i in face]; f.add(c, material, detail)
             if two and abs(c[0][2] - c[1][2]) + abs(c[1][2] - c[2][2]) > 1e-4: f.add(c[::-1], material, detail)
@@ -110,8 +112,9 @@ def write(path, cells, warm, cold, sky, names):
     P, N_, C, K, I = [], [], [], [], []; seen = {}
     for corners, n, asked, material in cells:
         w = [warm[a] for a in asked]; s = [(cold[a], sky[a]) for a in asked]; dark = [x.max() < 1e-5 and max(y) < 1e-5 for x, y in zip(w, s)]
-        if all(dark): continue
-        if any(dark): ok = [i for i in range(len(asked)) if not dark[i]]; mw = np.mean([w[i] for i in ok], 0); ms = np.mean([s[i] for i in ok], 0); w = [mw if d else x for x, d in zip(w, dark)]; s = [ms if d else x for x, d in zip(s, dark)]
+        if all(dark):
+            if material not in getattr(PIECE, 'KEEP', ()): continue
+        elif any(dark): ok = [i for i in range(len(asked)) if not dark[i]]; mw = np.mean([w[i] for i in ok], 0); ms = np.mean([s[i] for i in ok], 0); w = [mw if d else x for x, d in zip(w, dark)]; s = [ms if d else x for x, d in zip(s, dark)]
         code = names.index(material); ids = []; bits = lambda x, top: int(round(255 * min(1.0, math.sqrt(max(0.0, x) / top))))
         for p, wi, (ci, si) in zip(corners, w, s):
             col = tuple(bits(x, WARM_TOP) for x in wi) + (bits(si, 1.0),); chill = bits(ci, COLD_TOP)

@@ -492,7 +492,7 @@ func _find_way_back(user: BusFlyer, bus: HoverBus) -> AirLane:
 	query.collision_mask = CollisionLayers.WALL | CollisionLayers.FLOOR
 	query.exclude = [bus.get_rid(), (_driven[user] as HoverDrive).body.get_rid()]
 	for lane in _lanes:
-		if lane.airway.buses == 0:
+		if lane.airway.buses == 0 or lane.airway.coach != bus.coach:
 			continue
 		var at := lane.get_at(lane.airway.find(here))
 		var over := lane.place(at).origin
@@ -536,7 +536,7 @@ func _build_shells() -> void:
 	add_child(_fleet)
 	for user in _users:
 		if user.kind == BUS_KIND:
-			_buses.set_instance_custom_data(user.instance, HoverBus.OCHRE.srgb_to_linear())
+			_buses.set_instance_custom_data(user.instance, HoverBus.LIVERIES[user.lane.airway.coach].srgb_to_linear())
 		else:
 			_cars.set_instance_custom_data(user.instance, Color(user.livery, user.kind * 0.5))
 		_draw(user, 0.0)
@@ -550,7 +550,7 @@ func _lend_or_return(user: Flyer) -> void:
 	var is_bus := user.kind == BUS_KIND
 	var near := BUS_RANGE if is_bus else CAR_RANGE
 	if user.body == null and distance < near:
-		user.body = _get_bus() if is_bus else _get_box(user)
+		user.body = _get_bus(user.lane.airway.coach) if is_bus else _get_box(user)
 		if is_bus:
 			(user.body as HoverBus).place_at(place)
 			(user.body as HoverBus).set_line(user.lane.airway.bus_line)
@@ -580,10 +580,11 @@ func _lend_or_return(user: Flyer) -> void:
 		(flyer.get_stop()["dock"] as Dock).set_open(flyer.doors)
 
 
-func _get_bus() -> HoverBus:
-	var bus: HoverBus = _spare_buses.pop_back() if not _spare_buses.is_empty() else null
+func _get_bus(coach: Airway.Coach) -> HoverBus:
+	var spare := _spare_buses.find_custom(func(one: HoverBus) -> bool: return one.coach == coach)
+	var bus: HoverBus = _spare_buses.pop_at(spare) if spare >= 0 else null
 	if bus == null:
-		bus = HoverBus.create()
+		bus = HoverBus.create(coach)
 		bus.driver_seat.taken.connect(func(_place: int, body: CharacterBody3D) -> void: _on_bus_taken(bus, body))
 		add_child(bus)
 	bus.process_mode = Node.PROCESS_MODE_INHERIT

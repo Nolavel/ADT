@@ -28,6 +28,17 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
   passers-by. X is 0 at x 322 of the game, Y is `-175.5 - z`.
 - `bake.py`: every face is cut into cells of 0.45 to 0.85 m, and Cycles says how much light falls on each corner: the warm light of
   the street, the cold light of the floodlights, and how much of the sky. A face no light gets to is one nobody sees, and is left out.
+- `darwins_gate.py`: five pieces, `piece=darwins_street|garden|quarry|row|sea`, one to six minutes each at `samples=20`. What stands far
+  off in the rift (groups `far_*`) is cut five times as coarsely.
+- `shelf.py`: `piece=shelf_south|north|gallery|rooms|square`, two to four minutes each at `samples=16`. Its line is `shelf_line.json`.
+- `belt_fit.py`, `belt.py`: the belt round the island, `piece=belt_01` to `belt_19`, half a minute each at `samples=14`. The first writes
+  `belt_line.json` from the heights; after it only the pieces whose nodes have moved have to be baked. A new piece has to be planned before
+  `way_map.gd` names it.
+- `belt_places.py`: what stands on the belt, one function for each place, on the parts of `kit.py`. `BUILT` says which stretch is whose,
+  `ahead()` what else of the hill has to go. Pieces `belt_04`, `05` (wall house), `08` (theatre), `14` (pass), `17` (baths), one to three
+  minutes each. A face whose corners are all covered is taken for one nobody sees: no buttress where two walls meet.
+- `belt_lane.py`, `belt_stops.py`: where the carriage flies round the island and the platforms it comes down to. The first writes
+  `belt_lane.json` in three seconds; its stops are drawn into the pieces they lie in.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on
@@ -41,6 +52,7 @@ blender -b -P tools/street_kit/sketch_shelf.py -- cam=a w=1920 h=1080 s=80 paint
 blender -b -P tools/street_kit/sketch_house.py -- s=40 q=1.35
 ```
 
+- `sketch_gate.py` (`cam=garden|gate|steam|sea`, `night=1`), with its parts in `gate_kit.py`: Darwin's Gate, seven minutes a picture at `s=40`.
 - `sketch_shelf.py`: 330 m of the shelf from (1111, -298) northwards. `sketch_house.py`: the house sheet of the plan.
 - `island_streets.json`: the lines of the whole network, for the planner when it gets that far.
 - `build/` is not kept in the repository.

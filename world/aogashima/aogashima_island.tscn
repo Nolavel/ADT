@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://dfgnksifqyewk"]
 
+[ext_resource type="Texture2D" uid="uid://cjw34402tbfjg" path="res://assets/textures/streets/street_grain.png" id="3_grain"]
+[ext_resource type="Texture2D" uid="uid://dtlmm6xcxury3" path="res://assets/textures/streets/street_cells.png" id="4_cells"]
 [ext_resource type="Shader" uid="uid://cxf1s7fagixg6" path="res://vfx/shaders/aogashima_terrain.gdshader" id="1_wqqxy"]
 [ext_resource type="Texture2D" uid="uid://y2dpoqhe5ybo" path="res://world/aogashima/aogashima_heightmap_16bit.png" id="2_heightmap"]
 [ext_resource type="HeightMapShape3D" path="res://world/aogashima/aogashima_heights.res" id="3_heights"]
@@ -9,9 +11,9 @@ render_priority = 0
 shader = ExtResource("1_wqqxy")
 shader_parameter/heightmap = ExtResource("2_heightmap")
 shader_parameter/height_range = 500.0
+shader_parameter/grain = ExtResource("3_grain")
+shader_parameter/cells = ExtResource("4_cells")
 shader_parameter/sea_level = 45.0
-shader_parameter/land_color = Color(0.18, 0.38, 0.12, 1)
-shader_parameter/cliff_color = Color(0.28, 0.25, 0.22, 1)
 shader_parameter/coast_rock_color = Color(0.15, 0.14, 0.13, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cay5x"]

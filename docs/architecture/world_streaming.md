@@ -50,6 +50,9 @@ it must not be drawn whole.
   none of it under the ice. `TerrainVisual` in the scene is what the editor shows; `GroundGrading`
   empties it. Its material is the one that counts (`tunnel_*`). Where a street stands in the slope it is open, and so are the
   collider and the navmesh (`GroundOpenings`, `transit.md`).
+- **What the ground is made of is one shader** (`aogashima_terrain.gdshader`): beds of rock and broken planes looked at from two sides,
+  ash and moss where it is level, snow by the slope of each plane (`snowfall`), the frozen shore under 18 m. It reads
+  `street_grain.png` and `street_cells.png`, like the streets. From 700 m on only the large masses are left.
 - **Hovers** far off are one light mesh for all kinds (`HoverShapes.get_far_mesh`), whose lamps grow
   with the distance; near the player they are drawn in full. **People** farther than 90 m have a third
   of the triangles (`Figures.FAR`).

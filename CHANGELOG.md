@@ -129,6 +129,170 @@ housing the lobby, corner diner, kiosk, and cantilevered SW **`P`** hover-parkin
 
 > *Башня `ice_164` (`ICE_INNER`) пересобрана на ледорезных сваях с обитаемым подиумом строго на отметке эстакад `WaySystem` (`+37.5 м` / `82.5 м`), консольным и кровельным ховер-паркингом **`P`** (без `H` и без лавочек на голом льду), на штатных шейдерах репозитория (`doggerland_kit`, `cabin_glass`, `coachwork`) и с реальными `Blackrock` (`LOD0/1/2` проверены в `Forward+`).*
 
+## 2026-12-30 - A carriage round the island (`belt-carriage`)
+
+Outside of the parapet of the belt a line of its own: eight carriages with a roof of glass, eleven stops, 13.5 minutes once round. It is the
+bus in another body, so fares, passengers, the board, the voice and the seat at the controls were there already. `belt_lane.py` finds its
+way between the hill, the towers and the houses, `belt_stops.py` draws the platforms.
+
+> *Вокруг острова ходит ховер-вагон со стеклянной крышей: 11 остановок, круг за 13,5 минуты. Можно ехать пассажиром или сесть за управление.*
+
+## 2026-12-30 - Four places on the belt (`belt-places`)
+
+Rough, and each what the hill offers there: a house of 700 m between the street and the north wind, a theatre in a bay that looks west,
+a market on a spur under a roof like a fan, four rows of hot pools down to the ice. A bot walks all of them. Two mistakes of the streets
+went with it: the hill was cut away under a street on legs, and between two levels of detail there was a gap in which a piece was not seen.
+
+> *На поясе четыре места: дом-стена, закатный театр, рынок на перевале и купальни. Пока грубо, но везде можно ходить.*
+
+## 2026-12-30 — pipilazio ordinata PO-20 (Codex, parallel coachwork)
+
+Slim the screen pillars and put the drives above the glass. Add fixed readers, rotating catches and a folding step.
+Check gaze, refusal, step travel and front-seat clearances in Blender. Leave Blackrock and fares alone.
+*У купе появились сканеры глаз, подвижные замки и ступени. Проверена геометрия посадки на передний ряд.*
+
+## 2026-12-29 - The belt is closed (`belt-ring`)
+
+One can walk round the whole island: 7.2 km from the end of the Shelf back to the terrace of Darwin's Gate, plain on purpose. Everywhere a
+street, a warm channel with the pipe of the city over it, and a parapet with a line of light whose colour says which of the ten places one
+is in; it is seen from the sea. The hill decides the rest: walls, cuttings through its spurs, legs over its gullies. `belt_fit.py` lays the
+line, `belt.py` draws it, `BeltTable` plans it. The plan: `docs/island_belt_plan.md`.
+
+> *Пояс замкнут: остров можно обойти кругом. Улица, тёплый канал и линия света, пока без домов. Дальше на нём встанут десять мест.*
+
+## 2026-12-29 - The island is rock (`rock-draft`)
+
+The smooth green of the terrain is gone: black volcanic rock in beds and broken planes, ash and a rest of moss where it is level, snow on
+ledges and along the rim, meltwater that ran. One shader for the whole island (`aogashima_terrain.gdshader`), on the two pictures the
+streets already load. `snowfall` says how much snow lies.
+
+> *Остров теперь каменный: чёрная слоистая порода, снег на уступах и гребнях, вместо гладкой зелёной травы.*
+
+## 2026-12-29 — pipilazio ordinata PO-19 (Codex, parallel coachwork)
+
+Give each rising door a separate inner panel and curved side glass. Fit the fixed aperture rails, seal lands, roof members and keepers.
+Add matched studio cameras and check the seal contact, glass section and moving trim in Blender. Blackrock stays in service.
+*У купе заново построены боковые стёкла, рамки и дверные проёмы. Игровой транспорт не менялся.*
+
+## 2026-12-29 - The Shelf goes on: a roof of houses, a square (`shelf-north`)
+
+260 m more, from where the wall with the gate stood: on the steep part the street runs under a roof on columns, shops in the rock, the houses
+on top with a lane between them and the hill; after it houses on both sides and a square out over the drop with three stalls. The walk
+over the wall runs all the way, with two more stairs. Still a draft (`shelf.py`, pieces `shelf_gallery`, `shelf_rooms`, `shelf_square`).
+
+> *Улица «Полка» продлена на 260 м: навес с домами на крыше, лавки в скале и площадь над морем. Черновик.*
+
+## 2026-12-29 - The Shelf, first 240 m as a draft (`shelf-draft`)
+
+From the terrace of Darwin's Gate northwards along the outer slope: a street cut into the hill, houses on the wall over it and on legs
+over the drop, past the tower on the slope. Three stairs and a walk on the wall make it a round. Rough on purpose
+(`tools/street_kit/shelf.py`, `shelf_line.json`, `shelf_table.gd`).
+
+> *Черновик улицы «Полка»: 240 м от террасы тоннеля на север по склону над морем, назад верхним ходом по стене.*
+
+## 2026-12-29 - Darwin's Gate as a draft one can walk (`gate-draft`)
+
+From the end of the Bimini Line, where the hoarding stood, up a street, through the gate, the garden, the quarry with hot springs and the
+lived-in row to a terrace over the ice: 760 m, five pieces, rough on purpose (`tools/street_kit/darwins_gate.py`, `darwins_gate_table.gd`).
+`StreetPiece.is_sunny`: by day its cold light is sun brought by mirrors.
+
+> *Тоннель Darwin's Gate стоит в игре черновиком: от Bimini Line до террасы над льдом можно пройти ногами. Отделка после слов Stan.*
+
+## 2026-12-29 - Darwin's Gate, sketched (`darwins-gate`)
+
+The tunnel through the rim as a sketch, nothing in the game yet: the gate, the garden by day and night, the quarry with hot springs, the
+way out over the ice, a section along and three across on the real heights (`docs/island_streets_plan.md`, `tools/street_kit/sketch_gate.py`).
+
+> *Эскиз тоннеля Darwin's Gate: ворота, сад со светом от зеркал, каменоломня с горячей водой, выход к морю. В игре его пока нет.*
+
+## 2026-12-29 - A way into the north yard (`north-yard`)
+
+The court of Kits 07-09 stood 1.6 to 3 m over the ground with no way up: a bot stood before its edge from every side. Steps
+from `CALDERA PATH` and from the south, a 6 m slope to the workshop (`DoggerlandNorthHub._add_steps()`). Walked from all three.
+
+> *Во двор с ремонтом, медпунктом и капсульным отелем теперь можно войти: ступени с тропы и с юга, пандус к мастерской.*
+
+## 2026-12-29 — pipilazio ordinata PO-18 (Codex)
+
+Cut two continuous coupe doors in the PO-16 skin and fit sliding roof hinges and telescopic rams.
+Rework the pilot station, instrument sightlines and four lift cradles in tools/coachwork/.
+Extend the offline Blender checks for door travel, mounts and yoke occlusion. Blackrock stays in service.
+*У купе две подъёмные двери. Обновлены салон и опоры двигателей, проверен обзор шкал из кресла пилота.*
+
+## 2026-12-29 — pipilazio ordinata PO-17 (Codex)
+
+Cut the PO-16 glazing and four roof leaves for a four-seat cockpit with a moving yoke.
+Add four two-axis lift ducts, a night dock and offline Blender travel checks in tools/coachwork/.
+Blackrock, the Godot importer and flight behaviour stay unchanged.
+*В Blender собраны салон, четыре подъёмные двери и поворотные двигатели. Игровая машина прежняя.*
+
+## 2026-12-29 — pipilazio ordinata PO-16 (Codex)
+
+Fair the side glass and shoulder rails and fit a body-coloured slotted deck.
+Clean up a collapsed inlet edge and add daylight and stripe comparisons. Offline only.
+*Сглажен переход от бокового стекла к крылу. Вместо чёрных рёбер поставлена панель с прорезями.*
+
+## 2026-12-29 — pipilazio ordinata PO-15 (Codex)
+
+Reshape the rear glass and pillars, integrate the bumper return into the shell,
+and narrow the grille surround. Add two comparison cameras. Offline study only.
+*Изменены заднее стекло и стойки, низ бампера стал частью кузова, рамка решётки сужена.*
+
+## 2026-12-27 — pipilazio ordinata PO-14 (Codex)
+
+Soften the rear arch crests and broaden the bumper. Fit a graphite lower panel,
+dark fins and a silver badge to the offline shell.
+*Сглажены крылья, расширена корма, добавлены нижняя панель и шильдик, затемнена решётка.*
+
+## 2026-12-27 — pipilazio ordinata PO-13 (Codex)
+
+Round the rear quarters into the bumper and enlarge the rear glass.
+Add a recessed grille, 47 fins and a continuous rear lamp. Offline study.
+
+*Скруглена корма, увеличено стекло, добавлены утопленная решётка и световая полоса.*
+
+## 2026-12-27 — pipilazio ordinata PO-12 (Codex)
+
+Draw the waist inward and flare the rear quarters. Narrow the painted A-pillar
+between glazing guides. Add plan, rear quarter and side views. Offline only.
+
+*Сужена талия, усилены задние крылья и уменьшен промежуток между стёклами.*
+
+## 2026-12-27 — pipilazio ordinata PO-11 (Codex)
+
+Raise the channels inboard of the headlamps, blend the screen into the roof
+and taper the lower flank. Check all three sections on the offline shell.
+
+*Подняты впадины у фар, сглажен переход стекла в крышу, сужен низ борта.*
+
+## 2026-12-27 — pipilazio ordinata PO-10 (Codex)
+
+Ease the bonnet into the leading edge and soften the outboard fender roll.
+Check the nose slope in the evaluated mesh. Offline clay only.
+
+*Сглажены спуск капота и наружный радиус крыльев. Добавлена проверка наклона носа.*
+
+## 2026-12-27 — pipilazio ordinata PO-09 (Codex)
+
+Reprofile the hood centre and shut lines, shape the front arch into the flank
+and add a grazing-light view. Keep the PO-08 optical layout. Offline only.
+
+*Уточнены профиль капота, стыки панелей и переход крыла в борт. Посадка фар сохранена.*
+
+## 2026-12-27 — pipilazio ordinata PO-08 (Codex)
+
+Refit the projector pair and their recesses, tighten the fender crowns and
+sweep the undertray lip around the corners. Keep the passenger hover unchanged.
+
+*Уточнены посадка фар, передние крылья и нижняя кромка бампера.*
+
+## 2026-12-27 — pipilazio ordinata PO-07 (Codex)
+
+Shape the channels along the bonnet and carry each inlet around a projector.
+Separate the bolt-in wings and optical mockups from the clay. No runtime swap.
+
+*Изменены переходы от капота к фарам. Добавлены боковые каналы и съёмные макеты оптики.*
+
 ## 2026-12-27 - The Bimini Line, first piece
 
 A street of the island by the scheme Stan approved (`docs/island_streets_plan.md`): from Panama Circle through a gate into a slot

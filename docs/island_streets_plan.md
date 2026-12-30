@@ -31,7 +31,7 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 | Panama Circle | 2.3 km | the ring round Maruyama, 103–130 m. The path is there |
 | Bimini Line | 0.2 km | from the ring to Darwin's Gate, 110–118 m. Its first 130 m stand |
 | Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m |
-| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most |
+| Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most. Its first 500 m stand as a draft |
 | Tunnels | 3 | east, Darwin's Gate, 650 m, built once on `walking-arteries`; west 530 m, north 630 m |
 | Pass | 2.7 km | over the lowest saddle, 240 m, up to 20 %, 14 m clear of every tower |
 | Stairs | 152 | down the fall line, every 80–130 m |
@@ -83,11 +83,71 @@ From Panama Circle over a causeway of 29 m through a gate to a small square, and
 street at y 110. Three straights, shifted by 9 m between the first and the last. The kitchen in the dead machine, the steps to the
 market, the house that steps out, the arcade nailed to the tower, the house over the street. Behind the northern row a lane, a wall
 that holds up the slope of the market, and rooms of tin stacked against it. Over the canopies the second walk, up from the square and
-from the yard at the market steps, with two bridges. In the east a hoarding: there it will go on to Darwin's Gate. Beside it steps
+from the yard at the market steps, with two bridges. In the east it goes on to Darwin's Gate. Beside that steps
 lead down to the hollow and on to the swale of Lower Doggerland, so that nobody has to turn round.
 
 Drawing: `tools/street_kit/bimini_line.py`. Where it lies: `tools/way_planner/bimini_line_table.gd`. What the game makes of it:
 `docs/architecture/transit.md`, *Streets*.
+
+## Darwin's Gate: a draft
+
+Status: **all of it can be walked in the game since 2026-12-29, as a rough draft.** Form, light, passage and people are there; the
+reliefs, the houses of the row, the green and the outside of the mountain are coarse. Stan walks it, and only what he keeps is finished.
+From the terrace the Shelf goes on. Drawing: `tools/street_kit/darwins_gate.py`, place: `tools/way_planner/darwins_gate_table.gd`. It takes the place of the gallery on
+`walking-arteries`. The picture it goes back to is Stan's: a triangular gallery by the concept artist Chris Falkenberg, leaning pillars
+on one side, a carved wall on the other, sun in stripes, violet flowers.
+
+![The garden](concepts/island_streets/sketch_e_garden.jpg)
+![The garden by night](concepts/island_streets/sketch_e_garden_night.jpg)
+![The gate at the end of the Bimini Line](concepts/island_streets/sketch_d_gate.jpg)
+![The quarry in the middle](concepts/island_streets/sketch_f_quarry.jpg)
+![The way out over the ice](concepts/island_streets/sketch_g_sea.jpg)
+
+![Along it](concepts/island_streets/scheme_8_gate_along.jpg)
+![Across it](concepts/island_streets/scheme_9_gate_across.jpg)
+
+655 m from (508, 118, -170) to (1159.5, 100, -132), on the real profile of the mountain, with up to 220 m of rock over it.
+
+| Part | Length | What it is |
+|---|---|---|
+| Street | 96 m | the second piece of the Bimini Line, 8 % up to the gate, between two towers |
+| Garden | 200 m | open to a rift in the north, sun in stripes, saffron, reliefs |
+| Dark row | 100 m | light only from shops in the wall |
+| Quarry | 52 m | a hall of 38 x 25 m, hot springs, a kitchen over the vents, rooms on a second walk, one beam down a shaft |
+| Lived-in row | 279 m | houses between the fins, from the parts of the Bimini Line |
+| Sea | 55 m | the last bays stand free over the drop, a terrace, the shelf goes on from there |
+
+- **Section**: 10 m of floor, 21 m high, a fin of 3.1 m every 9 m, a rift of 19 m beside it.
+- **The light is brought.** Mirrors on masts on the crest catch the sun, one on the lip of the rift drops it, one in every bay lays it on
+  the floor at some 44 degrees. Straight from the crest it does not get there, the slope is in the way: checked on the heights of the game.
+  It always falls at the same angle, so its shadows can be baked. A board says when it shines.
+- **By night** grow lights over the beds, lamps under the bench, a cold beam from the floodlights of the city.
+- **Stone**: volcanic tuff with the marks of the saw. In the reliefs walk the people of the game, over them Darwin's finches, whose beaks
+  change from one to the next.
+- **Water** of the rift runs along the beds and on into the gutters of the Bimini Line.
+- **Order**: the street, the gate and the garden first, then the quarry, then the lived-in row and the sea.
+
+What the sketches have and the game will not: haze worked out as a volume, thousands of leaves one by one. In the game the shafts of light
+are cheap cards, the green is instanced, the reliefs are baked. What the draft costs on a real card is not measured.
+
+From the world: the [mirrors of Rjukan](https://visitrjukan.com/en/p/the-giant-sun-mirrors-in-rjukan/) (3 of 17 m2 light 600 m2), the
+[quarry of Oya](https://www.japan-guide.com/e/e3862.html), the [cut walls of Nokogiriyama](https://nokogiriyama.jp/viewpoint/wall-of-laputa/),
+the [lava tube of Jameos del Agua](https://cactlanzarote.com/en/visit/jameos-del-agua), and Aogashima itself: its
+[steam vents and kettles](https://www.tokyo-islands.com/island/321/) and its [nest fern](https://tokyogrown.jp/node/572164).
+Drawing: `tools/street_kit/sketch_gate.py`, parts in `gate_kit.py`.
+
+## The Shelf: a draft of its first 500 m
+
+Status: **can be walked in the game since 2026-12-29, a rough draft after sketch B.** Twenty-one straight stretches from the terrace (1177, -148) to
+(975, -599), street at 98–101 m, five or six steps where the height changes. On the left a wall with a gutter at its foot; on it, at 106 m,
+a walk with two- to four-storey houses, and where the tower on the slope stands close behind, a hive of tin rooms. On the right the drop:
+railings, or houses on legs. Five stairs join street and walk. From 240 to
+360 m, where the hill is steepest, the second profile: the street goes under a roof on columns, shops in the rock, the houses stand on the roof with
+their backs to the sea and a lane behind them; halfway it is open to the sky. At 460 m a square of 20 x 12 m out over the drop. At the
+north end a wall with a gate: there a spur of the hill is in the way.
+
+Not there yet: ditches down the slope.
+Drawing: `tools/street_kit/shelf.py`; where it runs and how high: `shelf_line.json`, which `tools/way_planner/shelf_table.gd` reads as well.
 
 ## The order, and when a piece is done
 

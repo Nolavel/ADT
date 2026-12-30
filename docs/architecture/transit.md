@@ -258,6 +258,11 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   into the corners of the meshes, warm, cold and sky apart, and `street_kit.gdshader` mixes them by the hour. So they have render
   layers of their own (`StreetView.HOUSES`, `GROUND`), and `StreetLights` lends lights for whoever walks there: those on posts light
   the ground as well and throw the shadows of people, and of nothing else. The bake leaves the light of the posts out of the ground.
+- **Where mirrors bring the sun** (`StreetPiece.is_sunny`, the garden of Darwin's Gate) the cold light of the bake is sun by day and
+  floodlight by night, and so are the cones and the lights `StreetLights` lends there. It always falls the same way, so it can be baked.
+- **A group whose name begins with `line_` is a line of light** and stays in sight for 9 km (`StreetView.LINE_RANGE`): from the sea one sees
+  where the belt runs (`docs/island_belt_plan.md`). Its pieces are a quarter each (`BeltTable`), so nobody walks where the player is not. A floor of kind `pad`
+  in a piece is a place where a hover has landed. Levels of detail have no margins and one middle: with them whoever arrived by tube saw neither.
 - **Wet stone knows what there is to mirror**: the drawing names every lit canopy, sign and shop (`Kit.shine`), and the shader works out
   where a ray from the ground meets the eight that count for most on its group. No screen effect and no reflection
   probes: the engine's took a fifth of the frame (measured on software Vulkan), and the target is an integrated card.
@@ -281,6 +286,9 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 - **`Airway`** is a `WayLine` in the air, closed, with one lane or two, how many cars and buses,
   and the docks its buses come down to. `Dock` is the shelter there: over the ice with gates in
   the railing that open with the doors of the bus, in the caldera with a level floor of its own.
+- **The line of the belt** (`air_belt.tres`, `docs/island_belt_plan.md`) stops at platforms a street brings with it
+  (`Airway.docks_on_street`), and its buses wear another body (`Airway.coach`, `HoverBus.MODELS`). A bus one has flown goes back only to
+  a lane of its own kind.
 - A hover is a `Flyer` on an `AirLane`: metres along it and a speed, following the Intelligent
   Driver Model. Nobody overtakes; before a bend everybody slows (`get_limit()`) and leans into it.
   Farther than 700 m along the airway from the player it takes one long step for eight short ones:

@@ -3,13 +3,19 @@
 The bus people walk into, ride and drive, in the language of the car (build.py). What a person or a collider
 has to find in its place stands in world/ways/hover_bus.gd: the floor at 0, doors, seats, poles, the wheel, the
 boards. This is what one sees there, from outside and from within. Parts: Body, the leaves of both doors that
-slide ahead (Fore) and back (Aft), the Wheel round its own middle, and Far, a closed outline."""
+slide ahead (Fore) and back (Aft), the Wheel round its own middle, and Far, a closed outline.
+
+With `-- belt` behind it: the carriage of the belt round the island, the same but for a roof of glass over the front, for
+there is a hill on one side of it and the sea on the other (Belt.blend, belt.glb)."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import *
 
+BELT = 'belt' in sys.argv[1:]
+# From the nose to there one looks up through the roof.
+OPEN_TO = 1.35
 # As in hover_bus.gd.
 DOORS, WIDE, SEAT = (-3.7,.95), 1.3, .46
 LEFT = [-2.35+.8*i for i in range(9)]
@@ -69,6 +75,17 @@ def bow(z, wide, tall):
     side = [(x*wide,.3+(h-.3)*tall) for x,h in SKIN]
     return (z,[(0,side[-1][1])]+side[::-1]+[(0,side[0][1])])
 
+def glass_roof():
+    """A spine with the lamps in it, a rail over the windows, and glass between the two on hoops."""
+    loft([(z,[(0,2.79),(.36,2.775),(.40,2.75),(.40,2.32),(0,2.30)]) for z in [-4.92,OPEN_TO]],'Enamel',24)
+    bow_ = [(.39,2.765),(.80,2.745),(1.08,2.68),(1.22,2.575),(1.30,2.42),(1.33,2.25)]
+    for s in [-1,1]:
+        crisp(sweep([[(s*x,h,z) for x,h in [(1.345,2.075),(1.33,2.26),(1.27,2.26),(1.285,2.075)]] for z in [-4.92,OPEN_TO]],
+              'Enamel',0,True),40)
+        sheet([[(s*x,h,z) for z in [-4.92,OPEN_TO]] for x,h in bow_],'Glass',.012)
+        for i in range(6):
+            rail([(s*(x-.02),h-.02,-4.86+i*1.24) for x,h in bow_],.03,'Carbon')
+
 def body():
     # Under it: the keel, the belly, light where it presses on the air, the tube of the car along the sill.
     pod([(-5.36,0,-.22,1.0,.09),(-5.06,0,-.27,1.27,.10),(-4.4,0,-.29,1.34,.10),(4.4,0,-.29,1.34,.10),
@@ -99,7 +116,9 @@ def body():
         box((1.262,2.10,d),(.03,.05,WIDE-.2),'Warm')
         pole(.95,d+WIDE/2+.1)
     # The roof.
-    loft([(z,ARCH+[(1.285,2.075),(1.262,2.30),(0,2.30)]) for z in [-4.92,4.95]],'Enamel',24)
+    loft([(z,ARCH+[(1.285,2.075),(1.262,2.30),(0,2.30)]) for z in [OPEN_TO if BELT else -4.92,4.95]],'Enamel',24)
+    if BELT:
+        glass_roof()
     loft([ends(-4.92,1.30,2.78,2.46),ends(-5.12,1.21,2.755,2.47),ends(-5.28,1.04,2.69,2.50),
           ends(-5.37,.86,2.61,2.53)],'Enamel',30)
     loft([ends(4.95,1.33,2.78,2.06),ends(5.14,1.30,2.755,2.06),ends(5.26,1.21,2.69,2.06),
@@ -158,14 +177,18 @@ def body():
     crisp(pod([(1.9,0,2.80,.40,.07),(2.15,0,2.85,.46,.11),(4.1,0,2.85,.46,.11),(4.35,0,2.81,.40,.08)],'Carbon'))
     for j in range(6):
         box((0,2.965,2.35+.3*j),(.74,.016,.13),'Alloy')
-    crisp(pod([(-3.0,.25,2.78,.42,.04),(-2.85,.25,2.80,.5,.07),(-1.75,.25,2.80,.5,.07),
+    if not BELT: crisp(pod([(-3.0,.25,2.78,.42,.04),(-2.85,.25,2.80,.5,.07),(-1.75,.25,2.80,.5,.07),
                (-1.6,.25,2.78,.42,.05)],'Carbon'))
     room()
 
 def room():
     """What one sees from within."""
-    box((0,2.291,.02),(2.52,.014,9.9),'Chalk')
-    for x in [-.75,.95]:
+    if BELT:
+        box((0,2.291,(OPEN_TO+4.97)/2),(2.52,.014,4.97-OPEN_TO),'Chalk')
+        box((0,2.291,(OPEN_TO-4.93)/2),(.78,.014,OPEN_TO+4.93),'Chalk')
+    else:
+        box((0,2.291,.02),(2.52,.014,9.9),'Chalk')
+    for x in [-.24,.24] if BELT else [-.75,.95]:
         box((x,2.279,.4),(.15,.03,8.4),'Warm')
         for i in [-1,1]:
             box((x+.095*i,2.282,.4),(.035,.03,8.46),'Alloy')
@@ -271,5 +294,5 @@ for name,build in [('Body',body),('Fore',lambda: leaves(-1)),('Aft',lambda: leav
     scene.collection.children[name].hide_render = name=='Far'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(
-    filepath=os.environ.get('COACH_BLEND',str(root/'tools/coachwork/Bus.blend')),compress=True)
+    filepath=os.environ.get('COACH_BLEND',str(root/'tools/coachwork'/('Belt.blend' if BELT else 'Bus.blend'))),compress=True)
 exec((root/'tools/coachwork/export.py').read_text())

@@ -35,14 +35,20 @@ const AFTER_THE_DOORS: float = 1.5
 
 const MARK: Color = Color("edac45")
 const OCHRE: Color = Color("b97a24")
+const PEARL: Color = Color("c9d2cf")
 const WARM: Color = Color("ffe2b8")
 
-const MODEL: PackedScene = preload("res://assets/vehicles/bus.glb")
+## One body in two dresses: the bus of the city, and the carriage round the island with glass over its front.
+const MODELS: Dictionary[Airway.Coach, PackedScene] = {
+	Airway.Coach.CITY: preload("res://assets/vehicles/bus.glb"), Airway.Coach.BELT: preload("res://assets/vehicles/belt.glb"),
+}
+const LIVERIES: Dictionary[Airway.Coach, Color] = {Airway.Coach.CITY: OCHRE, Airway.Coach.BELT: PEARL}
 ## Between the linings of its sides, its floor and its ceiling.
 const INSIDE: AABB = AABB(Vector3(-1.335, 0.0, -5.0), Vector3(2.67, CEILING, 10.1))
 ## How high the bars of light are, at the nose and at the stern (HoverFleet).
 const BARS_AT: Vector2 = Vector2(0.505, 0.565)
 
+var coach: Airway.Coach = Airway.Coach.CITY
 ## Every kind of seat has its own place to stand beside it.
 var benches: Array[Seats] = []
 var driver_seat: Seats
@@ -62,8 +68,9 @@ var _desk: Label3D
 static var _built: Dictionary[String, MassBuilder] = {}
 
 
-static func create() -> HoverBus:
+static func create(of_coach: Airway.Coach = Airway.Coach.CITY) -> HoverBus:
 	var bus := HoverBus.new()
+	bus.coach = of_coach
 	bus.room = AABB(
 			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH), Vector3(HALF_WIDTH * 2.0, CEILING, HALF_LENGTH * 2.0))
 	bus._add_model()
@@ -96,7 +103,7 @@ static func create() -> HoverBus:
 
 ## All of it closed, for where one is a few pixels long (AirTraffic).
 static func get_outline() -> Mesh:
-	var model := MODEL.instantiate()
+	var model := MODELS[Airway.Coach.CITY].instantiate()
 	var mesh := (model.get_node(^"Far") as MeshInstance3D).mesh
 	model.free()
 	return mesh
@@ -174,12 +181,12 @@ func has_floor_outside() -> bool:
 
 
 func _add_model() -> void:
-	var model := MODEL.instantiate()
+	var model := MODELS[coach].instantiate()
 	model.name = "Model"
 	model.get_node(^"Far").free()
 	add_child(model)
 	for part: MeshInstance3D in model.get_children():
-		HoverFleet.dress(part, OCHRE, AirTraffic.BUS_RANGE, INSIDE)
+		HoverFleet.dress(part, LIVERIES[coach], AirTraffic.BUS_RANGE, INSIDE)
 		part.visibility_range_end = DETAIL_RANGE
 	_leaves = [model.get_node(^"Fore"), model.get_node(^"Aft")]
 	_wheel = model.get_node(^"Wheel")

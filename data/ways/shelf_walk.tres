@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_6ut35"]
+
+[resource]
+script = ExtResource("1_6ut35")
+title = "OVER THE WALL"
+points = PackedVector3Array(1170.5946, 106, -149.16135, 1165.32, 106, -183.4216, 1159.8369, 106, -206.2314, 1152.5894, 106, -228.56076, 1143.4427, 106, -250.01625, 1131.4917, 106, -269.1097, 1116.0023, 106, -285.48526, 1097.8513, 106, -300.67706, 1079.5485, 106, -317.4771, 1064.6244, 106, -337.91068)
+half_width = 1.0
+lamp_step = inf

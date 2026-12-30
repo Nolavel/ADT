@@ -23,10 +23,15 @@ const HOUSES: int = 1 << 2
 const GROUND: int = 1 << 3
 ## Seen up to here from the nearest end of a group, metres, nearest first.
 const RANGES: Array[float] = [28.0, 90.0, 1100.0]
+## A group whose name begins so is a line of light along a street: from the sea one sees where it runs.
+const LINE: String = "line_"
+const LINE_RANGE: float = 9000.0
 ## The coarsest of them throws the shadow of all three, up to there.
 const SHADOW_RANGE: float = 180.0
 ## What is no higher than this throws none that anybody would miss.
 const THROWS_A_SHADOW: float = 3.0
+## The sun as mirrors bring it down.
+const BROUGHT_SUN: Vector3 = Vector3(1.0, 0.70, 0.38)
 const STEAM: Color = Color(0.52, 0.56, 0.58)
 const WARM_STEAM: Color = Color(1.0, 0.72, 0.46)
 
@@ -44,6 +49,8 @@ func _ready() -> void:
 	for entry: Array in [["paints", piece.paints], ["finish", piece.finish], ["warm_top", piece.warm_top], ["cold_top", piece.cold_top],
 			["shines", piece.shines], ["grain", GRAIN], ["cells", CELLS]]:
 		_material.set_shader_parameter(entry[0], entry[1])
+	if piece.is_sunny:
+		_material.set_shader_parameter("brought_sun", BROUGHT_SUN)
 	for group in piece.groups.size():
 		_put_up(group)
 	for i in piece.steams.size():
@@ -59,21 +66,24 @@ func _ready() -> void:
 
 func _put_up(group: int) -> void:
 	var mirrored := _find_shines(piece.meshes[group * 3].get_aabb())
+	## The engine measures from the middle of what is seen: with one middle for all three none leaves before the next has come.
+	## No margins either: whoever arrives within one, by tube or by loading, would see neither of the two.
+	var bounds := piece.meshes[group * 3].get_aabb().merge(piece.meshes[group * 3 + 1].get_aabb()) if piece.meshes[group * 3 + 1].get_surface_count() > 0 \
+			else piece.meshes[group * 3].get_aabb()
+	var reach := bounds.size.length() * 0.5
 	for detail in 3:
 		var mesh := piece.meshes[group * 3 + detail]
 		if mesh.get_surface_count() == 0:
 			continue
-		var reach := mesh.get_aabb().size.length() * 0.5
 		var part := _show("%s_%d" % [piece.groups[group], detail], mesh, GROUND if piece.lit.has(group) else HOUSES)
+		part.custom_aabb = bounds
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.set_instance_shader_parameter("mirrored", mirrored[0])
 		part.set_instance_shader_parameter("mirrored_too", mirrored[1])
 		if detail > 0:
 			part.visibility_range_begin = RANGES[detail - 1] + reach
-			part.visibility_range_begin_margin = 3.0
 			part.add_to_group(STAND_IN)
-		part.visibility_range_end = RANGES[detail] + reach
-		part.visibility_range_end_margin = 3.0
+		part.visibility_range_end = (LINE_RANGE if detail == 2 and piece.groups[group].begins_with(LINE) else RANGES[detail]) + reach
 		if detail == 2 and mesh.get_aabb().size.y > THROWS_A_SHADOW:
 			var shade := _show("%s_shade" % piece.groups[group], mesh, HOUSES)
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -104,6 +114,7 @@ func _put_up_shaft(place: Transform3D, size: Vector3) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = CONE
 	material.set_shader_parameter("long", size.x)
+	material.set_shader_parameter("is_sunny", piece.is_sunny)
 	cone.material = material
 	var shaft := MeshInstance3D.new()
 	shaft.name = "Shaft"

@@ -10,6 +10,7 @@ extends SceneTree
 const BUILD: String = "res://tools/street_kit/build/%s/"
 const KINDS: Dictionary[String, DeckPlates.Kind] = {
 	"stone": DeckPlates.Kind.SQUARE, "arcade": DeckPlates.Kind.SQUARE, "steel": DeckPlates.Kind.BRIDGE,
+	"pad": DeckPlates.Kind.PAD,
 }
 
 
@@ -31,13 +32,15 @@ func _pack(title: String) -> void:
 		piece.paints.append(Vector4(colour[0], colour[1], colour[2], paint.rust))
 		piece.finish.append(Vector4(paint.kind, paint.rough, paint.metal, paint.power))
 	piece.warm_top = about.warm_top
+	piece.is_sunny = about.get("sunny", false)
 	piece.cold_top = about.cold_top
 	var triangles := PackedInt32Array([0, 0, 0])
 	for group: String in about.groups:
 		piece.groups.append(group)
 		for detail in 3:
 			var mesh := _read(from + "%s_%d.bin" % [group, detail])
-			triangles[detail] += mesh.surface_get_array_index_len(0) / 3
+			if mesh.get_surface_count() > 0:
+				triangles[detail] += mesh.surface_get_array_index_len(0) / 3
 			piece.meshes.append(mesh)
 	for group: String in about.lit:
 		piece.lit.append(piece.groups.find(group))
@@ -131,6 +134,9 @@ func _read(path: String) -> ArrayMesh:
 	var file := FileAccess.open(path, FileAccess.READ)
 	var corners := file.get_32()
 	var indices := file.get_32()
+	## Nothing of it is thick enough to be seen from there.
+	if corners == 0:
+		return ArrayMesh.new()
 	var points := file.get_buffer(corners * 12).to_vector3_array()
 	var normals := file.get_buffer(corners * 12).to_vector3_array()
 	var light := file.get_buffer(corners * 4)
