@@ -291,11 +291,40 @@ for i in range(8):
     box('Cross rib',(0,-.061,.032-i*.008),(.141,.004,.0035),steel,.0016,pitch_axis)
 box('Centre latch',(0,-.065,.004),(.043,.006,.039),crash,.002,pitch_axis)
 label('P / O',(0,-.069,.005),.0094,paper,pitch_axis)
+
+def contoured_grip(hand, sign, rail=False):
+    """Profile in physical mm, measured across the driver's curled digits."""
+    hand.scale = (.68,.66,.9)
+    core = pivot('Grip core', (sign*.004/.68,-.003/.66,0),hand)
+    core.scale = (1/.68,1/.66,1/.9)
+    profile = [(9,-7),(16,-7),(16.5,0),(16.5,16),(19.5,25),(23.1,36),
+               (24.8,49),(24.8,57),(22.8,67),(21.7,77),(21.7,84),(23,91)]
+    if rail:
+        profile += [(21,97),(15,105),(9,106)]
+    else:
+        profile += [(25,103),(25,114),(9,114)]
+    turn('Palm sleeve', [(r*.001,z*.001) for r,z in profile], rubber,core,n=40)
+    drum('Grip spindle',(0,0,.041),.011,.132 if rail else .165,steel,core,edge=.001)
+    drum('Ferrule',(0,0,-.009),.016,.008,copper,core,edge=.001)
+    if rail:
+        drum('End stop',(0,0,.104),.015,.008,steel,core,edge=.003)
+        return
+    drum('Switch bezel',(0,0,.114),.026,.008,steel,core,edge=.002)
+    box('Thumb guard',(0,.004,.127),(.058,.048,.033),enamel,.012,core)
+    box('Rocker',(sign*.010,.004,.144),(.025,.034,.009),grip,.004,core)
+    for j in range(5):
+        box('Knurl',(sign*.010,-.009+j*.006,.149),(.021,.0018,.0014),steel,.0006,core)
+    drum('Thumb',(sign*-.014,-.003,.145),.009,.009,red if sign==1 else warm,core,zero,.002)
+    label('TRIM' if sign<0 else 'VECT',(0,-.0204,.129),.0066,paper,core)
+    box('LED',(0,-.0205,.122),(.012,.001,.002),amber if sign==1 else mint,.0004,core)
+
+
 for sign in [-1,1]:
     hand = pivot('Grip',(.109*sign,0,.024),pitch_axis,(-.409,sign*.164,0))
-    box('Heel',(0,0,.023),(.079,.078,.123),bakelite,.027,hand)
     if driver_take:
-        hand.scale = (.68,.66,.9)
+        contoured_grip(hand,sign)
+        continue
+    box('Heel',(0,0,.023),(.079,.078,.123),bakelite,.027,hand)
     box('Palm',(0,.007,.073),(.071,.071,.149),grip,.029,hand)
     box('Thumb guard',(0,-.014,.127),(.096,.082,.067),enamel,.022,hand)
     box('Escutcheon',(0,-.012,.115),(.097,.083,.011),steel,.005,hand)
@@ -317,10 +346,7 @@ for sign in [-1,1]:
                         (side*.035,-.05,.148)]],.0022,copper,hand)
     rubs(hand,sign*-.011,-.0552,.144,.034,19,copper)
     rubs(hand,.001,-.0603,.093,.034,8,warm)
-    if driver_take:
-        box('Trigger',(0,.04,.119),(.039,.014,.04),steel,.006,hand,(.215,0,0))
-    else:
-        box('Trigger',(0,.048,.101),(.039,.027,.05),steel,.008,hand,(.215,0,0))
+    box('Trigger',(0,.048,.101),(.039,.027,.05),steel,.008,hand,(.215,0,0))
 motion(yoke,1,[(1,0),(120,0),(158,11),(198,0),(240,0)])
 motion(pitch_axis,0,[(f,deg*.29) for f,deg in pitch])
 

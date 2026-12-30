@@ -182,18 +182,19 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-21 two-seat coupe
+## pipilazio ordinata PO-22 two-seat coupe
 
 Build the parked take with Blender 4.3.2 from the project root. Use an output
 directory outside Godot's import tree. The first two commands create the same
 `Press.blend` as PO-20 and can be skipped if you already have it.
 
 ```sh
-export OUT="$PWD/../PO21"
+export OUT="$PWD/../PO22"
 VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
 DRIVER=1 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
-blender -b "$OUT/PO21.blend" --python-exit-code 1 -P tools/coachwork/check_driver.py
+godot --headless --script "$PWD/tools/coachwork/dock_probe.gd"
+blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_driver.py
 ```
 
 `driver_skin.py` reads the current `man_hood` near mesh, UVs, skin weights,
@@ -208,35 +209,72 @@ from `docs/CREDITS.md`. No external resources are needed for playback.
 `Reference holdall` hierarchy to inspect the lining, tie-downs and scuff strips.
 The four wheelhouses gain fixed ribs, guards and paired return lines. The lift
 units stay at the parked angle. The heavier tread spars fold below the recessed
-floor. For this flat-dock trial the parked origin is 300 mm above the deck,
+floor. For this parked trial the parked origin is 300 mm above the deck,
 120 mm below the Blackrock ride height. The car is stationary during the take.
 Hide a `Trunnion` hierarchy to inspect its fixed liner. The guards follow the
 bore, 34 mm below the bearing axis. The bay check encloses the duct and fork
 in a sphere about the trunnion, measures its distance to the fixed trim and
 rejects trim that intersects the body shell.
 
-`driver_pose.py` solves limbs at their bind lengths against ankle and hand targets.
-`boarding.py` bakes the pose and retimes the left leaf, pawl and step. The right
-door stays shut. At 24 fps, check the reader at frame 8, step at 61, right leg in at
-83, seat at 123 and grip from 142 to 284. The yoke retracts 179 mm for knee room.
-Watch roll and pitch at 199 and 218. The inside release at 241 requires no scan.
-The leaf clears at 276. The driver steps down, turns away and is clear at 425.
-Use the Bench, Hands and Inboard cameras or scrub the armature action.
+The front trunnions sit 16 mm farther out on each side. The minimum distance
+from the rotating envelope to the fixed bay trim is 20.00 mm in front and
+39.42 mm at the rear. This bound covers rotation about the modelled axes.
+It does not measure structural deflection or the clearances inside a bearing.
 
-`check_driver.py` evaluates all 425 integer frames. It tests the clothed mesh
-against rigid assemblies, records soft seat contact and separates hand contact
-with the yoke and footwear contact with supports. It checks the gaze trial, door
-angles, stationary waiting capsule, step sweep, boot height over the threshold,
-wrist attachment and sampled views of the main display and left gauges. Distances
-are sampled from skinned vertices. They are specific to this outfit and pose.
-The clearance buck in the older PO-20 checks uses a different measurement.
+`driver_pose.py` solves the limbs at bind length. `boarding.py` bakes a 24 fps
+take with the left leaf, step, catch, sliding handrail and retracting yoke.
+Use the Transfer, Support, Grip detail and Inboard cameras to inspect the motion.
 
-This is a Blender motion study. No runtime swap, payment change, flight model,
-cloth simulation or finger pressure simulation. Before wiring it to HoverCar,
-test an actual dock and both exits, including blocked routes, a passenger and
-different equipment. Keep the door open until the moving body clears it.
-Resolve a free landing point outside the door sweep. Never copy Blackrock's
-1.55 m exit distance. Keep the existing driver transaction and seat ownership.
+| Frame | Contact to inspect |
+|---|---|
+| 8, 42 | Eye read, then clear door |
+| 47–61 | Right heel lifts, weight moves to the left boot and hand |
+| 61–98 | Wrist stays on the deployed rail as the right knee clears the sill |
+| 123 | Cushion takes the load |
+| 142–284 | Both hands follow the grips through roll and pitch at 199 and 218 |
+| 241, 276 | Inside release without a scan, then clear door |
+| 331–368 | Left hand steadies the driver while the right boot returns to the pier |
+| 425 | Driver outside the leaf sweep, catch closed |
+
+`check_driver.py` tests the reopened skin on all 425 integer frames. A wrist
+target alone cannot catch fingertips inside the handle. All palm and finger
+triangles count against the rail and yoke, including during grasp and release.
+The six contact transitions also get 342 intermediate poses at 96 Hz.
+Only seat padding, sole supports and the two soft pouch interfaces have contact
+exceptions. A rigid 320 × 140 × 400 mm pack behind the upper chest strikes the
+backrest and pan. It is a negative control. The take shows the front pouch
+throughout. There is no simulated stowing action, pressure or cloth dynamics.
+
+### Replaying the pier tests
+
+Use a warmed Godot 4.8 project and run `dock_probe.gd` before the Blender
+check. Inspect the log for errors and the three stop names. The probe exports
+nearby static FLOOR and WALL shapes in the local berth frame to
+`$OUT/landings.json`. Without this file only the coupe tests run.
+
+The car faces back along the route so the left door opens onto the pier. Use
+the 4.40 m bus centreline, with the coupe origin 300 mm above the ray hit.
+The stage depicts the edge of Dry Dock. The same take is tested against each
+captured berth. The first slot at Maruyama South also brings a post into the
+test. Open Bay's floor sits 10 mm below its nominal stop origin.
+
+| Local fixture | Slot along dock (m) | Measured world floor (m) |
+|---|---:|---:|
+| B1 Dry Dock 7 | +0.95 | 113.165 |
+| B2 Open Bay 3 | +0.95 | 82.490 |
+| B3 Maruyama South 3 | −3.70 | 1547.500 |
+
+`landing.py` checks the motion against each berth with the gate collider disabled
+and casts down from every sole vertex within 12 mm of the deck. On the two
+raised docks a replay with the closed barrier must detect interference on
+entry and exit. Results apply to this alignment, outfit and left-side take.
+These are bus berths. The probe grants no access to them in gameplay.
+
+Before integration, test a passenger, moving obstacles, variable parking
+transforms and a way to stow a pack in the luggage well. The runtime needs a
+free landing outside the sweep and must hold the door while the player is in
+the aperture. Keep Blackrock's seat ownership, payment and exit distances
+separate. No changes to the live vehicle, player or transit logic.
 
 ## pipilazio ordinata PO-20 coupe study (archived 2+2 layout)
 

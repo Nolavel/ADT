@@ -47,50 +47,57 @@ BODY = [
  (1,-2.110,-.408,.594,-83,-95,-2,-118,-22),
  (12,-2.110,-.408,.594,-83,-95,-2,-118,-22),
  (27,-2.036,-.369,.576,-82,-81,-3,-66,4),
+ (34,-1.990,-.353,.558,-80,-75,-4,-62,-4),
  (40,-1.922,-.329,.565,-77,-72,-5,-61,-12),
  (50,-1.620,-.218,.530,-71,-66,-13,-58,-22),
- (61,-1.375,-.16,.55,-64,-61,-22,-53,-26),
- (72,-1.215,-.18,.578,-35,-63,-35,-44,-36),
- (81,-1.062,-.196,.559,-15,-66,-50,-45,-47),
- (90,-.864,-.199,.551,-6,-63,-52,-36,-41),
- (99,-.652,-.164,.530,2,-48,-47,-28,-36),
- (108,-.491,-.128,.442,10,-34,-38,-14,-31),
- (116,-.381,-.101,.362,7,-15,-24,-8,-26),
- (123,-.365,-.117,.324,0,-4,-5,-6,-27),
+ (57,-1.445,-.166,.525,-66,-62,-17,-55,-24),
+ (61,-1.358,-.130,.522,-62,-62,-23,-52,-27),
+ (68,-1.248,-.107,.610,-43,-54,-29,-40,-33),
+ (74,-1.200,-.150,.625,-25,-39,-27,-34,-34),
+ (81,-1.062,-.235,.577,-12,-25,-35,-27,-37),
+ (88,-.918,-.251,.531,-6,-40,-52,-31,-49),
+ (94,-.765,-.224,.525,3,-36,-52,-32,-48),
+ (100,-.615,-.205,.487,9,-28,-49,-31,-46),
+ (108,-.476,-.147,.422,11,-22,-39,-19,-38),
+ (115,-.391,-.113,.364,8,-16,-27,-9,-32),
+ (120,-.367,-.112,.329,5,-12,-21,-5,-28),
+ (125,-.365,-.119,.321,0,-4,2,-6,-21),
+ (131,-.365,-.119,.336,0,-2,12,-4,-13),
  (138,-.365,-.117,.333,0,0,17,0,-6),
  (150,-.365,-.117,.337,0,0,20,0,-3),
 ]
 # Ankle position, boot yaw, toe pitch and knee yaw.
 SOLE_L = [
  (1,-2.113,-.267,-.197,-79,0,-75),
- (30,-2.113,-.267,-.197,-79,0,-75),
- (35,-1.93,-.181,-.138,-75,6,-62),
- (40,-1.761,-.124,-.197,-62,0,-57),
+ (34,-2.113,-.267,-.197,-79,0,-75),
+ (38,-1.93,-.181,-.138,-75,6,-62),
+ (42,-1.761,-.124,-.197,-62,0,-57),
  (48,-1.761,-.124,-.197,-62,0,-57),
  (55,-1.513,-.052,.156,-50,3,-50),
  (61,-1.210,.012,.103,-24,0,-34),
  (92,-1.210,.012,.103,-24,0,-33),
- (98,-1.199,.088,.316,-15,0,-18),
- (102,-1.027,.135,.525,-10,0,3),
- (109,-.782,.142,.52,-3,0,11),
- (116,-.535,.238,.443,1,4,11),
- (122,-.471,.394,.334,0,10,11),
+ (98,-1.199,.088,.316,-7,0,-18),
+ (102,-1.027,.135,.525,11,0,3),
+ (109,-.782,.142,.536,20,0,11),
+ (116,-.535,.238,.454,17,4,11),
+ (122,-.471,.394,.334,12,10,11),
  (139,-.490,.514,.286,0,14,8),
 ]
 SOLE_R = [
  (1,-2.089,-.530,-.197,-94,0,-98),
  (21,-2.089,-.530,-.197,-94,0,-98),
  (28,-1.936,-.498,-.142,-90,6,-91),
- (34,-1.777,-.406,-.197,-84,0,-82),
- (43,-1.777,-.406,-.197,-84,0,-82),
- (47,-1.647,-.354,-.149,-78,6,-80),
- (51,-1.520,-.280,-.197,-76,0,-78),
- (61,-1.520,-.280,-.197,-76,0,-78),
- (67,-1.444,-.482,.238,-63,-5,-76),
- (72,-1.148,-.511,.553,-65,2,-62),
- (77,-.777,-.344,.565,-50,4,-54),
- (82,-.572,-.082,.514,-12,1,-42),
- (87,-.473,.212,.385,0,4,-28),
+ (34,-1.770,-.388,-.197,-76,0,-88),
+ (47,-1.770,-.388,-.197,-76,0,-79),
+ (51,-1.759,-.385,-.1825,-76,-6,-78),
+ (56,-1.731,-.378,-.145,-76,-18,-78),
+ (61,-1.703,-.371,-.1169,-76,-28,-78),
+ (66,-1.466,-.466,.116,-66,4,-78),
+ (70,-1.237,-.572,.343,-66,5,-77),
+ (74,-.932,-.405,.554,-53,4,-70),
+ (78,-.683,-.174,.550,-34,1,-65),
+ (82,-.521,.014,.458,-12,1,-60),
+ (87,-.468,.219,.373,0,4,-55),
  (92,-.381,.289,.263,0,6,-25),
  (106,-.381,.289,.263,0,6,-21),
  (114,-.248,.390,.302,0,8,-14),
@@ -100,16 +107,22 @@ SOLE_R = [
 # Free wrist paths. The right hand goes in first. Blend to each moving grip.
 LEFT = [
  (1,-2.090,-.121,.590), (31,-1.902,-.079,.596),
- (49,-1.323,.102,.755), (62,-.859,.275,.899),
- (83,-.87,.292,.931), (96,-.918,.298,1.07),
- (108,-.872,.273,1.04), (119,-.777,.188,.936),
+ (49,-1.323,.102,.755),(57,-1.106,.340,.948),
+ (61,-.995,.445,.939),(67,-.965,.477,.898),
+ (97,-.965,.477,.898),(105,-.925,.310,1.041),
+ (110,-.869,.221,1.018), (119,-.720,.188,.936),
  (129,-.640,.056,.818), (138,-.565,.025,.778)]
 RIGHT = [
  (1,-2.051,-.675,.608),(31,-1.705,-.565,.632),
  (49,-1.295,-.396,.635),(62,-.818,-.33,.727),
- (72,-.73,-.23,.986),(79,-.504,-.186,.982),(89,-.176,-.149,.722),
- (104,-.079,-.072,.651),(113,-.097,.049,.644),
+ (72,-.593,-.181,.972),(79,-.368,-.079,.948),(89,-.142,-.070,.748),
+ (104,-.052,.068,.664),(113,-.097,.049,.644),
  (128,-.126,.073,.723),(135,-.112,-.006,.805)]
+
+
+# The transverse slide locks to the fascia before the first foot leaves the dock.
+# Local grip axes point down, inboard and aft respectively.
+RAIL = Matrix(((0,.66,0,-.866),(0,0,-.90,.548),(-.68,0,0,.80),(0,0,0,1)))
 
 
 class Driver:
@@ -147,21 +160,48 @@ class Driver:
             # scanner at the end of the exit, without requesting access.
             yaw += track(f,[(260,0),(294,24),(322,7),(339,0),(372,19),(401,13),(425,38)])[0]
             nod += track(f,[(260,0),(285,-8),(311,0),(380,0),(403,3),(425,22)])[0]
+        roll = track(t,[(36,0),(48,-3),(56,-5),(62,2),(69,6),(81,1),
+                        (91,-3),(97,-5),(111,3),(123,1),(134,0)])[0]
+        if f>280:
+            # Lean out to find the support before lifting off the squab.
+            x += track(t,[(69,0),(92,-.012),(109,-.017),(120,0)])[0]
+            lean += track(t,[(50,0),(71,3),(86,0),(113,-4),(120,0),(138,0)])[0]
         pos = V((x,y,z))
-        q['Hips'] = turn(Z,hips) @ turn(X,lean*.37)
+        q['Hips'] = turn(Z,hips) @ turn(Y,roll) @ turn(X,lean*.37)
         q['Spine'] = turn(Z,(hips+body)/2) @ turn(X,lean*.90)
-        q['Chest'] = q['UpperChest'] = turn(Z,body) @ turn(X,lean*1.09)
+        q['Chest'] = q['UpperChest'] = turn(Z,body) @ turn(Y,-roll*.82) @ turn(X,lean*1.09)
         q['Neck'] = turn(Z,(yaw+body)/2) @ turn(X,(lean+nod)*.5)
         q['Head'] = turn(Z,yaw) @ turn(X,nod)
         chest = pos.copy()
         for a,b in [('Hips','Spine'),('Spine','Chest'),('Chest','UpperChest')]:
             chest += q[a] @ (rest[b]-rest[a])
+        self.mount = Matrix.Translation(chest) @ q['UpperChest'].to_matrix().to_4x4()
         for sign,prefix,feet,wrist in [(-1,'Left',SOLE_L,LEFT),(1,'Right',SOLE_R,RIGHT)]:
-            foot = track(t,feet)
+            foot = list(track(t,feet))
+            if sign>0 and 47<t<=61:
+                # Roll about the ball, then the toe. The lowest point changes
+                # as the rigid sole tips, even with the tip held still in XY.
+                rocking = turn(X,foot[4])
+                contacts = [V((0,-.0214,-.1024)), V((0,.1643,-.100)), V((0,.2098,-.0943))]
+                foot[2] = -.29855 - min((rocking @ v).z for v in contacts)
+                shift = turn(Z,foot[3]) @ (contacts[-1] - rocking @ contacts[-1])
+                foot[0],foot[1] = -1.770+shift.x, -.388+shift.y
             origin = pos+q['Hips'] @ (rest[prefix+'UpperLeg']-rest['Hips'])
-            knee = turn(Z,foot[5])
+            spread = (track(t,[(91,0),(99,17),(109,29),(118,21),(133,0)])[0] if sign<0
+                      else track(t,[(87,0),(95,-18),(106,-10),(118,0)])[0])
+            knee = turn(Z,foot[5]+spread)
+            pole = knee@Y + Z*track(t,[(55,.05),(72,.47),(96,.93),(109,1.8),(126,3)])[0]
+            # Turn the knee about the hip-to-ankle line. Preserve the limb
+            # lengths while clearing the other leg and the chest pouch.
+            if sign<0:
+                bend = track(t, [(89,0),(96,-10),(102,-29),(110,-34),(117,-32),
+                                 (121,-30),(124,-20),(130,0)])[0]
+            else:
+                bend = track(t, [(64,0),(71,25),(75,47),(81,27),(85,23),(91,21),
+                                 (98,26),(106,30),(112,35),(118,30),(126,0)])[0]
+            pole = turn((V(foot[:3])-origin).normalized(),bend) @ pole
             self.chain([prefix+k for k in ('UpperLeg','LowerLeg','Foot')],
-                       origin,V(foot[:3]),knee@Y + Z*track(t,[(55,.05),(72,.47),(96,.93),(109,1.8),(126,3)])[0],X,knee@X,prefix+' ankle')
+                       origin,V(foot[:3]),pole,X,knee@X,prefix+' ankle')
             q[prefix+'Foot'] = turn(Z,foot[3]) @ turn(X,foot[4]) @ turn(Z,14*sign)
 
             # Shoulder girdle, elbow pole and palm. Use the original phalanges.
@@ -170,21 +210,37 @@ class Driver:
             q[prefix+'Shoulder'] = clavicle
             start = chest+q['UpperChest']@(rest[prefix+'Shoulder']-rest['UpperChest'])
             start += clavicle@(rest[prefix+'UpperArm']-rest[prefix+'Shoulder'])
-            g = grips[sign]
-            grip = track(t,[(126 if sign==1 else 129,0),(142,1)])[0]
+            support = sign<0 and t<119
+            if support:
+                g = RAIL
+                grip = track(t,[(55,0),(61,1),(98,1),(108,0)])[0]
+                align = track(t,[(46,0),(58,1),(101,1),(114,0)])[0]
+                curl = track(t,[(56,0),(61,1),(98,1),(103,0)])[0]
+            else:
+                g = grips[sign]
+                delay = 0 if sign>0 else 2
+                grip = track(t-delay,[(127,0),(140,1)])[0]
+                align = track(t-delay,[(118,0),(131,1)])[0]
+                curl = track(t-delay,[(135,0),(140,1)])[0]
             wrist_pos = V(track(t,wrist)).lerp(g @ V((sign*.089,-.116,.065)),grip)
+            if support:
+                # Clear the near side of the sleeve with the little finger
+                # between the sampled poses. Settle before the push-off.
+                wrist_pos.z += track(t,[(55,0),(58,.015),(59,.017),(60,.010),(61,0)])[0]
             limb = [prefix+k for k in ('UpperArm','LowerArm','Hand')]
             rotor = turn(Z,body)
             pole = rotor @ V((sign*.52,-.72,-1.02))
             if sign == 1:
-                pole = pole.lerp(V((.48,-.26,.85)),track(t,[(60,0),(69,1),(79,1),(90,0)])[0])
+                lift = V(track(t, [(54,.05,-.78,-1),(63,.44,-1,-.39),(70,.45,-1,.20),
+                                   (77,.56,-.72,.65),(86,.39,-.85,-.59),(98,.66,-.62,-.94)]))
+                pole = pole.lerp(lift,track(t,[(50,0),(60,1),(90,1),(99,0)])[0])
             self.chain(limb,start,wrist_pos,pole,X,rotor@X,prefix+' wrist')
             hand = prefix+'Hand'
             axis = rest[prefix+'MiddleProximal']-rest[hand]
             upper = rest[prefix+'IndexProximal']-rest[prefix+'LittleProximal']
             free = swing(axis,upper,rotor@V((sign*.015,.33,-1)),rotor@Y)
             hold = g.to_quaternion() @ swing(axis,upper,Y,Z)
-            q[hand] = free.slerp(hold,grip)
+            q[hand] = free.slerp(hold,align)
             # Each fingertip closes at a different radius. Oppose the thumb
             # across the pad instead of driving it through the switch casing.
             world = g.to_quaternion()
@@ -193,8 +249,9 @@ class Driver:
                 segments = ['Metacarpal','Proximal','Distal'] if name=='Thumb' else [
                     'Proximal','Intermediate','Distal']
                 for suffix,angle in zip(segments,angles):
-                    closed = world @ turn(Z,sign*angle) @ world.inverted() @ hold
-                    q[prefix+name+suffix] = free.slerp(closed,grip)
+                    amount = align if name == 'Thumb' else curl
+                    close = world @ turn(Z,sign*angle*amount) @ world.inverted()
+                    q[prefix+name+suffix] = close @ q[hand]
         return pos-rest['Hips']
 
     def bake(self, frame_no, offset):
@@ -213,7 +270,7 @@ class Driver:
     def finish(self):
         import bpy
         self.rig.animation_data_create()
-        action = bpy.data.actions.new('PO21 | Board, steer and disembark')
+        action = bpy.data.actions.new('PO22 | Board, steer and disembark')
         self.rig.animation_data.action = action
         for (name,attr), keys in self.samples.items():
             path = self.rig.pose.bones[name].path_from_id(attr)
