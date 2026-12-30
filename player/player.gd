@@ -428,7 +428,7 @@ func _ready() -> void:
 	## No loop and no guard flag: set_stance() returns early on an unchanged
 	## value and holster() returns early with empty hands, so
 	## PEACE -> holster -> set_stance(PEACE) dies on the second hop.
-	InputSystems.draw_holster_pressed.connect(_on_draw_holster_pressed)
+	InputSystems.draw_holster_released.connect(_on_draw_holster_released)
 	InputSystems.weapon_reload_pressed.connect(_on_weapon_reload_pressed)
 	PlayerState.stance_changed.connect(_on_stance_changed_for_equipment)
 	if _equipment:
@@ -934,6 +934,16 @@ func _on_destination_reached() -> void:
 ## lets the player make it; a hierarchy in code would only have to be
 ## renegotiated with every third item. A real selection UI is still H6+'s
 ## problem, but this key is no longer lying about being one.
+## Quick tap on [Tab] (< QuickWheel.HOLD_OPEN_TIME) keeps instant draw/holster
+## cycling; longer holds belong to QuickWheel, which commits on the same release.
+func _on_draw_holster_released(duration: float) -> void:
+	if duration >= QuickWheel.HOLD_OPEN_TIME:
+		return
+	if InputSystems.has_ui_overlay():
+		return
+	_on_draw_holster_pressed()
+
+
 func _on_draw_holster_pressed() -> void:
 	if _equipment == null or PlayerState.mode != PlayerState.Mode.ON_FOOT:
 		return

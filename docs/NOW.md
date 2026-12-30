@@ -1,8 +1,8 @@
 # NOW
-Last updated: 2026-12-30 (`main`: UI/Votive + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `shelf-air` + `codex/ordinata-transfer`)
+Last updated: 2026-12-30 (`main`: UI/Votive + `QuickWheel` + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `weak-machine` + `codex/ordinata-transfer`)
 
 ## Current task
-**UI, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment (machines, pickups, static benches) landed & verified (`0` errors).
+**UI, QuickWheel, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + elastic 2-tier Hold-`[Tab]` `QuickWheel` (`0.25×` slow-mo) + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment landed & verified (`0` errors).
 pipilazio ordinata PO-22 is an offline two-seat coupe test. The driver boards with a chest pouch, braces on a sliding handle and returns to the pier. See `tools/coachwork/README.md` for the three dock fixtures and the backpack conflict. Blackrock stays live. Still open for the coupe are baggage handling, passenger access and a runtime interlock for obstructed landings.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`, `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops, taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
 greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line**: the first

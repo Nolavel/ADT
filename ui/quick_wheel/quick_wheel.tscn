@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/quick_wheel/quick_wheel.gd" id="1_qw"]
+[ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="2_blot"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qw_ink"]
+shader = ExtResource("2_blot")
+shader_parameter/progress = 0.0
+shader_parameter/stagger = 0.28
+shader_parameter/entrance_seed = 77.0
+shader_parameter/blob_color = Color(0.014, 0.011, 0.008, 0.86)
+shader_parameter/hurt_tint = Color(0.16, 0.025, 0.018, 0.95)
+shader_parameter/hurt_mix = 0.0
+shader_parameter/impact_pulse = 0.0
+shader_parameter/radius_scale = 0.78
+shader_parameter/edge_ragged = 0.058
+shader_parameter/warp_scale = 4.2
+shader_parameter/rect_size = Vector2(880, 880)
+
+[node name="QuickWheel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_qw")
+
+[node name="InkBackdrop" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_qw_ink")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -440.0
+offset_top = -440.0
+offset_right = 440.0
+offset_bottom = 440.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WheelDraw" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
