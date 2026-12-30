@@ -63,6 +63,35 @@ func eat(worth: float = INF) -> void:
 	ate.emit()
 
 
+## Stimulant or drink relief: rolls back accumulated fatigue hours without skipping clock time.
+func rest(worth: float) -> void:
+	if worth <= 0.0:
+		return
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - worth, 0.0))
+	ate.emit()
+
+
+## Applies a consumable ItemResource's physiological effects to the owning actor.
+func consume_item(item: ItemResource, owner_node: Node = null) -> bool:
+	if item == null or item.consume_verb.is_empty():
+		return false
+	if item.food_restore_hours > 0.0:
+		eat(item.food_restore_hours)
+	if item.rest_restore_hours > 0.0:
+		rest(item.rest_restore_hours)
+	var actor: Node = owner_node if owner_node != null else get_parent()
+	if actor != null:
+		if item.stamina_restore > 0.0:
+			var stam := actor.get_node_or_null(^"StaminaComponent") as StaminaComponent
+			if stam != null:
+				stam.restore_stamina(item.stamina_restore)
+		if item.health_restore > 0.0:
+			var hp := actor.get_node_or_null(^"HealthComponent") as HealthComponent
+			if hp != null:
+				hp.heal(item.health_restore)
+	return true
+
+
 ## The clock has been put forward by so many hours, spent asleep.
 func sleep(hours: float) -> void:
 	_counted = _clock.total_game_hours
