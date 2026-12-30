@@ -16,6 +16,16 @@ const LOOK_TICKS: int = 4
 @export var reach: float = 1.1
 @export var hold_time: float = 0.45
 @export var prompt_label: String = ""
+## Optional GTA-style standing offset (local to HoldSpot) where the character
+## should walk and face this spot before `used` fires. ZERO disables directional
+## offset alignment unless `align_face_only` is true.
+@export var align_stand_offset: Vector3 = Vector3.ZERO
+## For omni-directional spots (e.g. searching a body on the ground): step to
+## `align_radius` on the player's side and face the spot before `used` fires.
+@export var align_face_only: bool = false
+@export var align_radius: float = 0.72
+## Automatically plays the appropriate reach gesture (`play_pickup_gesture`) once aligned.
+@export var play_gesture_on_use: bool = false
 
 ## Whether there is anything to do here at the moment.
 var is_wanted: Callable = func() -> bool: return true
@@ -94,7 +104,42 @@ func on_interact_held(duration: float) -> void:
 		return
 	_spent = duration
 	_from = -1.0
-	used.emit(_player)
+	_fire_aligned(_player)
+
+
+func _fire_aligned(player: CharacterBody3D) -> void:
+	if not is_instance_valid(player):
+		return
+	var needs_align: bool = (align_stand_offset != Vector3.ZERO) or align_face_only
+	if not needs_align:
+		_emit_used(player)
+		return
+
+	var stand_world: Vector3
+	if align_stand_offset != Vector3.ZERO:
+		stand_world = to_global(align_stand_offset)
+	else:
+		var away := Vector3(player.global_position.x - global_position.x, 0.0, player.global_position.z - global_position.z)
+		var dir: Vector3 = away.normalized() if away.length_squared() > 0.0004 else Vector3.BACK
+		stand_world = global_position + dir * align_radius
+
+	var align: InteractAlign = InteractAlign.of(player)
+	if align == null:
+		_emit_used(player)
+		return
+	align.approach_and_do(stand_world, global_position, func() -> void:
+		if not is_inside_tree() or not is_instance_valid(player):
+			return
+		if not bool(is_wanted.call()):
+			return
+		_emit_used(player)
+	)
+
+
+func _emit_used(player: CharacterBody3D) -> void:
+	if play_gesture_on_use and player.has_method(&"play_pickup_gesture"):
+		player.call(&"play_pickup_gesture", global_position)
+	used.emit(player)
 
 
 func _begin(from: float) -> void:

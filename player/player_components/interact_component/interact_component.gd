@@ -482,15 +482,35 @@ func try_interact() -> void:
 	if not current_interactable:
 		return
 
-	## Already there — act now, with no walk and no delay. This is the path
-	## every interaction took before the approach existed, and the one it
-	## still takes whenever the player has done the positioning themselves.
-	if _flat_distance_to(current_interactable) <= pickup_distance:
+	var target: InteractableObject = current_interactable
+	if target.interaction_type == InteractableObject.InteractionType.VEHICLE:
 		_cancel_approach()
-		_perform_interaction(current_interactable)
+		_perform_interaction(target)
 		return
 
-	_begin_approach(current_interactable)
+	_cancel_approach()
+	var anchor := target.get_node_or_null(^"InteractAnchor") as InteractAnchor
+	if anchor != null:
+		anchor.align_player(player, func() -> void: _perform_interaction(target))
+		return
+
+	var align: InteractAlign = InteractAlign.of(player)
+	if align == null:
+		if _flat_distance_to(target) <= pickup_distance:
+			_perform_interaction(target)
+		else:
+			_begin_approach(target)
+		return
+
+	var from_obj: Vector3 = player.global_position - target.global_position
+	from_obj.y = 0.0
+	var stand_dist: float = minf(_flat_distance_to(target), pickup_distance * 0.72)
+	var dir: Vector3 = from_obj.normalized() if from_obj.length_squared() > 0.0004 else Vector3.BACK
+	var stand_pos: Vector3 = target.global_position + dir * maxf(stand_dist, 0.42)
+	align.approach_and_do(stand_pos, target.global_position, func() -> void:
+		if is_instance_valid(target):
+			_perform_interaction(target)
+	)
 
 
 ## What F actually does, once the character is in reach. Extracted from

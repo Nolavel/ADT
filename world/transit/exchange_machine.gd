@@ -34,8 +34,10 @@ func _ready() -> void:
 	add_child(_sign)
 	var slot := HoldSpot.new()
 	slot.position = Vector3(-0.2, 1.05, SIZE.z * 0.5 + 0.08)
-	slot.reach = 1.15
+	slot.reach = 1.45
 	slot.prompt_label = "TOKEN > EYE"
+	slot.align_stand_offset = Vector3(0.18, 0.0, 0.72)
+	slot.play_gesture_on_use = true
 	slot.is_wanted = func() -> bool:
 		var player := get_tree().get_first_node_in_group(&"player")
 		return (player.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.TOKEN) > 0

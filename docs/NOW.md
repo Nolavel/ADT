@@ -1,8 +1,8 @@
 # NOW
-Last updated: 2026-12-30 (`main`: UI/Votive + diegetic `VendingMachine` + `IrisScanEffectSystem` + `belt-six` + `codex/ordinata-driver`)
+Last updated: 2026-12-30 (`main`: UI/Votive + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `shelf-air` + `codex/ordinata-driver`)
 
 ## Current task
-**UI, Votive, Vending & Iris Scan (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu look-at-bay `VendingMachine` + universal `1.0 s` optical `IrisScanEffectSystem` (`PersonRig.EyeAnchor` + diffused `FaceLight`, all 8 `IrisAccess` city scanners, player & metro NPCs) landed & verified (`0` errors).
+**UI, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment (machines, pickups, static benches) landed & verified (`0` errors).
 pipilazio ordinata PO-21 has two seats and a luggage well. The dressed player boards, steers and steps back onto a flat dock in Blender (`tools/coachwork/README.md`). Blackrock stays live. The coupe still needs a runtime dock, door interlock, passenger and blocked-exit tests.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`, `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops, taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
 greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line**: the first

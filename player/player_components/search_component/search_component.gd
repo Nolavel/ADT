@@ -26,6 +26,8 @@ func _ready() -> void:
 	_spot.name = "Pocket"
 	_spot.reach = REACH
 	_spot.hold_time = HOLD
+	_spot.align_face_only = true
+	_spot.align_radius = 0.72
 	_spot.is_wanted = func() -> bool: return _can_be_searched(_body)
 	_spot.begun.connect(func(player: CharacterBody3D) -> void: player.play_pickup_gesture(_spot.global_position))
 	_spot.used.connect(_on_searched)
