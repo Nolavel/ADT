@@ -239,6 +239,7 @@ Use the Transfer, Support, Grip detail and Inboard cameras to inspect the motion
 `check_driver.py` tests the reopened skin on all 425 integer frames. A wrist
 target alone cannot catch fingertips inside the handle. All palm and finger
 triangles count against the rail and yoke, including during grasp and release.
+The six contact transitions also get 342 intermediate poses at 96 Hz.
 Only seat padding, sole supports and the two soft pouch interfaces have contact
 exceptions. A rigid 320 × 140 × 400 mm pack behind the upper chest strikes the
 backrest and pan. It is a negative control. The take shows the front pouch

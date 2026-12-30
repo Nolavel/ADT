@@ -216,7 +216,8 @@ one is how this file drifted four times.
   The coupe has two seats and a luggage well behind them. The PO-22 study
   uses a sliding handhold, a dressed driver with a front pouch and a retracting
   yoke. A rigid pack on the back conflicts with the seat. The optional Godot
-  probe captures static berth collisions for replay in Blender. Keep Blackrock's
+  probe captures static berth collisions for replay in Blender. The grip tests
+  include quarter frames during approach and release. Keep Blackrock's
   four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
   The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together

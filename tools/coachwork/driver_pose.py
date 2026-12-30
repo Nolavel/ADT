@@ -223,6 +223,10 @@ class Driver:
                 align = track(t-delay,[(118,0),(131,1)])[0]
                 curl = track(t-delay,[(135,0),(140,1)])[0]
             wrist_pos = V(track(t,wrist)).lerp(g @ V((sign*.089,-.116,.065)),grip)
+            if support:
+                # Clear the near side of the sleeve with the little finger
+                # between the sampled poses. Settle before the push-off.
+                wrist_pos.z += track(t,[(55,0),(58,.015),(59,.017),(60,.010),(61,0)])[0]
             limb = [prefix+k for k in ('UpperArm','LowerArm','Hand')]
             rotor = turn(Z,body)
             pole = rotor @ V((sign*.52,-.72,-1.02))

@@ -289,6 +289,22 @@ for f in range(1,scene.frame_end+1):
         print('Frame',f,'unexpected',list(hits)[:10],flush=True)
 
 
+# Catch a fingertip cutting through a curved grip between successive keys.
+# The held poses are rigid to the target. Sample each contact transition at 96 Hz.
+between = 0
+for begin,end in [(51,68),(94,113),(124,145),(281,302),(313,336),(362,375)]:
+    for f in range(begin,end):
+        for sub in (.25,.50,.75):
+            scene.frame_set(f,subframe=sub)
+            world,_ = geometry(driver)
+            between += 1
+            for pivot in (carriage,pitch):
+                a = parts[pivot]
+                for i,j in a.overlap(world,faces):
+                    hits[a.names[i],dominant[faces[j][0]]].add(f+sub)
+print('Additional rail and yoke transition poses',between,flush=True)
+
+
 def bounds(values):
     return round(1000*float(min(values)),3),round(1000*float(max(values)),3)
 
