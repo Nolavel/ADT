@@ -1,7 +1,7 @@
 # The belt: one street round the whole island
 
-Status: **approved by Stan on 2026-12-29. Step 1 stands: the ring is closed, plain**, the lived-in slope has the draft of the Shelf
-(`island_streets_plan.md`). The hover carriage and the ten places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
+Status: **approved by Stan on 2026-12-29. Steps 1 and 2 stand: the ring is closed, and four places are there as rough volumes**; the lived-in
+slope has the draft of the Shelf (`island_streets_plan.md`). The hover carriage and the other places are not built. Stan wanted the island girdled, not one piece after the other out of the same houses, and sent for
 references from landscape architects and futurists first.
 
 ![Map](concepts/island_streets/belt_map.jpg)
@@ -39,7 +39,13 @@ Metres run northwards from the terrace of Darwin's Gate. They are measured on `s
 
 1. **Done.** Close the ring: street, channel, line of light and parapet for all 7.7 km, plain, so that one can go round. 300 stretches of
    24 m in 19 pieces, never steeper than 4.5 %, `belt_fit.py`, `belt.py`, `belt_table.gd`. Frames with a name stand where a place begins.
-2. The four strongest places as rough volumes: wall house, theatre, pass, baths.
+2. **Done, rough.** The four strongest places, `belt_places.py`, each where the hill offers it (stretches of `belt_line.json`):
+   - wall house, 51-79: one house of 700 m against the north wind, the street behind it under a broken glass roof, a gallery one can walk from
+     end to end, five openings to the sea;
+   - theatre, 112-117: 24 rows in a bay that looks west, a stage on legs over the drop, a frame round the sunset;
+   - pass, 216-220: a market on a spur under a roof that spreads like a fan, three quays with hovers, a stair to where the road over the
+     saddle will come down. It leaves the head of the stair to the side, or whoever runs down the hill goes down the stair in one leap;
+   - baths, 262-269: four rows of pools down to the ice, people with their feet in them, a bathhouse and its chimney.
 3. The other six. The draft on the Shelf becomes part of the lived-in slope and is thinned out.
 4. Finish what Stan keeps after he has walked it.
 

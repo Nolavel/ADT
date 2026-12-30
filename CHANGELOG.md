@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Four places on the belt (`belt-places`)
+
+Rough, and each what the hill offers there: a house of 700 m between the street and the north wind, a theatre in a bay that looks west,
+a market on a spur under a roof like a fan, four rows of hot pools down to the ice. A bot walks all of them. Two mistakes of the streets
+went with it: the hill was cut away under a street on legs, and between two levels of detail there was a gap in which a piece was not seen.
+
+> *На поясе четыре места: дом-стена, закатный театр, рынок на перевале и купальни. Пока грубо, но везде можно ходить.*
+
 ## 2026-12-29 - The belt is closed (`belt-ring`)
 
 One can walk round the whole island: 7.2 km from the end of the Shelf back to the terrace of Darwin's Gate, plain on purpose. Everywhere a

@@ -10,6 +10,7 @@ extends SceneTree
 const BUILD: String = "res://tools/street_kit/build/%s/"
 const KINDS: Dictionary[String, DeckPlates.Kind] = {
 	"stone": DeckPlates.Kind.SQUARE, "arcade": DeckPlates.Kind.SQUARE, "steel": DeckPlates.Kind.BRIDGE,
+	"pad": DeckPlates.Kind.PAD,
 }
 
 
