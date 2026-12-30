@@ -475,7 +475,8 @@ for station,y in [('F',1.414),('R',-1.38)]:
         key = station + ('L' if side < 0 else 'R')
         current = group('Vector '+key)
         # Rear haunch stands further out than the front one.
-        x = side*(1.079 if station=='F' else 1.116)
+        front_track = 1.095 if driver_take else 1.079
+        x = side*(front_track if station=='F' else 1.116)
         origin = (x,y,.375)
         # Duplex forged cradle. The drive reacts into a wall-mounted
         # thrust bearing. Both arms stop at the duct's fore and aft pivots.

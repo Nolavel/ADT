@@ -13,7 +13,20 @@ def lamp(name, p, target, color, watts, w, h):
 
 current = group('Dock 20 | stage')
 navy = surface('Slipway', (.021,.036,.058), .303, .43, grain=55)
-box('Wet concrete',(0,0,deck_z-.06),(95,95,.12),navy)
+if driver_take:
+    # DRY DOCK section. Hold the car on the original 4.40 m berth centre.
+    # Leave the outboard edge of the step visibly separated from the pier.
+    box('Wet concrete',(0,0,-1.58),(95,95,.12),navy)
+    box('Quay slab',(-3.15,0,deck_z-.265),(3.3,12.8,.53),navy,.009)
+    for i in range(16):
+        y = (i-7.5)*.8
+        box('Quay nosing',(-1.527,y,deck_z-.028),(.054,.795,.056),steel,.004)
+        box('Quay stripe',(-1.604,y,deck_z),(.058,.797,.001),copper,.0003)
+        box('Quay strip',(-1.497,y,deck_z-.088),(.008,.603,.022),amber,.003)
+        for sign in (-1,1):
+            drum('Quay socket',(-1.533,y+sign*.333,deck_z-.001),.009,.003,black,None,zero,.001,6)
+else:
+    box('Wet concrete',(0,0,deck_z-.06),(95,95,.12),navy)
 wall = surface('Corrugated concrete', (.053,.077,.086), .68, .1, grain=19)
 mist = surface('Falloff', (.042,.081,.121), .54, glow=.82)
 rust = surface('Sodium', (1,.165,.034), .3, glow=4.8)
@@ -185,7 +198,7 @@ b.ops.object.select_all(action='DESELECT')
 b.context.view_layer.objects.active = b.data.objects['Leaf L']
 b.data.objects['Leaf L'].select_set(True)
 if os.getenv('SAVE','1') == '1':
-    tag = 'PO21' if driver_take else 'PO20'
+    tag = 'PO22' if driver_take else 'PO20'
     sc.render.filepath = '//'+tag+'_'
     b.ops.wm.save_as_mainfile(filepath=str(out/(tag+'.blend')),compress=True)
 for view in os.getenv('PROOFS','').split():

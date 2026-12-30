@@ -12,6 +12,18 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 — pipilazio ordinata PO-22 (Codex, coachwork)
+
+The driver plants the rear boot, loads the left step and a sliding grab handle,
+then clears the sill. Rework the exit, knee arcs, thumb opposition and yoke sleeves.
+Move each front trunnion 16 mm outboard. The swept clearance to its liner is now
+20.0 mm. Test the dressed player with a chest pouch and record a rigid backpack
+as a failed fit against the backrest. The Blender audit can replay static collision
+from Dry Dock, Open Bay and Maruyama South. Blackrock remains the playable car.
+
+> *Водитель опирается на поручень. Кисти и пальцы проверяются наравне с остальной
+> моделью. Жёсткий рюкзак упирается в кресло. Перед посадкой его нужно снять.*
+
 ## 2026-12-30 - The game closes when it is told to (`clean-exit`)
 
 Whoever quit while the renderer was still compiling pipelines was left with a frozen picture and a process that had to be killed: Godot 4.8 waits
