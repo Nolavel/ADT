@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — pipilazio ordinata PO-23 (Codex, coachwork)
+
+Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
+The GLB keeps both rising doors, linked steps and rotors. The preview has no slot access.
+Add a Blender surface comparison and fixed views in Godot. Normal play still uses Blackrock.
+
+> *В сцене F6 купе стоит на причале. Можно обойти кузов и открыть обе двери по очереди. Сохранения отключены.*
+
 ## 2026-12-30 - Less to do for a weak machine (`weak-machine`)
 
 After the first measurement on a laptop (about 3 FPS). Scripts were nine tenths of what the processor does without drawing: people now decide,

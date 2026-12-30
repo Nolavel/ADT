@@ -1,0 +1,88 @@
+"""Compare the shipped GLB to the closed PO-22 outer surfaces in Blender, in metres."""
+from pathlib import Path
+import json
+
+import bpy
+import numpy as np
+from mathutils.bvhtree import BVHTree
+
+# Read the uncompressed, tightly packed buffers written by ordinata.py. Do not change
+# normals, part names or material slots by running them through another importer.
+path = Path(__file__).resolve().parents[2] / 'assets/vehicles/ordinata.glb'
+glb = path.read_bytes()
+size = int.from_bytes(glb[12:16], 'little')
+model = json.loads(glb[20:20 + size])
+buffers = memoryview(glb)[28 + size:]
+scene = bpy.context.scene
+assert scene.get('PO22')
+scene.frame_set(1)
+graph = bpy.context.evaluated_depsgraph_get()
+
+
+def data(index):
+    a = model['accessors'][index]
+    view = model['bufferViews'][a['bufferView']]
+    dtype = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[a['componentType']]
+    columns = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4}[a['type']]
+    assert 'byteStride' not in view and 'sparse' not in a
+    offset = view.get('byteOffset', 0) + a.get('byteOffset', 0)
+    return np.frombuffer(buffers, dtype, a['count'] * columns, offset).reshape((-1, columns))
+
+
+def compare(name, shell, glass, limit_mm):
+    # This is a one-way bound on sampled source vertices, not a continuous
+    # Hausdorff distance. Do not measure unpainted wheel wells against paint.
+    for label in name:
+        source = scene.objects[label].evaluated_get(graph)
+        mesh = source.data
+        vertices = {k for poly in mesh.polygons
+                    if glass or mesh.materials[poly.material_index].name == 'Porcelain'
+                    for k in poly.vertices}
+        deviation = max(shell.find_nearest(source.matrix_world @ mesh.vertices[k].co)[3]
+                        for k in vertices) * 1000
+        print(label, len(vertices), 'vertices, largest offset %.4f mm' % deviation)
+        assert deviation <= limit_mm, (label, deviation, limit_mm)
+
+
+def roof_gap(shell, fittings):
+    # Orthographic samples over both hinge beds where the two strips showed up.
+    for side in (-1, 1):
+        def gap(x, y):
+            ray = ((side * x / 1000, y / 1000, 1.5), (0, 0, -1))
+            roof = shell.ray_cast(*ray)[0]
+            bed = fittings.ray_cast(*ray)[0]
+            assert roof and bed, (side, x, y)
+            return (roof.z - bed.z) * 1000
+
+        minimum = min(gap(x, y) for x in range(322, 393, 2) for y in range(-466, -36, 2))
+        print('Hinge bed', side, 'smallest vertical gap %.4f mm' % minimum)
+        assert minimum > 3, (side, minimum)
+
+
+for part in ('Coach', 'LeafL', 'LeafR'):
+    node = next(n for n in model['nodes'] if n['name'] == part)
+    assert not {'rotation', 'matrix', 'scale'}.intersection(node)
+    surfaces = model['meshes'][node['mesh']]['primitives']
+    assert len(surfaces) == 2
+    fixed = part == 'Coach'
+    for slot, primitive in enumerate(surfaces):
+        attr = primitive['attributes']
+        vertices = data(attr['POSITION']) + np.array(node.get('translation', [0., 0., 0.]))
+        vertices = vertices[:, [0, 2, 1]] * [1, -1, 1]  # Godot -Z is Blender +Y.
+        faces = data(primitive['indices']).reshape((-1, 3))
+        if slot == 0:
+            color = data(attr['COLOR_0'])
+            unit = 1 if color.dtype.kind == 'f' else np.iinfo(color.dtype).max
+            tag = np.rint(color[:, 3].astype(float) * (255 / unit))
+            enamel = tag[faces[:, 0]] == 240
+            paint = BVHTree.FromPolygons(vertices, faces[enamel], all_triangles=True)
+            if fixed:
+                compare(['Pressing Fixed', 'Slotted deck'], paint, False, .75)
+                roof_gap(paint, BVHTree.FromPolygons(vertices, faces[~enamel], all_triangles=True))
+            else:
+                compare(['Pressing ' + part[-1]], paint, False, .35)
+        else:
+            pane = BVHTree.FromPolygons(vertices, faces, all_triangles=True)
+            labels = ['Windscreen', 'Backlight'] if fixed else ['Glass ' + part[-1]]
+            compare(labels, pane, True, .8 if fixed else .35)
+print('Ordinata export checks passed')
