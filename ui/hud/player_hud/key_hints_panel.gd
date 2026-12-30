@@ -95,10 +95,10 @@ class _Column:
 @export var key_box_color: Color = Color(0.118, 0.094, 0.063, 0.85)
 ## Border of that box, same source.
 @export var key_border_color: Color = Color(0.706, 0.549, 0.275, 0.6)
-@export var description_color: Color = Color(0.88, 0.88, 0.88, 1.0)
+@export var description_color: Color = Color(0.94, 0.89, 0.78, 0.94)
 ## Deliberately dimmer/smaller than the descriptions: a column header is a
 ## landmark for the eye, not content to read.
-@export var header_color: Color = Color(0.55, 0.55, 0.55, 0.85)
+@export var header_color: Color = Color(0.86, 0.72, 0.42, 0.84)
 @export var font_size: int = 14
 ## The glyph inside a key box. Smaller than the description on purpose — the box
 ## already carries the emphasis, and a full-size glyph makes every row taller.
@@ -276,8 +276,11 @@ func _build_columns() -> void:
 		column.container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var header := Label.new()
-		header.text = KeyHintEntry.Category.keys()[category].capitalize()
+		header.text = KeyHintEntry.Category.keys()[category].to_upper()
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var header_font: Font = UiTheme.font_mono()
+		if header_font != null:
+			header.add_theme_font_override(&"font", header_font)
 		header.add_theme_font_size_override("font_size", header_font_size)
 		header.add_theme_color_override("font_color", header_color)
 		column.container.add_child(header)
@@ -623,10 +626,8 @@ func _reposition() -> void:
 		mat.set_shader_parameter("rect_size", blot_size)
 
 
-## SystemFont, not a bundled asset: this panel is a working tool for showing
-## the build to a reviewer, not final UI (see this file's own header) — not
-## worth shipping a font file for. Falls back to the platform default if
-## none of these are installed, same as any other SystemFont use.
+## Uses the bundled Blackrock HUD typewriter font (UiTheme.font_mono()),
+## falling back to a platform monospace SystemFont only if the asset is absent.
 func _build_mono_font() -> Font:
 	var bundled: Font = UiTheme.font_mono()
 	if bundled != null:

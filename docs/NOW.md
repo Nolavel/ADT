@@ -64,7 +64,6 @@ Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in 
   went, but **the file is live** — `hud_component.tscn` runs it.
 - Task 4 misses both numeric targets (`CLAUDE.md` ~17 KB vs 8–10 KB; the two
   controllers 55% / 44% comment vs <30%).
-- The key-hints panel header ("working tool") no longer matches its visuals.
 
 ## Open questions (Stan & Claude)
 

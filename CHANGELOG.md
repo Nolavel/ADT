@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - KeyHintsPanel Blackrock Alignment & `key_hints.tres` Fixes
+
+Updated [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) and [`data/key_hints.tres`](data/key_hints.tres) to match the live Blackrock torn-ink HUD (`docs/NOW.md` working-tool mismatch resolved):
+- Aligned header/description colors to warm brass & paper, applied `UiTheme.font_mono()` uppercase styling to category headers (`MOVEMENT` / `ACTION`), and updated the stale `"working tool"` comment.
+- Fixed a duplicate `Resource_kh30` sub-resource ID in `data/key_hints.tres` that caused `status` to overwrite seated `Get up`, and added `[I]` (`Inventory & pack`) and `[M]` (`Strata atlas`) to the on-foot hint list.
+
+> *Приведена в порядок панель подсказок [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) (тёплая бумага + латунь, шрифт `SpecialElite` на заголовках, убран устаревший комментарий «working tool») и исправлен [`data/key_hints.tres`](data/key_hints.tres) (устранён дубль ID `Resource_kh30`, добавлены `[I]` инвентарь и `[M]` карта страт).*
+
 ## 2026-12-30 - Compact Blackrock Ink Action Feed (`EventFeed`)
 
 Added a quiet bottom-left torn-ink event feed ([`EventFeed`](ui/hud/event_feed/event_feed.gd) `+ .uid`, [`event_feed.tscn`](ui/hud/event_feed/event_feed.tscn), registered in [`WORLD_UI_SCENES`](world/world.gd)) that observes live `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals (`0.00 ms` idle, zero new autoloads, max `3` stacked strips fading after `2.65 s`): vending buys, pack pickups (`+1 PACK`), Eye Credit charges/credits (`EYE -4`), consumed provisions (`+12H FOOD` / `+35 STAM`), and overweight refusals (`OVERWEIGHT`) now appear crisply on screen instead of console-only logs.
