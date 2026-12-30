@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - A carriage round the island (`belt-carriage`)
+
+Outside of the parapet of the belt a line of its own: eight carriages with a roof of glass, eleven stops, 13.5 minutes once round. It is the
+bus in another body, so fares, passengers, the board, the voice and the seat at the controls were there already. `belt_lane.py` finds its
+way between the hill, the towers and the houses, `belt_stops.py` draws the platforms.
+
+> *Вокруг острова ходит ховер-вагон со стеклянной крышей: 11 остановок, круг за 13,5 минуты. Можно ехать пассажиром или сесть за управление.*
+
 ## 2026-12-30 - Four places on the belt (`belt-places`)
 
 Rough, and each what the hill offers there: a house of 700 m between the street and the north wind, a theatre in a bay that looks west,

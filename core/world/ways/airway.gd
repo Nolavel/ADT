@@ -7,6 +7,9 @@
 extends WayLine
 class_name Airway
 
+## What its buses look like (HoverBus).
+enum Coach { CITY, BELT }
+
 ## 1 along it, -1 against it.
 @export var lanes: PackedInt32Array = PackedInt32Array([1, -1])
 ## From the middle of the airway to a lane, to the right of whoever flies.
@@ -16,10 +19,13 @@ class_name Airway
 @export var buses: int = 0
 ## What the buses have over the windscreen.
 @export var bus_line: String = ""
+@export var coach: Coach = Coach.CITY
 ## How fast one flies here, as a part of the ordinary.
 @export var pace: float = 1.0
 
 @export_group("Docks")
+## They stand on the floor of a street, as others do on a deck. One lower down brings a floor of its own.
+@export var docks_on_street: bool = false
 @export var dock_titles: PackedStringArray = PackedStringArray()
 ## Which lane it serves, metres along the airway, how far to the right of that lane the
 ## bus stands and how far below it.

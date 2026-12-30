@@ -6,6 +6,7 @@
 # belt.py asks BUILT for a stretch, and AHEAD for what else of the hill has to go there.
 # In a stretch: X ahead, Y up the hill, Z up. Its `flat` frame has the height of the piece (100 m) instead of the street's.
 from belt import *
+import belt_stops
 
 NAMES = ('BROTH', 'WIRE', 'TEA', 'FISH', 'BOOTS', 'COAL', 'SOUP', 'ROPE', 'NOODLES', 'LAMPS', 'PAWN', 'SALT')
 
@@ -96,7 +97,7 @@ def wall_house(k, s):
             z = (f * HIGH + GROUND_ - HIGH if f > 0 else f * HIGH) + .95
             if z - .5 < ground or r.random() < .16 or portal and f < 2 and portal[0] - 1.2 < mid < portal[1] + 1.2 and f >= 0: continue
             ww = r.choice((1.1, 1.1, 1.5, 2.1)); xx = x + (w - ww) / 2; g.add([q @ Vector(c) for c in ((xx, .05, z), (xx + ww, .05, z), (xx + ww, .05, z + 1.25), (xx, .05, z + 1.25))], [(0, 1, 2, 3)], k.lit if r.random() < .6 else k.glass); g.box(xx - .16, 0, z - .16, xx + ww + .16, .45, z, k.stone, q); g.box(xx - .16, 0, z + 1.25, xx + ww + .16, .55, z + 1.42, k.stone, q)
-        if j % 3 == 0 and not (portal and portal[0] - .8 < mid + w / 2 < portal[1] + .8): h = min(ground, s.under(mid + w / 2, BACK_ - 1.5)) - 1.5; g.prism([(0, h), (2.0, h), (.55, TOP - 2.4), (0, TOP - 2.0)], x - .3, x + .3, k.heavy, q)
+        if j % 3 == 0 and not (i in belt_stops.AT and 5 < mid + w / 2 < 25.5) and not (portal and portal[0] - .8 < mid + w / 2 < portal[1] + .8): h = min(ground, s.under(mid + w / 2, BACK_ - 1.5)) - 1.5; g.prism([(0, h), (2.0, h), (.55, TOP - 2.4), (0, TOP - 2.0)], x - .3, x + .3, k.heavy, q)
     g.done()
     # the street side: rooms on the ground, three galleries with a door for everybody
     kit.GROUP = 'house_%d' % i; p = Part('house'); f0 = s.x0(FRONT_) + .1; f1 = s.x1(FRONT_) - .1
@@ -124,11 +125,13 @@ def wall_house(k, s):
         for y in (-2.95, -1.65): k.fence(p, [(5.4, y, s.z(5.4)), (13.3, y, GROUND_ + s.z(13.3))], k.rust, s.at)
         k.fence(p, [(13.3, -1.65, GROUND_ + s.z(13.3)), (14.9, -1.65, GROUND_ + s.z(14.9)), (14.9, -3.0, GROUND_ + s.z(14.9))], k.rust, s.at); p.box(14.7, -1.8, 0, 14.85, -1.65, GROUND_, k.rust, s.at)
         for j in range(3, 8): x = 5.4 + 7.9 * j / 8; k.wall_at(x, -2.95, 0, x + 1.0, -1.65, GROUND_ * j / 8 - .35 + s.z(x), s.at)
-    if portal: # through it, and out over the drop
-        a, b = portal; s.slab(p, BACK_ - 3.4, OUT_, -.5, 0, k.paving, a, b); s.slab(p, BACK_ - .1, FRONT_, foot, -.5, k.stone, a, b); floor(k, s, BACK_ - 3.4, OUT_, 0, a, b, tilted=True); k.fence(p, [(x, y, s.z(x)) for x, y in ((a + .1, BACK_), (a + .1, BACK_ - 3.35), (b - .1, BACK_ - 3.35), (b - .1, BACK_))], k.rust, s.at)
-        for x in (a + 1, b - 1.4): p.prism([(BACK_ - 3.2, -.5), (BACK_, -.5), (BACK_, -3.6)], x, x + .4, k.rust, s.at)
+    if portal: # through it, and out over the drop, or to where the carriage stops
+        a, b = portal; stops = i in belt_stops.AT; far = BACK_ if stops else BACK_ - 3.4; s.slab(p, far, OUT_, -.5, 0, k.paving, a, b); s.slab(p, BACK_ - .1, FRONT_, foot, -.5, k.stone, a, b); floor(k, s, far, OUT_, 0, a, b, tilted=True)
+        if not stops: k.fence(p, [(x, y, s.z(x)) for x, y in ((a + .1, BACK_), (a + .1, BACK_ - 3.35), (b - .1, BACK_ - 3.35), (b - .1, BACK_))], k.rust, s.at)
+        for x in () if stops else (a + 1, b - 1.4): p.prism([(BACK_ - 3.2, -.5), (BACK_, -.5), (BACK_, -3.6)], x, x + .4, k.rust, s.at)
         for y in (-7.5, -12.0): p.box((a + b) / 2 - .5, y, low - .1, (a + b) / 2 + .5, y + .25, low - .02, k.lamp, s.at); k.lamp_at('street', s.at @ Matrix.Translation(((a + b) / 2, y, low - .2)), 900, (1.0, .70, .38), .25)
-        p.box(a + 1.2, BACK_ - 2.7, 0, a + 3.6, BACK_ - 2.1, .45, k.stone, s.at); k.wall_at(a + 1.2, BACK_ - 2.7, 0, a + 3.6, BACK_ - 2.1, .45, s.at); k.spot('seat', a + 2.4, BACK_ - 2.4, .45 + s.z(a), PI, s.at); k.spot('haunt', b - 1.5, BACK_ - 2.4, s.z(b), PI, s.at); k.spot('haunt', b - 2.0, -9.0, s.z(b), PI, s.at)
+        if not stops: p.box(a + 1.2, BACK_ - 2.7, 0, a + 3.6, BACK_ - 2.1, .45, k.stone, s.at); k.wall_at(a + 1.2, BACK_ - 2.7, 0, a + 3.6, BACK_ - 2.1, .45, s.at); k.spot('seat', a + 2.4, BACK_ - 2.4, .45 + s.z(a), PI, s.at); k.spot('haunt', b - 1.5, BACK_ - 2.4, s.z(b), PI, s.at)
+        k.spot('haunt', b - 2.0, -9.0, s.z(b), PI, s.at)
         for x in (a, b): s.slab(p, BACK_ - .05, FRONT_, 2.7, 2.95, place_, x - .04, x + .04)
     p.done(); kit.GROUP = 'roof_%d' % i; glass_roof(k, s, r)
     if i % 2: kit.GROUP = 'top_%d' % i; p = Part('top'); W = min(s.x1(BACK_), s.x1(FRONT_)) - max(s.x0(BACK_), s.x0(FRONT_)) - 1.5; k.roof(p, W, 9.6, TOP + .3, s.put(max(s.x0(BACK_), s.x0(FRONT_)) + .7, FRONT_ - .4), r, 1); p.done()
@@ -190,7 +193,7 @@ def theatre(k, s):
     g.done(); kit.GROUP = 'line_stand_%d' % (i // 2); p = Part('lines')
     for y0, z0 in ((Y1, BASE), (Y2, Z2)): [strip(s, p, y0 + n * DEEP_ - .05, y0 + n * DEEP_, z0 + n * RISE_ + .10, z0 + n * RISE_ + .24, line_of(LINE['place'][i], True)) for n in (0, 4, 8)]
     strip(s, p, Y3 - .05, Y3, Z3 - .3, Z3 - .1, pink); p.done()
-    if i not in STAGE: kit.GROUP = 'belt_%d' % (i // 2); sea_side(k, s, None); kit.GROUP = 'line_%d' % (i // 4); light_line(k, s, None, False); return
+    if i not in STAGE: ways = belt_stops.gaps(s); kit.GROUP = 'belt_%d' % (i // 2); cut = sea_side(k, s, None, ways); kit.GROUP = 'line_%d' % (i // 4); light_line(k, s, None, cut, ways); return
     # the stage, on legs over the drop
     kit.GROUP = 'stage_%d' % i; g = Part('stage'); y = STAGE[i]; s.slab(g, y, OUT_, -.45, 0, k.floor); s.slab(g, y + .4, OUT_ + 2, -1.3, -.45, k.heavy); s.slab(g, y - .1, y + .25, -.8, .1, k.stone); floor(k, s, y, OUT_ + .1, 0, tilted=True); edge = [(s.x0(y), y), (s.x1(y), y)]
     if y > STAGE.get(i - 1, OUT_) - .1 or STAGE.get(i - 1, OUT_) > y: v = STAGE.get(i - 1, OUT_); edge = ([(s.x0(v), v)] if v > y else []) + edge
