@@ -78,7 +78,7 @@ void fragment() {
 	float radial = length(v_world_pos.xz);
 	float edge_fade = 1.0 - smoothstep(outer_fade_start, outer_fade_end, radial);
 
-	float alpha = opacity * (0.20 + 0.80 * shelf) * contact_fade * cam_fade * edge_fade;
+	float alpha = opacity * (0.80 + 0.20 * shelf) * contact_fade * cam_fade * edge_fade;
 
 	ALBEDO = col;
 	ALPHA = clamp(alpha, 0.0, 0.92);
