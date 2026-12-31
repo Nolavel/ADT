@@ -1,25 +1,31 @@
 extends HoverBase
 
-# PO-24. This coupe belongs to the F6 world only. The city still owns all input,
-# seating, character motion, camera and streaming. The shoe points are measured
-# from the GLB. Four hits on a level deck and a free exit are separate conditions.
+# PO-25. This coupe belongs to the F6 world only. The city still owns all input,
+# seating, character motion, camera and streaming. The pan contacts are measured
+# from the GLB. All four pads on a level deck and a free exit are separate conditions.
 const Rig := preload("res://tools/ordinata/ordinata_rig.gd")
+const CONTACT := preload("res://vfx/shaders/ordinata_contact.gdshader")
 const CLEARANCE := 0.30
 const EXIT := Vector3(-2.08, -CLEARANCE, 0.06)
 const SEAT := Vector3(-0.365, 0.2595, 0.082)
-const SHOE_X := 0.574
-const SOLE := Vector3(0.204, 0.06, 0.344)
-const STATIONS := [-1.414, 1.38]
+const PAD_X := 0.5
+const SOLE := Vector3(0.240, 0.054, 0.468)
+const STATIONS := [-1.012, 1.012]
+const GEAR_TIME := 0.54
 
 var visitor: CharacterBody3D
 var driver_seat: PilotSeat
 var _drive: HoverDrive
 var _rig: Rig
+var _contact: MeshInstance3D
+var _contact_finish := ShaderMaterial.new()
+var _pan: CollisionShape3D
 var _pilot: CharacterBody3D
 var _stowed := 0.0
 var _trail: HoverTrail
 var _soles: Array[CollisionShape3D] = []
 var _exit_probe := CapsuleShape3D.new()
+var _bay_probe := BoxShape3D.new()
 
 
 # Only offer the yoke through the left door. Leave enough time for the catch
@@ -66,14 +72,18 @@ func _ready() -> void:
 	_drive.ran_over.connect(_on_ran_over)
 	_exit_probe.height = 1.84
 	_exit_probe.radius = 0.36
+	_bay_probe.size = Vector3(1.29, 0.29, 2.83)
 	_rig = Rig.new($Model)
+	_contact = _make_contact()
 	_box(Vector3(0, 0.50, 0), Vector3(1.96, 1.01, 4.55))
 	_box(Vector3(0, 1.05, 0.10), Vector3(1.34, 0.57, 1.94))
+	_pan = _box(Vector3(0.0, -0.264, 0.0), Vector3(0.788, 0.052, 2.6))
 	for x: float in [-1.0, 1.0]:
-		for z: float in STATIONS:
+		for z: float in [-1.414, 1.38]:
 			var track := 1.095 if z < 0.0 else 1.116
 			_box(Vector3(x * track, 0.375, z), Vector3(0.75, 0.64, 0.81))
-			_soles.append(_box(Vector3(x * SHOE_X, -CLEARANCE + SOLE.y * 0.5, z), SOLE))
+		for z: float in STATIONS:
+			_soles.append(_box(Vector3(x * PAD_X, -CLEARANCE + SOLE.y * 0.5, z), SOLE))
 	driver_seat = PilotSeat.new([Transform3D(Basis.IDENTITY, SEAT)])
 	driver_seat.name = "DriverSeat"
 	driver_seat.height = 0.32
@@ -92,7 +102,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _trail != null:
 		var speed := velocity.length() if _pilot != null and _drive.is_flying else 0.0
-		_trail.follow(get_global_transform_interpolated(), speed, delta)
+		var pose := get_global_transform_interpolated()
+		if speed > 0.0:
+			_rig.place_outlets(_trail.engines, pose)
+		_trail.follow(pose, speed, delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -124,7 +137,6 @@ func _physics_process(delta: float) -> void:
 	elif not driving and _drive.is_flying:
 		demand.y = -0.35
 	_advance(demand, delta)
-	_rig.vector_thrust(_stowed, demand, _drive.is_flying, delta)
 	_rig.controls(driver_seat, seated and not driver_seat.leaving, demand.x, demand.y, delta)
 	if driving or Engine.get_physics_frames() % 30 == 0:
 		_rig.instruments(global_transform, velocity.length())
@@ -138,10 +150,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _advance(demand: Vector3, delta: float) -> void:
-	# Do not drag the feet on takeoff, or deploy them over a gap in the deck.
+	# Do not drag the pan on takeoff, or deploy them over a gap in the deck.
 	var launch := demand.z != 0.0 or demand.y > 0.0
 	if _stowed == 0.0 and not launch:
 		return
+	var previous := velocity
+	var heading := _drive.get_forward()
 	var deck := INF
 	if not launch and not _drive.is_flying and is_zero_approx(_drive.speed) \
 			and absf(velocity.y) < 0.015:
@@ -152,9 +166,10 @@ func _advance(demand: Vector3, delta: float) -> void:
 		# different heights depending on the impact speed and the physics rate.
 		global_basis = Basis.looking_at(_drive.get_forward())
 		global_position.y = deck + CLEARANCE
-	_stowed = move_toward(_stowed, 0.0 if settle else 1.0, delta / 0.36)
-	for sole in _soles:
-		sole.position.y = -CLEARANCE + SOLE.y * 0.5 + Rig.STOW * _stowed
+	var next := move_toward(_stowed, 0.0 if settle else 1.0, delta / GEAR_TIME)
+	if next != _stowed:
+		_stowed = next
+		_set_cassette(smoothstep(0.0, 1.0, _stowed))
 	if _stowed == 1.0:
 		if not is_in_group(AirTraffic.AIR_OBSTACLES):
 			add_to_group(AirTraffic.AIR_OBSTACLES)
@@ -166,14 +181,45 @@ func _advance(demand: Vector3, delta: float) -> void:
 		velocity = Vector3.ZERO
 		if is_in_group(AirTraffic.AIR_OBSTACLES):
 			remove_from_group(AirTraffic.AIR_OBSTACLES)
+	# World velocity includes the slide across the nose. Project the support
+	# and acceleration into the already banked hull only once. Never turn a
+	# collision impulse into a braking command for the gimbals.
+	var acceleration := (velocity - previous) / delta
+	if get_slide_collision_count() > 0:
+		acceleration = Vector3.ZERO
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var thrust := acceleration + flat * flat.length() * 0.00075
+	thrust.y = 9.81 + clampf(acceleration.y, -5.0, 12.0)
+	var yaw_rate := heading.signed_angle_to(_drive.get_forward(), Vector3.DOWN) / delta
+	_rig.vector_thrust(_stowed, global_basis.transposed() * thrust, yaw_rate,
+			_drive.is_flying, delta)
 
 
-## The feet are rigidly linked. Do not rest on a single hit at a deck edge.
+func _set_cassette(travel: float) -> void:
+	var height := Rig.STOW * travel
+	_rig.cassette(height)
+	_pan.position.y = -0.264 + height
+	for sole in _soles:
+		sole.position.y = -CLEARANCE + SOLE.y * 0.5 + height
+	_contact.visible = travel < 1.0
+	_contact_finish.set_shader_parameter(&"extension", 1.0 - travel)
+
+
+## The pads share one pan. Do not rest on a single hit at a deck edge.
 func supported() -> bool:
 	return is_finite(_support_plane())
 
 
 func _support_plane() -> float:
+	# A bollard can sit between all sixteen rays. Keep the swept volume free,
+	# allowing 10 mm at the bottom for deck tolerances and the rubber face.
+	var bay := PhysicsShapeQueryParameters3D.new()
+	bay.shape = _bay_probe
+	bay.collision_mask = CollisionLayers.ON_FOOT
+	bay.exclude = [get_rid(), _pilot.get_rid()] if _pilot != null else [get_rid()]
+	bay.transform = global_transform.translated_local(Vector3.DOWN * 0.145)
+	if not get_world_3d().direct_space_state.intersect_shape(bay, 1).is_empty():
+		return INF
 	var height := 0.0
 	var lowest := INF
 	var highest := -INF
@@ -224,9 +270,7 @@ func _on_taken(_place: int, body: CharacterBody3D) -> void:
 		_pilot = body
 		if _trail == null:
 			_trail = HoverTrail.new()
-			for side in ["L", "R"]:
-				var rear: Node3D = $Model.get_node("DuctR" + side)
-				_trail.engines.append(rear.position + Vector3(0, -0.06, 0.30))
+			_trail.engines.resize(2)
 			add_child(_trail)
 		PlayerState.current_hover = self
 		PlayerState.set_mode(PlayerState.Mode.HOVER)
@@ -246,6 +290,24 @@ func _on_left(_place: int, body: CharacterBody3D) -> void:
 func _on_ran_over(body: CharacterBody3D, speed: float) -> void:
 	if _pilot != null:
 		_pilot.report_run_over(body, speed)
+
+
+func _make_contact() -> MeshInstance3D:
+	var patch := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(3.60, 5.00)
+	var material := _contact_finish
+	material.shader = CONTACT
+	material.set_shader_parameter(&"sole", Vector3(PAD_X, SOLE.x * 0.5, SOLE.z * 0.5))
+	material.set_shader_parameter(&"stations", Vector2(STATIONS[0], STATIONS[1]))
+	plane.material = material
+	patch.name = "DeckContact"
+	patch.mesh = plane
+	patch.position.y = -CLEARANCE + 0.018
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	patch.visibility_range_end = 36.0
+	add_child(patch)
+	return patch
 
 
 func _box(at: Vector3, extent: Vector3) -> CollisionShape3D:

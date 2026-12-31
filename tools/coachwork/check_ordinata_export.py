@@ -91,38 +91,80 @@ def roof_gap(shell, fittings):
         assert minimum > 3, (side, minimum)
 
 
-def check_shoes():
-    """Compare the four actual contact polygons with the game support probes."""
-    node = next(n for n in model['nodes'] if n['name'] == 'Shoes')
-    assert not {'rotation', 'matrix', 'scale', 'translation'}.intersection(node)
-    primitive = model['meshes'][node['mesh']]['primitives'][0]
-    vertices = data(primitive['attributes']['POSITION'])
-    assert abs(vertices[:, 1].min() + .300) < .0001
+def geometry(name):
+    node = next(n for n in model['nodes'] if n['name'] == name)
+    assert not {'rotation', 'matrix', 'scale'}.intersection(node)
+    part = model['meshes'][node['mesh']]['primitives'][0]
+    return (data(part['attributes']['POSITION']), data(part['indices']).reshape(-1, 3),
+            np.array(node.get('translation', [0., 0., 0.])))
+
+
+def tree(points, faces):
+    return BVHTree.FromPolygons(points.tolist(), faces.tolist(), all_triangles=True)
+
+
+def check_cassette():
+    """Check actual contact polygons, nesting and the folded step envelope."""
+    vertices, _, origin = geometry('Keel')
+    assert np.allclose(origin, 0.0) and abs(vertices[:, 1].min() + .300) < .0001
     contacts = vertices[np.abs(vertices[:, 1] + .300) < .0001][:, [0, 2]]
-    for x in (-.574, .574):
-        for z in (-1.414, 1.38):
+    for x in (-.5, .5):
+        for z in (-1.012, 1.012):
             relative = contacts - [x, z]
-            sole = relative[np.linalg.norm(relative, axis=1) < .25]
-            assert len(sole) >= 8, (x, z)
-            assert np.allclose(sole.min(0), [-.102, -.172], atol=.0001)
-            assert np.allclose(sole.max(0), [.102, .172], atol=.0001)
-    print('Four landing pads at -300 mm, 204 x 344 mm contact bounds')
+            sole = relative[np.linalg.norm(relative, axis=1) < .28]
+            assert len(sole) >= 8 and np.allclose(sole.min(0), [-.120, -.234], atol=.0001)
+            assert np.allclose(sole.max(0), [.120, .234], atol=.0001)
+
+    fixed = {}
+    for node in model['nodes']:
+        name = node['name']
+        if name in ('Coach', 'Interior') or name.startswith(('Link', 'Step')):
+            v, f, p = geometry(name)
+            fixed[name] = tree(v + p, f)
+    guards = [geometry(name) for name in ('Keel', 'Shield1', 'Shield2', 'Shield3', 'Shield4')]
+    links = {}
+    for z, end in [(-1, 'Front'), (1, 'Rear')]:
+        for sign, label in [(-1, 'Inner'), (1, 'Outer')]:
+            name = end + label
+            v, f, p = geometry(name)
+            radius = np.hypot(abs(v[:, 1]) - .319/2, abs(v[:, 2]) - np.sqrt(.8**2-.319**2)/2)
+            # Only the 16 mm end pins can engage their tracks. The central
+            # through axle must also be able to pass through its opposite link.
+            arms = f[~(radius[f] < .0161).all(1)]
+            outside_axle = f[~(np.linalg.norm(v[:, 1:], axis=1)[f] <= .0291).all(1)]
+            links[name] = (v, f, arms, outside_axle, p, z, sign)
+    for lift in np.linspace(0, .304, 33):
+        parts = dict(fixed)
+        for i, (v, f, p) in enumerate(guards):
+            moving = tree(v + p + [0, lift*(5-i)/5, 0], f)
+            for label, body in parts.items():
+                assert not moving.overlap(body), (lift, i, label)
+            parts['Pan'+str(i)] = moving
+        drop = .319 - lift
+        fold = np.arcsin(.319/.8) - np.arcsin(drop/.8)
+        for name, (v, f, arms, outside_axle, p, z, sign) in links.items():
+            centre = [0, .078 - drop/2, z*(.395 + np.sqrt(.8**2-drop**2)/2)]
+            if lift == 0:
+                assert np.allclose(centre, p)
+            points = v @ np.array(Matrix.Rotation(z*sign*fold, 3, 'X')).T + centre
+            blade, with_pins = tree(points, arms), tree(points, f)
+            without_axle = tree(points, outside_axle)
+            for label, body in parts.items():
+                moving = blade if label in ('Coach', 'Pan0') else with_pins
+                if label in links:
+                    moving = without_axle
+                assert not moving.overlap(body), (lift, name, label)
+            parts[name] = without_axle
+    print('Belly cassette: four contacts at -300 mm, 33 positions clear of shell and folded steps')
 
 
 def check_duct_sweep():
     """Sample the actual runtime angles in glTF coordinates, including intermediate cant."""
-    def geometry(name):
-        node = next(n for n in model['nodes'] if n['name'] == name)
-        assert not {'rotation', 'matrix', 'scale'}.intersection(node)
-        part = model['meshes'][node['mesh']]['primitives'][0]
-        return (data(part['attributes']['POSITION']), data(part['indices']).reshape(-1, 3),
-                np.array(node.get('translation', [0., 0., 0.])))
-
-    def tree(points, faces):
-        return BVHTree.FromPolygons(points.tolist(), faces.tolist(), all_triangles=True)
-
     skin, faces, root = geometry('Coach')
     hull = tree(skin + root, faces)
+    # Pan and shields move only in Y. Their lateral bound holds for the whole stroke.
+    envelope = max(abs(geometry(n)[0][:, 0]).max()
+                   for n in ('Keel', 'Shield1', 'Shield2', 'Shield3', 'Shield4'))
     for end in ('FL', 'FR', 'RL', 'RR'):
         duct, triangles, pivot = geometry('Duct' + end)
         fork, arms, centre = geometry('Trunnion' + end)
@@ -131,18 +173,20 @@ def check_duct_sweep():
         cradle = tree(fork, arms[np.abs(fork[arms, 2].mean(axis=1)) < .326])
         side = np.sign(pivot[0])
         poses = 0
-        for cant in (0., .03, .10, .16, .19, .25, .32, .39, .45):
+        # Signed travel includes reverse cant during yaw. Test zero too.
+        for cant in sorted(set(np.linspace(-.25, .60, 18).round(4)) | {0.0}):
             angle = side * (cant - np.radians(31.))
             tilted = duct @ np.array(Matrix.Rotation(angle, 3, 'Z')).T
             assert not tree(tilted, triangles).overlap(cradle), (end, 'fork', cant)
-            for pitch in np.linspace(-.29, .29, 7):
+            for pitch in np.linspace(-.50, .50, 9):
                 world = tilted @ np.array(Matrix.Rotation(pitch, 3, 'X')).T + pivot
+                assert abs(world[:, 0]).min() > envelope, (end, 'cassette', cant, pitch)
                 assert not tree(world, triangles).overlap(hull), (end, 'hull', cant, pitch)
                 poses += 1
         print(end, poses, 'duct poses clear of the fixed coach and fork arms')
 
 
-check_shoes()
+check_cassette()
 check_duct_sweep()
 for part in ('Coach', 'LeafL', 'LeafR'):
     node = next(n for n in model['nodes'] if n['name'] == part)

@@ -223,8 +223,10 @@ one is how this file drifted four times.
   `tools/ordinata/ordinata_preview.tscn` is the F6 flight test on a Belt pad in the live city.
   Keep the coupe out of normal startup, taxi assignment and save slots. Only its left
   seat accepts a pilot through the shared Seats, Sitting, HoverDrive and camera path.
-  Seal both leaves and stow the treads before thrust. Parking needs four level landing
-  shoes under the fixed frame. Level the ducts and check the driver's path before exit.
+  Seal both leaves and retract the treads and belly pan before flight. The pan moves
+  as one piece. Check its swept volume and all four contact pads on a level deck.
+  The ducts follow acceleration and turn rate in the banked hull frame. Level them
+  when parked. Check the driver's path before exit.
   Keep duct rings circular at export and check clearance through the tilt range.
   The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.

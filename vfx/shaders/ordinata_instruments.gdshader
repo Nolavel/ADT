@@ -5,6 +5,8 @@ render_mode unshaded, cull_back, fog_disabled;
 // level in a bank. The amber repeaters follow the common landing gear stroke.
 uniform bool secondary = false;
 uniform float gear = 0.0;
+uniform vec4 cant = vec4(0.0);
+uniform float pitch = 0.0;
 uniform vec4 flight = vec4(0.0); // roll, pitch (rad), km/h, altitude (m)
 
 float stroke(float x, float width) {
@@ -32,13 +34,17 @@ void fragment() {
 	vec2 grid = abs(fract(q * 10.0 + 0.5) - 0.5);
 	float ink = 0.12 * stroke(min(grid.x, grid.y), 0.018);
 	if (secondary) {
-		// Four bogies around a swept hull, and a travel scale.
+		// Four ducts around the hull and a travel scale for the belly pan.
 		vec2 d = abs(q);
 		float edge = 0.17 - 0.36 * pow(d.y * 2.0, 4.0) - 0.036 * cos(12.0 * d.y);
 		ink += stroke(d.x - edge, 0.006);
 		vec2 wheel = d - vec2(0.215, 0.212);
 		ink += stroke(length(wheel) - 0.079, 0.008);
 		ink += 0.84 * (1.0 - smoothstep(0.018, 0.039, length(wheel))) * (1.0 - gear);
+		// Nose up on the repeater. The four moving pips indicate exhaust direction.
+		float roll = q.x < 0.0 ? (q.y > 0.0 ? cant.x : cant.y) : (q.y > 0.0 ? cant.z : cant.w);
+		vec2 nozzle = sign(q) * wheel - vec2(sin(roll), sin(pitch) * cos(roll)) * 0.087;
+		ink += (1.0 - smoothstep(0.011, 0.026, length(nozzle))) * gear;
 		ink += step(d.x, 0.3) * stroke(q.y + 0.406, 0.012) * step(q.x, gear * 0.60 - 0.30);
 		ink += step(d.x, 0.37) * stroke(abs(q.y) - 0.45, 0.005);
 	} else {
