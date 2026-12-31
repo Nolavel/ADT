@@ -1638,7 +1638,7 @@ func _step_flee_running(delta: float) -> void:
 			_end_reaction()
 			return
 		direction = _navigation.steer_to(_flee_target)
-	_npc.set_move_intent(direction, flee_speed_ratio)
+	_npc.set_move_intent(direction, flee_speed_ratio, true, true)
 
 
 ## The next point to run to: a leg straight away from the threat, turned aside
@@ -1723,7 +1723,7 @@ func _step_respond(delta: float) -> void:
 		_end_reaction()
 		return
 
-	_npc.set_move_intent(direction, respond_speed_ratio)
+	_npc.set_move_intent(direction, respond_speed_ratio, true, true)
 
 
 func _step_patrol_pair_respond_follower() -> void:

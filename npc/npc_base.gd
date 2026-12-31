@@ -69,6 +69,10 @@ const DEBUG_ACTION_LABEL_CLEARANCE: float = 0.35
 ## will vary. Landmark heights come from BodyMetrics ratios.
 @export var body_height: float = 1.8
 @export var walk_speed: float = 3.0
+## Panic flee and patrol-dispatch run speed (m/s). Lets fleeing NPCs genuinely
+## clear flee_far_distance (80 m) inside flee_duration (20 s) and trigger
+## NPCAnimationComponent's RUN gait clips.
+@export var run_speed: float = 5.4
 
 @export_group("Turning")
 ## How fast this body turns to face its movement direction or a facing
@@ -232,8 +236,10 @@ var _is_seated: bool = false
 var _turning: float = 0.0
 ## Which of all who have this role they are: by it goes what they wear and how they move.
 var _who: int = -1
-## walk_speed as the scene has it, before any archetype.
+## walk_speed / run_speed as the scene has them, before any archetype.
 var _own_walk_speed: float = 0.0
+var _own_run_speed: float = 0.0
+var _move_running: bool = false
 
 ## Tokens on them. -1 until somebody looks.
 var _pocket: int = -1
@@ -242,6 +248,7 @@ var _pocket: int = -1
 func _ready() -> void:
 	super._ready()
 	_own_walk_speed = walk_speed
+	_own_run_speed = run_speed
 	add_to_group("lockable")
 	add_to_group(Carriage.PASSENGERS)
 	collision_mask = CollisionLayers.ON_FOOT
@@ -398,8 +405,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	else:
-		velocity.x = _move_direction.x * walk_speed * _move_speed_ratio
-		velocity.z = _move_direction.z * walk_speed * _move_speed_ratio
+		var base_speed: float = run_speed if _move_running else walk_speed
+		velocity.x = _move_direction.x * base_speed * _move_speed_ratio
+		velocity.z = _move_direction.z * base_speed * _move_speed_ratio
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	if _is_seated:
@@ -433,11 +441,13 @@ func _physics_process(delta: float) -> void:
 ## face_direction defaults to true (the only behaviour before the two-phase
 ## flee backpedal existed) — pass false to keep moving in `direction` while
 ## letting a facing target (set_facing_target()) drive rotation instead, see
-## _face_move_direction()'s own comment.
-func set_move_intent(direction: Vector3, speed_ratio: float, face_direction: bool = true) -> void:
+## _face_move_direction()'s own comment. Pass running=true to use run_speed
+## (flee sprint / patrol dispatch) instead of walk_speed.
+func set_move_intent(direction: Vector3, speed_ratio: float, face_direction: bool = true, running: bool = false) -> void:
 	_move_direction = direction
 	_move_speed_ratio = clampf(speed_ratio, 0.0, 1.0)
 	_move_faces_direction = face_direction
+	_move_running = running
 
 
 ## Read by NPCAnimationComponent to drive the idle<->walk blend — the same
@@ -489,6 +499,7 @@ func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
 	_update_actor_info_label()
 	_move_direction = Vector3.ZERO
 	_move_speed_ratio = 0.0
+	_move_running = false
 	clear_look_target()
 	clear_facing_target()
 	if _animation:
@@ -756,6 +767,7 @@ func _apply_archetype() -> void:
 	rig.wear(archetype.get_look(get_who(), nature), archetype.get_dye(get_who()))
 
 	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
+	run_speed = _own_run_speed * archetype.walk_speed_multiplier
 	if _animation:
 		_animation.set_manner(archetype.manner, get_who())
 		_animation.set_posture(get_own_posture())

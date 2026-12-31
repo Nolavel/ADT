@@ -47,9 +47,6 @@ Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in 
 
 ## Found, not fixed
 
-- **Nobody ever gets `flee_far_distance` (80 m) away**: 20 s of `flee_duration` at
-  3 m/s is 60 m at most. A flight also runs at walking speed, `NPCBase` has no
-  faster tier.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. It sleeps when the player is far away.

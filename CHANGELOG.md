@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - NPC Run Speed Tier for Fleeing & Patrol Response (`NPCBase.run_speed`)
+
+Resolved the known `docs/NOW.md` limitation where fleeing NPCs walked at `3.0 m/s` and could never cover `flee_far_distance` (`80 m`) within `flee_duration` (`20 s`):
+- Added `@export var run_speed: float = 5.4` (scaled by `archetype.walk_speed_multiplier`) and an optional `running: bool = false` flag on [`NPCBase.set_move_intent()`](npc/npc_base.gd) so ordinary wander/errands stay unchanged while panic flight and patrol dispatch run at `~5.4 m/s` (`108 m` in `20 s`, triggering `NPCAnimationComponent._get_gait()` run clips automatically).
+- Enabled `running = true` in [`IdleNPCController`](npc/controllers/idle_npc_controller.gd) for Phase-2 fleeing (`_step_flee_running()`) and dispatched Patrolman response (`_step_responding()`).
+
+> *Исправлен известный баг из `docs/NOW.md`: у [`NPCBase`](npc/npc_base.gd) добавлен скоростной ярус бега `run_speed = 5.4 м/с` (масштабируется архетипом), подключённый в [`IdleNPCController`](npc/controllers/idle_npc_controller.gd) для фазы бегства в панике и бега патрульного на вызов. Теперь прохожие реально убегают бегом и достигают дистанции `80 м` за ~15 с.*
+
 ## 2026-12-30 - KeyHintsPanel Blackrock Alignment & `key_hints.tres` Fixes
 
 Updated [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) and [`data/key_hints.tres`](data/key_hints.tres) to match the live Blackrock torn-ink HUD (`docs/NOW.md` working-tool mismatch resolved):
