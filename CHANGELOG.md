@@ -21,6 +21,15 @@ Added responsive camera weight and classic GTA-style look-behind without fightin
 
 > *Добавлен вес камеры (`CameraJuice`: отдача вверх и микротряска при выстреле, импульс и крен при уроне, проседание при приземлении, динамический FOV при спринте `+4.5°` и прицеливании `-6°`) и мгновенный взгляд назад на 180° по удержанию `[C]` пешком и в ховере.*
 
+## 2026-12-31 - Three Strata One Can Tell Apart, a First Draft (`docs/three_strata_plan.md`)
+
+Towers wear what their height in the world says (`tower_facade.gdshader`, `dressed()`): sooty mended concrete below 1000 m, painted works to 2500 m, white
+panels above. `EnvironmentLightingSystem._lay_lids()` lets them go up into the smog from below and hides what lies under it from above; both cloud decks are
+thick now. Each stratum has a look by day **and by night** (`tools/lut_kit/make_strata_luts.py`), before that all three shared one at dusk and at night.
+Railings, doors and floors of the decks follow (`DeckBuilder.Paint`, `way.gdshader`). No new mesh or texture. The plan holds the history behind it and what is next.
+
+*Три района читаются с первого взгляда: внизу копоть и натрий, в середине крашеная сталь, наверху белизна. Между ними смог и облака, цветокоррекция своя в любой час.*
+
 ## 2026-12-30 - Physical Item Drop (`InventorySheet` + `InteractableObject.spawn_dropped`)
 
 Closed the overweight-pack loop so loose items carried in the pack can now be dropped back into the 3D world and picked back up:

@@ -27,6 +27,27 @@ const MARK: Color = Color("edac45")
 const WARM: Color = Color("ffe2b8")
 ## Over the clouds everything is lit colder.
 const EDGE_ABOVE: Color = Color("dcebff")
+## Down in the soot it is the light of the lamps there.
+const EDGE_BELOW: Color = Color("ffa24a")
+
+## What things on a deck are painted with says which stratum it is (docs/three_strata_plan.md): rust below,
+## the yellow of a works in the middle, white on top.
+class Paint extends RefCounted:
+	var steel: Color = STEEL
+	var dark: Color = DARK
+	var mark: Color = MARK
+
+	func _init(height: float) -> void:
+		match WorldSystems.get_stratum_by_height(height):
+			WorldSystems.Stratum.DOGGERLAND:
+				steel = Color("4b3c2e")
+				dark = Color("261f1a")
+				mark = Color("96512a")
+			WorldSystems.Stratum.GLARE:
+				steel = Color("dfe4e8")
+				dark = Color("aab4bc")
+				mark = Color("f4f7f9")
+
 
 var _plates: DeckPlates
 ## By square of the map: which plates, which rails (the first of their two points),
@@ -150,9 +171,10 @@ func _build_rails(parent: Node3D, cell: Vector2i) -> void:
 			posts.append(Transform3D(basis, from.lerp(to, (k + 0.5) / count)))
 		var up := Vector3.UP * RAILING
 		faces.append_array([from, to, to + up, from, to + up, from + up])
+	var paint := Paint.new(bars[0].origin.y)
 	var bar := MassBuilder.new()
-	bar.box(Vector3(0.09, 0.08, 1.0), Vector3(0.0, RAILING, 0.0), MARK.darkened(0.25))
-	bar.box(Vector3(0.04, 0.34, 1.0), Vector3(0.0, 0.62, 0.0), STEEL)
+	bar.box(Vector3(0.09, 0.08, 1.0), Vector3(0.0, RAILING, 0.0), paint.mark.darkened(0.12))
+	bar.box(Vector3(0.04, 0.34, 1.0), Vector3(0.0, 0.62, 0.0), paint.steel)
 	var node := _add_copies(parent, bar, bars, RAIL_RANGE)
 	node.name = "Rails_%d_%d" % [cell.x, cell.y]
 	## Up close it lies on the floor. From afar the railing would be before it, so there
@@ -160,7 +182,7 @@ func _build_rails(parent: Node3D, cell: Vector2i) -> void:
 	_add_edge(node, bars, 0.05).visibility_range_end = EDGE_FAR
 	_add_edge(node, bars, RAILING + 0.08).visibility_range_begin = EDGE_FAR
 	var post := MassBuilder.new()
-	post.box(Vector3(0.1, RAILING, 0.12), Vector3(0.0, RAILING * 0.5, 0.0), DARK)
+	post.box(Vector3(0.1, RAILING, 0.12), Vector3(0.0, RAILING * 0.5, 0.0), paint.dark)
 	_add_copies(node, post, posts, POST_RANGE)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
@@ -174,8 +196,8 @@ func _add_edge(parent: Node3D, places: Array[Transform3D], height: float) -> Mul
 	var material := ShaderMaterial.new()
 	material.shader = EDGE_SHADER
 	material.set_shader_parameter("height", height)
-	if places[0].origin.y > WorldSystems.STRATUM_DOGGERLAND_TOP:
-		material.set_shader_parameter("tint", EDGE_ABOVE)
+	var is_above := places[0].origin.y > WorldSystems.STRATUM_DOGGERLAND_TOP
+	material.set_shader_parameter("tint", EDGE_ABOVE if is_above else EDGE_BELOW)
 	var instance := _add_copies(parent, edge, places, 0.0)
 	instance.material_override = material
 	return instance
@@ -241,23 +263,24 @@ func _build_doors(parent: Node3D, cell: Vector2i) -> void:
 	var places: Array[Transform3D] = []
 	for i in _doors[cell]:
 		places.append(_plates.doors[i])
+	var paint := Paint.new(places[0].origin.y)
 	var door := MassBuilder.new()
 	var half := DOOR.x * 0.5
 	for side: float in [-1.0, 1.0]:
-		door.box(Vector3(0.28, DOOR.y + 0.3, 0.34), Vector3(side * (half + 0.14), (DOOR.y + 0.3) * 0.5, 0.17), STEEL)
+		door.box(Vector3(0.28, DOOR.y + 0.3, 0.34), Vector3(side * (half + 0.14), (DOOR.y + 0.3) * 0.5, 0.17), paint.steel)
 		door.lamp(Vector3(0.05, DOOR.y - 0.1, 0.05), Vector3(side * (half - 0.03), DOOR.y * 0.5, 0.2), WARM, 2.2)
 		# Paired hangers carry the canopy, above the pedestrian envelope.
 		door.box(Vector3(0.16, 0.18, 2.75), Vector3(side * 1.55, 4.12, 1.23),
-				STEEL, Basis(Vector3.RIGHT, 0.46))
-	door.box(Vector3(4.8, 0.26, 2.8), Vector3(0.0, 3.5, 1.4), STEEL)
-	door.box(Vector3(4.9, 0.22, 0.23), Vector3(0.0, 3.43, 2.78), MARK)
+				paint.steel, Basis(Vector3.RIGHT, 0.46))
+	door.box(Vector3(4.8, 0.26, 2.8), Vector3(0.0, 3.5, 1.4), paint.steel)
+	door.box(Vector3(4.9, 0.22, 0.23), Vector3(0.0, 3.43, 2.78), paint.mark)
 	door.lamp(Vector3(3.25, 0.08, 0.21), Vector3(0.0, 3.32, 2.5), WARM, 2.5)
-	door.box(Vector3(DOOR.x + 0.9, 0.36, 0.9), Vector3(0.0, DOOR.y + 0.36, 0.45), DARK)
+	door.box(Vector3(DOOR.x + 0.9, 0.36, 0.9), Vector3(0.0, DOOR.y + 0.36, 0.45), paint.dark)
 	door.lamp(Vector3(DOOR.x + 0.3, 0.07, 0.5), Vector3(0.0, DOOR.y + 0.15, 0.55), WARM, 4.0)
 	door.lamp(Vector3(DOOR.x, DOOR.y, 0.04), Vector3(0.0, DOOR.y * 0.5, 0.03), WARM.darkened(0.45), 0.55)
 	for x: float in [-0.36, 0.36]:
-		door.box(Vector3(0.05, DOOR.y, 0.06), Vector3(x * DOOR.x, DOOR.y * 0.5, 0.05), DARK)
-	door.box(Vector3(DOOR.x + 0.2, 0.03, 0.7), Vector3(0.0, 0.02, 0.4), MARK.darkened(0.2))
+		door.box(Vector3(0.05, DOOR.y, 0.06), Vector3(x * DOOR.x, DOOR.y * 0.5, 0.05), paint.dark)
+	door.box(Vector3(DOOR.x + 0.2, 0.03, 0.7), Vector3(0.0, 0.02, 0.4), paint.mark.darkened(0.2))
 	_add_copies(parent, door, places, DOOR_RANGE).name = "Doors_%d_%d" % [cell.x, cell.y]
 	_build_relay(parent, places)
 
