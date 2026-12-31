@@ -238,6 +238,9 @@ func _for_cells(from_x: float, from_z: float, to_x: float, to_z: float, what: Ca
 
 func _is_at_home(node: Node) -> bool:
 	while node != _world:
+		## What stands on a horseshoe is not the deck itself.
+		if String(node.name) == "Horseshoes":
+			return false
 		if node is CharacterBody3D or node is MetroCar or String(node.name) in AT_HOME or String(node.name).ends_with("_Trains"):
 			return true
 		node = node.get_parent()

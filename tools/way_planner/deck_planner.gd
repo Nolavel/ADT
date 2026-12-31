@@ -28,6 +28,10 @@ const LOOP_STEP: float = 6.0
 ## Round the foot of a tower.
 const APRON: float = 3.4
 const BRIDGE: float = 4.0
+const LEAST_BRIDGE: float = 0.7
+## Of a hall and of a balcony beside a horseshoe: along the deck, and out from it.
+const HALL: Vector2 = Vector2(30.0, 10.0)
+const BALCONY: Vector2 = Vector2(17.0, 7.0)
 const LONGEST_TO_WAY: float = 110.0
 const LONGEST: float = 240.0
 ## Bridges this short are built even where one could walk round.
@@ -67,6 +71,8 @@ const PIER_MOUTH: float = 3.9
 const B3_CORE_DOCKS: Dictionary[int, String] = {60: "MARUYAMA SOUTH", 180: "MARUYAMA WEST", 268: "MARUYAMA NORTH"}
 
 var plates := DeckPlates.new()
+## What stands on it, if it is a horseshoe.
+var dress := HorseshoePlan.new()
 var ways: Dictionary[String, WayLine] = {}
 var airways: Dictionary[String, Airway] = {}
 
@@ -77,6 +83,10 @@ var _summit: Vector2
 var _towers: Array[Rect2] = []
 ## Those of them a horseshoe binds: the walk round them is that much wider.
 var _bound: Array[Rect2] = []
+## The one that hangs at this height, or nothing.
+var _shoe: Dictionary = {}
+## Towers of this level that have grown up to it. No deck leads to them: they are only in the way.
+var _grown: Array[Rect2] = []
 ## Stops of the tube and landings of lifts a deck leads up to: { at, reach }. There is a
 ## floor there that is not in the plan.
 var _stops: Array[Dictionary] = []
@@ -100,6 +110,10 @@ func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = Worl
 			for dist in ShaftSystem.get_finger_stops(finger):
 				var stop := _on_finger(finger, dist, 0.0)
 				_lift_shafts.append(Vector3(stop.x, level, stop.y))
+	var growth := load(TowerGrowth.PATH) as TowerGrowth
+	for shoe in Horseshoe.SHOES:
+		if shoe["level"] == level:
+			_shoe = shoe
 	for tower in towers:
 		var footprint: Vector2 = tower["footprint"]
 		var middle := Vector2(tower["position"].x, tower["position"].z)
@@ -111,12 +125,16 @@ func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = Worl
 			var size: Vector3 = part["size"]
 			var up := level - (tower["position"] as Vector3).y - (part["pos"] as Vector3).y
 			var is_here := absf(up) < size.y * 0.5 - 6.0
-			var is_bound: bool = level == WorldSystems.GLARE_LEVEL and Horseshoe.CROWN.has(tower["id"]) and part["name"] == "UpperMass"
+			var is_bound: bool = not _shoe.is_empty() and (_shoe["towers"] as Dictionary).has(tower["id"]) and part["name"] == "UpperMass"
 			if part["name"] in ["MainMass", "TechBand", "UpperMass"] and (is_here or is_bound):
 				var walls := Rect2(middle - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z))
 				_towers.append(walls)
 				if is_bound:
 					_bound.append(walls)
+			elif part["name"] == "UpperMass" and growth.has(tower["id"]) and growth.walls[tower["id"]] > level \
+					and (tower["position"] as Vector3).y + float(tower["height"]) < level:
+				var wide := size.x + TowerGrowth.REACH * 2.0
+				_grown.append(Rect2(middle - Vector2.ONE * wide * 0.5, Vector2.ONE * wide))
 
 
 func plan_doggerland(stations: Dictionary[MetroStation, Lift]) -> void:
@@ -158,7 +176,7 @@ func plan_manifold(stations: Dictionary[MetroStation, Lift]) -> void:
 
 
 func plan_glare() -> void:
-	_add_horseshoe("glare_crown", "GLARE CROWN", _bound, 24.0)
+	_add_horseshoe(24.0)
 	for finger in SKY_FINGERS:
 		var out := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
 		var on_map := _summit + out * (ShaftSystem.MANIFOLD_RING_RADIUS - ShaftGate.PLATFORM_HALF - 0.14) \
@@ -169,6 +187,20 @@ func plan_glare() -> void:
 	_finish("the Glare")
 
 
+## A horseshoe that hangs at a height of its own, and nothing else.
+func plan_horseshoe() -> void:
+	_add_horseshoe(24.0)
+	_finish(_shoe["title"])
+
+
+## What another planner has laid at another height belongs to this stratum as well.
+func absorb(other: DeckPlanner) -> void:
+	plates.absorb(other.plates)
+	dress.absorb(other.dress)
+	for title in other.ways:
+		ways[title] = other.ways[title]
+
+
 func _finish(name: String) -> void:
 	var bridged := _plan_bridges()
 	_plan_pads()
@@ -176,6 +208,8 @@ func _finish(name: String) -> void:
 	_plan_stalls()
 	## Last, so that nothing else has to move for them; then the railings open there.
 	_plan_piers()
+	if not _shoe.is_empty():
+		_plan_dress(ways[_shoe["key"]])
 	plates.rails.clear()
 	_plan_rails()
 	_plan_piles()
@@ -275,12 +309,15 @@ func _add_ring(key: String, title: String, radius: float, half_width: float, lam
 
 
 ## Along the inner side of the towers it binds, open where the gap between them is widest.
-func _add_horseshoe(key: String, title: String, bound: Array[Rect2], lamp_step: float) -> void:
+func _add_horseshoe(lamp_step: float) -> void:
+	var around: Vector2 = _shoe["middle"]
+	var half: float = _shoe["half"]
+	var is_ring: bool = _shoe.get("is_ring", false)
 	## By angle: where the wall nearest to the middle is.
 	var inner: Array[Vector2] = []
-	for walls in bound:
-		var nearest := _summit.clamp(walls.position, walls.end).distance_to(_summit)
-		inner.append(Vector2(fposmod((walls.get_center() - _summit).angle(), TAU), nearest - Horseshoe.HALF_WIDTH - 0.6))
+	for walls in _bound:
+		var nearest := around.clamp(walls.position, walls.end).distance_to(around)
+		inner.append(Vector2(fposmod((walls.get_center() - around).angle(), TAU), nearest - half - 0.6))
 	inner.sort()
 	var mouth := 0
 	var widest := 0.0
@@ -297,21 +334,26 @@ func _add_horseshoe(key: String, title: String, bound: Array[Rect2], lamp_step: 
 		line.append(at)
 	var from := line[0].x - Horseshoe.OVERHANG / line[0].y
 	var to := line[-1].x + Horseshoe.OVERHANG / line[-1].y
+	if is_ring:
+		line.append(line[0] + Vector2(TAU, 0.0))
+		from = line[0].x
+		to = line[-1].x
 	var way := WayLine.new()
-	way.title = title
+	way.title = _shoe["title"]
 	way.kind = WayLine.Kind.DECK
-	way.half_width = Horseshoe.HALF_WIDTH
+	way.is_ring = is_ring
+	way.half_width = half
 	way.lamp_step = lamp_step
 	var count := roundi((to - from) * line[0].y / POINT_STEP)
-	for i in count + 1:
+	for i in (count if is_ring else count + 1):
 		var angle := lerpf(from, to, float(i) / count)
 		var radius := line[0].y if angle < line[0].x else line[-1].y
 		for k in line.size() - 1:
 			if angle >= line[k].x and angle <= line[k + 1].x:
 				radius = lerpf(line[k].y, line[k + 1].y, smoothstep(line[k].x, line[k + 1].x, angle))
-		var point := _summit + Vector2.from_angle(angle) * radius
+		var point := around + Vector2.from_angle(angle) * radius
 		way.points.append(Vector3(point.x, level, point.y))
-	ways[key] = way
+	ways[_shoe["key"]] = way
 
 
 ## A short wide way, with landing pads at its far end.
@@ -476,7 +518,8 @@ func _plan_bridges() -> int:
 			_add_apron(_towers[i])
 			_add_doors(_towers[i])
 	for offer in chosen:
-		if net[offer["to"]] == 0:
+		## The walk round a bound tower lies on the deck already: nothing to bridge.
+		if net[offer["to"]] == 0 and offer["long"] > LEAST_BRIDGE:
 			var from: Vector2 = offer["a"]
 			var to: Vector2 = offer["b"]
 			_add(DeckPlates.Kind.BRIDGE, (from + to) * 0.5, (to - from).normalized(), Vector2(BRIDGE, from.distance_to(to)))
@@ -593,6 +636,7 @@ func _plan_pads() -> void:
 			var place := way.place(along, side * (way.half_width + PAD.x * 0.5 - 0.2))
 			var middle := Vector2(place.origin.x, place.origin.z)
 			if _towers.all(func(tower: Rect2) -> bool: return not tower.grow(_get_apron(tower) + 4.8).has_point(middle)) \
+					and _grown.all(func(tower: Rect2) -> bool: return not tower.grow(9.0).has_point(middle)) \
 					and _is_clear_of_plates(place.origin, 5.2):
 				var ahead := -place.basis.z
 				_add(DeckPlates.Kind.PAD, middle, Vector2(ahead.x, ahead.z), PAD)
@@ -613,6 +657,9 @@ func _plan_piers() -> void:
 	var stops := TubeLines.get_stops(stratum)
 	for title in stops:
 		if TubeLines.BY_HAND.has(title):
+			continue
+		## That of a horseshoe is planned with it.
+		if not Horseshoe.find_by_title(title).is_empty() if level == WorldSystems.GLARE_LEVEL else not _shoe.is_empty() and title != _shoe["title"]:
 			continue
 		var wanted: Vector2 = stops[title]
 		var neighbours := TubeLines.get_neighbours(stratum, title)
@@ -706,7 +753,7 @@ func _has_room_for_a_pier(pier: Transform3D, is_at_an_end: bool) -> bool:
 		for z in range(-int(air.y), int(half.y) + 1, 8):
 			var at := pier * Vector3(x, 0.0, z)
 			var is_by_the_pier := absf(x) < half.x + 3.0
-			for tower in _towers:
+			for tower in _towers + _grown:
 				if tower.grow(4.5 if z < -half.y else 1.5).has_point(Vector2(at.x, at.z)) and (z < -half.y or is_by_the_pier):
 					return false
 	var middle := Vector2(pier.origin.x, pier.origin.z)
@@ -766,6 +813,117 @@ func _is_clear_of_plates(point: Vector3, margin: float) -> bool:
 		if plates.get_room_beside(i, point) < margin:
 			return false
 	return true
+
+
+# -- What stands on a horseshoe -------------------------------------------
+
+## Halls of glass along the outer side where no tower stands, balconies over what it embraces, and at the
+## towers a roof on ribs that reaches over the deck. A gate of light at every door that looks at it, and
+## bridges from tower to tower over all of that.
+func _plan_dress(way: WayLine) -> void:
+	const GAP_FOR_TWO: float = 92.0
+	const RIB_STEP: float = 6.0
+	const NEAR_A_TUBE: float = 28.0
+	const RIBS_AT_A_TOWER: int = 4
+	var middle: Vector2 = _shoe["middle"]
+	var long := way.get_length()
+	var inner := 1.0 if _distance(way.place(0.0, 1.0).origin, middle) < _distance(way.place(0.0, -1.0).origin, middle) else -1.0
+	var at_towers: Array[Vector2] = []
+	for i in _bound.size():
+		var on_map := _bound[i].get_center()
+		at_towers.append(Vector2(way.find(Vector3(on_map.x, level, on_map.y)), i))
+	at_towers.sort()
+	var pairs := at_towers.size() if way.is_ring else at_towers.size() - 1
+	for i in pairs:
+		var from := at_towers[i].x
+		var to := at_towers[(i + 1) % at_towers.size()].x
+		if to < from:
+			to += long
+		var parts: Array[float] = [0.5]
+		if to - from > GAP_FOR_TWO:
+			parts = [0.36, 0.64]
+		for part in parts:
+			_try_floor(way, lerpf(from, to, part), -inner, HALL, dress.halls)
+		_try_floor(way, lerpf(from, to, 0.5), inner, BALCONY, dress.balconies)
+		_add_gallery(_bound[int(at_towers[i].y)], _bound[int(at_towers[(i + 1) % at_towers.size()].y)], 36.0 if i % 2 == 0 else 52.0)
+	for at in at_towers:
+		for k in range(-RIBS_AT_A_TOWER, RIBS_AT_A_TOWER + 1):
+			var along := at.x + k * RIB_STEP
+			if not way.is_ring and (along < 10.0 or along > long - 10.0):
+				continue
+			var foot := way.place(along, inner * (way.half_width + 0.55))
+			## Nor where people fly in and out of a tube.
+			if not _is_clear_of_plates(foot.origin, 2.4) \
+					or plates.tubes.any(func(pier: Transform3D) -> bool: return pier.origin.distance_to(foot.origin) < NEAR_A_TUBE):
+				continue
+			dress.ribs.append(foot * Transform3D(Basis(Vector3.UP, -inner * PI * 0.5), Vector3.ZERO))
+			dress.rib_spans.append(way.half_width * 2.0)
+	for door in plates.doors:
+		var on_map := Vector2(door.origin.x, door.origin.z)
+		if _bound.any(func(tower: Rect2) -> bool: return tower.grow(1.0).has_point(on_map)) \
+				and Vector2(door.basis.z.x, door.basis.z.z).dot(on_map.direction_to(middle)) > 0.35:
+			dress.lit_doors.append(door)
+
+
+static func _distance(point: Vector3, on_map: Vector2) -> float:
+	return Vector2(point.x, point.z).distance_to(on_map)
+
+
+## A floor beside the deck, if there is room for one near there. `side`: which side of the way.
+func _try_floor(way: WayLine, along: float, side: float, size: Vector2, kept: Array[Transform3D]) -> void:
+	const OVER_THE_EDGE: float = 1.7
+	for off: float in [0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 24.0, -24.0]:
+		if not way.is_ring and (along + off < size.x * 0.5 + 6.0 or along + off > way.get_length() - size.x * 0.5 - 6.0):
+			continue
+		var place := way.place(along + off, side * (way.half_width + size.y * 0.5 - OVER_THE_EDGE)) * Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Vector3.ZERO)
+		if _has_room_for_a_floor(place, size):
+			## Its long side lies across, as that of every plate.
+			var out := -place.basis.z
+			_add(DeckPlates.Kind.SQUARE, Vector2(place.origin.x, place.origin.z), Vector2(out.x, out.z), size)
+			kept.append(Transform3D(place.basis, Vector3(place.origin.x, level, place.origin.z)))
+			return
+
+
+func _has_room_for_a_floor(place: Transform3D, size: Vector2) -> bool:
+	const BESIDE_A_TUBE: float = 42.0
+	for x in range(-3, 4):
+		for z in range(-1, 2):
+			var at := place * Vector3(size.x * 0.5 * x / 3.0, 0.0, size.y * 0.5 * z)
+			var on_map := Vector2(at.x, at.z)
+			if not _is_clear_of_plates(at, 1.0) or _bound.any(func(tower: Rect2) -> bool: return tower.grow(Horseshoe.APRON + 0.6).has_point(on_map)) \
+					or (_towers + _grown).any(func(tower: Rect2) -> bool: return tower.grow(3.0).has_point(on_map)):
+				return false
+			if _helix != null and _helix.is_in_helix(Vector3(at.x, level + 2.0, at.z), 9.0):
+				return false
+	for pier in plates.tubes:
+		var at := pier.affine_inverse() * place.origin
+		if absf(at.x) < BESIDE_A_TUBE and at.z < 6.0:
+			return false
+	for stall in plates.stalls:
+		if stall.origin.distance_to(place.origin) < size.x * 0.5 + 6.0:
+			return false
+	return _stops.all(func(stop: Dictionary) -> bool:
+			return _distance(place.origin, stop["at"]) > float(stop["reach"]) + size.x * 0.5 + 4.0)
+
+
+## From wall to wall, straight.
+func _add_gallery(a: Rect2, b: Rect2, up: float) -> void:
+	const LONGEST_GALLERY: float = 150.0
+	const INTO_THE_WALL: float = 1.5
+	var from := a.get_center()
+	var to := b.get_center()
+	var along := from.direction_to(to)
+	var start := from + along * (_get_way_out(a, along) - INTO_THE_WALL)
+	var end := to - along * (_get_way_out(b, along) - INTO_THE_WALL)
+	if start.distance_to(end) > LONGEST_GALLERY or start.distance_to(end) < 12.0:
+		return
+	dress.galleries.append(Vector3(start.x, level + up, start.y))
+	dress.galleries.append(Vector3(end.x, level + up, end.y))
+
+
+## From the middle of a tower to its wall.
+static func _get_way_out(tower: Rect2, along: Vector2) -> float:
+	return minf(tower.size.x * 0.5 / maxf(absf(along.x), 0.001), tower.size.y * 0.5 / maxf(absf(along.y), 0.001))
 
 
 # -- Railings, piles, doors -----------------------------------------------
@@ -924,6 +1082,8 @@ func _has_room_for_a_stall(place: Transform3D) -> bool:
 		for i in airways[title].dock_at.size():
 			if airways[title].place_berth(i).origin.distance_to(place.origin) < 14.0:
 				return false
+	if dress.halls.any(func(hall: Transform3D) -> bool: return hall.origin.distance_to(place.origin) < HALL.x * 0.5 + 6.0):
+		return false
 	for lamp in _get_lamps():
 		if absf((place.affine_inverse() * lamp).z) < 2.0 and absf((place.affine_inverse() * lamp).x) < 2.6:
 			return false

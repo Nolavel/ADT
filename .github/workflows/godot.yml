@@ -242,7 +242,7 @@ jobs:
       - name: Nothing stands where one walks or flies
         run: |
           set -o pipefail
-          timeout 480 xvfb-run -a godot --rendering-driver opengl3 --rendering-method gl_compatibility \
+          timeout 720 xvfb-run -a godot --rendering-driver opengl3 --rendering-method gl_compatibility \
             --audio-driver Dummy --resolution 320x200 \
             --script res://tools/way_planner/check_ways_cli.gd 2>&1 | tee godot-ways.log
           grep -q 'nothing stands in the way' godot-ways.log

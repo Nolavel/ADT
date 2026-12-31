@@ -54,7 +54,7 @@ func build(parent: Node3D, material: Material) -> void:
 		var hull := _show(parent, "Hull%d" % i, _loft(places, sizes, alongs), material)
 		_add_floor(hull, from, to, sections)
 		_show(parent, "Glass%d" % i, _make_glass(places, alongs), glass)
-	for end: float in [0.0, length]:
+	for end: float in ([] if _way.is_ring else [0.0, length]):
 		_show(parent, "Prow%d" % roundi(end), _make_prow(end), material)
 	_put_up_seats(parent)
 
@@ -111,14 +111,15 @@ func _make_prow(end: float) -> ArrayMesh:
 	const STEPS: int = 7
 	var place := _way.place(end)
 	var out := -1.0 if end > 0.0 else 1.0
+	var shoe := Horseshoe.find_by_title(_way.title)
 	var places: Array[Transform3D] = []
 	var sizes := PackedFloat32Array()
 	var alongs := PackedFloat32Array()
 	for i in STEPS + 1:
 		var part := float(i) / STEPS
-		var away := part * Horseshoe.PROW
+		var away := part * float(shoe["prow"])
 		places.append(place * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, out * away)))
-		sizes.append(maxf(sqrt(1.0 - part), 0.02))
+		sizes.append(maxf(pow(1.0 - part, shoe["blunt"]), 0.02))
 		alongs.append(end - out * away)
 	## Always the way it goes, or the faces look in: at the near end from the point on.
 	if end <= 0.0:
@@ -165,7 +166,7 @@ func _put_up_seats(parent: Node3D) -> void:
 		for side: float in [-1.0, 1.0]:
 			var along := _way.get_length() * float(i) / count + (0.0 if side > 0.0 else SEAT_STEP * 0.5)
 			var place := _way.place(along, side * (_way.half_width - 0.62)) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
-			var is_free := along > 6.0 and along < _way.get_length() - 6.0
+			var is_free := _way.is_ring or along > 6.0 and along < _way.get_length() - 6.0
 			for plate in plates.get_near(place.origin):
 				is_free = is_free and plates.get_room_beside(plate, place.origin) > 3.0
 			for stall in plates.stalls:
