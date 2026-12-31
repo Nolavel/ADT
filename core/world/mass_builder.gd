@@ -101,6 +101,11 @@ func get_mesh() -> ArrayMesh:
 	return _mesh
 
 
+## What makes it solid: { shape, at }.
+func get_solids() -> Array[Dictionary]:
+	return _solids
+
+
 ## From afar the engine draws it coarser (Copies), but never without its lamps: they are
 ## small, and at night they are what one sees.
 func _add_surface(surface: SurfaceTool, material: Material) -> void:

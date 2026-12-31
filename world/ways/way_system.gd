@@ -57,6 +57,8 @@ func _ready() -> void:
 			_add_service_lift(place)
 		for place in plates.stalls:
 			_add_stall(place)
+	if ResourceLoader.exists(HorseshoePlan.PATH):
+		HorseshoeBuilder.new(load(HorseshoePlan.PATH) as HorseshoePlan).build(self)
 	for quarter in WayMap.quarters:
 		var root := Node3D.new()
 		root.name = quarter.title.to_pascal_case()

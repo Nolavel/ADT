@@ -37,7 +37,7 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
 | `TubeCrowd` | a stop of the tubes: who waits for their turn, who lands and walks off. Where no way is near they come out of doors (`DoorsCrowd.send_out_to`) (`transit.md`) |
-| `ShopCrowd` | the shop fronts of the Manifold: who looks into a window for a while, gets talking and goes on to a door |
+| `ShopCrowd` | the shop fronts of the Manifold, the halls and balconies of the horseshoes: who looks into a window for a while, gets talking and goes on to a door |
 | `YardCrowd` | the yards of a quarter: who works at a bench or a valve from morning to evening, who sits or stands about for a while. At a railing over a street or in a lane too narrow for the navmesh somebody has a post and stays (`QuarterPlan.posts`) |
 | `Ride` | everybody in one car, bus or lift |
 | `Wayside` | whoever was driven off; gone once nobody looks |

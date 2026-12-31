@@ -44,7 +44,7 @@ const NETWORKS: Array[Array] = [
 			"AXIS HEAD": Vector2(805.0, -1385.0), "NORTH ARC": Vector2(60.0, -400.0), "CROWN": Vector2(85.0, -48.0),
 			"WEST ARC": Vector2(-330.0, 270.0), "SOUTH-WEST HEAD": Vector2(-810.0, 1460.0)}},
 		{"title": "EAST HEAD", "leaves": "CROWN", "stops": {
-			"SOUTH ARC": Vector2(330.0, 340.0), "EAST ARC": Vector2(580.0, 215.0), "EAST HEAD": Vector2(1630.0, 25.0)}},
+			"SOUTH RING": Vector2(330.0, 340.0), "EAST ARC": Vector2(580.0, 215.0), "EAST HEAD": Vector2(1630.0, 25.0)}},
 	],
 ]
 

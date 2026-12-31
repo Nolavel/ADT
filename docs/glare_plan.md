@@ -19,20 +19,26 @@ Thrown out on the way: houses copied from Singapore, trees at 2700 m, arches and
 
 Found, not invented: these towers stand on an arc already, and none is moved.
 
-| | File | Towers | Stop of the tube |
-|---|---|---|---|
-| Crown, round Maruyama | `glare_crown` | `cty_001 002 003 004 005` | CROWN |
-| North Arc | `glare_north` | `cty_176 110 041 029` | NORTH ARC |
-| West Arc | `glare_west` | `cty_036 160 133 022` | WEST ARC |
-| South Arc | `glare_south` | `cty_016 034 149 035` | SOUTH ARC |
-| East Arc | `glare_east` | `cty_260 033 032 166` | EAST ARC |
+| | File | Towers | Height over the Glare | Width | Stop of the tube |
+|---|---|---|---|---|---|
+| Crown, round Maruyama | `glare_crown` | `cty_001 002 003 004 005` | 0 | 21 m | CROWN |
+| North Arc, ends in a needle | `glare_north` | `cty_176 110 041 029` | +30 | 25 m | NORTH ARC |
+| West Arc, blunt ends | `glare_west` | `cty_036 160 133 022` | +96 | 30 m | WEST ARC |
+| South Ring | `glare_south` | `cty_016 034 149 035` | +44 | 20 m | SOUTH RING |
+| East Arc | `glare_east` | `cty_260 033 032 166` | -28 | 23 m | EAST ARC |
 
-**All decks lie at `Y 2697.5`.** In the sketch the four stood 6 m lower to 96 m higher. People find their way, tubes stop and maps are drawn for one height in a
-stratum, and at one height the five are one place: 270 to 330 m of air between them is too far for a bridge, so the tube of the Glare joins them, 9 to 35 seconds
-from one to the next. What a horseshoe embraces stays empty; five towers that had grown there or in a mouth went back under the clouds.
+Stan's corrections to the first go, 2026-12-31: all at one height, form and size, empty and dull, the towers and how they are tied to it. **And: where
+the ends nearly meet, why not a closed circle?** So the southern one is a ring. In the others the gap between the towers is wide, there one flies in.
 
-A deck is 21 m wide, widens where it goes round a tower, and ends in two points over nothing. A strip of glass runs down its middle: the
-city is under one's feet. A porch and a door at every tower, lamps, seats. No trees, no counters.
+- **Every one hangs at its own height** (`WorldSystems.HANGING_DECKS`). They stand 270 to 330 m apart, too far for a bridge: the tube of the Glare climbs
+  from one to the next, 12 to 36 seconds.
+- **On the deck** (`HorseshoePlan`, `HorseshoeBuilder`): halls of glass on floors along the outer side, balconies with benches over what it embraces, people at both.
+- **At the towers** a roof on ribs reaches over the deck to the wall, a gate of light goes up over every door that looks at it, and closed bridges run
+  from tower to tower 36 and 52 m over the heads.
+- **What a horseshoe embraces stays empty**: five towers that had grown there or in a mouth went back under the clouds.
+
+A deck widens where it goes round a tower and ends in two points over nothing. A strip of glass runs down its middle: the
+city is under one's feet. A door at every tower, lamps, seats. No trees.
 
 ## The towers
 

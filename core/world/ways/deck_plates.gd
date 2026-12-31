@@ -36,6 +36,21 @@ const CELL: float = 60.0
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
+## Everything another one has as well. For planners.
+func absorb(other: DeckPlates) -> void:
+	places.append_array(other.places)
+	sizes.append_array(other.sizes)
+	kinds.append_array(other.kinds)
+	rails.append_array(other.rails)
+	piles.append_array(other.piles)
+	doors.append_array(other.doors)
+	lifts.append_array(other.lifts)
+	stalls.append_array(other.stalls)
+	tubes.append_array(other.tubes)
+	tube_titles.append_array(other.tube_titles)
+	_cells.clear()
+
+
 func add(kind: Kind, place: Transform3D, size: Vector2) -> void:
 	places.append(place)
 	sizes.append(size)

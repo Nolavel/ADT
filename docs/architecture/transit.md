@@ -226,7 +226,10 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   round Maruyama and four arcs. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
   a bound tower the walk is 9 m wide. A deck of the Glare that is 16 m wide or more has a hull (`HullBuilder`): two keels with windows, a strip
   of glass between them, seats, a point beyond either end. **Another one is an entry in `SHOES`, a line
-  in `WayMap.WAYS` and a stop in `TubeLines`; then plan decks, growth, the tubes of the Glare (`-- 2`) and growth again.** All lie at `GLARE_LEVEL`.
+  in `WayMap.WAYS` and a stop in `TubeLines`; then plan decks, growth, the tubes of the Glare (`-- 2`) and growth again.** Each hangs at its own
+  height: put a new one into `WorldSystems.HANGING_DECKS`, or nobody finds their way there. The navmesh is baked for one of these heights at a time. An entry with `is_ring` is
+  closed. What stands on them is planned with the decks (`DeckPlanner._plan_dress()`) into `data/ways/horseshoes.tres` and put up by `HorseshoeBuilder`; `ShopCrowd`
+  sends people to its halls and balconies.
 - **Bound towers wear the dress of the Glare** (`world/city_lights/tower_shell.gd`): piers, terraces, small towers on the corners, steps and
   a mast over the old roof (`SHOES` says how high the walls go; whoever ended below the deck gets plain walls up to it, `TowerGrowth.Shape.BOUND`). It is part of the one mesh a tower has, and keeps off the mouths
   hovers come out of (`MOUTHS`: look at them again after the arteries have been planned anew).

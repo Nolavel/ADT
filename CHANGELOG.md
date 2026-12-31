@@ -14,11 +14,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2026-12-31 — Five horseshoes
 
-North, West, South and East Arc: four more decks of the Glare, each binds four towers on an arc and embraces nothing (`Horseshoe.SHOES`). The tube of
-the Glare is planned anew and stops at all five, 9 to 35 seconds from one to the next. Sixteen more towers are bound and wear the dress of the Glare. What
+North, West and East Arc and the South Ring: four more decks of the Glare, each binds four towers and embraces nothing (`Horseshoe.SHOES`). Each hangs at
+a height of its own (`WorldSystems.HANGING_DECKS`: navigation, crowd and planners know them) and has a width and ends of its own. Halls, balconies, roofs on
+ribs, gates of light, bridges from tower to tower (`HorseshoeBuilder`). The tube of the Glare climbs from one to the next. Sixteen more towers are bound and wear the dress of the Glare. What
 stood in the arcs went back under the clouds. No artery had to move.
 
-*Четыре новые подковы Глэра: север, запад, юг, восток. Каждая обнимает пустоту над городом, между ними летает труба.*
+*Три новые подковы и кольцо Глэра на разных высотах: залы, балконы над городом, крылья над палубой, галереи между башнями, труба между всеми.*
 
 ## 2026-12-31 — Ordinata lands on its belly (Codex, PO-25)
 

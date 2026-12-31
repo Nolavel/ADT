@@ -191,6 +191,8 @@ func _open_ways(ways: WaySystem) -> void:
 			var promenade := Promenade.new(self, way)
 			_promenades.append(promenade)
 			_venues.append(promenade)
+	if ResourceLoader.exists(HorseshoePlan.PATH):
+		open_shops(HorseshoeBuilder.new(load(HorseshoePlan.PATH) as HorseshoePlan).get_fronts())
 	for airway in WayMap.AIRWAYS:
 		for dock in ways.get_docks(airway):
 			_venues.append(StopCrowd.new(self, dock, get_promenade(dock.global_position)))
@@ -352,7 +354,7 @@ func send_along(citizen: Citizen, points: PackedVector3Array) -> void:
 			to += Vector3(random.randf_range(-0.35, 0.35), 0.0, random.randf_range(-0.35, 0.35))
 		var level := WorldSystems.find_deck_level(to.y)
 		if level >= 0:
-			to.y = WorldSystems.DECK_LEVELS[level]
+			to.y = WorldSystems.get_deck_height(to.y)
 			citizen.go(to)
 		else:
 			var steps := maxi(ceili(before.distance_to(to) / STEP_ON_GROUND), 1)
