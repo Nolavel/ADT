@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — The Glare over the clouds: a scheme
+
+`docs/glare_plan.md`: clouds 30 m under the decks, towers with windows for the wind that one flies through, a house
+with a window over an empty white square, terraces that end in the cloud. Map, section and five views from rough volumes
+on the real places (`tools/street_kit/sketch_glare.py`). Nothing in the game has changed.
+
+*Схема Глэра: облака под ногами, дом-окно над белой площадью, пролёты сквозь башни. В игре пока ничего не менялось.*
+
 ## 2026-12-31 — The car one flies has weight
 
 `HoverDrive` learnt to slide: in the air the nose of a `HoverCar` goes round first and the body follows,
