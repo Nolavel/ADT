@@ -210,6 +210,11 @@ func _open_ways(ways: WaySystem) -> void:
 	_venues.append(doors)
 
 
+## Shop fronts along a deck, their feet, +Z out of the wall.
+func open_shops(shops: Array[Transform3D]) -> void:
+	_venues.append(ShopCrowd.new(self, shops))
+
+
 func _join(from: Promenade, to: Promenade, at: Vector3) -> void:
 	from.add_branch(at, 0.35, func(citizen: Citizen) -> bool:
 			if not to.is_open():

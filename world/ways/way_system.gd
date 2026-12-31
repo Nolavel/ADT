@@ -84,6 +84,11 @@ func on_world_ready(context: WorldContext) -> void:
 	_lights.set_brightness(lighting.city_lights)
 
 
+## Of something else that shines on a deck by night, one of the lights lent out here. -Z where it shines.
+func add_light(place: Transform3D, color: Color) -> void:
+	_lights.add(place, false, color)
+
+
 ## The docks of an airway, in the order it names them.
 func get_docks(airway: Airway) -> Array[Dock]:
 	var docks: Array[Dock] = []

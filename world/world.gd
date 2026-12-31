@@ -80,6 +80,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
+	NeonSigns,                   # ← what the walls of the Manifold say, and to whom; four MultiMeshes
 	RoofSmoke,                   # ← what the towers below the smog burn, one MultiMesh
 	BreathSystem,                # ← in the cold one sees everybody breathe, one MultiMesh
 	BrpdRadio,                   # ← what the police know, on the air as it happens
