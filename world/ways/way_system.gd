@@ -26,6 +26,7 @@ const DARK: Color = Color("202d35")
 var _lights: LampLights
 var _docks: Dictionary[Airway, Array] = {}
 var _stalls: Array[Stall] = []
+var _halls: Array[GlareHall] = []
 
 
 func _ready() -> void:
@@ -58,7 +59,9 @@ func _ready() -> void:
 		for place in plates.stalls:
 			_add_stall(place)
 	if ResourceLoader.exists(HorseshoePlan.PATH):
-		HorseshoeBuilder.new(load(HorseshoePlan.PATH) as HorseshoePlan).build(self)
+		var horseshoes := HorseshoeBuilder.new(load(HorseshoePlan.PATH) as HorseshoePlan)
+		horseshoes.build(self)
+		_halls = horseshoes.halls
 	for quarter in WayMap.quarters:
 		var root := Node3D.new()
 		root.name = quarter.title.to_pascal_case()
@@ -96,6 +99,10 @@ func get_docks(airway: Airway) -> Array[Dock]:
 	var docks: Array[Dock] = []
 	docks.assign(_docks[airway])
 	return docks
+
+
+func get_halls() -> Array[GlareHall]:
+	return _halls
 
 
 func get_stalls() -> Array[Stall]:

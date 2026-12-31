@@ -9,6 +9,7 @@ extends CrowdVenue
 class_name Promenade
 
 const MIX: CrowdMix = preload("res://data/crowd/street_mix.tres")
+const MIX_GLARE: CrowdMix = preload("res://data/crowd/glare_mix.tres")
 ## Metres of the way to either side of the player that have people on them, and how
 ## far from the way that begins.
 const WINDOW: float = 170.0
@@ -52,6 +53,8 @@ func _init(of_crowd: CrowdSystem, on_way: WayLine) -> void:
 
 ## Who walks at that height.
 static func get_mix(height: float) -> CrowdMix:
+	if height > WorldSystems.STRATUM_MANIFOLD_TOP:
+		return MIX_GLARE
 	return PlatformCrowd.MIX_HIGH if height > WorldSystems.STRATUM_DOGGERLAND_TOP else MIX
 
 

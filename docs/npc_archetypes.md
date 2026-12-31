@@ -141,6 +141,7 @@ data in `data/npc_archetypes/`; who of a role is which goes by their number and 
 | Thug | hoods, a tracksuit | loose, from the shoulders; stands ready | Black |
 | Patrolman | a beret or a cap and a badge; the robot of the pair a visor or a mask | straight, evenly | Red |
 | Clerk | suits | upright, unhurried | Blue |
+| Resident | the same suits | upright, unhurried | White and cream; the Glare only (`data/crowd/glare_mix.tres`) |
 | Commuter | work jackets and hard hats, coats, cardigans | briskly | Grey |
 | Vagrant | a woollen hat, overalls, a vest, high boots | shuffles, limps, sways; squats | Brown |
 | Cook | whites and a cap | hardly ever | Off-white |

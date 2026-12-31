@@ -196,6 +196,8 @@ func _open_ways(ways: WaySystem) -> void:
 	for airway in WayMap.AIRWAYS:
 		for dock in ways.get_docks(airway):
 			_venues.append(StopCrowd.new(self, dock, get_promenade(dock.global_position)))
+	for hall in ways.get_halls():
+		_venues.append(HallCrowd.new(self, hall))
 	for stall in ways.get_stalls():
 		_venues.append(StallCrowd.new(self, stall, get_promenade(stall.global_position)))
 	## Where one way ends beside another, people go on along that.
@@ -494,7 +496,7 @@ func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
 	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
 		citizen = _known.pop_front()
-		if not _is_named(citizen.actor_id):
+		if not _is_named(citizen.actor_id) or not mix.who.has(citizen.archetype):
 			citizen = null
 	if citizen == null:
 		citizen = Citizen.new(mix.pick(random), random.randi())

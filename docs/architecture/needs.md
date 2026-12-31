@@ -51,6 +51,16 @@ a task.
   open wound or a broken bone it only gets one to two thirds.
 - `LodgingSystem.slept` says that somebody has; the room itself decides nothing of this.
 
+## The same needs, higher up (`world/trade/`)
+
+- **`Service`** says what there is, what it costs and what it does. Nobody is offered what the body has no use for.
+- **The Manifold serves itself.** The word on a shop sign is what is sold there (`ShopCounters.BY_WORD`): amber feeds, violet has beds by the
+  hour, baths and heat. 351 of the 1402 fronts sell something. Six `ShopCounter`s stand at whichever are nearest; the rest is only drawn.
+- **An hour in a bed** (`HourAsleep`): the eyes close, the clock goes on an hour, and it is a night's sleep in small: it takes back 2.2 hours
+  awake and saves the game. Not with one's fists up. Unlike the lodging by the spawn it is not given to whoever cannot pay.
+- **The Glare serves whoever sits down** (`GlareHall`, 24 of them). To the hungry a dinner is brought; in an armchair an hour goes by. Whoever
+  wants neither may just sit there. `HallCrowd` puts people at the other tables, and never changes them while one looks.
+
 ## To tune
 
 `NeedsComponent` in `player.tscn` has the hours and what they cost, `data/fares.tres` the prices,
@@ -58,4 +68,5 @@ a task.
 
 ## Not decided
 
-Whether hunger ever hurts. Food one carries. A place to sleep other than the one by the spawn.
+Whether hunger ever hurts. Food one carries. Whether one wakes where one slept: a save does not know
+where the player was, wherever the bed is.

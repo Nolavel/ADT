@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Shops and halls that sell
+
+`world/trade/`: 351 shop fronts of the Manifold sell what their sign says (a bowl, tea, a bed by the hour, a bath, heat), by eye, out of the wall.
+In the 24 halls of the Glare whoever sits down is served: a dinner, or an hour in an armchair; a cup at the counter. The same needs cost three to six times as much as over the
+ice. People sit at the tables (`HallCrowd`). The Glare has people of its own now, in white (`resident.tres`, `glare_mix.tres`).
+
+*Лавки Манифолда и залы Глэра открыты: миска, чай, койка на час, баня и тепло внизу, ужин и тихий час в кресле наверху, втридорога. В Глэре появились свои жители в белом.*
+
 ## 2026-12-31 — Five horseshoes
 
 North, West and East Arc and the South Ring: four more decks of the Glare, each binds four towers and embraces nothing (`Horseshoe.SHOES`). Each hangs at

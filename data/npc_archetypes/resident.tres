@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="NPCArchetypeData" format=3]
+
+[ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="1_archdata"]
+[ext_resource type="Script" path="res://core/people/person_look.gd" id="2_look"]
+[ext_resource type="Script" path="res://core/people/person_dye.gd" id="3_dye"]
+[ext_resource type="Resource" path="res://data/people/manners/clerk.tres" id="4_manner"]
+[ext_resource type="Resource" path="res://data/people/man_suit.tres" id="man_suit"]
+[ext_resource type="Resource" path="res://data/people/man_suit_2.tres" id="man_suit_2"]
+[ext_resource type="Resource" path="res://data/people/woman_suit.tres" id="woman_suit"]
+[ext_resource type="Resource" path="res://data/people/woman_suit_2.tres" id="woman_suit_2"]
+
+[sub_resource type="Resource" id="dye_1"]
+script = ExtResource("3_dye")
+upper = Color(0.86, 0.87, 0.88, 1)
+lower = Color(0.8, 0.81, 0.83, 1)
+accent = Color(0.3, 0.36, 0.44, 1)
+
+[sub_resource type="Resource" id="dye_2"]
+script = ExtResource("3_dye")
+upper = Color(0.9, 0.88, 0.83, 1)
+lower = Color(0.84, 0.82, 0.77, 1)
+accent = Color(0.62, 0.45, 0.33, 1)
+
+[sub_resource type="Resource" id="dye_3"]
+script = ExtResource("3_dye")
+upper = Color(0.74, 0.79, 0.84, 1)
+lower = Color(0.86, 0.87, 0.88, 1)
+accent = Color(0.2, 0.25, 0.32, 1)
+
+[sub_resource type="Resource" id="dye_4"]
+script = ExtResource("3_dye")
+upper = Color(0.93, 0.93, 0.93, 1)
+lower = Color(0.36, 0.4, 0.46, 1)
+accent = Color(0.7, 0.6, 0.45, 1)
+
+[resource]
+script = ExtResource("1_archdata")
+archetype_name = "Resident"
+worth_taking = true
+pocket = Vector2i(0, 1)
+alert = true
+walk_speed_multiplier = 0.85
+postures = Array[int]([2])
+vision_range = 16.0
+vision_angle_deg = 100.0
+flee_probability = 0.3
+responds_by_approaching = false
+is_witness_caller = true
+looks = Array[ExtResource("2_look")]([ExtResource("man_suit"), ExtResource("man_suit_2"), ExtResource("woman_suit"), ExtResource("woman_suit_2")])
+dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3"), SubResource("dye_4")])
+manner = ExtResource("4_manner")
