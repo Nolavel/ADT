@@ -12,13 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-31 — The Glare grows out of the Manifold: a scheme
+## 2026-12-31 — The Glare: a forest of towers bound by horseshoes, a scheme
 
-`docs/glare_plan.md`: the city as one figure from the ice to the top, clouds or not. 41 towers go on in white on the steel
-under them, brace each other with arches one lives in and flies under, and stand on the heads of the Manifold with their legs.
-Four views from real places and heights (`tools/street_kit/sketch_glare.py`). Nothing in the game has changed.
+`docs/glare_plan.md`, after Stan's drawings: towers go through all three strata and touch nobody; five decks, horseshoes from above,
+bind groups of them that stand on an arc already; the clouds are whitish smog one sees the city through. Views from real places
+(`tools/street_kit/sketch_glare.py`, `sketch_smog.py`). Nothing in the game has changed.
 
-*Схема Глэра, второй заход: белое вырастает из башен Манифолда и держится арками. В игре пока ничего не менялось.*
+*Схема Глэра: лес башен, пять палуб-подков между ними и полупрозрачный белёсый смог. В игре пока ничего не менялось.*
 
 ## 2026-12-31 — The car one flies has weight
 
