@@ -20,6 +20,14 @@ their walls, in four kinds. Six places are proposed, each with one trade, the we
 
 *Схема тесной застройки у подножий башен: карта, разрезы, эскиз первого места. В игре ничего не построено, ждёт слова Stan.*
 
+## 2026-12-30 - Physical Item Drop (`InventorySheet` + `InteractableObject.spawn_dropped`)
+
+Closed the overweight-pack loop so loose items carried in the pack can now be dropped back into the 3D world and picked back up:
+- Added [`InteractableObject.spawn_dropped()`](world/interactables/Interactables.gd) static factory creating a physical `RigidBody3D` pickup (`Area` in `"interactables"` group + `InteractiveVisualIndicator`, using `item.held_mesh` or a stylized snack box / canister / token parcel) gently tossed ahead of the player.
+- Added a compact `DROP` control on every pack row in [`InventorySheet`](ui/inventory/inventory_sheet.gd) so players can shed pack weight cleanly at any time.
+
+> *Добавлено выбрасывание предметов из рюкзака обратно в 3D-мир: [`InteractableObject.spawn_dropped()`](world/interactables/Interactables.gd) спавнит реальный физический подбираемый объект перед персонажем, а в [`InventorySheet`](ui/inventory/inventory_sheet.gd) у каждого предмета в рюкзаке появилась кнопка `DROP` для сброса лишнего веса.*
+
 ## 2026-12-30 - NPC Run Speed Tier for Fleeing & Patrol Response (`NPCBase.run_speed`)
 
 Resolved the known `docs/NOW.md` limitation where fleeing NPCs walked at `3.0 m/s` and could never cover `flee_far_distance` (`80 m`) within `flee_duration` (`20 s`):

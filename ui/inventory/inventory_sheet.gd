@@ -326,11 +326,11 @@ func _build_pack_rows() -> void:
 			continue
 		shown += 1
 		var total_w: float = item.weight * float(cnt)
+		var item_ref: ItemResource = item
 		if not item.consume_verb.is_empty():
-			var item_ref: ItemResource = item
 			var title_str: String = "%s  ×%d" % [item.display_name.to_upper(), cnt]
-			var hint: String = _item_hint(item, item.vending_tagline if not item.vending_tagline.is_empty() else "Click to consume.")
-			_add_action_row(
+			var hint: String = _item_hint(item, item.vending_tagline if not item.vending_tagline.is_empty() else "Click to consume, or DROP to shed weight.")
+			var row := _add_action_row(
 				_pack_rows,
 				"PACK",
 				title_str,
@@ -339,16 +339,18 @@ func _build_pack_rows() -> void:
 				func() -> void: _consume_pack_item(item_ref),
 				hint
 			)
+			row.add_child(_make_drop_button(item_ref))
 		else:
 			var qty_str: String = "×%d  ·  %.1f KG" % [cnt, total_w] if total_w >= 0.05 else "×%d" % cnt
-			_add_static_row(
+			var row := _add_static_row(
 				_pack_rows,
 				"PACK",
 				item.display_name.to_upper(),
 				qty_str,
 				COL_PAPER,
-				_item_hint(item, "Carried in pack.")
+				_item_hint(item, "Carried in pack — click DROP to place on the ground.")
 			)
+			row.add_child(_make_drop_button(item_ref))
 	if shown == 0:
 		_add_static_row(_pack_rows, "PACK", "NO LOOSE ITEMS", "", COL_PAPER_DIM, "Buy provisions at vending machines or pick up items.")
 
@@ -364,6 +366,39 @@ func _consume_pack_item(item: ItemResource) -> void:
 	if needs != null:
 		needs.consume_item(taken, _player)
 	_rebuild()
+
+
+func _drop_pack_item(item: ItemResource) -> void:
+	if _inventory == null or _player == null or item == null:
+		return
+	var taken: ItemResource = _inventory.take(item.id)
+	if taken == null:
+		return
+	SoundSystems.play(&"menu_tick")
+	var drop_parent: Node = _player.get_parent() if _player.get_parent() != null else _player
+	InteractableObject.spawn_dropped(taken, _player.global_position, _player.global_transform.basis.z, drop_parent)
+	_rebuild()
+
+
+func _make_drop_button(item: ItemResource) -> Button:
+	var btn := Button.new()
+	btn.text = "DROP"
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var mono: Font = UiTheme.font_mono()
+	if mono != null:
+		btn.add_theme_font_override(&"font", mono)
+	btn.add_theme_font_size_override(&"font_size", 11)
+	btn.add_theme_color_override(&"font_color", COL_PAPER_MUTED)
+	btn.add_theme_color_override(&"font_hover_color", COL_BRICK)
+	btn.add_theme_color_override(&"font_pressed_color", COL_BRICK)
+	var item_ref: ItemResource = item
+	btn.pressed.connect(func() -> void: _drop_pack_item(item_ref))
+	btn.mouse_entered.connect(func() -> void:
+		_hint_lbl.text = "DROP 1× %s ONTO THE GROUND" % item_ref.display_name.to_upper()
+	)
+	return btn
 
 
 func _toggle_draw_slot(slot_path: StringName) -> void:
@@ -383,7 +418,7 @@ func _add_action_row(
 		is_drawn: bool,
 		on_click: Callable,
 		hint_text: String
-) -> void:
+) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 18)
 
@@ -424,6 +459,7 @@ func _add_action_row(
 	row.add_child(btn)
 	row.add_child(tag)
 	parent_box.add_child(row)
+	return row
 
 
 func _add_static_row(
@@ -433,7 +469,7 @@ func _add_static_row(
 		meta: String,
 		text_col: Color,
 		hint_text: String = ""
-) -> void:
+) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 18)
 	var left := _make_slot_label(slot_name, COL_PAPER_MUTED)
@@ -452,6 +488,7 @@ func _add_static_row(
 	if not hint_text.is_empty():
 		row.mouse_entered.connect(func() -> void: _hint_lbl.text = hint_text)
 	parent_box.add_child(row)
+	return row
 
 
 func _make_slot_label(text: String, col: Color) -> Label:
