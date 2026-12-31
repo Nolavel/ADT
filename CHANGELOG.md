@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - Three Strata One Can Tell Apart, a First Draft (`docs/three_strata_plan.md`)
+
+Towers wear what their height in the world says (`tower_facade.gdshader`, `dressed()`): sooty mended concrete below 1000 m, painted works to 2500 m, white
+panels above. `EnvironmentLightingSystem._lay_lids()` lets them go up into the smog from below and hides what lies under it from above; both cloud decks are
+thick now. Each stratum has a look by day **and by night** (`tools/lut_kit/make_strata_luts.py`), before that all three shared one at dusk and at night.
+Railings, doors and floors of the decks follow (`DeckBuilder.Paint`, `way.gdshader`). No new mesh or texture. The plan holds the history behind it and what is next.
+
+*Три района читаются с первого взгляда: внизу копоть и натрий, в середине крашеная сталь, наверху белизна. Между ними смог и облака, цветокоррекция своя в любой час.*
+
 ## 2026-12-31 - Scheme: Dense Low Building at the Feet of the Towers (`docs/tower_feet_plan.md`)
 
 Docs only, nothing in the game changes. Every tower on land (117) sorted by the ground at its feet and the street near it: 41 can carry low houses against

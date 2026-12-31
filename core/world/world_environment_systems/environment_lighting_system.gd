@@ -30,11 +30,18 @@ const ALTITUDE_UPDATE_THRESHOLD: float = 2.0
 ## Peak depth-fog density while flying directly through either fog deck.
 const LOWER_BAND_FOG_DENSITY: float = 0.0038
 const UPPER_BAND_FOG_DENSITY: float = 0.0028
-const LOWER_BAND_FOG_COLOR_DAY: Color = Color(0.32, 0.42, 0.47, 1.0)
-const LOWER_BAND_FOG_COLOR_NIGHT: Color = Color(0.06, 0.09, 0.14, 1.0)
-const UPPER_BAND_FOG_COLOR_DAY: Color = Color(0.76, 0.74, 0.68, 1.0)
-const UPPER_BAND_FOG_COLOR_NIGHT: Color = Color(0.14, 0.13, 0.20, 1.0)
+const LOWER_BAND_FOG_COLOR_DAY: Color = Color(0.40, 0.36, 0.29, 1.0)
+const LOWER_BAND_FOG_COLOR_NIGHT: Color = Color(0.15, 0.10, 0.06, 1.0)
+const UPPER_BAND_FOG_COLOR_DAY: Color = Color(0.88, 0.91, 0.95, 1.0)
+const UPPER_BAND_FOG_COLOR_NIGHT: Color = Color(0.17, 0.20, 0.29, 1.0)
 
+## What the night leaves of the sky: lamps on soot, steel, the moon.
+const NIGHT_DOGGERLAND: Color = Color(0.36, 0.27, 0.18, 1.0)
+const NIGHT_MANIFOLD: Color = Color(0.21, 0.31, 0.40, 1.0)
+const NIGHT_GLARE: Color = Color(0.36, 0.44, 0.62, 1.0)
+## Of the look of a stratum the evening and the night take no more than this.
+const GOLDEN_SHARE: float = 0.45
+const NOCTURNE_SHARE: float = 0.25
 const MOON_COLOR: Color = Color(0.66, 0.78, 0.98, 1.0)
 const INCIDENT_TENSION_DURATION: float = 30.0
 
@@ -450,7 +457,8 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 					_manifold_settings.ambient_energy_curve.sample(t), w_to_manifold),
 			_glare_settings.ambient_energy_curve.sample(t), w_to_glare)
 	amb_col = amb_col.lerp(Color(0.56, 0.39, 0.42, 1.0), golden_w * 0.45)
-	amb_col = amb_col.lerp(Color(0.24, 0.32, 0.50, 1.0), night_factor * 0.65)
+	var night_air: Color = NIGHT_DOGGERLAND.lerp(NIGHT_MANIFOLD, w_to_manifold).lerp(NIGHT_GLARE, w_to_glare)
+	amb_col = amb_col.lerp(night_air, night_factor * 0.65)
 	amb_energy = maxf(amb_energy, lerpf(0.58, 0.48, night_factor) * (0.65 + 0.35 * maxf(golden_w, night_factor)))
 
 	var brightness: float = _settings.city_lights_curve.sample(t)
@@ -492,6 +500,7 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 			fog_density = lerpf(fog_density, band_density, band_factor)
 			fog_sky_affect = lerpf(fog_sky_affect, 1.0, band_factor * 0.7)
 
+		_lay_lids(anchor_y, w_to_manifold, w_to_glare)
 		_fog_color = fog_col
 		_fog_density = fog_density * GameSettings.fog_density_multiplier()
 		_fog_night = night_factor
@@ -502,16 +511,38 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 	var w_dog: float = (1.0 - w_to_manifold) * (1.0 - w_to_glare)
 	var w_man: float = w_to_manifold * (1.0 - w_to_glare)
 	var w_glr: float = w_to_glare
-	var day_base: float = maxf(0.0, 1.0 - night_factor - golden_w * 0.82)
+	## Whatever the hour, most of the look is that of the stratum: it says how high one is.
+	var golden: float = golden_w * GOLDEN_SHARE
+	var by_day: float = (1.0 - night_factor) * (1.0 - golden)
+	var by_night: float = night_factor * (1.0 - golden) * (1.0 - NOCTURNE_SHARE)
 	_grading = {
-		&"doggerland_day": w_dog * day_base,
-		&"manifold_day": w_man * day_base,
-		&"glare_day": w_glr * day_base,
-		&"golden_hour": golden_w * 0.88,
-		&"nocturne_moon": night_factor * 0.95,
+		&"doggerland_day": w_dog * by_day,
+		&"manifold_day": w_man * by_day,
+		&"glare_day": w_glr * by_day,
+		&"doggerland_night": w_dog * by_night,
+		&"manifold_night": w_man * by_night,
+		&"glare_night": w_glr * by_night,
+		&"golden_hour": golden,
+		&"nocturne_moon": night_factor * (1.0 - golden) * NOCTURNE_SHARE,
 		&"incident_tension": _tension_weight,
 	}
 	_grade()
+
+
+## Every stratum ends where one can see it. From Doggerland the towers go up into the soot, from above they
+## come out of it: the fog of the engine that knows how high a thing is does both, by the sign of its density.
+## It does not ask how far away a thing is, so its edge keeps off the eye.
+func _lay_lids(anchor_y: float, w_to_manifold: float, w_to_glare: float) -> void:
+	const OFF_THE_EYE: float = 60.0
+	const SOOT_BEGINS: float = 260.0
+	const SOOT: float = -0.0034
+	const LID: float = 0.0075
+	var env := _world_env.environment
+	var under := maxf(SOOT_BEGINS, anchor_y + OFF_THE_EYE)
+	var over := minf(lerpf(WorldSystems.STRATUM_DOGGERLAND_TOP, WorldSystems.STRATUM_MANIFOLD_TOP, w_to_glare), anchor_y - OFF_THE_EYE)
+	var amount := lerpf(SOOT, LID, w_to_manifold)
+	env.fog_height = under if amount < 0.0 else over
+	env.fog_height_density = amount
 
 
 # ── The air of the streets ───────────────────────────────────────────────────

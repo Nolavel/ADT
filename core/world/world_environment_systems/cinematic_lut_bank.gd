@@ -19,8 +19,11 @@ const WEIGHT_EPSILON: float = 0.02
 
 const LUT_PATHS: Dictionary = {
 	&"doggerland_day": "res://assets/luts/doggerland_day.cube",
+	&"doggerland_night": "res://assets/luts/doggerland_night.cube",
 	&"manifold_day": "res://assets/luts/manifold_day.cube",
+	&"manifold_night": "res://assets/luts/manifold_night.cube",
 	&"glare_day": "res://assets/luts/glare_day.cube",
+	&"glare_night": "res://assets/luts/glare_night.cube",
 	&"golden_hour": "res://assets/luts/golden_hour.cube",
 	&"nocturne_moon": "res://assets/luts/nocturne_moon.cube",
 	&"incident_tension": "res://assets/luts/incident_tension.cube",

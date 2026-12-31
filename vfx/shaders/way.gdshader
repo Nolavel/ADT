@@ -24,6 +24,14 @@ float wash(vec2 p) {
 			mix(patch_id(i + vec2(0.0, 1.0)), patch_id(i + 1.0), f.x), f.y);
 }
 
+/// Of the Manifold and of the Glare, as in tower_facade.gdshader.
+varying flat vec2 up;
+
+void vertex() {
+	float altitude = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	up = vec2(step(1000.0, altitude) - step(2500.0, altitude), step(2500.0, altitude));
+}
+
 void fragment() {
 	vec2 p = UV;
 	vec2 pixel = max(fwidth(p), vec2(1e-4));
@@ -54,6 +62,11 @@ void fragment() {
 		float wet = 0.7 * smoothstep(0.70, 0.80, wash(p * vec2(0.7, 0.35) + 51.0));
 		rough = mix(mix(0.84, 0.62, is_deck), 0.2, wet);
 	}
+	// Below the plates have never been cleaned, above they are washed every night.
+	float grey = dot(color, vec3(0.30, 0.59, 0.11));
+	vec3 dirty = color * mix(vec3(0.74, 0.62, 0.48), vec3(0.42, 0.33, 0.25), smoothstep(0.45, 0.85, broad) * is_deck);
+	vec3 washed = vec3(0.52, 0.55, 0.585) * (0.70 + grey * 0.95);
+	color = dirty * (1.0 - up.x - up.y) + color * up.x + mix(color, washed, is_deck) * up.y;
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	SPECULAR = 0.4;
