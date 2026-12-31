@@ -101,6 +101,7 @@ var WORLD_UI_SCENES: Array[PackedScene] = [
 	## before every widget below it — its SCREEN_TEXTURE holds the 3D world and
 	## nothing else, and the HUD stays crisp on top of the grain.
 	preload("res://vfx/grain_effect/grain_effect.tscn"),
+	preload("res://ui/hud/damage_vignette/damage_vignette.tscn"),
 	#preload("res://ui/debug/stream_debug_panel.tscn"),
 	preload("res://ui/debug/perception_debug_panel.tscn"),
 	preload("res://ui/hud/aim_reticle/aim_reticle.tscn"),

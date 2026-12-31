@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Blackrock Hit Flash & Critical-HP Edge Vignette (`DamageVignette`)
+
+Added a torn-ink & muted-brick full-screen edge vignette ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd) `+ .uid`, [`damage_vignette.tscn`](ui/hud/damage_vignette/damage_vignette.tscn), [`damage_vignette.gdshader`](vfx/shaders/damage_vignette.gdshader), registered in [`WORLD_UI_SCENES`](world/world.gd)) driven purely by `HealthComponent.health_changed`:
+- Fires a crisp ragged soot/brick edge kick on any hit (`0.38 s` decay) and pulses gently along the perimeter below `32%` HP, clearing cleanly on death for `DeathScreen`.
+- Fully hidden and non-processing (`0.00 ms` CPU/GPU) whenever healthy and idle.
+
+> *Добавлена периферийная виньетка попаданий и критического HP ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd)) в стиле Blackrock (рваная тушь + кирпично-багряный импульс по краям экрана при ударе и мягкая пульсация при HP `< 32%`; в здоровом состоянии полностью скрыта — `0.00 ms`).*
+
 ## 2026-12-30 - Landing Impact Feel & Fall Recovery (`player.gd`)
 
 Connected the existing quadratic fall-damage pipeline (`_check_fall_damage()` / `_apply_fall_damage()` in [`player.gd`](player/player.gd)) to tactile camera, audio, and momentum feedback:
