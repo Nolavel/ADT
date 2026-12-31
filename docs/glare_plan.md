@@ -1,55 +1,41 @@
-# The Glare over the clouds
+# The Glare grows out of the Manifold
 
-Status: **a scheme, nothing is built. Waits for Stan's yes.** Stan, 2026-12-31: from up there the Glare is beyond the clouds and does not see
-the stench and mess below; buildings one can fly through. The video he sent is a mood, not a drawing to follow. It belongs to `three_strata_plan.md`, step 5.
+Status: **a scheme, nothing is built. Second go, waits for Stan.**
 
 ![Views](concepts/glare/glare_views.jpg)
-![Map and section](concepts/glare/glare_plan.jpg)
 
-## What stands there now
+Stan on the first go, 2026-12-31: far too few towers, childish architecture. On houses taken over from Singapore: do not copy references
+word for word; where should trees come from up there; and how does it go together with the Manifold when the clouds are taken away?
 
-- Only Maruyama and four towers have a body over the decks (`Y 2697.5`): `cty_001` (East), `cty_002` (South), `cty_004` (West), `cty_005` (North).
-  All stand within 220 m of Maruyama. `cty_003` ends 26 m under the decks (the Reef), `cty_019` shows its spire only.
-- The clouds lie at 2500 and 2535 m, 160 m below the feet. From a deck they are an empty white sheet.
-- The Crown is a road with railings like any other, and the walls differ from those of the Manifold by their colour alone.
+## The rule
 
-## One sentence
+**One city from the ice to the top. It has to hold as one figure with the clouds taken away; the clouds only hide it.**
+References give reasons, never houses.
 
-**They made the clouds themselves, so as not to see.** The towers breathe steam and whiten the curtain over the smog. Nobody says so in the game.
+## The history, in one sentence
 
-## What makes it
+**There was no ground left, so the third age built on the backs of the second.** No old head could carry a new tower alone. So the white takes
+hold of the steel under it, and the towers carry one another.
 
-1. **Clouds 30 m under the deck** (about `Y 2667`), heaped, with a soft edge where they meet a wall. They are opaque: nothing below has to be seen, so
-   perhaps nothing below has to be drawn (to be measured). Seven spires that end between 2535 and 2667 m go under.
-2. **Windows in the towers**, 24 m wide and 30 high, one above the other every 112 m. The reason is the wind: 432 Park Avenue in New York
-   [leaves two storeys open in every twelve](https://ingenia.org.uk/articles/the-skys-the-limit), "like holes in the sail of a boat". Hovers use them to call and to pass. The lowest ones make a round of 1.7 km.
-3. **The house with a window**, 114 x 62 x 22 m, from the corner of East to the corner of South, 24 m over the deck: a garden in its window, and one flies through.
-4. **The white square** under it, 88 x 50 m: water, one tree, two benches. No counter, no sign. Room is the dearest thing up there, so they waste it.
-5. **Terraces that step down into the cloud** on the outer sides of both towers: white, 6.5 m a step, a little green.
-6. **At night the clouds glow orange** in places. Guests admire it. It is Doggerland keeping warm.
+## What follows from it
 
-Order against disorder: symmetry and a grid up here; below, asymmetry and mended things.
+1. **Towers.** 41 instead of 5: every tower within 720 m of Maruyama whose head is over 1880 m goes on in white. Square where it leaves the steel, round
+   and slender at the top. One roof line over all of them falls away from Maruyama, as the slope of a mountain does.
+2. **Roots.** Ribs of white start 220 to 620 m down on the steel and get stronger on their way up.
+3. **Arches** from tower to tower, on up to three levels. They brace the towers against the wind, people live in them, and one flies under them.
+4. **Legs.** At the edge white supports come down and stand on the heads of steel towers further out. So the Glare has no hem, it drips.
+5. **Seen from the Manifold** somebody else's white legs come out of the ceiling and stand on one's shoulders. Nobody has to explain who is above whom.
+6. **The clouds are the breath of the works below**: their stacks end in them, 30 to 40 m under the decks.
+7. **No trees, no soil** at 2700 m. Green, if any, is under glass, and it is a luxury.
 
-## Taken from
+## Open
 
-| Place | What |
-|---|---|
-| [Mirador, Madrid](https://www.mvrdv.com/projects/135/mirador) (MVRDV) | a square inside the hole of a house, the house for a ceiling |
-| [Habitat Qinhuangdao](https://www.safdiearchitects.com/projects/habitat-qinhuangdao) (Safdie) | white terraces in steps, openings right through |
-| [Getty Center](https://divisare.com/projects/375464-richard-meier-partners-architects-xavier-de-jaureguiberry-the-getty-center) (Meier) | white stone, hard shadow, water, one tree |
-| [Dubai over the fog](https://petapixel.com/2014/12/22/heavenly-photographs-dubai-skyscrapers-poking-sea-clouds/) | how near the clouds have to be; at night they are lit from below |
+- The clouds of the sketch look like snow. They have to be softer and torn.
+- What 41 taller towers, 60 pairs with arches and 69 legs cost to draw. To be measured first of all.
+- Traffic at `Y 2760` and the tubes of the Crown have to be led past the arches (`arteries.res` is planned round the towers of today).
+- Who lives there and who may come up: Stan decides.
 
-## Checked against what is there
+## The first piece
 
-- No lane of `arteries.res` goes through the house. The nearest traffic flies over its roof.
-- A tube of the Crown crosses over the square at 14 to 18 m, under the belly of the house at 24 m. It stays, or turns aside: to be seen in the first piece.
-- `TowerPortals` already cuts openings of 22 x 16 m into towers. These need their own size.
-- The borders of the strata are at 2500 m (`WorldSystems.STRATUM_MANIFOLD_TOP`). The clouds rise by some 130 m, so the haze of the Manifold gets as much more to fill.
-
-## Order
-
-1. [ ] **The first piece**: near clouds, the house with a window, the white square, windows and terraces of East and South.
-2. [ ] Windows of West and North, and the round through all of them.
-3. [ ] The Crown: a promenade instead of a road. The Reef as a landing.
-4. [ ] Who lives there: clerks, few and quiet; who may come up at all (Stan decides).
-5. [ ] The three heads of the shafts, 1.6 km out, alone over the clouds.
+Two towers beside the Crown (`cty_001`, `cty_002`), the arch between them, their roots down into the Manifold, the clouds under it. To be seen from
+above, from under the arch, and from the Manifold.

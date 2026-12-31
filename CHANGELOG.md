@@ -12,13 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
-## 2026-12-31 — The Glare over the clouds: a scheme
+## 2026-12-31 — The Glare grows out of the Manifold: a scheme
 
-`docs/glare_plan.md`: clouds 30 m under the decks, towers with windows for the wind that one flies through, a house
-with a window over an empty white square, terraces that end in the cloud. Map, section and five views from rough volumes
-on the real places (`tools/street_kit/sketch_glare.py`). Nothing in the game has changed.
+`docs/glare_plan.md`: the city as one figure from the ice to the top, clouds or not. 41 towers go on in white on the steel
+under them, brace each other with arches one lives in and flies under, and stand on the heads of the Manifold with their legs.
+Four views from real places and heights (`tools/street_kit/sketch_glare.py`). Nothing in the game has changed.
 
-*Схема Глэра: облака под ногами, дом-окно над белой площадью, пролёты сквозь башни. В игре пока ничего не менялось.*
+*Схема Глэра, второй заход: белое вырастает из башен Манифолда и держится арками. В игре пока ничего не менялось.*
 
 ## 2026-12-31 — The car one flies has weight
 
