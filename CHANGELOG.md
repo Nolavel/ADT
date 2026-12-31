@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - Hybrid 3D Diegetic Inventory `[I]` (Votive Ledger + Physical Item Array)
+
+Replaced the 2D torn-ink `InventorySheet` table with a live-street 3D diegetic split (accepted by Stan, polish to follow):
+- [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd) (same `class_name`, same `WORLD_UI_SCENES` slot, slim [`inventory_sheet.tscn`](ui/inventory/inventory_sheet.tscn)) lazily builds a 3D stage under `stream_container`: a curved `VOTIVE // IRIS LEDGER` glass projected from the hero's real right-temple capsule through an optical fan (`EYE`, pack load, free pockets, `HEALTH`/`FOOD`/`REST`, stratum), and a physical 3D array of carried items with brass ticks, `xN` pips, a lifted focus item in a brass bracket and one 3D callout (`[LMB]` consume / draw / holster, `[R]`/`[RMB]` physical `DROP` via `InteractableObject.spawn_dropped()`).
+- New [`diegetic_item_meshes.gd`](ui/inventory/diegetic_item_meshes.gd) (`held_mesh` or `VendingMachine`-matching miniatures), [`diegetic_votive_glass.gdshader`](vfx/shaders/diegetic_votive_glass.gdshader), [`diegetic_votive_fan.gdshader`](vfx/shaders/diegetic_votive_fan.gdshader).
+- Ambient HUD siblings are hidden while open and restored on close; closed = hidden stage, disabled `SubViewport`s, no processing.
+- Verified live in `Forward+` (`DIEGETIC_INV_TEST=PASS`), `find_orphan_scripts.py` `0` orphans, `check_sounds.py` `86/86`.
+
+> *Инвентарь `[I]` теперь диегетический: сверху 3D-голограмма Вотива из височной капсулы (кредит, вес, состояние), снизу реальные 3D-предметы рядом с героем; наведённый предмет выдвигается, под ним одна бирка с действиями `[LMB]` / `[R] DROP`. Доводка компоновки — следующим проходом.*
+
 ## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
 
 Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:

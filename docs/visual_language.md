@@ -313,10 +313,15 @@ rules:**
     depth parallax, left `BlackRock` title on soft ink wash + single-line Slot 0 status
     (no card), right 6-chamber ink-brass `RevolverMenu` with direct chamber clicks routing
     through the hammer strike recoil + brass flash.
-  - **Inventory & Pockets (`ui/inventory/`):** live-street (no pause freeze) double-wash
-    torn-ink `ON PERSON` sheet right of the hero (`[I]`), shared column grid (`ON BODY` +
-    `PACK AND CREDIT`), brass weight hairline, `EYE` credit + `TOKENS`, and direct click
-    `DRAW` / `HOLSTER`; closes cleanly on `[I]` or `[Esc]` via `InputSystems.register_ui_overlay()`.
+  - **Inventory & Pockets (`ui/inventory/`) — hybrid 3D diegetic (accepted 2026-12-31):**
+    live street, no pause, no 2D table. `[I]` unfurls a curved translucent 3D glass `VOTIVE //
+    IRIS LEDGER` out of the hero's right-temple capsule via an optical fan (digital only: `EYE`,
+    pack load, free pockets, `HEALTH` / `FOOD` / `REST`, stratum), and below it a physical 3D
+    array of the real items (`held_mesh` or the `VendingMachine` miniatures) with hairline brass
+    ticks and only `xN` pips. The focused item lifts forward into a brass corner bracket with ONE
+    3D callout (`[LMB]` `EAT`/`DRINK`/`DRAW`/`HOLSTER`, `[R]`/`[RMB]` physical `DROP`); mouse
+    hover or `WASD`/arrows. Ambient HUD is quieted while open; `0.00 ms` when closed; closes on
+    `[I]` / `[Esc]` via `InputSystems.register_ui_overlay()`.
   - **Strata Map Atlas (`ui/strata_map/`):** centered wide double-wash torn-ink `STRATA ATLAS`
     over the live street (`[M]`, no pause freeze), 3 borderless `BlackRock` stratum tabs
     (`DOGGERLAND · MANIFOLD · GLARE`), clickable `0–4000 m` vertical altitude rail, real
