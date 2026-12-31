@@ -155,3 +155,105 @@ func _on_ground_hit(_body: Node) -> void:
 	
 	if body_entered.is_connected(_on_ground_hit):
 		body_entered.disconnect(_on_ground_hit)
+
+
+## Spawns a physical pickable InteractableObject in the world for a dropped
+## ItemResource (from InventorySheet or QuickWheel). Uses held_mesh when present,
+## otherwise builds a compact stylized parcel/canister so every dropped item can
+## be seen and picked right back up via InteractComponent.
+static func spawn_dropped(
+		item_res: ItemResource,
+		drop_origin: Vector3,
+		forward_dir: Vector3,
+		parent: Node
+) -> InteractableObject:
+	if item_res == null or parent == null:
+		return null
+	var obj := InteractableObject.new()
+	obj.name = "Dropped_%s" % String(item_res.id)
+	obj.name_interactable_object = item_res.display_name
+	obj.interaction_type = InteractionType.INVENTORY_ONLY
+	obj.can_use_in_hands = item_res.can_use_in_hands
+	obj.can_throw = item_res.can_throw
+	obj.item = item_res
+	obj.mass = clampf(item_res.weight, 0.25, 8.0)
+
+	var mesh_inst := MeshInstance3D.new()
+	mesh_inst.name = "Mesh"
+	var body_size := Vector3(0.16, 0.14, 0.16)
+	if item_res.held_mesh != null:
+		mesh_inst.mesh = item_res.held_mesh
+		var aabb: AABB = item_res.held_mesh.get_aabb()
+		body_size = Vector3(
+			maxf(aabb.size.x, 0.10),
+			maxf(aabb.size.y, 0.10),
+			maxf(aabb.size.z, 0.10)
+		)
+	else:
+		var mat := StandardMaterial3D.new()
+		mat.roughness = 0.65
+		var verb: String = item_res.consume_verb.to_upper()
+		if verb == "DRINK":
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.045
+			cyl.bottom_radius = 0.045
+			cyl.height = 0.16
+			mesh_inst.mesh = cyl
+			body_size = Vector3(0.10, 0.16, 0.10)
+			mat.albedo_color = Color(0.68, 0.24, 0.18) if item_res.id == &"vermilion_syrup" else Color(0.24, 0.36, 0.42)
+			mat.metallic = 0.45
+		elif verb == "EAT" or verb == "CHEW":
+			var box := BoxMesh.new()
+			box.size = Vector3(0.15, 0.11, 0.15)
+			mesh_inst.mesh = box
+			body_size = box.size
+			mat.albedo_color = Color(0.84, 0.77, 0.62)
+		else:
+			var puck := BoxMesh.new()
+			puck.size = Vector3(0.14, 0.06, 0.14)
+			mesh_inst.mesh = puck
+			body_size = puck.size
+			mat.albedo_color = Color(0.72, 0.58, 0.32)
+			mat.metallic = 0.55
+		mesh_inst.material_override = mat
+	obj.add_child(mesh_inst)
+
+	var body_col := CollisionShape3D.new()
+	body_col.name = "CollisionShape3D"
+	var body_shape := BoxShape3D.new()
+	body_shape.size = body_size
+	body_col.shape = body_shape
+	obj.add_child(body_col)
+
+	var area := Area3D.new()
+	area.name = "Area"
+	area.add_to_group("interactables")
+	var area_col := CollisionShape3D.new()
+	var area_shape := BoxShape3D.new()
+	area_shape.size = Vector3(0.9, 1.8, 0.9)
+	area_col.shape = area_shape
+	area_col.position = Vector3(0.0, 0.8, 0.0)
+	area.add_child(area_col)
+	obj.add_child(area)
+
+	var ind_script := load("res://world/interactables/interactive_visual_indicator.gd") as Script
+	if ind_script != null:
+		var ind := Node3D.new()
+		ind.name = "InteractiveVisualIndicator"
+		ind.set_script(ind_script)
+		var tex := load("res://assets/icons/icon_interactive.png") as Texture2D
+		if tex != null:
+			ind.set(&"indicator_sprite_texture", tex)
+		ind.set(&"base_height_offset", 0.38)
+		ind.set(&"sprite_pixel_size", 0.004)
+		obj.add_child(ind)
+
+	parent.add_child(obj)
+	var fwd: Vector3 = Vector3(forward_dir.x, 0.0, forward_dir.z)
+	if fwd.length_squared() < 0.001:
+		fwd = Vector3.FORWARD
+	else:
+		fwd = fwd.normalized()
+	obj.global_position = drop_origin + fwd * 0.65 + Vector3.UP * 0.85
+	obj.linear_velocity = fwd * 1.4 + Vector3.UP * 0.45
+	return obj
