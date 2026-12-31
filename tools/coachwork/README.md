@@ -242,7 +242,7 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 87,819 triangles in 30 pieces before engine LODs. The two live
+The export has 92,691 triangles in 30 pieces before engine LODs. The two live
 instrument faces are separate runtime quads. The export groups fixed parts,
 keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.
@@ -262,6 +262,10 @@ by both apertures to interpolated normals from the uncut skin, with a one-degree
 limit. Keep the actual return walls distinct. This catches a lost curve or a bracket showing
 through the roof before import. It does not cover all triangle interiors, engine LODs,
 or fit against reference photos. Inspect the roof and front intakes again in F6.
+The duct test samples nine cant angles and seven pitch angles per assembly
+against the fixed coach. In the fork's rotating frame it checks the carrier
+arms, excluding the two journal zones. Thin hoops retain a circular centreline
+during export. Check the intermediate angles as well as the end stops.
 
 ## pipilazio ordinata PO-22 two-seat coupe
 

@@ -4,6 +4,7 @@ import json
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
 
@@ -108,7 +109,41 @@ def check_shoes():
     print('Four landing pads at -300 mm, 204 x 344 mm contact bounds')
 
 
+def check_duct_sweep():
+    """Sample the actual runtime angles in glTF coordinates, including intermediate cant."""
+    def geometry(name):
+        node = next(n for n in model['nodes'] if n['name'] == name)
+        assert not {'rotation', 'matrix', 'scale'}.intersection(node)
+        part = model['meshes'][node['mesh']]['primitives'][0]
+        return (data(part['attributes']['POSITION']), data(part['indices']).reshape(-1, 3),
+                np.array(node.get('translation', [0., 0., 0.])))
+
+    def tree(points, faces):
+        return BVHTree.FromPolygons(points.tolist(), faces.tolist(), all_triangles=True)
+
+    skin, faces, root = geometry('Coach')
+    hull = tree(skin + root, faces)
+    for end in ('FL', 'FR', 'RL', 'RR'):
+        duct, triangles, pivot = geometry('Duct' + end)
+        fork, arms, centre = geometry('Trunnion' + end)
+        assert np.allclose(centre, pivot)
+        # Exclude intentional journal engagement at the fore and aft bearings.
+        cradle = tree(fork, arms[np.abs(fork[arms, 2].mean(axis=1)) < .326])
+        side = np.sign(pivot[0])
+        poses = 0
+        for cant in (0., .03, .10, .16, .19, .25, .32, .39, .45):
+            angle = side * (cant - np.radians(31.))
+            tilted = duct @ np.array(Matrix.Rotation(angle, 3, 'Z')).T
+            assert not tree(tilted, triangles).overlap(cradle), (end, 'fork', cant)
+            for pitch in np.linspace(-.29, .29, 7):
+                world = tilted @ np.array(Matrix.Rotation(pitch, 3, 'X')).T + pivot
+                assert not tree(world, triangles).overlap(hull), (end, 'hull', cant, pitch)
+                poses += 1
+        print(end, poses, 'duct poses clear of the fixed coach and fork arms')
+
+
 check_shoes()
+check_duct_sweep()
 for part in ('Coach', 'LeafL', 'LeafR'):
     node = next(n for n in model['nodes'] if n['name'] == part)
     assert not {'rotation', 'matrix', 'scale'}.intersection(node)

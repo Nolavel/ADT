@@ -14,7 +14,8 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2026-12-31 — Fly the two-door Ordinata at Belt 14 (codex/ordinata-pilot)
 
-PO-24 repairs the front wing normals at both cutouts. Engine bays, sills and cabin
+PO-24 repairs the front wing normals at both cutouts. The duct rings keep their
+radius through export and the clearance check samples the tilt range. Engine bays, sills and cabin
 get reflected fill. The F6 scene uses the city pilot, HoverDrive and camera, with
 a working yoke, instruments, four tilting ducts and four retractable landing shoes.
 The HUD uses the corner position in the fitted cockpit to keep its displays visible.

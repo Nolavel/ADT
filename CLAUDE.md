@@ -225,6 +225,7 @@ one is how this file drifted four times.
   seat accepts a pilot through the shared Seats, Sitting, HoverDrive and camera path.
   Seal both leaves and stow the treads before thrust. Parking needs four level landing
   shoes under the fixed frame. Level the ducts and check the driver's path before exit.
+  Keep duct rings circular at export and check clearance through the tilt range.
   The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.
   The backlight and windscreen share one surface. Draw the inward faces before the

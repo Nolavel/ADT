@@ -42,7 +42,7 @@ RATIOS = {
     'Daylight strip': .24, 'Main projector': .22, 'Auxiliary': .17,
     'Upper intake': .45, 'Bonnet shut': .09, 'Deck joint': .24,
     'Valance split': .065, 'Nose shut': .1, 'Cowl': .31, 'Band': .25,
-    'Hot rim': .29, 'Bellmouth': .28, 'Lip': .115, 'Blade': .28,
+    'Hot rim': .29, 'Bellmouth': .28, 'Blade': .28,
     'pipilazio ordinata': .77,
     'Front undertray': .78, 'Duct fence': 1, 'Inlet wing': .73,
     'Roof bed': 1, 'Carrier bed': 1,
@@ -96,10 +96,25 @@ def prepare(obj):
                 obj.data.polygons.foreach_set('use_smooth', [False] * len(obj.data.polygons))
     if obj.type == 'CURVE':
         obj.data.bevel_resolution = 0
+        # A collapse across a thin closed hoop can put its vertices beyond the
+        # bearing. Retain the section and halve the 80 source intervals instead.
+        if obj.name.startswith('Lip') and obj.parent and obj.parent.name.startswith('Duct '):
+            curve = obj.data
+            ring = curve.splines[0]
+            assert len(ring.points) == 81
+            points = [tuple(p.co) for p in ring.points][:-1:2]
+            curve.splines.remove(ring)
+            hoop = curve.splines.new('POLY')
+            hoop.points.add(len(points) - 1)
+            for point, pos in zip(hoop.points, points):
+                point.co = pos
+            hoop.use_cyclic_u = True
 
 
 def reduce_mesh(source, mesh):
     name = source.name
+    if name.startswith('Lip') and source.parent and source.parent.name.startswith('Duct '):
+        return
     count = len(mesh.loop_triangles)
     ratio = next((v for k, v in RATIOS.items() if name.startswith(k)), .09)
     if count < 18:
