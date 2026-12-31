@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - The Chutes: Houses Pressed Between Two Towers (`tools/street_kit/chutes.py`)
+
+First gap of the western four (`docs/tower_feet_plan.md`), a rough draft: a street of 106 m, a lane behind it, 15 houses in three rows nailed to `cty_021` and
+`cty_020`, and between them the yard where both towers throw their scrap down chutes. Barrels with a fire in them, people round them. Both ends come out on Panama
+Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air of all streets by night is now smoke over sodium instead of blue
+(`StreetAir.NIGHT`), as the rest of Doggerland since the three strata.
+
+*Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
+
 ## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
 
 Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:
@@ -53,6 +62,14 @@ thick now. Each stratum has a look by day **and by night** (`tools/lut_kit/make_
 Railings, doors and floors of the decks follow (`DeckBuilder.Paint`, `way.gdshader`). No new mesh or texture. The plan holds the history behind it and what is next.
 
 *Три района читаются с первого взгляда: внизу копоть и натрий, в середине крашеная сталь, наверху белизна. Между ними смог и облака, цветокоррекция своя в любой час.*
+
+## 2026-12-31 - Scheme: Dense Low Building at the Feet of the Towers (`docs/tower_feet_plan.md`)
+
+Docs only, nothing in the game changes. Every tower on land (117) sorted by the ground at its feet and the street near it: 41 can carry low houses against
+their walls, in four kinds. Six places are proposed, each with one trade, the western four (`cty_020` to `cty_023`) first. Three sheets in
+`docs/concepts/island_streets/feet_*.jpg`; the volumes come from `tools/street_kit/sketch_feet.py`.
+
+*Схема тесной застройки у подножий башен: карта, разрезы, эскиз первого места. В игре ничего не построено, ждёт слова Stan.*
 
 ## 2026-12-30 - Physical Item Drop (`InventorySheet` + `InteractableObject.spawn_dropped`)
 
