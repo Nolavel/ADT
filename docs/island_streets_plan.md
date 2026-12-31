@@ -30,7 +30,7 @@ sodium light. From Blade Runner come density, the lit foot of the street under a
 |---|---|---|
 | Panama Circle | 2.3 km | the ring round Maruyama, 103–130 m. The path is there |
 | Bimini Line | 0.2 km | from the ring to Darwin's Gate, 110–118 m. Its first 130 m stand |
-| Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m |
+| Under the wall | 3.4 km | at the foot of the caldera wall, 109–136 m. Low houses against the towers there: `tower_feet_plan.md` |
 | Shelf | 7.7 km | the outer slope, keeps to 88–104 m, 8 % at most. Its first 500 m stand as a draft |
 | Tunnels | 3 | east, Darwin's Gate, 650 m; west and north stand as drafts and begin at the belt (`island_belt_plan.md`, *The links*) |
 | Pass | 0.8 km | over the lowest saddle, 239 m, a stair instead of the road of 2.7 km (the same place) |

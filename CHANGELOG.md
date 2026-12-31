@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - Scheme: Dense Low Building at the Feet of the Towers (`docs/tower_feet_plan.md`)
+
+Docs only, nothing in the game changes. Every tower on land (117) sorted by the ground at its feet and the street near it: 41 can carry low houses against
+their walls, in four kinds. Six places are proposed, each with one trade, the western four (`cty_020` to `cty_023`) first. Three sheets in
+`docs/concepts/island_streets/feet_*.jpg`; the volumes come from `tools/street_kit/sketch_feet.py`.
+
+*Схема тесной застройки у подножий башен: карта, разрезы, эскиз первого места. В игре ничего не построено, ждёт слова Stan.*
+
 ## 2026-12-30 - NPC Run Speed Tier for Fleeing & Patrol Response (`NPCBase.run_speed`)
 
 Resolved the known `docs/NOW.md` limitation where fleeing NPCs walked at `3.0 m/s` and could never cover `flee_far_distance` (`80 m`) within `flee_duration` (`20 s`):
