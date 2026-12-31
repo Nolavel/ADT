@@ -326,6 +326,15 @@ def make_boiler() -> np.ndarray:
     return held(0.8 * unit(drum) + 0.55 * fire + 0.5 * unit(scatter(seconds, knocks, 6, 422, 9.0, (0.45, 0.75))), 5.0)
 
 
+def make_fire() -> np.ndarray:
+    """A fire in a barrel: it breathes in at the holes, and what is damp in it goes off."""
+    seconds = 16.0
+    draught = noise(seconds, [(40, -8), (110, 0), (300, -6), (900, -18), (3000, -34)], 433) * swell(seconds, [5, 9, 21], 3.0, 434)
+    small = [shape_once(burst(0.018 + 0.006 * i, 0.0006, [(500, -14), (1800, 0), (5000, -3), (11000, -12)], 435 + i), [(300, -20), (2000, 0), (9000, -6)]) for i in range(8)]
+    big = [burst(0.07 + 0.02 * i, 0.001, [(200, -8), (700, 0), (2600, -4), (8000, -16)], 445 + i) for i in range(4)]
+    return held(0.55 * unit(draught) + 0.55 * unit(scatter(seconds, small, 120, 450, 12.0, (0.7, 1.4))) + 0.55 * unit(scatter(seconds, big, 15, 451, 9.0, (0.7, 1.3))), 5.0)
+
+
 def make_steam() -> np.ndarray:
     """A valve that leaks all the time and lets go three times a round."""
     seconds = 19.0
@@ -615,7 +624,7 @@ LOOPS = {
     "people/stall": make_stall, "city/station": make_station, "city/pump": make_pump, "city/vent": make_vent, "city/low": make_bed_low,
     "city/mid": make_bed_mid, "city/high": make_bed_high, "city/wind": make_wind,
     "place/stream": make_stream, "place/river": make_river, "place/fall": make_waterfall, "place/pool": make_pool,
-    "place/boiler": make_boiler, "place/steam": make_steam, "place/drip": make_drip, "place/nets": make_nets,
+    "place/boiler": make_boiler, "place/fire": make_fire, "place/steam": make_steam, "place/drip": make_drip, "place/nets": make_nets,
     "place/gates": make_gates, "place/slit": make_slit, "place/glasshouse": make_glasshouse, "place/canvas": make_canvas,
     "place/neon": make_neon, "place/rest": make_rest, "place/teahouse": make_teahouse,
 }

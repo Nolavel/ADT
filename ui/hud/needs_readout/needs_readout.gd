@@ -1,7 +1,7 @@
 # =============================================================================
-# needs_readout.gd — NeedsReadout: hunger and sleep, when they matter.
+# needs_readout.gd — NeedsReadout: hunger, sleep and cold, when they matter.
 #
-# Two small gauges under the health. They come up for a while when the body speaks up or
+# Three small gauges under the health. They come up for a while when the body speaks up or
 # when asked for (the status key), and stay for as long as it is giving way. The rest of
 # the time they are not there (docs/core_loop.md §3).
 #
@@ -14,7 +14,7 @@ const SHOWN_FOR: float = 6.0
 const FADE: float = 0.5
 const BAR: PackedScene = preload("res://ui/hud/status_bar/status_bar_widget.tscn")
 ## By NeedsComponent.Need and Band.
-const WORDS: Array[Array] = [["FOOD", "HUNGRY", "STARVING"], ["SLEEP", "TIRED", "WORN OUT"]]
+const WORDS: Array[Array] = [["FOOD", "HUNGRY", "STARVING"], ["SLEEP", "TIRED", "WORN OUT"], ["WARMTH", "COLD", "FREEZING"]]
 const QUIET: Color = Color(0.94, 0.89, 0.78, 0.75)
 const LOUD: Array[Color] = [QUIET, Color(0.86, 0.72, 0.42, 0.96), Color(0.82, 0.22, 0.16, 0.98)]
 

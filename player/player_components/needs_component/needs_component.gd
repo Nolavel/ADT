@@ -1,5 +1,5 @@
 # =============================================================================
-# needs_component.gd — NeedsComponent: what the body asks for, food and sleep.
+# needs_component.gd — NeedsComponent: what the body asks for: food, sleep and warmth.
 #
 # Nothing ticks down before one's eyes. The body keeps quiet until it has been too long;
 # then it says so once and gives less, and less again when that goes on: a lower ceiling
@@ -12,7 +12,7 @@
 extends Node
 class_name NeedsComponent
 
-enum Need { FOOD, SLEEP }
+enum Need { FOOD, SLEEP, WARMTH }
 enum Band { FINE, WANTING, FAILING }
 
 signal band_changed(need: Need, band: Band)
@@ -21,6 +21,10 @@ signal ate
 ## Hours without a meal, and awake, until the body says so and until it gives way.
 @export var food_hours: Vector2 = Vector2(10.0, 26.0)
 @export var sleep_hours: Vector2 = Vector2(16.0, 30.0)
+## Hours out in the cold of Doggerland. Elsewhere they count for less, by a fire they run back (Warmth).
+@export var cold_hours: Vector2 = Vector2(5.0, 11.0)
+## A hot meal is worth so many of them.
+@export var hot_meal: float = 1.5
 ## How many it has been when a game begins. The first need is felt after some five
 ## minutes: until then one learns to walk (docs/core_loop.md §11).
 @export var began_with: Vector2 = Vector2(7.5, 9.0)
@@ -30,8 +34,8 @@ signal ate
 ## What is left of the stamina: wanting something, and failing for want of it.
 @export var capacity: Vector2 = Vector2(0.75, 0.45)
 
-var _hours: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
-var _bands: PackedInt32Array = PackedInt32Array([Band.FINE, Band.FINE])
+var _hours: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0])
+var _bands: PackedInt32Array = PackedInt32Array([Band.FINE, Band.FINE, Band.FINE])
 var _clock: GameClockSystem = null
 ## What the clock said when the hours were counted last. NAN: it has been set anew.
 var _counted: float = NAN
@@ -53,13 +57,18 @@ func _count() -> void:
 	var now := _clock.total_game_hours
 	var passed := 0.0 if is_nan(_counted) else maxf(now - _counted, 0.0)
 	_counted = now
-	for need: int in Need.values():
+	for need: int in [Need.FOOD, Need.SLEEP]:
 		_set_hours(need, _hours[need] + passed)
+	if passed > 0.0:
+		var body := get_parent() as Node3D
+		var is_in_cabin := is_instance_valid(PlayerState.current_hover) or SoundSystems.is_in_cabin(body.global_position)
+		_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] + passed * Warmth.get_chill(body.global_position, get_tree(), is_in_cabin), 0.0))
 
 
 ## A meal, or a part of one: `worth` is how many hours without food it makes up for.
 func eat(worth: float = INF) -> void:
 	_set_hours(Need.FOOD, maxf(_hours[Need.FOOD] - worth, 0.0))
+	_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] - hot_meal, 0.0))
 	ate.emit()
 
 
@@ -97,6 +106,7 @@ func sleep(hours: float) -> void:
 	_counted = _clock.total_game_hours
 	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * hour_of_sleep, 0.0))
 	_set_hours(Need.FOOD, _hours[Need.FOOD] + hours * hunger_asleep)
+	_set_hours(Need.WARMTH, 0.0)
 
 
 func get_band(need: Need) -> Band:
@@ -114,14 +124,14 @@ func get_ratio(need: Need) -> float:
 	return maxf(1.0 / 3.0 - (hours - limits.y) / limits.y / 3.0, 0.0)
 
 
-## How much of the stamina there is, 0 to 1. Two needs are not worse than the worst.
+## How much of the stamina there is, 0 to 1. All of them together are not worse than the worst.
 func get_capacity() -> float:
-	var worst: int = maxi(_bands[Need.FOOD], _bands[Need.SLEEP])
+	var worst: int = maxi(maxi(_bands[Need.FOOD], _bands[Need.SLEEP]), _bands[Need.WARMTH])
 	return [1.0, capacity.x, capacity.y][worst]
 
 
 func _get_limits(need: int) -> Vector2:
-	return food_hours if need == Need.FOOD else sleep_hours
+	return [food_hours, sleep_hours, cold_hours][need]
 
 
 func _set_hours(need: int, hours: float) -> void:
@@ -140,10 +150,11 @@ func get_save_key() -> StringName:
 
 
 func get_save_data() -> Dictionary:
-	return {"food": _hours[Need.FOOD], "sleep": _hours[Need.SLEEP]}
+	return {"food": _hours[Need.FOOD], "sleep": _hours[Need.SLEEP], "warmth": _hours[Need.WARMTH]}
 
 
 func load_save_data(data: Dictionary) -> void:
 	_counted = NAN
 	_set_hours(Need.FOOD, float(data.get("food", began_with.x)))
 	_set_hours(Need.SLEEP, float(data.get("sleep", began_with.y)))
+	_set_hours(Need.WARMTH, float(data.get("warmth", 0.0)))

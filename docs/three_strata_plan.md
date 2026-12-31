@@ -57,8 +57,8 @@ Glare** (by the level of their tops; five special ones, Maruyama among them, are
 ## Order
 
 1. [x] Draft: walls by height, a lid on every stratum, a look for each by day and night, decks and railings.
-2. [ ] **Doggerland, cold and warmth**: breath in the cold, barrels and stoves one stands at, chimneys that feed the smog, ash in the air.
-   The dump: what falls from above lies somewhere (the Chutes, `tower_feet_plan.md`).
+2. [x] Draft: **Doggerland, cold and warmth**: breath, barrels with a fire people stand round, smoke off the roofs, a body that gets cold
+   (`docs/architecture/needs.md`, Warmth). The dump: the Chutes (`tower_feet_plan.md`). Open: fires on the decks over the ice, ash, clothes for the cold.
 3. [ ] **The four shafts as borders**: going up through the smog is an event, and somebody looks at who comes.
 4. [ ] **The Manifold**: works that show what they make, shifts that change by the clock.
 5. [ ] **The Glare**: empty white squares, gardens under glass, no counters in the open.

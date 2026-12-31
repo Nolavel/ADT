@@ -183,11 +183,7 @@ def yard(k, r):
         k.wall_at(x - .7, y - .55, 0, x - .62 + n * 1.32, y + .55, m * 1.0, L)
     b.done()
     # and it is cold: whoever waits stands round a barrel
-    kit.GROUP = 'fires'; f = Part('fires'); k.ember = getattr(k, 'ember', None) or glow('ember', (1.0, .34, .06), 9.0, uneven=.5)
-    for x, y in FIRES:
-        f.tube([(x, y, 0), (x, y, .88)], .31, k.rust, L, 14, .3, k.iron); f.tube([(x, y, .80), (x, y, .90)], .26, k.ember, L, 12); [f.box(x + .33 * math.cos(a) - .06, y + .33 * math.sin(a) - .06, .30, x + .33 * math.cos(a) + .06, y + .33 * math.sin(a) + .06, .42, k.ember, L) for a in (.4, 1.9, 3.5, 5.1)]
-        k.wall_at(x - .3, y - .3, 0, x + .3, y + .3, .95, L); k.lamp_at('door', L @ place(x, y, 1.25), 210, (1.0, .46, .16), .3); k.steam_at(x, y, .9, 1.5, 3.0, 1, L); k.hum_at('pump', x, y, .8, .55, L)
-    f.done()
+    kit.GROUP = 'fires'; [k.lamp_at('door', L @ place(x, y, 1.25), 210, (1.0, .46, .16), .3) for x, y in FIRES] # the barrels: chutes_table.gd
     # the table under its roof of tin: one stands at it on both sides
     kit.GROUP = 'table'; t = Part('table'); a, b, y0, y1 = 49.6, 55.4, -1.7, -.1
     t.box(a, y0, .82, b, y1, .92, k.tin[3], L); [t.box(x, y, 0, x + .1, y + .1, .82, k.rust, L) for x in (a, (a + b) / 2, b - .1) for y in (y0, y1 - .1)]; k.wall_at(a, y0, 0, b, y1, 1.0, L); t.box(a, y0, .92, b, y0 + .05, 1.06, k.rust, L)
@@ -215,7 +211,6 @@ def people(k):
     D = math.radians
     for x, y, a in ((50.6, .6, 180), (53.0, .6, 175), (52.0, -2.4, 5), (54.6, -2.4, -10), (57.6, -5.2, 160), (48.6, 9.4, -60)): k.spot('post', x, y, 0, D(a), L)
     for x, y, a in ((8.4, 8.5, 200), (22.0, 8.6, 170), (30.4, 1.6, 20), (41.6, 8.8, 190), (66.0, 8.7, 180), (74.4, 1.5, -10), (89.0, 8.6, 200), (100.0, 8.9, 150), (-6.6, 3.0, 20)): k.spot('haunt', x, y, .12 if 6.8 < y < 10 and not 46 < x < 62 or 0 < y < 2.4 else 0, D(a), L)
-    for x, y in FIRES: [k.spot('post' if i else 'haunt', x + 1.05 * math.cos(a), y + 1.05 * math.sin(a), 0, a + PI / 2, L) for i, a in enumerate((2.6, 3.9) if y > 0 else (.6, 2.0))]
     for x, y, z, w, h, warm in ((28.2, 7.4, 0, 2.4, 4.4, 1), (12.0, FRONT + .4, 0, 3.0, 4.6, 0), (39.0, BACK - .4, 0, 2.6, 4.0, 0), (70.0, FRONT + .4, 0, 3.2, 5.0, 0), (89.0, BACK - .4, 0, 2.6, 4.0, 0), (53.6, -9.4, 3.0, 4.2, 5.0, 0)): k.steam_at(x, y, z, w, h, warm, L)
     for what, x, y, z, pitch in (('vent', 17, -11.5, 13, .8), ('pump', 40, -3.4, 2.4, 1.05), ('vent', 82, 11.5, 12, .9), ('pump', 56.6, -7.7, 10.6, .8)): k.hum_at(what, x, y, z, pitch, L)
 
