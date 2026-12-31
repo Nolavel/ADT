@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WayLine" format=3]
+
+[ext_resource type="Script" path="res://core/world/ways/way_line.gd" id="1_htpet"]
+
+[resource]
+script = ExtResource("1_htpet")
+title = "BEHIND THE CHUTES"
+points = PackedVector3Array(-332.2, 112, 254.6, -337.7, 112, 254.8, -340.40002, 112, 257, -340.40002, 112, 276, -340.40002, 112, 297, -340.40002, 112, 306, -340.40002, 112, 327, -340.40002, 112, 345, -337.7, 112, 348, -332.2, 112, 348.6)
+half_width = 0.8
+lamp_step = inf
