@@ -84,12 +84,12 @@ func _spawn_brpd_patrols() -> void:
 		_add_patrol_ring_unit("BRPD_Manifold_%d" % i, WorldSystems.Stratum.MANIFOLD,
 				BOULEVARD_RADIUS if i % 2 == 1 else 1260.0, alt, phase, 0.95, 1 if (i % 2 == 0) else -1)
 
-	# Glare: 6 dense cruisers guarding the upper spires and landmark approaches.
+	# Glare: 6 dense cruisers round the forest of towers. Nearer than 960 m one flies into it (GrowthPlanner).
 	for i: int in 6:
 		var phase: float = TAU * float(i) / 6.0
 		var alt: float = 2750.0 + float(i) * 135.0
 		_add_patrol_ring_unit("BRPD_Glare_%d" % i, WorldSystems.Stratum.GLARE,
-				760.0 + float(i % 3) * 280.0, alt, phase, 1.15, 1 if (i % 2 == 0) else -1)
+				980.0 + float(i % 3) * 170.0, alt, phase, 1.15, 1 if (i % 2 == 0) else -1)
 
 
 func _add_patrol_ring_unit(unit_name: String, stratum: WorldSystems.Stratum,

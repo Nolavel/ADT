@@ -217,6 +217,11 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   through the core, a square beside every station of M3, bus B3 from one to the other. The Glare
   `Y 2697.5`, clear of the second clouds: a horseshoe round Maruyama, a terrace at the head of every
   shaft, and no bus. Above the clouds engines carry the decks.
+- **The forest** (`TowerGrowth`, `data/city/growth.tres`) says which towers go on over their old roof, how high and in what shape. `TowerShell` builds that
+  (`GrowthShape`) into the one mesh and the one body of a tower; `CityLayout` and `gbx_size` know nothing of it, `beacon_offset` and the meta `grown` do.
+  **Plan it last**, after decks, tubes and arteries: `godot --headless --script res://tools/way_planner/plan_growth_cli.gd` (half a minute). It keeps off
+  everything they have laid, off horseshoes still to come (`GrowthPlanner.TO_BE_BOUND`) and off the head of Maruyama. The rounds of the BRPD are not in it: they
+  keep farther out than 960 m in the Glare.
 - **A horseshoe** (`Horseshoe`, `docs/glare_plan.md`) binds towers of the Glare that stand on an arc: the crown round Maruyama is one, `cty_001`
   to `005`. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
   a bound tower the walk is 9 m wide. A deck of the Glare that is 16 m wide or more has a hull (`HullBuilder`): two keels with windows, a strip

@@ -1,6 +1,7 @@
 # The Glare: a forest of towers, a few of them bound by horseshoes
 
-Status: **the first horseshoe stands in the game** (Stan's yes: 2026-12-31). The rest is a scheme.
+Status: **the first horseshoe stands in the game** (Stan's yes: 2026-12-31), **the forest on the branch `tower-forest`, waiting for Stan.** The other
+horseshoes are a scheme.
 
 ![Views](concepts/glare/glare_views.jpg)
 
@@ -35,6 +36,11 @@ city is under one's feet. A porch and a door at every tower, lamps, seats. No tr
 Steps, piers all the way up, a terrace at every step, small towers on the corners, a mast. Dark and raw below, painted by the works in the middle,
 white from 2500 m. In the sketch 135 of 321 reach the level of the decks, as against 5 bodies now: all the tall ones of the centre and about a third of the rest.
 
+**In the game** (`GrowthPlanner`, `GrowthShape`): 157 towers have gone on **over their old roof**, 108 of them into the Glare, where 116 of 321 now
+stand; 49 end high in the Manifold, 145 stay in the soot. Every age built on the shoulders of the one before, so nothing below an old roof has
+changed: no deck, tube, opening or lane had to be planned anew. Five shapes. Half of those in the Glare have a way through, 17 m wide: 38
+part in two, with bridges from half to half, 13 have a window 38 m high. The towers of the horseshoes to come are high enough and plain where the deck will go round them.
+
 ## The smog
 
 White between 2330 and 2650 m, brown between 820 and 1080 m, torn, no solid sheet. Straight down one sees the neon of the Manifold and the fires of
@@ -43,13 +49,12 @@ grows with the depth (`EnvironmentLightingSystem._lay_lids()`, `WHITE_LID`).
 
 ## Open
 
-- What it costs to draw. The towers below no longer hide behind the clouds. To be measured before anything else.
-- 135 taller towers change `world_data.tres`, their silhouettes and `arteries.res`. The lanes near `Y 2760` have to go round the decks.
+- What it costs to draw on a real card. Stan has to measure.
 - Who may come up: Stan decides.
 
 ## Order
 
 1. [x] The Crown: the horseshoe round Maruyama instead of the ring road, its five towers in the new dress, the thin smog under it. How it
    is made: `docs/architecture/transit.md`. The third tower ended below the clouds and goes 150 m on. The mouth looks north-east, along the Axis.
-2. [ ] The towers of the centre, then of the whole city.
+2. [x] The forest: towers of the whole city go on over their old roofs.
 3. [ ] The other four horseshoes, the lanes through them.

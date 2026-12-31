@@ -3,6 +3,7 @@
 # The baked mesh owns the cut-throughs. Only add relief in the setbacks and on
 # the blind strips at the corners. Keep the planned flight openings intact.
 #
+# Towers that have gone on over their old roof (TowerGrowth) carry a GrowthShape there.
 # Towers a horseshoe binds wear the dress of the Glare over that: piers up every side, terraces, small towers on their corners, steps and a mast on top.
 # =============================================================================
 extends RefCounted
@@ -23,6 +24,8 @@ const MOUTHS: Dictionary[String, Vector3] = {
 	"cty_001": Vector3(1.0, 10.3, 2804.0), "cty_002": Vector3(3.0, 3.7, 2786.0), "cty_005": Vector3(1.0, 10.7, 2802.0),
 }
 
+var growth: TowerGrowth = load(TowerGrowth.PATH) as TowerGrowth if ResourceLoader.exists(TowerGrowth.PATH) else TowerGrowth.new()
+
 var _points: PackedVector3Array
 var _normals: PackedVector3Array
 var _uv: PackedVector2Array
@@ -31,6 +34,8 @@ var _colors: PackedColorArray
 var _indices: PackedInt32Array
 var _cache: Dictionary[String, ArrayMesh] = {}
 var _crowns: Dictionary[String, Array] = {}
+## Of the tower at hand, or null.
+var _grown: GrowthShape = null
 var _walks: Array[float] = []
 var _unit: Array = BoxMesh.new().get_mesh_arrays()
 
@@ -54,8 +59,10 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 			_walks.append(local_y)
 			key += "/%.4f" % local_y
 	var is_dressed := Horseshoe.CROWN.has(id)
-	if is_dressed:
+	var has_grown := growth.has(id)
+	if is_dressed or has_grown:
 		key += "/" + id
+	_grown = null
 	if not _cache.has(key):
 		var band := body.get_node("Col_TechBand") as CollisionShape3D
 		var spire := body.get_node_or_null("Col_CrownSpire") as CollisionShape3D
@@ -67,6 +74,8 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 		var foot := 0.0
 		if deck != null:
 			foot = deck.position.y + (deck.shape as BoxShape3D).size.y * 0.5
+		if has_grown:
+			_grown = GrowthShape.new(id, growth.shapes[id], size.x * TowerGrowth.UPPER, roof, growth.walls[id] - base_y, WorldSystems.GLARE_LEVEL - base_y)
 		_crowns[key] = []
 		_cache[key] = _skin(front.mesh, size, band.position.y - half,
 				band.position.y + half, roof, family, foot, _crowns[key], id if is_dressed else "", base_y)
@@ -78,6 +87,9 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 		body.shape_owner_add_shape(owner_id, solid.shape)
 	front.mesh = _cache[key]
 	front.set_meta(&"fitted_skin", true)
+	if _grown != null:
+		tower.set_meta(&"beacon_offset", Vector3.UP * (_grown.tip - size.y))
+		tower.set_meta(&"grown", _grown.boxes.filter(func(box: GrowthShape.Box) -> bool: return box.is_solid and box.finish == WALL))
 	if Horseshoe.CROWN.has(id):
 		tower.set_meta(&"beacon_offset", Vector3.UP * (Horseshoe.get_roof(id) + MAST - base_y - size.y))
 
@@ -103,7 +115,7 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 	var landmark := family == 3
 	# Different roof lines against the fog. The centreline of the beacon
 	# remains clear. Caps are inside the width and height of this tower.
-	if top > 0.0 and dressed == "":
+	if top > 0.0 and dressed == "" and _grown == null:
 		var count := family + 1
 		for i: int in count:
 			var t := float(i) / count
@@ -129,7 +141,17 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 	var walls := width * 0.78
 	if dressed != "":
 		_dress(crown, dressed, walls, roof, base_y)
+	if _grown != null:
+		for box in _grown.boxes:
+			if box.is_solid:
+				_fin(crown, box.size, box.at, box.finish, Basis.IDENTITY)
+			elif not box.is_trim:
+				_box(box.size, box.at, box.finish)
 	var skyline := _indices.duplicate()
+	if _grown != null:
+		for box in _grown.boxes:
+			if box.is_trim:
+				_box(box.size, box.at, box.finish)
 	if dressed != "":
 		_trim(dressed, walls, Horseshoe.CROWN[dressed] - base_y, base_y)
 	# Transfer floors. Opposing uprights carry the upper mass through the
@@ -315,8 +337,6 @@ func _emit_box(size: Vector3, at: Vector3, finish: int, basis: Basis) -> void:
 func make_occluder(parent: Node3D) -> OccluderInstance3D:
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var unit: PackedVector3Array = _unit[Mesh.ARRAY_VERTEX]
-	var order: PackedInt32Array = _unit[Mesh.ARRAY_INDEX]
 	for tower: Node in parent.get_children():
 		if tower.get_meta(&"gbx_kind", "") != "silhouette":
 			continue
@@ -329,15 +349,9 @@ func make_occluder(parent: Node3D) -> OccluderInstance3D:
 				continue
 			if not (shape.name.begins_with("Col_MainMass") or shape.name.begins_with("Col_UpperMass")):
 				continue
-			var size := (shape.shape as BoxShape3D).size - Vector3.ONE * 0.8
-			if minf(size.x, minf(size.y, size.z)) < 2.0:
-				continue
-			var first := vertices.size()
-			var relative := parent.global_transform.affine_inverse() * shape.global_transform
-			for point in unit:
-				vertices.append(relative * (point * size))
-			for i in order:
-				indices.append(first + i)
+			_hide_behind(vertices, indices, parent.global_transform.affine_inverse() * shape.global_transform, (shape.shape as BoxShape3D).size)
+		for box: GrowthShape.Box in tower.get_meta(&"grown", []):
+			_hide_behind(vertices, indices, parent.global_transform.affine_inverse() * (tower as Node3D).global_transform * Transform3D(Basis.IDENTITY, box.at), box.size)
 	if indices.is_empty():
 		return null
 	var solid := ArrayOccluder3D.new()
@@ -347,3 +361,14 @@ func make_occluder(parent: Node3D) -> OccluderInstance3D:
 	instance.occluder = solid
 	parent.add_child(instance)
 	return instance
+
+
+func _hide_behind(vertices: PackedVector3Array, indices: PackedInt32Array, at: Transform3D, box: Vector3) -> void:
+	var size := box - Vector3.ONE * 0.8
+	if minf(size.x, minf(size.y, size.z)) < 2.0:
+		return
+	var first := vertices.size()
+	for point: Vector3 in _unit[Mesh.ARRAY_VERTEX]:
+		vertices.append(at * (point * size))
+	for i: int in _unit[Mesh.ARRAY_INDEX]:
+		indices.append(first + i)

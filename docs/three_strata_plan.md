@@ -29,7 +29,8 @@ One sentence carries all of it: **the smoke rose, and whoever could moved out of
 | The third | over 2500 m | white panels, washed every night | clerks, quiet, everything recorded |
 
 The heights that stand already tell it, nothing has to be moved: **141 towers end below the smog, 161 in the Manifold, 14 reach the
-Glare** (by the level of their tops; five special ones, Maruyama among them, are not counted). A tower that ends in the soot is a family that never got out.
+Glare** (by the level of their tops; five special ones, Maruyama among them, are not counted; since the forest of `docs/glare_plan.md` it is
+145, 60 and 116 of all). A tower that ends in the soot is a family that never got out.
 
 ## What was learnt elsewhere
 
