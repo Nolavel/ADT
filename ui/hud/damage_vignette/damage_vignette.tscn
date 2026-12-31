@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/damage_vignette/damage_vignette.gd" id="1_dv"]
+[ext_resource type="Shader" path="res://vfx/shaders/damage_vignette.gdshader" id="2_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dv"]
+shader = ExtResource("2_sh")
+shader_parameter/hit_flash = 0.0
+shader_parameter/low_hp = 0.0
+shader_parameter/pulse_phase = 0.0
+shader_parameter/soot_color = Color(0.03, 0.015, 0.012, 1)
+shader_parameter/brick_color = Color(0.58, 0.11, 0.075, 1)
+
+[node name="DamageVignette" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_dv")
+
+[node name="VignetteRect" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_dv")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

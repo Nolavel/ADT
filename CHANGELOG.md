@@ -30,6 +30,30 @@ Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air 
 
 *Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
 
+## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
+
+Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:
+- Added lazy `set_lamp_enabled()` / `toggle_lamp()` / `is_lamp_enabled()` on [`VotiveProjector`](core/components/votive_projector/votive_projector.gd) (`SpotLight3D` at the temple capsule, warm-pale diode tint `#f2e8d1`, restrained `light_energy = 1.65`, `13.5 m` soft cone, shadowless, plus a faint `0.95 m` additive optical cone; zero overhead on crowd NPCs, auto-extinguished on death in `go_dark()`).
+- Wired `[B]` (`toggle_votive_light`) in [`player.gd`](player/player.gd), added a `LIGHT` Tier-2 outer pill under `HANDS` in [`QuickWheel`](ui/quick_wheel/quick_wheel.gd), and added `[C]` / `[B]` entries to [`data/key_hints.tres`](data/key_hints.tres).
+
+> *На височную капсулу Вотива добавлен мягкий направленный луч света ([`VotiveProjector`](core/components/votive_projector/votive_projector.gd), тёпло-бледный диод без ослепляющей яркости, `13.5 м`, тонкий полупрозрачный конус от линзы, `0` нагрузки на NPC). Переключается по `[B]` или через колесо `[Tab] → HANDS → LIGHT`.*
+
+## 2026-12-30 - Blackrock Hit Flash & Critical-HP Edge Vignette (`DamageVignette`)
+
+Added a torn-ink & muted-brick full-screen edge vignette ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd) `+ .uid`, [`damage_vignette.tscn`](ui/hud/damage_vignette/damage_vignette.tscn), [`damage_vignette.gdshader`](vfx/shaders/damage_vignette.gdshader), registered in [`WORLD_UI_SCENES`](world/world.gd)) driven purely by `HealthComponent.health_changed`:
+- Fires a crisp ragged soot/brick edge kick on any hit (`0.38 s` decay) and pulses gently along the perimeter below `32%` HP, clearing cleanly on death for `DeathScreen`.
+- Fully hidden and non-processing (`0.00 ms` CPU/GPU) whenever healthy and idle.
+
+> *Добавлена периферийная виньетка попаданий и критического HP ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd)) в стиле Blackrock (рваная тушь + кирпично-багряный импульс по краям экрана при ударе и мягкая пульсация при HP `< 32%`; в здоровом состоянии полностью скрыта — `0.00 ms`).*
+
+## 2026-12-30 - Landing Impact Feel & Fall Recovery (`player.gd`)
+
+Connected the existing quadratic fall-damage pipeline (`_check_fall_damage()` / `_apply_fall_damage()` in [`player.gd`](player/player.gd)) to tactile camera, audio, and momentum feedback:
+- Moderate and hard landings (`>= 3.2 m/s`) now trigger `camera.add_landing_impact(impact_speed)` (vertical spring dip + impact shake) and spatial audio (`&"step_stone"` for light landings, `&"fall"` for damaging falls).
+- Damaging falls (`>= 6 HP`) damp horizontal sprint momentum (`speed *= 0.25`) so roof/ledge drops land with real weight instead of sliding at full sprint.
+
+> *К системе урона от падения в [`player.gd`](player/player.gd) подключена физическая отдача: при приземлении срабатывает проседание и импульс камеры (`add_landing_impact`), пространственный звук (`step_stone` / `fall`), а при тяжёлом падении с уроном гасится инерция бега.*
+
 ## 2026-12-30 - CameraJuice (Recoil, Hit Kick, Landing Dip, Sprint FOV) & Look Behind (`[C]`)
 
 Added responsive camera weight and classic GTA-style look-behind without fighting wall clamping or follow smoothing:
