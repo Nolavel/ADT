@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Five horseshoes
+
+North, West, South and East Arc: four more decks of the Glare, each binds four towers on an arc and embraces nothing (`Horseshoe.SHOES`). The tube of
+the Glare is planned anew and stops at all five, 9 to 35 seconds from one to the next. Sixteen more towers are bound and wear the dress of the Glare. What
+stood in the arcs went back under the clouds. No artery had to move.
+
+*Четыре новые подковы Глэра: север, запад, юг, восток. Каждая обнимает пустоту над городом, между ними летает труба.*
+
 ## 2026-12-31 — A forest of towers
 
 157 towers go on over their old roofs (`TowerGrowth`, `GrowthPlanner`, `GrowthShape`): 116 of 321 now stand in the Glare instead of 14, in five

@@ -1,7 +1,7 @@
 # The Glare: a forest of towers, a few of them bound by horseshoes
 
-Status: **the first horseshoe stands in the game** (Stan's yes: 2026-12-31), **the forest on the branch `tower-forest`, waiting for Stan.** The other
-horseshoes are a scheme.
+Status: **the forest and the first horseshoe stand in `main`, the other four on the branch `four-horseshoes`, waiting for Stan.** With them the
+scheme is built.
 
 ![Views](concepts/glare/glare_views.jpg)
 
@@ -19,27 +19,30 @@ Thrown out on the way: houses copied from Singapore, trees at 2700 m, arches and
 
 Found, not invented: these towers stand on an arc already, and none is moved.
 
-| | Towers | Radius | Deck over `Y 2697.5` |
+| | File | Towers | Stop of the tube |
 |---|---|---|---|
-| Crown, round Maruyama | `cty_001 002 003 004 005` | 171 m | 0, takes the place of the ring road |
-| South-east | `cty_035 149 034 016` | 96 m | +44 |
-| East | `cty_166 032 033 260` | 117 m | -6 |
-| West | `cty_022 133 160 036` | 145 m | +96 |
-| North | `cty_029 041 110 176` | 146 m | +30 |
+| Crown, round Maruyama | `glare_crown` | `cty_001 002 003 004 005` | CROWN |
+| North Arc | `glare_north` | `cty_176 110 041 029` | NORTH ARC |
+| West Arc | `glare_west` | `cty_036 160 133 022` | WEST ARC |
+| South Arc | `glare_south` | `cty_016 034 149 035` | SOUTH ARC |
+| East Arc | `glare_east` | `cty_260 033 032 166` | EAST ARC |
 
-A deck is 25 to 30 m wide, widens where it goes round a tower, and ends in two points over nothing. A strip of glass runs down its middle: the
+**All decks lie at `Y 2697.5`.** In the sketch the four stood 6 m lower to 96 m higher. People find their way, tubes stop and maps are drawn for one height in a
+stratum, and at one height the five are one place: 270 to 330 m of air between them is too far for a bridge, so the tube of the Glare joins them, 9 to 35 seconds
+from one to the next. What a horseshoe embraces stays empty; four towers that had grown there went back under the clouds.
+
+A deck is 21 m wide, widens where it goes round a tower, and ends in two points over nothing. A strip of glass runs down its middle: the
 city is under one's feet. A porch and a door at every tower, lamps, seats. No trees, no counters.
-`cty_073` stands under the northern one and has to stay as low as it is.
 
 ## The towers
 
 Steps, piers all the way up, a terrace at every step, small towers on the corners, a mast. Dark and raw below, painted by the works in the middle,
 white from 2500 m. In the sketch 135 of 321 reach the level of the decks, as against 5 bodies now: all the tall ones of the centre and about a third of the rest.
 
-**In the game** (`GrowthPlanner`, `GrowthShape`): 157 towers have gone on **over their old roof**, 108 of them into the Glare, where 116 of 321 now
-stand; 49 end high in the Manifold, 145 stay in the soot. Every age built on the shoulders of the one before, so nothing below an old roof has
-changed: no deck, tube, opening or lane had to be planned anew. Five shapes. Half of those in the Glare have a way through, 17 m wide: 38
-part in two, with bridges from half to half, 13 have a window 38 m high. The towers of the horseshoes to come are high enough and plain where the deck will go round them.
+**In the game** (`GrowthPlanner`, `GrowthShape`): 140 towers have gone on **over their old roof**, 91 of them into the Glare, and 16 more that the horseshoes bind;
+49 end high in the Manifold, 145 stay in the soot. Every age built on the shoulders of the one before, so nothing below an old roof has
+changed: no deck, tube, opening or lane had to be planned anew. Five shapes. 49 have a way through, 17 m wide: 37
+part in two, with bridges from half to half, 12 have a window 38 m high. 115 of 321 towers now stand in the Glare.
 
 ## The smog
 
@@ -57,4 +60,4 @@ grows with the depth (`EnvironmentLightingSystem._lay_lids()`, `WHITE_LID`).
 1. [x] The Crown: the horseshoe round Maruyama instead of the ring road, its five towers in the new dress, the thin smog under it. How it
    is made: `docs/architecture/transit.md`. The third tower ended below the clouds and goes 150 m on. The mouth looks north-east, along the Axis.
 2. [x] The forest: towers of the whole city go on over their old roofs.
-3. [ ] The other four horseshoes, the lanes through them.
+3. [x] The other four horseshoes, joined by the tube. No lane of the arteries had to move.

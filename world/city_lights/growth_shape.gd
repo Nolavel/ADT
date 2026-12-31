@@ -116,6 +116,9 @@ func _init(id: String, shape: int, wide: float, roof: float, top: float, glare: 
 			_box(Vector3(wide * 0.38, 9.0, wide * 0.8), Vector3(-side * wide * 0.33, lower + 4.5, 0.0), PLAIN)
 			_box(Vector3(wide * 0.4, 34.0, wide * 0.6), Vector3(side * wide * 0.2, top + 17.0, 0.0), WALL)
 			_mast(Vector3(side * wide * 0.2, top + 34.0, 0.0), 88.0)
+		TowerGrowth.Shape.BOUND:
+			_box(Vector3(wide, top - roof, wide), Vector3(0.0, (roof + top) * 0.5, 0.0), WALL)
+			_belts(roof, glare - 330.0)
 		_:
 			var first := maxf(roof + long * 0.42, minf(glare - 40.0, top - 60.0))
 			var second := lerpf(first, top, 0.58)

@@ -53,12 +53,14 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 	var key := "%s/%d" % [tower.scene_file_path, family]
 	var size: Vector3 = tower.get_meta(&"gbx_size")
 	_walks.clear()
+	## Whom a horseshoe binds has its deck round what has grown over the old roof.
+	var high := maxf(size.y, Horseshoe.get_walls(id) - base_y) if Horseshoe.binds(id) else size.y
 	for level: float in [WorldSystems.MANIFOLD_LEVEL, WorldSystems.GLARE_LEVEL]:
 		var local_y := level - base_y
-		if local_y > 0.0 and local_y < size.y:
+		if local_y > 0.0 and local_y < high:
 			_walks.append(local_y)
 			key += "/%.4f" % local_y
-	var is_dressed := Horseshoe.CROWN.has(id)
+	var is_dressed := Horseshoe.binds(id)
 	var has_grown := growth.has(id)
 	if is_dressed or has_grown:
 		key += "/" + id
@@ -74,8 +76,11 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 		var foot := 0.0
 		if deck != null:
 			foot = deck.position.y + (deck.shape as BoxShape3D).size.y * 0.5
-		if has_grown:
-			_grown = GrowthShape.new(id, growth.shapes[id], size.x * TowerGrowth.UPPER, roof, growth.walls[id] - base_y, WorldSystems.GLARE_LEVEL - base_y)
+		var over := WorldSystems.GLARE_LEVEL - base_y
+		if is_dressed and roof < over - 40.0:
+			_grown = GrowthShape.new(id, TowerGrowth.Shape.BOUND, size.x * TowerGrowth.UPPER, roof, Horseshoe.get_walls(id) - base_y, over)
+		elif has_grown:
+			_grown = GrowthShape.new(id, growth.shapes[id], size.x * TowerGrowth.UPPER, roof, growth.walls[id] - base_y, over)
 		_crowns[key] = []
 		_cache[key] = _skin(front.mesh, size, band.position.y - half,
 				band.position.y + half, roof, family, foot, _crowns[key], id if is_dressed else "", base_y)
@@ -90,7 +95,7 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 	if _grown != null:
 		tower.set_meta(&"beacon_offset", Vector3.UP * (_grown.tip - size.y))
 		tower.set_meta(&"grown", _grown.boxes.filter(func(box: GrowthShape.Box) -> bool: return box.is_solid and box.finish == WALL))
-	if Horseshoe.CROWN.has(id):
+	if is_dressed:
 		tower.set_meta(&"beacon_offset", Vector3.UP * (Horseshoe.get_roof(id) + MAST - base_y - size.y))
 
 
@@ -153,7 +158,7 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 			if box.is_trim:
 				_box(box.size, box.at, box.finish)
 	if dressed != "":
-		_trim(dressed, walls, Horseshoe.CROWN[dressed] - base_y, base_y)
+		_trim(dressed, walls, Horseshoe.get_walls(dressed) - base_y, base_y)
 	# Transfer floors. Opposing uprights carry the upper mass through the
 	# machinery storeys. The centre is left open for the dark louvre bank.
 	for q: int in 4:
@@ -228,8 +233,8 @@ func _dress(crown: Array, id: String, walls: float, roof: float, base_y: float) 
 	const CORNER: float = 4.6
 	const OUT: float = 4.4
 	var from := WorldSystems.GLARE_LEVEL - base_y - DRESS_BEGINS
-	var top := Horseshoe.CROWN[id] - base_y
-	if top > roof + 1.0:
+	var top := Horseshoe.get_walls(id) - base_y
+	if top > roof + 1.0 and _grown == null:
 		_fin(crown, Vector3(walls, top - roof, walls), Vector3(0.0, (roof + top) * 0.5, 0.0), WALL, Basis.IDENTITY)
 	for x: float in [-0.5, 0.5]:
 		for z: float in [-0.5, 0.5]:

@@ -76,6 +76,7 @@ var _ground: GroundHeight
 var _checker: WayChecker
 var _bore: Array[Transform3D] = []
 var _towers: Array[Rect2] = []
+var _growth := load(TowerGrowth.PATH) as TowerGrowth
 var _query := PhysicsShapeQueryParameters3D.new()
 var _ball := SphereShape3D.new()
 ## The towers near a cell of the map: farther ones do not matter to it.
@@ -202,6 +203,11 @@ func _add_tower(layout: CityLayout, tower: Dictionary) -> void:
 			var half: Vector3 = (part["size"] as Vector3) * 0.5
 			if absf(at.y + (part["pos"] as Vector3).y - _deck) < half.y + REACHES:
 				widest = widest.max(Vector2(half.x, half.z) * 2.0)
+		## What has gone on over its old roof.
+		var id: String = tower["id"]
+		var walls := Horseshoe.get_walls(id) if Horseshoe.binds(id) else _growth.walls.get(id, 0.0) as float
+		if walls > _deck - REACHES and at.y + float(tower["height"]) < _deck + REACHES:
+			widest = widest.max(size * TowerGrowth.UPPER + Vector2.ONE * TowerGrowth.REACH * 2.0)
 		if widest == Vector2.ZERO:
 			return
 		size = widest
@@ -1125,6 +1131,9 @@ func _find_wall(top: Vector3) -> Vector3:
 
 func _is_free_below(top: Vector3) -> bool:
 	const ENGINE: float = 1.4
+	for down: float in [2.0, 4.0]:
+		if _is_near(_flown, top + Vector3.DOWN * down, 2.6 + ENGINE):
+			return false
 	for down: float in [4.0, 6.0]:
 		var at := top + Vector3.DOWN * down
 		_ball.radius = ENGINE

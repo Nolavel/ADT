@@ -220,14 +220,15 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
 - **The forest** (`TowerGrowth`, `data/city/growth.tres`) says which towers go on over their old roof, how high and in what shape. `TowerShell` builds that
   (`GrowthShape`) into the one mesh and the one body of a tower; `CityLayout` and `gbx_size` know nothing of it, `beacon_offset` and the meta `grown` do.
   **Plan it last**, after decks, tubes and arteries: `godot --headless --script res://tools/way_planner/plan_growth_cli.gd` (half a minute). It keeps off
-  everything they have laid, off horseshoes still to come (`GrowthPlanner.TO_BE_BOUND`) and off the head of Maruyama. The rounds of the BRPD are not in it: they
+  everything they have laid, out of what a horseshoe embraces and off the head of Maruyama. The rounds of the BRPD are not in it: they
   keep farther out than 960 m in the Glare.
-- **A horseshoe** (`Horseshoe`, `docs/glare_plan.md`) binds towers of the Glare that stand on an arc: the crown round Maruyama is one, `cty_001`
-  to `005`. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
+- **A horseshoe** (`Horseshoe`, `docs/glare_plan.md`) binds towers of the Glare that stand on an arc. There are five (`Horseshoe.SHOES`): the crown
+  round Maruyama and four arcs. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
   a bound tower the walk is 9 m wide. A deck of the Glare that is 16 m wide or more has a hull (`HullBuilder`): two keels with windows, a strip
-  of glass between them, seats, a point beyond either end. **Another one is a list of towers in `Horseshoe` and a line in `plan_glare()`.**
+  of glass between them, seats, a point beyond either end. **Another one is an entry in `SHOES`, a line
+  in `WayMap.WAYS` and a stop in `TubeLines`; then plan decks, growth, the tubes of the Glare (`-- 2`) and growth again.** All lie at `GLARE_LEVEL`.
 - **Bound towers wear the dress of the Glare** (`world/city_lights/tower_shell.gd`): piers, terraces, small towers on the corners, steps and
-  a mast over the old roof (`Horseshoe.CROWN` says how high the walls go). It is part of the one mesh a tower has, and keeps off the mouths
+  a mast over the old roof (`SHOES` says how high the walls go; whoever ended below the deck gets plain walls up to it, `TowerGrowth.Shape.BOUND`). It is part of the one mesh a tower has, and keeps off the mouths
   hovers come out of (`MOUTHS`: look at them again after the arteries have been planned anew).
 - **How one gets up**: the shaft at Maruyama stops at all three, the shafts at the
   fingers come up beside M3 and at the terraces. Or by car.

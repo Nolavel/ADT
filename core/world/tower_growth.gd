@@ -10,8 +10,9 @@ extends Resource
 class_name TowerGrowth
 
 ## STEPPED gets narrower twice, TWIN parts in two with a gap one flies through, CROSS has notches
-## for corners, WINDOW has an opening through it in the Glare, BLADE leans on one side.
-enum Shape { STEPPED, TWIN, CROSS, WINDOW, BLADE }
+## for corners, WINDOW has an opening through it in the Glare, BLADE leans on one side. BOUND is the plain wall
+## under a horseshoe, which brings a dress of its own (TowerShell).
+enum Shape { STEPPED, TWIN, CROSS, WINDOW, BLADE, BOUND }
 
 const PATH: String = "res://data/city/growth.tres"
 ## The upper mass of a tower is that part of its footprint wide (CityLayout), and so is what grows on it.
