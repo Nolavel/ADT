@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Landing Impact Feel & Fall Recovery (`player.gd`)
+
+Connected the existing quadratic fall-damage pipeline (`_check_fall_damage()` / `_apply_fall_damage()` in [`player.gd`](player/player.gd)) to tactile camera, audio, and momentum feedback:
+- Moderate and hard landings (`>= 3.2 m/s`) now trigger `camera.add_landing_impact(impact_speed)` (vertical spring dip + impact shake) and spatial audio (`&"step_stone"` for light landings, `&"fall"` for damaging falls).
+- Damaging falls (`>= 6 HP`) damp horizontal sprint momentum (`speed *= 0.25`) so roof/ledge drops land with real weight instead of sliding at full sprint.
+
+> *К системе урона от падения в [`player.gd`](player/player.gd) подключена физическая отдача: при приземлении срабатывает проседание и импульс камеры (`add_landing_impact`), пространственный звук (`step_stone` / `fall`), а при тяжёлом падении с уроном гасится инерция бега.*
+
 ## 2026-12-30 - CameraJuice (Recoil, Hit Kick, Landing Dip, Sprint FOV) & Look Behind (`[C]`)
 
 Added responsive camera weight and classic GTA-style look-behind without fighting wall clamping or follow smoothing:
