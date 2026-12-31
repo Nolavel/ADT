@@ -12,6 +12,9 @@ const VIEWS := {
 	"Nose": [Vector3(0.08, 1.275, -6.3), 0.61, 24.0],
 	"Quarter": [Vector3(-3.28, 1.48, -2.48), 0.916, 28.0],
 	"Right": [Vector3(4.28, 1.21, -5.7), 0.64, 25.0],
+	"FenderL": [Vector3(-2.92, 1.545, -4.4), 0.735, 15.0, Vector3(-0.72, 0.735, -1.42)],
+	"FenderR": [Vector3(2.92, 1.545, -4.4), 0.735, 15.0, Vector3(0.72, 0.735, -1.42)],
+	"Gear": [Vector3(-2.79, 0.075, -2.25), 0.26, 39.0, Vector3(-0.84, 0.26, -1.38)],
 	"Open": [Vector3(-5.18, 2.34, -2.48), 0.93, 31.0],
 	"Entry": [Vector3(-2.65, 0.81, 0.58), 0.73, 49.0],
 }
@@ -69,6 +72,11 @@ func _run() -> void:
 		var rotor := _car.get_node("Model/Impeller" + end) as Node3D
 		var duct := _car.get_node("Model/Duct" + end) as Node3D
 		_check(rotor.position.is_equal_approx(duct.position), "Rotor pivot drift " + end)
+		var axis := Vector3.UP.rotated(Vector3.BACK, signf(duct.position.x) * deg_to_rad(31.0))
+		_check((duct.basis * axis).is_equal_approx(Vector3.UP), "Duct not level " + end)
+	var shoes := _car.get_node("Model/Shoes") as MeshInstance3D
+	var feet := shoes.transform * shoes.get_aabb()
+	_check(absf(feet.position.y + 0.30) < 0.001 and _car.supported(), "Feet above or below deck")
 	# Resolve scripts after the autoloads exist in --script mode.
 	var save := get_first_node_in_group(&"save_system")
 	var probe: Script = load("res://tools/ordinata/ordinata_preview.gd")
@@ -77,8 +85,10 @@ func _run() -> void:
 	await _check_door(1)
 	if not _out.is_empty() and not _failed:
 		await _shoot()
+	elif not _failed:
+		await _check_landing_and_exit()
 	if not _failed:
-		print("[Ordinata] PASS planted feet, two leaves, level steps, glass, pivots and save isolation")
+		print("[Ordinata] PASS four supports, two leaves, level steps, glass, pivots and save isolation")
 	unload_current_scene()
 	await process_frame
 	await process_frame
@@ -115,6 +125,80 @@ func _check_door(side: int) -> void:
 			"Failed to stow " + letter)
 
 
+func _fixture(at: Vector3, size: Vector3, layer: int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.collision_layer = layer
+	body.add_child(shape)
+	current_scene.add_child(body)
+	body.global_transform = _car.global_transform.translated_local(at)
+	return body
+
+
+func _check_landing_and_exit() -> void:
+	var pad := _car.global_transform
+	_car.global_position.y += 10.0
+	var ledge := _fixture(Vector3(0, -0.35, -0.8), Vector3(2, 0.1, 2.2), CollisionLayers.FLOOR)
+	await _wait(4)
+	_check(not _car.supported(), "A deck under the front pair alone allowed parking")
+	ledge.queue_free()
+	_car.global_transform = pad
+	var seat := _car.get_node("DriverSeat")
+	var component := _player.get_node("SeatComponent")
+	var sitting := _player.get_node("Sitting")
+	var hz := Engine.physics_ticks_per_second
+	_player.teleport_to(_car.to_global(Vector3(-2.08, -0.20, 0.06)))
+	await _wait(ceili(1.45 * hz))
+	component.on_interact_claimed()
+	component.on_interact_held(0.38)
+	component.on_interact_released(0.38)
+	await _wait(ceili(2.55 * hz))
+	_check(sitting.is_sitting() and root.get_node("PlayerState").current_hover == _car,
+			"Driver did not take control")
+	var leaf := _car.get_node("Model/LeafL") as Node3D
+	var yoke := _car.get_node("Model/Yoke") as Node3D
+	_check(is_zero_approx(leaf.rotation.z) and absf(yoke.position.z + 0.268) < 0.001,
+			"Door not shut or yoke out of reach")
+	# Step the normal drive demand on a fixed frame so this also works headless.
+	_car.set_physics_process(false)
+	for tick in 75:
+		_car._advance(Vector3.UP, 1.0 / 60.0)
+	_car.set_physics_process(true)
+	await _wait(4)
+	var shoes := _car.get_node("Model/Shoes") as Node3D
+	var sleeves := _car.get_node("Model/Sleeves") as Node3D
+	_check(seat.is_locked and _car.global_position.y > pad.origin.y + 2.0 and
+			absf(shoes.position.y - 0.386) < 0.001 and absf(sleeves.position.y - 0.193) < 0.001,
+			"Flight allowed dismount or gear failed to retract")
+	_car.set_physics_process(false)
+	for tick in 120:
+		_car._advance(Vector3.DOWN, 1.0 / 60.0)
+	_car.set_physics_process(true)
+	await _wait(hz)
+	_check(_car.global_position.distance_to(pad.origin) < 0.001 and _car.supported()
+			and is_zero_approx(shoes.position.y) and is_zero_approx(sleeves.position.y),
+			"Landing missed the original contact plane")
+	var wall := _fixture(Vector3(-1.45, 0.52, 0.06), Vector3(0.1, 1.6, 0.4), CollisionLayers.WALL)
+	await _wait(4)
+	sitting.stand()
+	_check(seat.is_locked and not sitting.is_getting_up(), "Blocked step allowed dismount")
+	wall.queue_free()
+	await _wait(5)
+	_check(not seat.is_locked, "Clear path stayed locked")
+	sitting.stand()
+	await _wait(ceili(hz * 0.5))
+	_check(not sitting.is_getting_up() and leaf.rotation.z < -0.15, "Dismount before door lift")
+	await _wait(ceili(hz * 2.2))
+	var at := _car.to_local(_player.global_position)
+	_check(not sitting.is_sitting() and _player.is_on_floor() and
+			at.distance_to(Vector3(-2.08, -0.30, 0.06)) < 0.04, "Exit missed the deck")
+	if not _failed:
+		print("[Ordinata] PASS deck edge, pilot, lift, landing, blocked step and timed exit")
+
+
 func _shoot() -> void:
 	await _save_frame("Player")
 	# The reticle is parented to the 3D player. Hide that Control separately.
@@ -123,6 +207,7 @@ func _shoot() -> void:
 	root.get_node("InputSystems").key_hints_enabled = false
 	_player.visible = false
 	_player.set_physics_process(false)
+	_player.get_node("SeatComponent").set_physics_process(false)
 	_lens = Camera3D.new()
 	# Cuts after waiting on a physics tick must not inherit the previous angle.
 	_lens.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -147,6 +232,8 @@ func _shoot() -> void:
 	await _wait(2 * Engine.physics_ticks_per_second)
 	for system in current_scene.get_children():
 		if system.has_method(&"set_preview_override"):
+			system.set_preview_override(12.0)
+			await _look("Front", "Noon")
 			system.set_preview_override(20.3)
 			await _look("Front", "Dusk")
 			system.set_preview_override(23.2)
@@ -156,7 +243,8 @@ func _shoot() -> void:
 func _look(key: String, title: String) -> void:
 	var shot: Array = VIEWS[key]
 	_lens.fov = shot[2]
-	_lens.look_at_from_position(_car.to_global(shot[0]), _car.to_global(Vector3.UP * shot[1]))
+	var aim: Vector3 = shot[3] if shot.size() > 3 else Vector3.UP * shot[1]
+	_lens.look_at_from_position(_car.to_global(shot[0]), _car.to_global(aim))
 	_lens.reset_physics_interpolation()
 	await _save_frame(title)
 

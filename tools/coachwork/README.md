@@ -182,34 +182,50 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-23 in Godot
+## pipilazio ordinata PO-24 in Godot
 
 **Open `res://tools/ordinata/ordinata_preview.tscn` and press F6** in Godot 4.8.
 You start on the connecting walk at the Belt 14 berth. Walk around with the normal
-on-foot controls. Stand beside a door to raise it and unfold its tread. Walk past
-the end of the cabin to close it. Check the other side too. Stop the scene with F8.
-F5 runs the usual game with Blackrock.
+on-foot controls. Stand beside a door to raise it and unfold its tread. At the
+open left door hold F. Let the yoke extend and the doors close. Hold Space to
+lift clear of the deck before flying away. W adds thrust, S brakes then reverses,
+A and D steer. Mouse looks around, V switches between chase and cockpit and
+holding C looks behind in chase view. Release Space to hold altitude. The blue
+instrument shows km/h, horizon and metres above the world datum. The amber
+instrument shows the linked landing gear. Stop over a clear deck, descend with
+Ctrl, wait for the four pads and hold F to get out. Leave room on the left.
+F8 stops the scene. F5 runs the usual game with Blackrock.
 
 The preview inherits the real world, finds the pad in WayMap, puts the origin
 300 mm above the deck and starts the normal player facing the nose. It substitutes
 a save system that refuses reads and writes to game slots. Only this scene loads
-the parked coupe. It has coarse hull and engine blockers. Proximity is an inspection
-control. The door and step are visual, with no boarding, iris check, moving-door
-collision or flight input. The PO-22 pilot, pack test and yoke take stay in Blender.
+the coupe. The four landing shoes lower in two 193 mm stages from sockets inboard of the
+motors. The stopped ducts sit parallel to the deck. Their movable rims carry no
+load. All four corners of each foot need level ground within a shared 2 mm band.
+The shoes move together. There is no independent suspension or force simulation.
+The exit needs a floor and capsule room all the way across the left tread.
+
+The hull and engine collision shapes are approximate. The moving leaves and
+treads are visual. Only the pilot can board. The city supplies Sitting and
+SitPose with hand targets on the moving yoke. The custom PO-22 pilot take,
+pack test and iris sequence stay in Blender. No taxi charge in this scene.
 
 From the project root, after import, run the check with or without images.
 
 ```sh
 godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent
-OUT="$PWD/../PO23" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
+OUT="$PWD/../PO24" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
 ```
 
 Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
 at spawn and on each side, one open leaf at a time, travel and stowage, three
-glass surfaces, four impeller pivots and the save replacement. The second command
-needs a display. Use a fresh output directory for each revision. Player uses the
-game camera. Front, Rear, Side, Roof, Nose, Quarter, Right, Open and Entry use fixed
-cameras relative to the vehicle. Dusk and Tail revisit the front and rear with
+glass surfaces, level ducts, landing shoes, impeller pivots and the save replacement.
+The first command also tests a short ledge, pilot boarding, takeoff, both gear stages,
+landing, a blocked step and door timing on exit. The second command needs a display.
+Use a fresh output directory
+for each revision. Player uses the game camera. Front, Rear, Side, Roof, Nose,
+Quarter, Right, FenderL, FenderR, Gear, Open and Entry use fixed cameras relative
+to the vehicle. Noon, Dusk and Tail revisit the front and rear with
 the city's lighting override. Compare the roof above both hinges, the hood
 reflections across the headlights, the window into the rear haunch, the intake lip,
 deck slots and tail stripe. Traffic, lighting and film grain can change between runs.
@@ -226,22 +242,30 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 79,348 triangles in 26 pieces before engine LODs. It groups fixed
-parts, keeps moving pivots and transfers the original panel normals. Vertex RGB
+The export has 92,691 triangles in 30 pieces before engine LODs. The two live
+instrument faces are separate runtime quads. The export groups fixed parts,
+keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.
 The windscreen and backlight share one surface and each leaf has its own glass.
 Sort the inward faces before the outward faces on all three. Sorting by object
 centre alone can lay two dark bars over the windscreen where the camera sees
 through the backlight. Check Nose, Front, Rear and the underside of the lifted leaf.
-The broad sky reflection follows
-the view and city light level. It approximates an environment, so individual
-buildings need not appear in it.
+The sky and low deck reflection follow the view and city light level. The liner,
+webs and pipes get a grazing return, the cabin gets cool window fill and warm
+instrument spill. These are local material approximations. No extra lights or
+per-car reflection capture are required.
 
 The Blender check reads the exported buffers. It measures from source vertices
 to the reduced painted or glazed surface in the closed pose and samples both
-hinge beds at 2 mm intervals. This catches a lost curve or a bracket showing
+hinge beds at 2 mm intervals. The front wing check compares painted vertices
+by both apertures to interpolated normals from the uncut skin, with a one-degree
+limit. Keep the actual return walls distinct. This catches a lost curve or a bracket showing
 through the roof before import. It does not cover all triangle interiors, engine LODs,
 or fit against reference photos. Inspect the roof and front intakes again in F6.
+The duct test samples nine cant angles and seven pitch angles per assembly
+against the fixed coach. In the fork's rotating frame it checks the carrier
+arms, excluding the two journal zones. Thin hoops retain a circular centreline
+during export. Check the intermediate angles as well as the end stops.
 
 ## pipilazio ordinata PO-22 two-seat coupe
 

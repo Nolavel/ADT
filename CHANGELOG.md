@@ -20,6 +20,27 @@ bind groups of them that stand on an arc already; the clouds are whitish smog on
 
 *Схема Глэра: лес башен, пять палуб-подков между ними и полупрозрачный белёсый смог. В игре пока ничего не менялось.*
 
+## 2026-12-31 - Hybrid 3D Diegetic Inventory `[I]` (Votive Ledger + Physical Item Array)
+
+Replaced the 2D torn-ink `InventorySheet` table with a live-street 3D diegetic split (accepted by Stan, polish to follow):
+- [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd) (same `class_name`, same `WORLD_UI_SCENES` slot, slim [`inventory_sheet.tscn`](ui/inventory/inventory_sheet.tscn)) lazily builds a 3D stage under `stream_container`: a curved `VOTIVE // IRIS LEDGER` glass projected from the hero's real right-temple capsule through an optical fan (`EYE`, pack load, free pockets, `HEALTH`/`FOOD`/`REST`, stratum), and a physical 3D array of carried items with brass ticks, `xN` pips, a lifted focus item in a brass bracket and one 3D callout (`[LMB]` consume / draw / holster, `[R]`/`[RMB]` physical `DROP` via `InteractableObject.spawn_dropped()`).
+- New [`diegetic_item_meshes.gd`](ui/inventory/diegetic_item_meshes.gd) (`held_mesh` or `VendingMachine`-matching miniatures), [`diegetic_votive_glass.gdshader`](vfx/shaders/diegetic_votive_glass.gdshader), [`diegetic_votive_fan.gdshader`](vfx/shaders/diegetic_votive_fan.gdshader).
+- Ambient HUD siblings are hidden while open and restored on close; closed = hidden stage, disabled `SubViewport`s, no processing.
+- Verified live in `Forward+` (`DIEGETIC_INV_TEST=PASS`), `find_orphan_scripts.py` `0` orphans, `check_sounds.py` `86/86`.
+
+> *Инвентарь `[I]` теперь диегетический: сверху 3D-голограмма Вотива из височной капсулы (кредит, вес, состояние), снизу реальные 3D-предметы рядом с героем; наведённый предмет выдвигается, под ним одна бирка с действиями `[LMB]` / `[R] DROP`. Доводка компоновки — следующим проходом.*
+
+## 2026-12-31 — Fly the two-door Ordinata at Belt 14 (codex/ordinata-pilot)
+
+PO-24 repairs the front wing normals at both cutouts. The duct rings keep their
+radius through export and the clearance check samples the tilt range. Engine bays, sills and cabin
+get reflected fill. The F6 scene uses the city pilot, HoverDrive and camera, with
+a working yoke, instruments, four tilting ducts and four retractable landing shoes.
+The HUD uses the corner position in the fitted cockpit to keep its displays visible.
+The driver needs a level landing and a clear step to dismount. Blackrock stays on F5.
+
+*В F6 можно сесть за штурвал купе, взлететь, сменить вид и приземлиться на четыре опоры. Поправили блики на передних крыльях и свет в нишах и салоне.*
+
 ## 2026-12-31 — The car one flies has weight
 
 `HoverDrive` learnt to slide: in the air the nose of a `HoverCar` goes round first and the body follows,
