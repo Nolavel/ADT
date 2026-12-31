@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - Cold and Warmth in Doggerland (`Warmth`, `Brazier`, `BreathSystem`, `RoofSmoke`)
+
+A third need, warmth (`NeedsComponent`): only Doggerland is cold, the body says so after five hours of the city, a fire takes it back ten times as fast, a
+hot meal and a night help too. Barrels with a fire stand in Lower Doggerland, West Shore and the Chutes, with people round them (`QuarterPlanner.add_fire()`).
+Everybody near breathes vapour, the player as well, and every other tower that ends below the smog smokes. Two MultiMeshes, a crackle made by the sound kit.
+`docs/architecture/needs.md`, Warmth.
+
+*В Доггерленде холодно: у всех пар изо рта, люди греются у бочек с огнём, с крыш дымит. Игрок мёрзнет, у огня отогревается.*
+
 ## 2026-12-31 - The Chutes: Houses Pressed Between Two Towers (`tools/street_kit/chutes.py`)
 
 First gap of the western four (`docs/tower_feet_plan.md`), a rough draft: a street of 106 m, a lane behind it, 15 houses in three rows nailed to `cty_021` and

@@ -69,6 +69,8 @@ static func _lay_market(to: QuarterPlanner) -> void:
 		[312.0, -200.9, 180],
 		[319.6, -203.6, 160], [336.6, -203.2, 200], [338.4, -214.6, -90], [352.2, -209.6, -90],
 		[352.0, -214.9, -60], [331.6, -227.0, 0], [321.6, -227.0, 20]])
+	to.add_fire(Vector3(338.6, MARKET, -206.6))
+	to.add_fire(Vector3(296.4, MARKET, -203.6))
 	to.add_line(Vector3(308.4, MARKET + 6.0, -205.0), Vector3(322.0, MARKET + 6.0, -201.8), false)
 	to.add_line(Vector3(334.0, MARKET + 6.1, -201.9), Vector3(353.6, MARKET + 7.4, -207.0), true)
 	to.add_line(Vector3(337.4, MARKET + 5.4, -224.0), Vector3(308.8, MARKET + 5.6, -218.0), false)
@@ -93,6 +95,7 @@ static func _lay_alley(to: QuarterPlanner) -> void:
 	to.add_row(&"lantern_bollard", PUMP_YARD, [[347.0, -252.4, 0], [342.0, -260.0, 0], [355.4, -252.2, 0]])
 	to.add_row(&"haunt", PUMP_YARD, [[342.2, -263.4, 90], [345.4, -252.8, 200], [353.8, -252.6, 180],
 			[349.0, -264.9, 180]])
+	to.add_fire(Vector3(357.6, PUMP_YARD, -261.8))
 
 	to.frame = Transform3D(Basis(Vector3.UP, deg_to_rad(ALLEY_YAW)), ALLEY)
 	to.add_floor(Rect2(-3.5, 4.0, 7.0, 14.5), PUMP_YARD)
@@ -148,6 +151,7 @@ static func _lay_bench(to: QuarterPlanner) -> void:
 			[345.6, -328.0, 0]])
 	to.add_row(&"haunt", BENCH, [[353.0, -301.0, 0], [343.8, -300.9, 0], [344.4, -317.8, 90], [355.2, -321.0, -90],
 			[347.0, -334.0, 0], [354.6, -333.8, -30]])
+	to.add_fire(Vector3(346.4, BENCH, -331.2), [100.0, 180.0, 260.0])
 	to.add_line(Vector3(344.4, BENCH + 6.2, -325.0), Vector3(356.6, BENCH + 5.0, -325.6), true)
 	to.add_line(Vector3(342.7, BENCH + 5.3, -309.0), Vector3(353.6, BENCH + 6.0, -310.6), false)
 

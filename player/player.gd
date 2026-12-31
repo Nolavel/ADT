@@ -1208,11 +1208,11 @@ func _on_health_band_changed(band: HealthComponent.Band) -> void:
 	stamina_manager.set_sprint_blocked(is_critical)
 
 
-## Hunger and want of sleep lower the same ceiling, and the body says it once.
+## Hunger, want of sleep and cold lower the same ceiling, and the body says it once.
 func _on_need_band_changed(need: NeedsComponent.Need, band: NeedsComponent.Band) -> void:
 	_on_health_band_changed(_health.get_band())
 	if band != NeedsComponent.Band.FINE:
-		_try_spawn_comic_effect(&"player_hungry" if need == NeedsComponent.Need.FOOD else &"player_tired")
+		_try_spawn_comic_effect([&"player_hungry", &"player_tired", &"player_cold"][need])
 
 
 ## A night is what heals. An open wound or a broken bone lets it get only so far.

@@ -13,11 +13,14 @@ const FILE: String = "quarter_chutes"
 const PIECE: String = "chutes"
 ## The frame of the piece, on the level of its street.
 const PLACE := Vector3(-336.2, 112.0, 252.0)
-const OVER_STEPS: float = 0.35
+const FIRES: Array[Vector2] = [Vector2(61.4, 9.4), Vector2(44.0, -9.8), Vector2(98.6, -7.4), Vector2(2.0, -9.6)]
 
 
 static func fill(to: QuarterPlanner) -> void:
 	to.add_piece(PIECE, PLACE)
+	## Their light on the walls is in the drawing (chutes.py, FIRES).
+	for fire: Vector2 in FIRES:
+		to.add_fire(_put(fire.x, fire.y), [200.0, 270.0, 340.0] if fire.y > 0.0 else [20.0, 90.0, 160.0])
 	to.add_way("chutes", "THE CHUTES", PackedVector3Array([
 		_put(-11.6, 36.0, -0.9), _put(-8.1, 22.0, -0.4), _put(-5.2, 10.6), _put(-2.4, 6.6), _put(3.0, 4.9), _put(24.0, 4.9), _put(45.0, 4.9),
 		_put(54.0, 4.9), _put(75.0, 4.9), _put(96.0, 4.9), _put(101.0, 4.9), _put(103.4, 4.9, 0.8), _put(107.0, 4.9, 2.1), _put(110.5, 6.4, NAN),
