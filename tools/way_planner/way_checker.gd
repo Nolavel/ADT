@@ -71,6 +71,11 @@ func get_count() -> int:
 	return _boxes.size()
 
 
+## What has to be empty, for whoever plans something large.
+func get_boxes() -> Array[Dictionary]:
+	return _boxes
+
+
 ## Does something that has to be empty reach that close to a point? For whoever plans.
 func is_wanted_empty(point: Vector3, room: float) -> bool:
 	for i in _cells.get(Vector2i(floori(point.x / CELL), floori(point.z / CELL)), PackedInt32Array()):

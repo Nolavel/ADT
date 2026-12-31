@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — A forest of towers
+
+157 towers go on over their old roofs (`TowerGrowth`, `GrowthPlanner`, `GrowthShape`): 116 of 321 now stand in the Glare instead of 14, in five
+shapes, with terraces, steps and masts. 51 have a way through that a hover fits into. Nothing below an old roof has changed, so no deck, tube or lane was planned
+anew. The lowest round of the BRPD in the Glare is 220 m wider.
+
+*Лес башен: полторы сотни башен надстроены поверх старых крыш, сто с лишним поднялись в Глэр, пятьдесят из них можно пролететь насквозь.*
+
 ## 2026-12-31 — Neon in the Manifold
 
 The walls of the Manifold say what they sell (`docs/manifold_plan.md`): 1402 shop fronts along the decks, signs whose colour is a trade, boards

@@ -264,6 +264,11 @@ func _get_walls(tower: Node3D, body: StaticBody3D, from: float, to: float) -> fl
 		var middle := tower.position.y + shape.position.y
 		if middle - size.y * 0.5 <= from and middle + size.y * 0.5 >= to:
 			walls = maxf(walls, minf(size.x, size.z))
+	## Over the old roof.
+	for box: GrowthShape.Box in tower.get_meta(&"grown", []):
+		var middle := tower.position.y + box.at.y
+		if middle - box.size.y * 0.5 <= from and middle + box.size.y * 0.5 >= to:
+			walls = maxf(walls, minf(box.size.x, box.size.z))
 	return walls
 
 
