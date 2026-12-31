@@ -220,10 +220,13 @@ one is how this file drifted four times.
   include quarter frames during approach and release. Keep Blackrock's
   four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
-  `tools/ordinata/ordinata_preview.tscn` is an F6 walkaround on a Belt pad in the live city.
-  Proximity moves the parked coupe's doors and steps for inspection. The scene cannot
-  read or write save slots. The driver take and iris sequence stay in Blender. Keep the
-  preview out of normal startup, taxi assignment and flight. The capture script keeps
+  `tools/ordinata/ordinata_preview.tscn` is the F6 flight test on a Belt pad in the live city.
+  Keep the coupe out of normal startup, taxi assignment and save slots. Only its left
+  seat accepts a pilot through the shared Seats, Sitting, HoverDrive and camera path.
+  Seal both leaves and stow the treads before thrust. Parking needs four level landing
+  shoes under the fixed frame. Level the ducts and check the driver's path before exit.
+  Keep duct rings circular at export and check clearance through the tilt range.
+  The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.
   The backlight and windscreen share one surface. Draw the inward faces before the
   outward faces on all three glazed parts. HoverCar swaps whole Blender assemblies together

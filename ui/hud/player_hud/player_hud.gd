@@ -299,14 +299,20 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 	if persp != null:
 		persp.set_shader_parameter(&"alpha", _current_ads_alpha)
 
-	if GameSettings.hud_mode == GameSettings.HudMode.CORNER or _player == null:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	# The outside anchor falls behind the eye in a low cockpit. Keeping its
+	# last screen position would cover the landing indicators after a V cut.
+	var cockpit := in_hover and cam != null and cam.has_method(&"in_fitted_cockpit") \
+			and bool(cam.call(&"in_fitted_cockpit"))
+	if cockpit or GameSettings.hud_mode == GameSettings.HudMode.CORNER or _player == null:
+		if cockpit:
+			_card_pos_initialized = false
 		_display.position = margin + _impact_jolt
 		if persp != null:
 			persp.set_shader_parameter(&"rot_y_deg", 0.0)
 			persp.set_shader_parameter(&"rot_x_deg", 0.0)
 		return
 
-	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		_display.position = margin + _impact_jolt
 		return
