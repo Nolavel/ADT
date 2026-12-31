@@ -342,6 +342,16 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
   hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
+- **`HoverCar` has weight in the air, the bus has not** (`air_grip`, `air_turn_slow`, `air_turn_ease`,
+  `brake_turn`, `bank_at` of `HoverDrive`; off by default). The nose goes round first and the body slides
+  after it, some 18 degrees at 50 m/s. It turns quicker when slow and quicker still on the brakes, and
+  leans by the bend it is in, to 45 degrees. 17 m/s² forward, 30 on the brakes: 0 to 50 m/s in 2.9 s, back
+  in 1.6 s and 41 m, 90 degrees at 50 m/s in 1.3 s. Near a floor nothing of this holds, it rolls as before.
+- **The view from outside takes part**: it falls back by a quarter at full pace, comes round after the
+  car and leans by a quarter of its lean; from the seat by a little under half
+  (`SeatedCameraComponent.leans_with`).
+- **`HoverTrail`** is the light behind its two engines from 14 m/s on. It lies where they were, so it shows
+  the slide. One for the car somebody flies, made the first time they do.
 - **Boardable vehicle art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
   cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.
   See `tools/coachwork/README.md` for export, materials, budgets and tests.

@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — The car one flies has weight
+
+`HoverDrive` learnt to slide: in the air the nose of a `HoverCar` goes round first and the body follows,
+quicker when slow and on the brakes, leaning up to 45 degrees by the bend it is in. 0 to 50 m/s in 2.9 s
+(3.6 before), back in 1.6 s and 41 m (2.7 s, 68 m). The camera falls back at speed and leans along,
+`HoverTrail` draws the light of the two engines. The bus, the traffic, cruisers and drones fly as before.
+
+*Ховер ожил: резче берёт и тормозит, ложится в поворот до 45°, скользит при развороте и оставляет два световых следа.*
+
 ## 2026-12-31 - Cold and Warmth in Doggerland (`Warmth`, `Brazier`, `BreathSystem`, `RoofSmoke`)
 
 A third need, warmth (`NeedsComponent`): only Doggerland is cold, the body says so after five hours of the city, a fire takes it back ten times as fast, a
