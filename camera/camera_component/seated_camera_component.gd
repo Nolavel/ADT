@@ -136,7 +136,8 @@ func _get_heading(sitting: Sitting) -> float:
 func _get_outside(sitting: Sitting) -> Transform3D:
 	var seats := sitting.seats
 	var pivot := seats.global_position + Vector3.UP * seats.outside.y
-	var back := Basis.from_euler(Vector3(-0.10 + _pitch, _heading + _yaw, 0.0)) * Vector3.BACK
+	var behind_yaw: float = PI if InputSystems.is_look_behind_pressed() else 0.0
+	var back := Basis.from_euler(Vector3(-0.10 + _pitch, _heading + _yaw + behind_yaw, 0.0)) * Vector3.BACK
 	var query := PhysicsShapeQueryParameters3D.new()
 	var probe := SphereShape3D.new()
 	probe.radius = 0.3

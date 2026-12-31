@@ -21,6 +21,15 @@ Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air 
 
 *Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
 
+## 2026-12-30 - CameraJuice (Recoil, Hit Kick, Landing Dip, Sprint FOV) & Look Behind (`[C]`)
+
+Added responsive camera weight and classic GTA-style look-behind without fighting wall clamping or follow smoothing:
+- Bound `look_behind` to `[C]` (keeping `[Ctrl]` on `crouch`) and `toggle_votive_light` to `[B]` in [`project.godot`](project.godot) and [`InputSystems`](core/input/input_systems.gd).
+- Added instant 180° Look Behind while holding `[C]` in both [`OnFootCameraComponent`](camera/camera_component/on_foot_camera_component.gd) (clean cut on press/release preserving aim yaw) and [`SeatedCameraComponent`](camera/camera_component/seated_camera_component.gd) (`OUTSIDE` hover/bus view), plus smooth dynamic Sprint (`+4.5°`) and Aim (`-6.0°`) FOV around `GameSettings.base_fov`.
+- Added additive damped recoil kick (`+2.1°` pitch + micro-shake on firearm shot), directional damage roll + impulse (`HealthComponent.health_changed`), and a vertical spring landing dip (`add_landing_impact()`) in [`camera_follow.gd`](camera/camera_follow.gd).
+
+> *Добавлен вес камеры (`CameraJuice`: отдача вверх и микротряска при выстреле, импульс и крен при уроне, проседание при приземлении, динамический FOV при спринте `+4.5°` и прицеливании `-6°`) и мгновенный взгляд назад на 180° по удержанию `[C]` пешком и в ховере.*
+
 ## 2026-12-31 - Three Strata One Can Tell Apart, a First Draft (`docs/three_strata_plan.md`)
 
 Towers wear what their height in the world says (`tower_facade.gdshader`, `dressed()`): sooty mended concrete below 1000 m, painted works to 2500 m, white
