@@ -175,22 +175,22 @@ func _build_row(tag: String, detail: String, tone: Tone) -> Control:
 
 	var ink := ColorRect.new()
 	ink.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ink.offset_left = -28.0
-	ink.offset_top = -14.0
-	ink.offset_right = 28.0
-	ink.offset_bottom = 14.0
+	ink.offset_left = -36.0
+	ink.offset_top = -18.0
+	ink.offset_right = 44.0
+	ink.offset_bottom = 18.0
 	ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = BLOT_SHADER
 	mat.set_shader_parameter(&"progress", 0.0)
-	mat.set_shader_parameter(&"stagger", 0.25)
+	mat.set_shader_parameter(&"stagger", 0.18)
 	mat.set_shader_parameter(&"entrance_seed", randf_range(1.0, 99.0))
-	mat.set_shader_parameter(&"blob_color", Color(0.016, 0.013, 0.010, 0.88))
+	mat.set_shader_parameter(&"blob_color", Color(0.016, 0.013, 0.010, 0.90))
 	mat.set_shader_parameter(&"hurt_mix", 0.45 if tone == Tone.BRICK else 0.0)
-	mat.set_shader_parameter(&"radius_scale", 0.92)
-	mat.set_shader_parameter(&"edge_ragged", 0.045)
-	mat.set_shader_parameter(&"warp_scale", 5.0)
-	mat.set_shader_parameter(&"rect_size", Vector2(392.0, 64.0))
+	mat.set_shader_parameter(&"radius_scale", 1.38)
+	mat.set_shader_parameter(&"edge_ragged", 0.042)
+	mat.set_shader_parameter(&"warp_scale", 3.6)
+	mat.set_shader_parameter(&"rect_size", Vector2(210.0, 110.0))
 	ink.material = mat
 	root.add_child(ink)
 

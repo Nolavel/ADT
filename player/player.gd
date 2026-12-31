@@ -398,6 +398,7 @@ func _ready() -> void:
 	_votive.set_auto_cycle(false)
 	_votive.set_screen_deployed(false, true)
 	InputSystems.ui_overlay_changed.connect(_on_ui_overlay_changed_for_votive)
+	InputSystems.votive_light_toggled.connect(_on_votive_light_toggled)
 	if navigation_component:
 		navigation_component.path_updated.connect(_on_path_updated)
 		navigation_component.destination_reached.connect(_on_destination_reached)
@@ -1154,6 +1155,15 @@ func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	_votive.set_screen_deployed(has_overlay)
 
 
+func _on_votive_light_toggled() -> void:
+	if _votive == null or _is_dead or PlayerState.mode == PlayerState.Mode.MENU:
+		return
+	if InputSystems.has_ui_overlay():
+		return
+	_votive.toggle_lamp()
+	SoundSystems.play(&"menu_tick")
+
+
 ## Comic layer handlers. Each is one edge; none of them reads a state per
 ## frame. See docs/visual_language.md for the rule and player.gd's own
 ## _ready() for why these are separate from the gameplay subscriptions
@@ -1906,7 +1916,14 @@ func _check_fall_damage() -> void:
 	var on_floor: bool = is_on_floor()
 	if on_floor:
 		if not _was_on_floor and _air_time >= fall_damage_min_air_time:
-			_apply_fall_damage(-_pre_move_vertical_speed)
+			var impact_speed: float = -_pre_move_vertical_speed
+			if impact_speed >= 3.2:
+				var cam := get_viewport().get_camera_3d()
+				if cam != null and cam.has_method(&"add_landing_impact"):
+					cam.call(&"add_landing_impact", impact_speed)
+				if impact_speed < fall_damage_min_speed:
+					SoundSystems.play_at(&"step_stone", global_position)
+			_apply_fall_damage(impact_speed)
 		_air_time = 0.0
 	else:
 		_air_time += get_physics_process_delta_time()
@@ -1923,6 +1940,7 @@ func _apply_fall_damage(impact_speed: float) -> void:
 	if impact_speed < fall_damage_min_speed:
 		return
 
+	SoundSystems.play_at(&"fall", global_position)
 	var ratio: float = clampf(
 		(impact_speed - fall_damage_min_speed)
 				/ (fall_damage_lethal_speed - fall_damage_min_speed),
@@ -1930,6 +1948,8 @@ func _apply_fall_damage(impact_speed: float) -> void:
 	)
 	var damage: float = ratio * ratio * _health.max_health
 	var taken: float = _health.apply_damage(damage)
+	if taken >= 6.0:
+		speed *= 0.25
 	if taken >= fall_fracture_damage:
 		_health.add_condition(HealthComponent.Condition.FRACTURE)
 
