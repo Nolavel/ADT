@@ -374,9 +374,12 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   the slide. One for the car somebody flies, made the first time they do.
 - **Ordinata** uses the same drive in `tools/ordinata/ordinata_preview.tscn` only.
   Hold F at the raised left door. The yoke follows steering and climb. A stopped vehicle
-  levels on a flat deck under all sixteen shoe corners, then lowers its four pads.
-  Three floor and capsule checks protect the path from the step to the exit. The ducts
-  can tilt in flight independently of the landing gear. See `tools/coachwork/README.md`.
+  checks the space beneath the belly and probes the four corners of each rubber
+  pad before lowering a single rigid pan. The drive waits until the pan has folded.
+  Three floor and capsule checks protect the path from the step to the exit.
+  The coupe reads velocity change and turn rate after HoverDrive moves. It tilts
+  the ducts and updates the exhaust origins and the amber instrument locally.
+  See `tools/coachwork/README.md`.
 - **Blackrock art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
   cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.
   See `tools/coachwork/README.md` for export, materials, budgets and tests.

@@ -19,16 +19,23 @@ FINISH = {
     'Brushed silver': 220, 'Satin bronze': 220, 'Smoked optical cover': 200,
     'Rear light': 160, 'Study light': 140, 'P31': 120, 'P1': 120, 'P3': 120,
     'Screen print': 100,
+    'Woven seat panel': 90, 'Herringbone': 90, 'Waxed canvas': 90,
+    'Seat navy': 80, 'Crash padding': 80, 'Grip leather': 70,
+    'Worn gunmetal': 60, 'Phenolic resin': 50, 'Aged keyset': 50,
+    'Moulded elastomer': 40,
 }
+# These edges catch light in the cockpit or through an open door.
+UPHOLSTERY = ('Squab', 'Bolster', 'Side roll', 'Restraint', 'Flute', 'Armrest', 'Door pad')
+TOUCH = ('Keycap', 'Thumb', 'Palm sleeve', 'Knob', 'Safety cover', 'Breaker', 'Switch bezel')
 # Keep only details that carry at shoulder distance. The ribbed shrouds, two-stage optics,
 # window reveals, roof structure and actual interior are retained.
 SMALL = (
     'Cap screw', 'Liner fastener', 'Plate bolt', 'Axle nut', 'Socket', 'Pivot cap',
-    'Quarter turn', 'Strain relief', 'Silk', 'Trace', 'Tuner tick', 'Rheostat slot',
-    'Stud', 'Roof bolt', 'Strike screw', 'Clip band', 'Cable clip',
+    'Strain relief', 'Silk', 'Trace',
+    'Roof bolt', 'Strike screw', 'Clip band', 'Cable clip',
     'Keeper', 'Seal lip', 'Spar flange', 'Web relief', 'Witness ring', 'Display screw',
     'Cover screw', 'Slotted screw', 'Rivet', 'Insulator', 'Latch guide', 'Thread',
-    'Cable tie', 'Readout', 'Quarter-turn', 'Knurl', 'Index light', 'Fastener',
+    'Cable tie', 'Readout', 'Quarter-turn', 'Index light', 'Fastener',
 )
 # Fractions apply to distinct pieces. A single reduction over a joined car closes the
 # air intakes, damages the lamp strip and merges the skins at the roof.
@@ -81,7 +88,8 @@ def include(obj):
         return False
     if obj.users_collection[0].name in ('20 | Driver', '20 | Dock 20 | stage', 'Editable openings'):
         return False
-    if obj.type == 'FONT' and not obj.name.startswith('pipilazio ordinata'):
+    if obj.type == 'FONT' and not obj.name.startswith(('pipilazio ordinata', 'PIPILAZIO',
+                                                       'TRIM', 'VECT', 'P / O')):
         return False
     return not obj.name.startswith(SMALL)
 
@@ -90,6 +98,12 @@ def prepare(obj):
     """Simplify the unsplit bevels before evaluating hardware."""
     for m in obj.modifiers:
         if m.type == 'BEVEL':
+            if obj.name.startswith(UPHOLSTERY):
+                m.segments = 3
+                continue
+            if obj.name.startswith(TOUCH):
+                m.segments = 1
+                continue
             m.segments = 1
             if m.width < .0045:
                 m.show_viewport = False
@@ -117,6 +131,12 @@ def reduce_mesh(source, mesh):
         return
     count = len(mesh.loop_triangles)
     ratio = next((v for k, v in RATIOS.items() if name.startswith(k)), .09)
+    if name.startswith(UPHOLSTERY):
+        ratio = .66
+    elif name.startswith(TOUCH):
+        ratio = .52
+    elif source.type == 'FONT':
+        ratio = .82
     if count < 18:
         return
     # Tiny boxes use their original corners. Keep enough sections for a shaft.
@@ -176,9 +196,9 @@ evaluated = [(obj, bpy.data.meshes.new_from_object(obj.evaluated_get(graph), dep
              for obj in sources]
 jobs = [(part(obj), obj, reduce_mesh(obj, mesh), mesh) for obj, mesh in evaluated]
 bpy.context.view_layer.update()
-pivots = {'Coach': Vector(), 'Interior': Vector(), 'Column': Vector(), 'Sleeves': Vector(),
+pivots = {'Coach': Vector(), 'Interior': Vector(), 'Column': Vector(),
           'Yoke': scene.objects['Yoke | roll'].matrix_world.translation.copy(),
-          'Shoes': Vector()}
+          'Keel': Vector()}
 for obj in scene.objects:
     if obj.type == 'EMPTY' and obj.name.startswith(('Leaf ', 'Trunnion ', 'Duct ', 'Impeller ',
                                                    'Step link ', 'Boarding step ')):
@@ -193,52 +213,155 @@ for key, obj, staged, original in jobs:
         raise ValueError('Empty ' + obj.name)
     groups[key].append((obj, mesh))
 
-def landing_gear():
-    """Twin telescopes inboard of the trunnions, with two 193 mm stages."""
-    # Clipped corners and sloping shoulders keep light on each edge at ground level.
-    def forging(group, material, x, y, profiles):
-        vertices, faces = [], []
-        for z, w, length, cut in profiles:
-            first = len(vertices)
-            for a, b in ((w, length-cut), (w-cut, length), (cut-w, length), (-w, length-cut),
-                         (-w, cut-length), (cut-w, -length), (w-cut, -length), (w, cut-length)):
-                vertices.append((x+a, y+b, z))
-            if first:
-                for i in range(8):
-                    a, b = first+i, first+(i+1) % 8
-                    faces.append((a-8, b-8, b, a))
-        faces.extend([tuple(reversed(range(8))), tuple(range(first, first+8))])
-        mesh = bpy.data.meshes.new('Landing strut')
-        mesh.from_pydata(vertices, [], faces)
+
+
+
+
+def landing_cassette():
+    """A keyed belly pan on two mirrored pairs of crossing links. Dimensions in metres."""
+    # Profiles are in Blender coordinates. The local longitudinal axis maps to -Z in game.
+    def shell(group, material, rings):
+        n = len(rings[0])
+        faces = [tuple(reversed(range(n)))]
+        for row in range(len(rings) - 1):
+            for i in range(n):
+                a, b = n * row + i, n * row + (i+1) % n
+                faces.append((a, b, b+n, a+n))
+        faces.append(tuple(range((len(rings)-1)*n, len(rings)*n)))
+        mesh = bpy.data.meshes.new('Belly cassette')
+        mesh.from_pydata([v for ring in rings for v in ring], [], faces)
         mesh.materials.append(bpy.data.materials[material])
         mesh.update()
-        groups[group].append((bpy.data.objects.new('Forging', mesh), mesh))
+        groups[group].append((bpy.data.objects.new('Panel', mesh), mesh))
 
-    for end in ('FL', 'FR', 'RL', 'RR'):
-        centre = pivots['Trunnion'+end]
-        x, y = (.574 if centre.x > 0 else -.574), centre.y
-        forging('Coach', 'Oiled steel', x, y, [(.163,.069,.151,.018), (.178,.076,.162,.02),
-                                               (.245,.076,.162,.02), (.28,.04,.12,.012)])
-        forging('Shoes', 'Moulded elastomer', x, y,
-                [(-.300,.102,.172,.039), (-.274,.109,.186,.044)])
-        forging('Shoes', 'Anodized', x, y, [(-.274,.108,.184,.041), (-.258,.108,.184,.041),
-                                            (-.250,.082,.161,.035), (-.241,.056,.138,.03)])
-        forging('Shoes', 'Satin bronze', x, y, [(-.264,.109,.185,.042), (-.256,.109,.185,.042)])
-        for offset in (-.082,.082):
-            def shaft(group, mat, low, high, r):
-                forging(group, mat, x, y+offset, [(z,r,r,r*.5858) for z in (low, high)])
-            # At full stow the shoe collar ends at .149, the sleeve starts
-            # at .155 and the fixed gland at .158. Both rods remain engaged.
-            shaft('Coach', 'Anodized', .158,.398,.063)
-            shaft('Coach', 'Satin bronze', .158,.167,.066)
-            shaft('Sleeves', 'Anodized', -.038,.193,.049)
-            shaft('Sleeves', 'Oiled steel', -.031,.016,.053)
-            shaft('Sleeves', 'Satin bronze', -.038,-.028,.055)
-            shaft('Shoes', 'Brushed silver', -.243,-.012,.034)
-            shaft('Shoes', 'Oiled steel', -.253,-.237,.046)
+    def bevel(group, mat, x, y, w, length, low, high, cut=.009):
+        corners = ((w, length-cut), (w-cut, length), (cut-w, length), (-w, length-cut),
+                   (-w, cut-length), (cut-w, -length), (w-cut, -length), (w, cut-length))
+        shell(group, mat, [[(x+a, y+b, z) for a,b in corners] for z in (low, high)])
+
+    # The waist clears the folded boarding steps. The end plates are continuous
+    # with the centre web, spreading load across both traction strips.
+    outline = [(.394,0), (.394,.425), (.425,.505), (.610,.684), (.642,.764),
+               (.642,1.216), (.586,1.296), (.362,1.39), (0,1.413)]
+    perimeter = outline + [(-x,y) for x,y in outline[-2::-1]]
+    perimeter += [(x,-y) for x,y in perimeter[-2:0:-1]]
+
+    def skin(group, mat, levels):
+        shell(group, mat, [[(x*scale,y*scale,z) for x,y in perimeter] for z, scale in levels])
+
+    # The upper pressing is built into the undertray. The moving lid nests against
+    # its lip with the rubber at y=4 mm. No passenger space is borrowed.
+    skin('Coach', 'Anodized', [(.109,1.015),(.118,1.03)])
+    skin('Keel', 'Anodized', [(-.290,.966),(-.285,1),(-.277,1),(-.272,.98)])
+    skin('Keel', 'Oiled steel', [(-.283,1.002),(-.280,1.002)])
+    for s in (-1,1):
+        # Longitudinal stiffeners and the two sliding tracks. The fixed bearings
+        # face out from each pair. The moving ones face into the centre channel.
+        bevel('Keel','Worn gunmetal',s*.079,0,.061,1.199,-.273,-.234,.037)
+        bevel('Keel','Black chrome',s*.079,0,.034,1.137,-.234,-.230,.024)
+        for d in (-1,1):
+            y = d*1.012
+            bevel('Keel','Moulded elastomer',s*.50,y,.120,.234,-.300,-.290,.045)
+            bevel('Coach','Worn gunmetal',s*.397,y,.154,.273,.117,.184,.052)
+            for x in (.153,.436):
+                bevel('Coach','Anodized',s*x,d*.795,.012,.439,.057,.110)
+                bevel('Coach','Oiled steel',s*x,d*1.147,.013,.078,.073,.083)
+            for mount, length in ((.395,.043), (1.155,.081)):
+                bevel('Keel','Worn gunmetal',s*.285,d*mount,.023,length,-.272,-.220)
+            bevel('Keel','Oiled steel',s*.285,d*1.147,.024,.078,-.251,-.239)
+
+    # Six nested chevron guards keep grit out of the sliding pins. Each level is
+    # one rigid part shared by both ends, stepping outward as it approaches the hull.
+    for i in range(6):
+        group = 'Keel' if i == 0 else ('Coach' if i == 5 else 'Shield'+str(i))
+        if i in range(1,5):
+            pivots[group] = Vector()
+        x = .492 + .024*i
+        y = 1.286 + .020*i
+        edge = .605 + .031*i
+        base = -.272 + .062*i
+        for d in (-1,1):
+            def guard(z, offset):
+                w, l = x+offset, y+offset
+                side = [(w,edge), (w,1.209+.010*i+offset), (w-.028,1.253+.012*i+offset),
+                        (.273,l-.018),(.188,l)]
+                inner = [(a-.008,b) if k < 2 else (a-.005,b-.006) if k == 2 else (a,b-.008)
+                         for k,(a,b) in enumerate(side)]
+                path = side + [(-a,b) for a,b in reversed(side)]
+                path += [(-a,b) for a,b in inner] + list(reversed(inner))
+                return [(a,d*b,z) for a,b in (path if d > 0 else reversed(path))]
+            metal = 'Anodized' if i in (0,3,5) else 'Worn gunmetal'
+            shell(group,metal,[guard(base,-.004),guard(base+.006,0),guard(base+.063,0),
+                               guard(base+.071,-.004)])
+            shell(group,'Oiled steel' if i in (2,5) else 'Black chrome',
+                  [guard(base+.008,.001),guard(base+.012,.001)])
+            for s in (-1,1):
+                if i in (0,5):
+                    bevel(group,'Black chrome',s*(x+.002),d*.978,.004,.171,
+                          base+.018,base+.054,.003)
+                    bevel(group,'P3' if i == 5 else 'Satin bronze',s*(x+.006),d*.991,
+                          .002,.122,base+.031,base+.040,.001)
+                if i == 3:
+                    for k in range(5):
+                        bevel(group,'Black chrome',s*(x+.002),d*(.846+.037*k),.003,.010,
+                              base+.018,base+.051,.002)
+
+    # The flat aerodynamic face is visible from the street on flyover. The
+    # four rubber corners alone touch the deck, 3 mm below the lowest rib.
+    for s in (-1,1):
+        bevel('Keel','Worn gunmetal',s*.201,0,.149,1.223,-.294,-.290,.09)
+        bevel('Keel','Black chrome',s*.331,0,.010,1.088,-.296,-.294,.009)
+        for d in (-1,1):
+            bevel('Keel','Anodized',s*.198,d*.85,.104,.292,-.296,-.294,.041)
+            for k in range(6):
+                bevel('Keel','Oiled steel',s*.198,d*(.718+k*.050),.061,.007,-.297,-.296,.006)
+
+    # Each rigid blade pivots about the shared axle. Author the parked pose so the
+    # imported GLB also stands on its pan outside the game. Pins slide 66 mm in Z.
+    from math import cos, sin, pi, sqrt
+    span, drop = .800, .319
+    reach = sqrt(span**2-drop**2)
+    for end, d in (('Front',1),('Rear',-1)):
+        pivot = Vector((0,d*(.395+reach*.5),-.0815))
+        for outer in (False,True):
+            name = end + ('Outer' if outer else 'Inner')
+            pivots[name] = pivot
+            slope = d * (1 if outer else -1)
+
+            def profile(mat, left, right, contour):
+                # Cross-section in the blade plane, extruded along its bearing.
+                shell(name, mat, [[pivot + Vector((x,(reach*u-slope*drop*v)/span,
+                                                      (slope*drop*u+reach*v)/span))
+                                   for u,v in contour] for x in (left,right)])
+
+            def journal(mat, a, b, u, radius):
+                profile(mat,min(a,b),max(a,b),[(u+radius*cos(i*pi/6),radius*sin(i*pi/6))
+                                               for i in range(12)])
+
+            def blade(mat, x, w, a, b, h, r):
+                profile(mat,x-w,x+w,[(a+r,-h),(b-r,-h),(b,r-h),(b,h-r),
+                                     (b-r,h),(a+r,h),(a,h-r),(a,r-h)])
+
+            for s in (-1,1):
+                x = s*(.350 if outer else .221)
+                blade('Worn gunmetal' if outer else 'Oiled steel',x,.034,-.424,.424,.027,.015)
+                # Recessed strip and separate service catches along the outboard face.
+                for k in (-1,1):
+                    blade('Black chrome',x+s*.035,.002,k*.202-.152,k*.202+.152,.015,.012)
+                    blade('Satin bronze',x+s*.037,.001,k*.202-.119,k*.202+.119,.003,.002)
+                    upper = k == slope
+                    tip = x+s*((.093 if outer else -.074) if upper else (-.062 if outer else .062))
+                    journal('Oiled steel',x,tip,k*.4,.016)
+                    face = s if outer else -s
+                    journal('Anodized',x+face*.034,x+face*.042,k*.4,.023)
+                    journal('Satin bronze',x+face*.042,x+face*.044,k*.4,.010)
+                if outer:
+                    journal('Anodized',s*.18,s*.412,0,.029)
+                    journal('Oiled steel',s*.412,s*.419,0,.023)
+                    journal('Black chrome',s*.419,s*.421,0,.014)
 
 
-landing_gear()
+landing_cassette()
 # Stage one mesh per pivot and a separate glass surface on the only three that need it.
 opaque = bpy.data.materials.new('Alloy')
 tint = bpy.data.materials.new('Laminate')
