@@ -103,7 +103,7 @@ func sit(on: Seats, at: int, at_once: bool = false) -> bool:
 
 
 func stand() -> void:
-	if seats != null and _down >= 1.0 and not seats.is_locked:
+	if seats != null and _down >= 1.0 and not seats.is_locked and seats.prepare_to_leave():
 		_is_getting_up = true
 		_from = seats.global_transform.affine_inverse() * seats.get_way_out(place, _body)
 		_from_yaw = _get_seat_yaw() - seats.global_rotation.y

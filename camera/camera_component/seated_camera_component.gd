@@ -61,9 +61,12 @@ var _fov_before: float = 0.0
 
 
 func enter() -> void:
-	if _view != View.EYES:
-		_view = _get_other_view(Sitting.of(target))
-	_heading = _get_heading(Sitting.of(target))
+	var sitting := Sitting.of(target)
+	if sitting.seats.chase_fov > 0.0 and sitting.is_on_the_way():
+		_view = View.OUTSIDE
+	elif _view != View.EYES:
+		_view = _get_other_view(sitting)
+	_heading = _get_heading(sitting)
 	_yaw = 0.0
 	_pitch = 0.0
 	_fov_before = camera.fov
@@ -74,6 +77,13 @@ func exit() -> void:
 	_show_votive(true)
 	camera.fov = _fov_before
 	on_foot.look_along(camera.global_rotation.y)
+
+
+func in_fitted_cockpit() -> bool:
+	if _view != View.EYES or not is_instance_valid(target):
+		return false
+	var seats := Sitting.of(target).seats
+	return is_instance_valid(seats) and seats.cockpit_eyes.is_finite()
 
 
 func update(delta: float) -> void:
@@ -108,6 +118,8 @@ func update(delta: float) -> void:
 	var view := seat.affine_inverse() * _get_outside(sitting) if is_outside else _get_view()
 	camera.global_transform = seat * _from.interpolate_with(view, part)
 	var fov := across_fov if is_across else eyes_fov
+	if is_outside and sitting.seats.chase_fov > 0.0:
+		fov = sitting.seats.chase_fov
 	camera.fov = lerpf(camera.fov, fov + outside_fov_kick * sitting.seats.pace, part)
 	camera.h_offset = lerpf(camera.h_offset, 0.0, part)
 	camera.v_offset = lerpf(camera.v_offset, 0.0, part)
@@ -130,6 +142,12 @@ func _get_lean() -> float:
 func _get_view() -> Transform3D:
 	if _view == View.EYES:
 		var roll := Basis(Vector3.BACK, _get_lean() * leans_with.y)
+		var sitting := Sitting.of(target)
+		if sitting.seats.cockpit_eyes.is_finite():
+			# Keep the eye on the pilot's side of the canopy at full bank.
+			var cockpit := _get_seat(sitting).affine_inverse() * sitting.seats.get_place(sitting.place)
+			var look := Basis.from_euler(Vector3(_pitch - 0.235, _yaw, 0.0))
+			return Transform3D(roll * look, cockpit * sitting.seats.cockpit_eyes)
 		return Transform3D(roll * Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
 	var face := Vector3(0.0, across_height, -0.1)
 	var at := face + _get_way_across(_side) * _get_room_across(_side)
@@ -196,7 +214,8 @@ func _get_room_across(side: float) -> float:
 func _start_from_here() -> void:
 	var sitting := Sitting.of(target)
 	_from = _get_seat(sitting).affine_inverse() * camera.global_transform
-	_left = 1.0
+	# A continuous dolly into a closed cockpit would pass through the roof.
+	_left = 0.0 if sitting.seats.cockpit_eyes.is_finite() else 1.0
 
 
 ## Without the lean of a sloping floor.

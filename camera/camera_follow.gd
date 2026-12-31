@@ -52,6 +52,10 @@ var _shake: CameraShakeComponent
 func get_on_foot_component() -> OnFootCameraComponent:
 	return _on_foot
 
+
+func in_fitted_cockpit() -> bool:
+	return _seated != null and _active_component == _seated and _seated.in_fitted_cockpit()
+
 # === MENU / переход между состояниями (только GAME <-> MENU_PAUSE) ===
 enum CameraState { GAME, MENU_PAUSE }
 var current_state: CameraState = CameraState.GAME

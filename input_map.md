@@ -191,7 +191,11 @@ exclusive, so the bindings do not conflict at runtime.
 | `hover_up` | `Space` | Take off, climb; the height is held when released | Взлёт, набор высоты |
 | `hover_down` | `Ctrl` | Descend; near the ground the car settles on the road | Снижение, посадка |
 | `toggle_view` | `V` | From the seat ⇄ from outside | Из салона ⇄ снаружи |
+| `look_behind` | `C` | Hold in outside view to look back | Удерживать для обзора назад снаружи |
 | `interact` | `F` | **Hold** to get out — near the ground and nearly standing only | Выход |
+
+In the F6 Ordinata scene, hold F at the open left door. Leaving needs a full
+stop on all four feet and a clear walk off the driver's step.
 
 ---
 
