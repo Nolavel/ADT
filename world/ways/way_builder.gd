@@ -50,6 +50,9 @@ func _init(way: WayLine, ground: GroundHeight) -> void:
 ## Puts the whole way into `parent`, strip by strip. The railings of a deck are with
 ## its plates (DeckBuilder).
 func build(parent: Node3D, material: Material) -> void:
+	if Horseshoe.has_hull(_way):
+		HullBuilder.new(_way).build(parent, material)
+		return
 	var is_deck := _way.kind == WayLine.Kind.DECK
 	var length := _way.get_length()
 	var strips := maxi(roundi(length / (DECK_STRIP if is_deck else STRIP)), 1)

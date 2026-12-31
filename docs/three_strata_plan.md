@@ -61,7 +61,7 @@ Glare** (by the level of their tops; five special ones, Maruyama among them, are
    (`docs/architecture/needs.md`, Warmth). The dump: the Chutes (`tower_feet_plan.md`). Open: fires on the decks over the ice, ash, clothes for the cold.
 3. [ ] **The four shafts as borders**: going up through the smog is an event, and somebody looks at who comes.
 4. [ ] **The Manifold**: works that show what they make, shifts that change by the clock.
-5. [ ] **The Glare**: empty white squares, gardens under glass, no counters in the open.
+5. [ ] **The Glare**: empty white squares, gardens under glass, no counters in the open. Scheme: `glare_plan.md`.
 6. [ ] Towers by their fate: the ones that ended in the soot get a dead crown, the ones that went on a seam where the next age began.
 
 ## How it is made
