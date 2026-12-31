@@ -21,7 +21,7 @@ Status: **Approved (2026-12-24)** — Phases 1-5 done on branch `world-10km-stra
    - `Manifold`: `Y = 1000 – 2500 m` (mid-tower massing, hover-metro ring, mixed BRPD air patrols).
    - `Glare`: `Y = 2500 – 4000 m` (upper spires & landmark crown; dense infrastructure/air patrols).
    - `STRATUM_HYSTERESIS = 45.0` around boundaries; `STRATUM_FOG_BAND_HALF_HEIGHT = 150.0`.
-6. **Inter-stratum fog (approved hybrid):** Shader-driven double cloud/inversion decks at `Y ≈ 1000 m` and `Y ≈ 2500 m` plus altitude-blended `EnvironmentLightingSettings` profiles (`doggerland`, `manifold`, `glare`) and local `env.fog_density` bump inside each band. Forward+ `FogVolume` stays optional pending FPS measurement on target integrated graphics (~55 FPS).
+6. **Inter-stratum fog (approved hybrid):** What each stratum looks like and why: `docs/three_strata_plan.md`. Shader-driven double cloud/inversion decks at `Y ≈ 1000 m` and `Y ≈ 2500 m` plus altitude-blended `EnvironmentLightingSettings` profiles (`doggerland`, `manifold`, `glare`) and local `env.fog_density` bump inside each band. Forward+ `FogVolume` stays optional pending FPS measurement on target integrated graphics (~55 FPS).
 7. **Futurama-style pneumatic tubes:** they suck a person in and carry them along a stratum, head first, from house to house. Four vertical shafts with lifts pierce both fog decks. Contract: `docs/architecture/transit.md`.
 8. **Public transit & stratified BRPD patrols (upcoming Phase 5):** Two closed `HoverMetro` rings (ice ring `Y ≈ 85 m`, Manifold ring `Y ≈ 1650 m`), `AIHoverController` feeding `HoverBase.set_move_intent()` for `HoverBus` shuttles and BRPD patrol hovers, `MultiMesh` distant air traffic, and altitude-graded patrol density preserving the minute-1 Doggerland rule.
 
