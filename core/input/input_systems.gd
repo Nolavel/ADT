@@ -72,6 +72,9 @@ signal draw_holster_released(duration: float)
 ## magazine has room.
 signal weapon_reload_pressed()
 
+## --- Votive temple light toggle ([B] / QuickWheel) ---
+signal votive_light_toggled()
+
 ## --- Key hints HUD toggle (H2, docs/scope_horizon.md) ---
 signal key_hints_enabled_changed(enabled: bool)
 
@@ -285,6 +288,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_end_draw_holster()
 	if event.is_action_pressed("weapon_reload"):
 		weapon_reload_pressed.emit()
+	if event.is_action_pressed("toggle_votive_light"):
+		votive_light_toggled.emit()
 
 	# --- Key hints HUD switch — see key_hints_enabled's own comment ---
 	if event.is_action_pressed("toggle_key_hints"):
@@ -565,6 +570,13 @@ func _tick_draw_holster() -> void:
 ## STANCE -> SHOULDER outer action so camera shoulder flip stays single-sourced).
 func trigger_switch_shoulder() -> void:
 	_latch_edge(&"switch_shoulder")
+
+
+## Held state for classic GTA-style Look Behind ([C]).
+func is_look_behind_pressed() -> bool:
+	if PlayerState.mode == PlayerState.Mode.MENU or has_ui_overlay():
+		return false
+	return Input.is_action_pressed("look_behind")
 
 
 ## ============================================

@@ -525,8 +525,14 @@ func _framing_target() -> float:
 	return 1.0 if PlayerState.view_mode == PlayerState.ViewMode.TPS_WIDE else 0.0
 
 
+var _was_looking_behind: bool = false
+
 func _update_camera_position(delta: float) -> void:
-	var yaw_rad := camera_target_yaw
+	var looking_behind: bool = InputSystems.is_look_behind_pressed() and not PlayerState.is_aiming
+	var look_flipped: bool = looking_behind != _was_looking_behind
+	_was_looking_behind = looking_behind
+
+	var yaw_rad := wrapf(camera_target_yaw + PI, -PI, PI) if looking_behind else camera_target_yaw
 	var pitch_rad := deg_to_rad(_tps_pitch_deg)
 	var horizontal_direction := Vector3(sin(yaw_rad), 0.0, cos(yaw_rad))
 
@@ -535,6 +541,12 @@ func _update_camera_position(delta: float) -> void:
 		_tps_sprint_pullback, speed_ratio * TPS_SPRINT_PULLBACK,
 		Smoothing.damp_factor(TPS_PULLBACK_SMOOTHING, delta)
 	)
+
+	# Dynamic Sprint / Aim FOV kick around GameSettings.base_fov.
+	var sprint_fov_kick: float = maxf(speed_ratio - 0.55, 0.0) / 0.45 * 4.5
+	var aim_fov_zoom: float = -6.0 if PlayerState.is_aiming else 0.0
+	var wanted_fov: float = GameSettings.base_fov + (aim_fov_zoom if PlayerState.is_aiming else sprint_fov_kick)
+	camera.fov = lerpf(camera.fov, wanted_fov, Smoothing.damp_factor(7.5, delta))
 
 	# Dolly: base distance is TPS_DISTANCE, unless aim or lock-on wants a
 	# different one — see TpsDistanceSource's comment for the priority
@@ -612,9 +624,13 @@ func _update_camera_position(delta: float) -> void:
 		0.0
 	)
 
-	camera_current_pos = camera_current_pos.lerp(
-		camera_target_pos, Smoothing.damp_factor(TPS_FOLLOW_SPEED, delta)
-	)
+	if look_flipped:
+		camera_current_pos = camera_target_pos
+		camera_current_yaw = yaw_rad
+	else:
+		camera_current_pos = camera_current_pos.lerp(
+			camera_target_pos, Smoothing.damp_factor(TPS_FOLLOW_SPEED, delta)
+		)
 	# Wall safety is the LAST layer, after the follow filter rather than
 	# before it. Applied to the target instead, an "immediate" retract is
 	# immediate only for the target — the filter then takes its own time to
@@ -628,10 +644,11 @@ func _update_camera_position(delta: float) -> void:
 		camera_current_pitch, camera_target_pitch,
 		Smoothing.damp_factor(TPS_LOOK_SMOOTHING, delta)
 	)
-	camera_current_yaw = lerp_angle(
-		camera_current_yaw, camera_target_yaw,
-		Smoothing.damp_factor(TPS_LOOK_SMOOTHING, delta)
-	)
+	if not look_flipped:
+		camera_current_yaw = lerp_angle(
+			camera_current_yaw, yaw_rad,
+			Smoothing.damp_factor(TPS_LOOK_SMOOTHING, delta)
+		)
 
 	camera.global_position = camera_current_pos
 	camera.global_rotation = Vector3(deg_to_rad(camera_current_pitch), camera_current_yaw, 0.0)
