@@ -34,7 +34,9 @@ camera 2 mm against the walls at any frame rate.
   sits where, `has_controls` for a driver's seat. `taken` and `left` tell whoever cares.
 - `Sitting.of(body).sit(seats, place)` / `.stand()` is the only way onto a seat and off
   it, for the player and for people. It keeps the body on the seat every tick. The body
-  implements `set_seated(bool)` and keeps still.
+  implements `set_seated(bool)` and keeps still. Once unlocked, `Seats.prepare_to_leave()`
+  accepts a stand request immediately by default. The coupe raises the door and levels
+  the step first, then calls `stand()` again if the path is still clear.
 - The movements (sitting down, sitting, driving, getting up) are clips; `SitPose` fits them to
   the seat there is: hips to its height, feet to the floor, hands to `Seats.hands`. A wheel or a yoke
   gives them by `Seats.hold_wheel()` and takes the hands round with it.
@@ -340,7 +342,7 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 ## Flying by hand
 
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
-  hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
+  hand over it and is steered like something that rolls. Climbing (Space, Ctrl to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
 - **`HoverCar` has weight in the air, the bus has not** (`air_grip`, `air_turn_slow`, `air_turn_ease`,
   `brake_turn`, `bank_at` of `HoverDrive`; off by default). The nose goes round first and the body slides
@@ -352,7 +354,12 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   (`SeatedCameraComponent.leans_with`).
 - **`HoverTrail`** is the light behind its two engines from 14 m/s on. It lies where they were, so it shows
   the slide. One for the car somebody flies, made the first time they do.
-- **Boardable vehicle art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
+- **Ordinata** uses the same drive in `tools/ordinata/ordinata_preview.tscn` only.
+  Hold F at the raised left door. The yoke follows steering and climb. A stopped vehicle
+  levels on a flat deck under all sixteen shoe corners, then lowers its four pads.
+  Three floor and capsule checks protect the path from the step to the exit. The ducts
+  can tilt in flight independently of the landing gear. See `tools/coachwork/README.md`.
+- **Blackrock art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
   cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.
   See `tools/coachwork/README.md` for export, materials, budgets and tests.
 - **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads. At rest,

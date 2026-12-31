@@ -136,6 +136,8 @@ func _seat_caption(seats: Seats) -> String:
 		return "TAXI" if (owner_node as HoverCar).is_taxi else "HOVER"
 	if owner_node is HoverBus:
 		return "BUS"
+	if seats.has_controls and owner_node is HoverBase:
+		return "HOVER"
 	return "SEAT"
 
 

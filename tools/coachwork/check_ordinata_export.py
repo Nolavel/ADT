@@ -5,6 +5,7 @@ import json
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
 
 # Read the uncompressed, tightly packed buffers written by ordinata.py. Do not change
 # normals, part names or material slots by running them through another importer.
@@ -44,6 +45,36 @@ def compare(name, shell, glass, limit_mm):
         assert deviation <= limit_mm, (label, deviation, limit_mm)
 
 
+def wing_normals(verts, normals, painted):
+    # Distance to the pressing alone will miss a rake line breaking at the cut.
+    # Use a fresh copy of the continuous surface, not the exported normal field.
+    donor = scene.objects['pipilazio ordinata  |  PO-16'].copy()
+    scene.collection.objects.link(donor)
+    for modifier in list(donor.modifiers)[2:]:
+        donor.modifiers.remove(modifier)
+    bpy.context.view_layer.update()
+    skin = donor.evaluated_get(graph).data
+    points = [v.co.copy() for v in skin.vertices]
+    faces = [tuple(t.vertices) for t in skin.loop_triangles]
+    tree = BVHTree.FromPolygons(points, faces, all_triangles=True)
+    for sign in (-1, 1):
+        angles = []
+        for index in painted:
+            x, y, z = verts[index]
+            if not (sign*x > .55 and .98 < y < 2.18 and z > .42):
+                continue
+            q, _, face, _ = tree.find_nearest(verts[index], .001)
+            if face is None:
+                continue
+            ids = faces[face]
+            expected = barycentric_transform(q, *[points[i] for i in ids],
+                                             *[skin.vertices[i].normal for i in ids])
+            angles.append(np.degrees(expected.angle(normals[index])))
+        print('Wing', sign, len(angles), 'samples, largest angular error (deg)', max(angles))
+        assert len(angles) > 300 and max(angles) < 1.0
+    bpy.data.objects.remove(donor, do_unlink=True)
+
+
 def roof_gap(shell, fittings):
     # Orthographic samples over both hinge beds where the two strips showed up.
     for side in (-1, 1):
@@ -59,6 +90,25 @@ def roof_gap(shell, fittings):
         assert minimum > 3, (side, minimum)
 
 
+def check_shoes():
+    """Compare the four actual contact polygons with the game support probes."""
+    node = next(n for n in model['nodes'] if n['name'] == 'Shoes')
+    assert not {'rotation', 'matrix', 'scale', 'translation'}.intersection(node)
+    primitive = model['meshes'][node['mesh']]['primitives'][0]
+    vertices = data(primitive['attributes']['POSITION'])
+    assert abs(vertices[:, 1].min() + .300) < .0001
+    contacts = vertices[np.abs(vertices[:, 1] + .300) < .0001][:, [0, 2]]
+    for x in (-.574, .574):
+        for z in (-1.414, 1.38):
+            relative = contacts - [x, z]
+            sole = relative[np.linalg.norm(relative, axis=1) < .25]
+            assert len(sole) >= 8, (x, z)
+            assert np.allclose(sole.min(0), [-.102, -.172], atol=.0001)
+            assert np.allclose(sole.max(0), [.102, .172], atol=.0001)
+    print('Four landing pads at -300 mm, 204 x 344 mm contact bounds')
+
+
+check_shoes()
 for part in ('Coach', 'LeafL', 'LeafR'):
     node = next(n for n in model['nodes'] if n['name'] == part)
     assert not {'rotation', 'matrix', 'scale'}.intersection(node)
@@ -79,6 +129,8 @@ for part in ('Coach', 'LeafL', 'LeafR'):
             if fixed:
                 compare(['Pressing Fixed', 'Slotted deck'], paint, False, .75)
                 roof_gap(paint, BVHTree.FromPolygons(vertices, faces[~enamel], all_triangles=True))
+                normals = data(attr['NORMAL'])[:, [0, 2, 1]] * [1, -1, 1]
+                wing_normals(vertices, normals, np.unique(faces[enamel]))
             else:
                 compare(['Pressing ' + part[-1]], paint, False, .35)
         else:

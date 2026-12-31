@@ -10,7 +10,7 @@ void fragment() {
 	METALLIC = 0.32;
 	ROUGHNESS = 0.15;
 	vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
-	vec3 fill = reflected_sky(ray, edge) * 0.83;
+	vec3 fill = reflected_sky(ray, edge) * (FRONT_FACING ? 0.83 : 0.12);
 	EMISSION = OUTPUT_IS_SRGB ? sqrt(fill) * 0.77 : fill;
-	ALPHA = 0.61 + edge * 0.35;
+	ALPHA = FRONT_FACING ? 0.61 + edge * 0.35 : 0.13 + edge * 0.18;
 }

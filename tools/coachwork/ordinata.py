@@ -4,6 +4,8 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
 
 scene = bpy.context.scene
 assert scene.get("PO22") and scene.frame_end == 425
@@ -23,7 +25,7 @@ FINISH = {
 SMALL = (
     'Cap screw', 'Liner fastener', 'Plate bolt', 'Axle nut', 'Socket', 'Pivot cap',
     'Quarter turn', 'Strain relief', 'Silk', 'Trace', 'Tuner tick', 'Rheostat slot',
-    'Stud', 'Roof bolt', 'Strike screw', 'Clip band', 'Cable clip', 'Return manifold',
+    'Stud', 'Roof bolt', 'Strike screw', 'Clip band', 'Cable clip',
     'Keeper', 'Seal lip', 'Spar flange', 'Web relief', 'Witness ring', 'Display screw',
     'Cover screw', 'Slotted screw', 'Rivet', 'Insulator', 'Latch guide', 'Thread',
     'Cable tie', 'Readout', 'Quarter-turn', 'Knurl', 'Index light', 'Fastener',
@@ -31,7 +33,7 @@ SMALL = (
 # Fractions apply to distinct pieces. A single reduction over a joined car closes the
 # air intakes, damages the lamp strip and merges the skins at the roof.
 RATIOS = {
-    'Pressing Fixed': .155, 'Pressing ': .15, 'Inner pressing': .042, 'Glass ': .115,
+    'Pressing Fixed': .20, 'Pressing ': .15, 'Inner pressing': .042, 'Glass ': .115,
     'Windscreen seal': .08, 'Backlight seal': .08, 'Windscreen': .13, 'Backlight': .13,
     'Slotted deck': .38, 'Tail ribbon': .085, 'Light seal': .065,
     'Aperture rail': .032, 'Aperture welt': .029, 'Door return': .15,
@@ -44,6 +46,7 @@ RATIOS = {
     'pipilazio ordinata': .77,
     'Front undertray': .78, 'Duct fence': 1, 'Inlet wing': .73,
     'Roof bed': 1, 'Carrier bed': 1,
+    'Return manifold': .18, 'Load arm': .15, 'Oil line': .15, 'Guard lip': .14,
 }
 
 
@@ -54,6 +57,11 @@ def part(obj):
         n = parent.name
         if n in ('Chest rig', 'Reference holdall'):
             return None
+        if n == 'Yoke | roll':
+            return 'Yoke'
+        if parent.parent and parent.parent.name == 'Pedestal' and n in (
+                'Bearing', 'Marker', 'Control shaft'):
+            return 'Column'
         if (parent.type == 'EMPTY' and n.startswith(('Leaf ', 'Trunnion ', 'Duct ', 'Impeller '))
                 and n.split()[-1] in ('L', 'R', 'FL', 'FR', 'RL', 'RR')):
             return n.replace(' ', '')
@@ -116,6 +124,35 @@ def reduce_mesh(source, mesh):
     return staged
 
 
+def continuous_skin():
+    """Read the mirror and subdivision *before* the lamp and engine boolean cuts."""
+    cage = scene.objects['pipilazio ordinata  |  PO-16'].copy()
+    scene.collection.objects.link(cage)
+    for modifier in list(cage.modifiers):
+        if modifier.type not in ('MIRROR', 'SUBSURF'):
+            cage.modifiers.remove(modifier)
+    bpy.context.view_layer.update()
+    skin = cage.evaluated_get(graph).data
+    points = [v.co.copy() for v in skin.vertices]
+    normals = [v.normal.copy() for v in skin.vertices]
+    faces = [tuple(t.vertices) for t in skin.loop_triangles]
+    tree = BVHTree.FromPolygons(points, faces, all_triangles=True)
+    bpy.data.objects.remove(cage, do_unlink=True)
+
+    def sample(p):
+        # Only the original wings. The roof, sills and rear deck have been reworked.
+        if abs(p.x) < .37 or abs(p.y) < .945 or p.z < .24:
+            return None
+        q, _, index, _ = tree.find_nearest(p, .001)
+        if index is None:
+            return None
+        tri = faces[index]
+        return barycentric_transform(q, *[points[i] for i in tri],
+                                     *[normals[i] for i in tri]).normalized()
+    return sample
+
+
+wing_normal = continuous_skin()
 sources = [o for o in scene.objects if include(o) and part(o)]
 for obj in sources:
     prepare(obj)
@@ -124,7 +161,9 @@ evaluated = [(obj, bpy.data.meshes.new_from_object(obj.evaluated_get(graph), dep
              for obj in sources]
 jobs = [(part(obj), obj, reduce_mesh(obj, mesh), mesh) for obj, mesh in evaluated]
 bpy.context.view_layer.update()
-pivots = {'Coach': Vector(), 'Interior': Vector()}
+pivots = {'Coach': Vector(), 'Interior': Vector(), 'Column': Vector(), 'Sleeves': Vector(),
+          'Yoke': scene.objects['Yoke | roll'].matrix_world.translation.copy(),
+          'Shoes': Vector()}
 for obj in scene.objects:
     if obj.type == 'EMPTY' and obj.name.startswith(('Leaf ', 'Trunnion ', 'Duct ', 'Impeller ',
                                                    'Step link ', 'Boarding step ')):
@@ -139,6 +178,52 @@ for key, obj, staged, original in jobs:
         raise ValueError('Empty ' + obj.name)
     groups[key].append((obj, mesh))
 
+def landing_gear():
+    """Twin telescopes inboard of the trunnions, with two 193 mm stages."""
+    # Clipped corners and sloping shoulders keep light on each edge at ground level.
+    def forging(group, material, x, y, profiles):
+        vertices, faces = [], []
+        for z, w, length, cut in profiles:
+            first = len(vertices)
+            for a, b in ((w, length-cut), (w-cut, length), (cut-w, length), (-w, length-cut),
+                         (-w, cut-length), (cut-w, -length), (w-cut, -length), (w, cut-length)):
+                vertices.append((x+a, y+b, z))
+            if first:
+                for i in range(8):
+                    a, b = first+i, first+(i+1) % 8
+                    faces.append((a-8, b-8, b, a))
+        faces.extend([tuple(reversed(range(8))), tuple(range(first, first+8))])
+        mesh = bpy.data.meshes.new('Landing strut')
+        mesh.from_pydata(vertices, [], faces)
+        mesh.materials.append(bpy.data.materials[material])
+        mesh.update()
+        groups[group].append((bpy.data.objects.new('Forging', mesh), mesh))
+
+    for end in ('FL', 'FR', 'RL', 'RR'):
+        centre = pivots['Trunnion'+end]
+        x, y = (.574 if centre.x > 0 else -.574), centre.y
+        forging('Coach', 'Oiled steel', x, y, [(.163,.069,.151,.018), (.178,.076,.162,.02),
+                                               (.245,.076,.162,.02), (.28,.04,.12,.012)])
+        forging('Shoes', 'Moulded elastomer', x, y,
+                [(-.300,.102,.172,.039), (-.274,.109,.186,.044)])
+        forging('Shoes', 'Anodized', x, y, [(-.274,.108,.184,.041), (-.258,.108,.184,.041),
+                                            (-.250,.082,.161,.035), (-.241,.056,.138,.03)])
+        forging('Shoes', 'Satin bronze', x, y, [(-.264,.109,.185,.042), (-.256,.109,.185,.042)])
+        for offset in (-.082,.082):
+            def shaft(group, mat, low, high, r):
+                forging(group, mat, x, y+offset, [(z,r,r,r*.5858) for z in (low, high)])
+            # At full stow the shoe collar ends at .149, the sleeve starts
+            # at .155 and the fixed gland at .158. Both rods remain engaged.
+            shaft('Coach', 'Anodized', .158,.398,.063)
+            shaft('Coach', 'Satin bronze', .158,.167,.066)
+            shaft('Sleeves', 'Anodized', -.038,.193,.049)
+            shaft('Sleeves', 'Oiled steel', -.031,.016,.053)
+            shaft('Sleeves', 'Satin bronze', -.038,-.028,.055)
+            shaft('Shoes', 'Brushed silver', -.243,-.012,.034)
+            shaft('Shoes', 'Oiled steel', -.253,-.237,.046)
+
+
+landing_gear()
 # Stage one mesh per pivot and a separate glass surface on the only three that need it.
 opaque = bpy.data.materials.new('Alloy')
 tint = bpy.data.materials.new('Laminate')
@@ -163,12 +248,16 @@ def batch(name, pieces):
             rgb = list(mat.diffuse_color[:3])
             palette.append((rgb + [FINISH.get(mat.name, 255)/255], mat.name == 'Glazing study'))
         vertex_normals = [(transform @ n.vector).normalized() for n in mesh.corner_normals]
+        skin = [wing_normal(matrix @ v.co) for v in mesh.vertices] if obj.name == 'Pressing Fixed' else []
         for tri in mesh.loop_triangles:
             if tri.area < 1e-13:
                 continue
             rgba, pane = palette[tri.material_index]
             faces.append(tuple(offset + j for j in tri.vertices))
-            normals.extend(vertex_normals[j] for j in tri.loops)
+            for loop, index in zip(tri.loops, tri.vertices):
+                # A cut wall at the same position must retain its own normal.
+                guide = skin[index] if skin and mesh.materials[tri.material_index].name == 'Porcelain' else None
+                normals.append(guide if guide is not None else vertex_normals[loop])
             colors.extend(rgba * 3)
             slots.append(int(pane))
     result = bpy.data.meshes.new(name)

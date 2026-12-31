@@ -28,6 +28,13 @@ the contracts it describes.
 
 `camera_follow.gd` is the host; per-mode behaviour lives in `camera_component/`: `on_foot_camera_component`, `seated_camera_component` (any seat, at the wheel included), plus `camera_shake_component` layered additively on top of whichever is active. `PlayerState.mode` picks the component; the host never writes the transform itself outside the MENU pause animation.
 
+`Seats.chase_fov` overrides the outside field of view only when positive.
+A finite `Seats.cockpit_eyes` anchors the pilot's eyes to the tilted seat and cuts
+between views on V to avoid crossing the canopy. Other seats keep their usual blend.
+Hold C in the outside view to look behind the vehicle. In a fitted cockpit
+the HUD moves telemetry to its corner position so the outside projection
+cannot cover the landing indicators.
+
 At the authored Caldera spawn, `face_street()` sets the initial heading and
 pitch once. It never steers during play, on dismount or after a menu closes.
 
