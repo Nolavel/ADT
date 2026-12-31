@@ -14,7 +14,8 @@ const VIEWS := {
 	"Right": [Vector3(4.28, 1.21, -5.7), 0.64, 25.0],
 	"FenderL": [Vector3(-2.92, 1.545, -4.4), 0.735, 15.0, Vector3(-0.72, 0.735, -1.42)],
 	"FenderR": [Vector3(2.92, 1.545, -4.4), 0.735, 15.0, Vector3(0.72, 0.735, -1.42)],
-	"Gear": [Vector3(-2.79, 0.075, -2.25), 0.26, 39.0, Vector3(-0.84, 0.26, -1.38)],
+	"Gear": [Vector3(-3.28, -0.026, -1.35), -0.04, 29.0],
+	"Profile": [Vector3(-3.11, 0.345, -0.08), 0.41, 61.0],
 	"Open": [Vector3(-5.18, 2.34, -2.48), 0.93, 31.0],
 	"Entry": [Vector3(-2.65, 0.81, 0.58), 0.73, 49.0],
 }
@@ -74,8 +75,8 @@ func _run() -> void:
 		_check(rotor.position.is_equal_approx(duct.position), "Rotor pivot drift " + end)
 		var axis := Vector3.UP.rotated(Vector3.BACK, signf(duct.position.x) * deg_to_rad(31.0))
 		_check((duct.basis * axis).is_equal_approx(Vector3.UP), "Duct not level " + end)
-	var shoes := _car.get_node("Model/Shoes") as MeshInstance3D
-	var feet := shoes.transform * shoes.get_aabb()
+	var pan := _car.get_node("Model/Keel") as MeshInstance3D
+	var feet := pan.transform * pan.get_aabb()
 	_check(absf(feet.position.y + 0.30) < 0.001 and _car.supported(), "Feet above or below deck")
 	# Resolve scripts after the autoloads exist in --script mode.
 	var save := get_first_node_in_group(&"save_system")
@@ -88,7 +89,7 @@ func _run() -> void:
 	elif not _failed:
 		await _check_landing_and_exit()
 	if not _failed:
-		print("[Ordinata] PASS four supports, two leaves, level steps, glass, pivots and save isolation")
+		print("[Ordinata] PASS one belly pan, two leaves, level steps, glass, pivots and save isolation")
 	unload_current_scene()
 	await process_frame
 	await process_frame
@@ -143,9 +144,15 @@ func _check_landing_and_exit() -> void:
 	_car.global_position.y += 10.0
 	var ledge := _fixture(Vector3(0, -0.35, -0.8), Vector3(2, 0.1, 2.2), CollisionLayers.FLOOR)
 	await _wait(4)
-	_check(not _car.supported(), "A deck under the front pair alone allowed parking")
+	_check(not _car.supported(), "A deck under the front of the pan alone allowed parking")
 	ledge.queue_free()
 	_car.global_transform = pad
+	var stop := _fixture(Vector3(0, -0.24, 0), Vector3(0.10, 0.12, 0.12), CollisionLayers.WALL)
+	await _wait(3)
+	_check(not _car.supported(), "A block between the pads did not inhibit the pan")
+	stop.queue_free()
+	await _wait(3)
+	_check(_car.supported(), "Empty bay stayed blocked")
 	var seat := _car.get_node("DriverSeat")
 	var component := _player.get_node("SeatComponent")
 	var sitting := _player.get_node("Sitting")
@@ -164,22 +171,31 @@ func _check_landing_and_exit() -> void:
 			"Door not shut or yoke out of reach")
 	# Step the normal drive demand on a fixed frame so this also works headless.
 	_car.set_physics_process(false)
+	for tick in 16:
+		_car._advance(Vector3.UP, 1.0 / 60.0)
+	_check_cassette()
+	_check(_car.global_transform.is_equal_approx(pad), "Moved during retraction")
+	for tick in 22:
+		_car._advance(Vector3.ZERO, 1.0 / 60.0)
+	_check(is_zero_approx(_car._stowed), "Cancelled lift did not park")
 	for tick in 75:
 		_car._advance(Vector3.UP, 1.0 / 60.0)
 	_car.set_physics_process(true)
 	await _wait(4)
-	var shoes := _car.get_node("Model/Shoes") as Node3D
-	var sleeves := _car.get_node("Model/Sleeves") as Node3D
+	var pan := _car.get_node("Model/Keel") as Node3D
+	var shield := _car.get_node("Model/Shield1") as Node3D
 	_check(seat.is_locked and _car.global_position.y > pad.origin.y + 2.0 and
-			absf(shoes.position.y - 0.386) < 0.001 and absf(sleeves.position.y - 0.193) < 0.001,
+			absf(pan.position.y - 0.304) < 0.001 and absf(shield.position.y - 0.2432) < 0.001,
 			"Flight allowed dismount or gear failed to retract")
+	_check(not _car.get_node("DeckContact").visible, "Deck contact followed the car into flight")
 	_car.set_physics_process(false)
 	for tick in 120:
 		_car._advance(Vector3.DOWN, 1.0 / 60.0)
 	_car.set_physics_process(true)
 	await _wait(hz)
 	_check(_car.global_position.distance_to(pad.origin) < 0.001 and _car.supported()
-			and is_zero_approx(shoes.position.y) and is_zero_approx(sleeves.position.y),
+			and is_zero_approx(pan.position.y) and is_zero_approx(shield.position.y)
+			and _car.get_node("DeckContact").visible,
 			"Landing missed the original contact plane")
 	var wall := _fixture(Vector3(-1.45, 0.52, 0.06), Vector3(0.1, 1.6, 0.4), CollisionLayers.WALL)
 	await _wait(4)
@@ -196,7 +212,58 @@ func _check_landing_and_exit() -> void:
 	_check(not sitting.is_sitting() and _player.is_on_floor() and
 			at.distance_to(Vector3(-2.08, -0.30, 0.06)) < 0.04, "Exit missed the deck")
 	if not _failed:
-		print("[Ordinata] PASS deck edge, pilot, lift, landing, blocked step and timed exit")
+		print("[Ordinata] PASS edge, blocked pan, cancelled lift, pilot, landing, blocked step and exit")
+	_check_vectoring()
+
+
+func _check_cassette() -> void:
+	var pan := _car.get_node("Model/Keel") as Node3D
+	_check(pan.position.y > 0.12 and pan.position.y < 0.18, "Pan missed mid-stroke")
+	for i in range(1, 5):
+		var guard := _car.get_node("Model/Shield" + str(i)) as Node3D
+		_check(absf(guard.position.y - pan.position.y * (5 - i) / 5.0) < 0.0001,
+				"Guard out of sequence")
+	for end in ["Front", "Rear"]:
+		var z := -1.0 if end == "Front" else 1.0
+		for blade in ["Inner", "Outer"]:
+			var link := _car.get_node("Model/" + end + blade) as Node3D
+			var sign_y := 1.0 if blade == "Outer" else -1.0
+			var pin := Vector3(0.0, 0.1595 * sign_y, z * sqrt(0.4 * 0.4 - 0.1595 * 0.1595))
+			var slider := link.transform * pin
+			var fixed_pin := link.transform * -pin
+			var upper := 0.078
+			var lower := -0.241 + pan.position.y
+			_check(absf(fixed_pin.z - z * 0.395) < 0.0001 and
+					absf(fixed_pin.y - (lower if sign_y > 0.0 else upper)) < 0.0001 and
+					absf(slider.y - (upper if sign_y > 0.0 else lower)) < 0.0001,
+					"Bearing left its slot " + link.name)
+
+
+func _jets(end: String) -> Vector3:
+	var jets := Vector3.ZERO
+	for side in ["L", "R"]:
+		var duct := _car.get_node("Model/Duct" + end + side) as Node3D
+		jets += duct.basis * Vector3.DOWN.rotated(Vector3.BACK,
+				signf(duct.position.x) * deg_to_rad(31.0))
+	return jets * 0.5
+
+
+func _check_vectoring() -> void:
+	# Inspect the imported axes after undoing the model's built-in toe angle.
+	for direction: float in [-1.0, 1.0]:
+		for tick in 32:
+			_car._rig.vector_thrust(1.0, Vector3(0, 9.81, direction * 17.0), 0.0, true, 1.0/60.0)
+		for end in ["F", "R"]:
+			_check(_jets(end).z * direction < -0.44, "Jet failed to reverse " + end)
+		for tick in 32:
+			_car._rig.vector_thrust(1.0, Vector3.UP * 9.81, direction * 2.0, true, 1.0/60.0)
+		_check(_jets("F").x * direction < -0.07 and _jets("R").x * direction > 0.07,
+				"Fore and aft pairs lost yaw authority")
+	_car._rig.vector_thrust(0.0, Vector3.UP, 0.0, false, 0.0)
+	_check(_jets("F").is_equal_approx(Vector3.DOWN) and _jets("R").is_equal_approx(Vector3.DOWN),
+			"Parked jets did not level")
+	if not _failed:
+		print("[Ordinata] PASS acceleration, braking, both yaw directions and rest")
 
 
 func _shoot() -> void:

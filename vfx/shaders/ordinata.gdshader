@@ -11,6 +11,19 @@ void vertex() {
 	local_point = VERTEX;
 }
 
+float speck(vec2 cell) {
+	vec3 seed = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+	seed += dot(seed, seed.yzx + 33.33);
+	return fract((seed.x + seed.y) * seed.z);
+}
+
+float grain(vec2 uv) {
+	vec2 p = floor(uv);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(uv));
+	return mix(mix(speck(p), speck(p + vec2(1, 0)), f.x),
+			mix(speck(p + vec2(0, 1)), speck(p + vec2(1, 1)), f.x), f.y);
+}
+
 // The alpha byte is a finish tag baked by tools/coachwork/ordinata.py.
 // The panel colour and trim travel with the vertices, including both leaves.
 void fragment() {
@@ -22,10 +35,44 @@ void fragment() {
 	bool metal = code == 220.0;
 	bool lens = code == 200.0;
 	vec3 tint = COLOR.rgb;
-	ALBEDO = tint;
 	SPECULAR = enamel || lens || metal ? 0.43 : 0.16;
 	METALLIC = enamel ? 0.51 : (metal ? 0.62 : 0.06);
 	ROUGHNESS = enamel ? 0.31 : (metal ? 0.35 : (lens ? 0.18 : 0.6));
+	// The exporter has no UV seam at a crease or moving grip. Work in metres
+	// on each rigid part. Filter the woven pattern away before it aliases.
+	vec2 surface = vec2(local_point.x + local_point.z * 0.31, local_point.y - local_point.z * 0.87);
+	float pixel = length(fwidth(surface));
+	if (code >= 40.0 && code <= 90.0) {
+		float fine = 1.0 - smoothstep(0.0009, 0.004, pixel);
+		float blot = grain(surface * 17.0);
+		float tooth = fine * (grain(surface * 363.0) - 0.5);
+		float wear = smoothstep(0.48, 0.91, blot + tooth * 0.37);
+		if (code == 90.0) {
+			float warp = abs(fract(surface.x * 48.0) - 0.5);
+			float thread = cos(6.283185 * (surface.y * 187.0 + warp * 4.0));
+			thread *= 1.0 - smoothstep(0.0008, 0.0026, pixel);
+			tint = mix(vec3(0.102, 0.065, 0.038), vec3(0.235, 0.157, 0.084), blot);
+			tint *= 1.0 + 0.22 * thread + 0.44 * tooth;
+			ROUGHNESS = 0.87 + 0.085 * thread;
+			SPECULAR = 0.09;
+		} else if (code == 70.0 || code == 80.0) {
+			// Saddle hide on the grips, dark vinyl bolsters, polished high spots.
+			bool grip = code == 70.0;
+			tint = grip ? vec3(0.116, 0.047, 0.024) : vec3(0.030, 0.040, 0.052);
+			tint *= 0.80 + 0.66 * tooth + 0.45 * wear;
+			ROUGHNESS = 0.68 - 0.30 * wear + tooth * 0.23;
+			SPECULAR = 0.30;
+		} else if (code == 60.0) {
+			float fleck = smoothstep(0.67, 0.94, wear * 0.56 + tooth);
+			tint = mix(tint * (0.72 + 0.45 * blot), vec3(0.31, 0.25, 0.17), fleck);
+			METALLIC = 0.47 + 0.4 * fleck;
+			ROUGHNESS = 0.52 - 0.22 * fleck + 0.26 * tooth;
+		} else {
+			tint *= 0.82 + 0.41 * wear + 0.36 * tooth;
+			ROUGHNESS = code == 40.0 ? 0.83 : 0.53 - 0.25 * wear;
+		}
+	}
+	ALBEDO = tint;
 	CLEARCOAT = enamel ? 0.42 : 0.0;
 	CLEARCOAT_ROUGHNESS = 0.2;
 	float power = code == 140.0 ? 5.5 : (code == 160.0 ? 4.6 : (code == 120.0 ? 1.75 : 0.0));
@@ -48,10 +95,14 @@ void fragment() {
 	float side = abs(local_point.x);
 	float station = abs(local_point.z + 0.017);
 	bool well = side > 0.645 && abs(station - 1.397) < 0.452 && local_point.y < 0.80;
-	if (cabin) {
+	if (cabin || (code >= 70.0 && code <= 90.0)) {
 		// Cool window bounce on seat tops, warm spill from the two CRTs on trim.
 		float light = clamp(0.48 + 0.44 * up + 0.23 * edge, 0.0, 1.0);
-		bounce += (0.16 * sqrt(tint) + 0.38 * tint) * vec3(0.69, 0.89, 1.0) * light * day;
+		bounce += (0.13 * sqrt(tint) + 0.30 * tint) * vec3(0.69, 0.89, 1.0) * light * day;
+		bounce *= 0.64 + 0.36 * light;
+		if (code == 90.0) {
+			bounce += tint * (0.33 + 0.46 * edge);
+		}
 		bounce += vec3(0.063, 0.036, 0.016) * (0.46 + 0.54 * city_lights)
 				* (0.24 + 0.76 * light) * (0.22 + sqrt(tint));
 	} else if (machinery || (well && !enamel)) {

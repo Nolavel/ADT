@@ -182,7 +182,7 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-24 in Godot
+## pipilazio ordinata PO-25 in Godot
 
 **Open `res://tools/ordinata/ordinata_preview.tscn` and press F6** in Godot 4.8.
 You start on the connecting walk at the Belt 14 berth. Walk around with the normal
@@ -192,17 +192,29 @@ lift clear of the deck before flying away. W adds thrust, S brakes then reverses
 A and D steer. Mouse looks around, V switches between chase and cockpit and
 holding C looks behind in chase view. Release Space to hold altitude. The blue
 instrument shows km/h, horizon and metres above the world datum. The amber
-instrument shows the linked landing gear. Stop over a clear deck, descend with
-Ctrl, wait for the four pads and hold F to get out. Leave room on the left.
+instrument shows nozzle direction and pan travel. Stop over a clear deck, descend with
+Ctrl, wait for the pan and hold F to get out. Leave room on the left.
 F8 stops the scene. F5 runs the usual game with Blackrock.
 
 The preview inherits the real world, finds the pad in WayMap, puts the origin
 300 mm above the deck and starts the normal player facing the nose. It substitutes
 a save system that refuses reads and writes to game slots. Only this scene loads
-the coupe. The four landing shoes lower in two 193 mm stages from sockets inboard of the
-motors. The stopped ducts sit parallel to the deck. Their movable rims carry no
-load. All four corners of each foot need level ground within a shared 2 mm band.
-The shoes move together. There is no independent suspension or force simulation.
+the coupe. One guarded pan retracts 304 mm in 0.54 s. Its linked blades
+keep their length. One pin slides along each slot. The lid and four overlapping
+shields nest up against the belly. The four 240 × 468 mm rubber patches on the pan
+are the only contacts. The motors carry no load. All sixteen corners must be level
+within a common 2 mm band, with the deployment volume clear of obstacles. The car
+holds its position while the mechanism moves. Releasing lift mid-stroke over a
+clear deck returns the pan to the ground. There is no independent suspension.
+A local depth-tested shadow and lamp spill fade with retraction.
+
+HoverDrive still moves the car. The rig uses the measured change in world velocity,
+a speed-dependent drag term and a lift bias. It removes the body bank once and
+damps the response. A longitudinal push aims exhaust aft. Braking reverses it.
+The lateral load is common to both pairs. Turn rate and angular acceleration
+bias the pairs in opposite directions. The exhaust roots follow the rear rims.
+The visual rig does not feed forces back into HoverDrive.
+
 The exit needs a floor and capsule room all the way across the left tread.
 
 The hull and engine collision shapes are approximate. The moving leaves and
@@ -214,17 +226,18 @@ From the project root, after import, run the check with or without images.
 
 ```sh
 godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent
-OUT="$PWD/../PO24" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
+OUT="$PWD/../PO25" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
 ```
 
 Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
 at spawn and on each side, one open leaf at a time, travel and stowage, three
-glass surfaces, level ducts, landing shoes, impeller pivots and the save replacement.
-The first command also tests a short ledge, pilot boarding, takeoff, both gear stages,
-landing, a blocked step and door timing on exit. The second command needs a display.
+glass surfaces, level ducts, pan contacts, impeller pivots and the save replacement.
+The first command also tests a short ledge, a blocked bay, pilot boarding, mid-stroke
+pins and shields, cancelled lift, takeoff, landing, a blocked step, exit timing and
+the nozzle axes in acceleration, braking and both turns. The second command needs a display.
 Use a fresh output directory
 for each revision. Player uses the game camera. Front, Rear, Side, Roof, Nose,
-Quarter, Right, FenderL, FenderR, Gear, Open and Entry use fixed cameras relative
+Quarter, Right, FenderL, FenderR, Gear, Profile, Open and Entry use fixed cameras relative
 to the vehicle. Noon, Dusk and Tail revisit the front and rear with
 the city's lighting override. Compare the roof above both hinges, the hood
 reflections across the headlights, the window into the rear haunch, the intake lip,
@@ -242,10 +255,13 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 92,691 triangles in 30 pieces before engine LODs. The two live
+The export has 108,684 triangles in 37 pieces before engine LODs. The two live
 instrument faces are separate runtime quads. The export groups fixed parts,
 keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.
+Inserts, bolsters, grips, worn metal, switches and rubber have separate responses.
+Local coordinates keep grain and weave attached to each moving piece.
+The inner links and intermediate guards drop from view beyond 38 m.
 The windscreen and backlight share one surface and each leaf has its own glass.
 Sort the inward faces before the outward faces on all three. Sorting by object
 centre alone can lay two dark bars over the windscreen where the camera sees
@@ -262,7 +278,11 @@ by both apertures to interpolated normals from the uncut skin, with a one-degree
 limit. Keep the actual return walls distinct. This catches a lost curve or a bracket showing
 through the roof before import. It does not cover all triangle interiors, engine LODs,
 or fit against reference photos. Inspect the roof and front intakes again in F6.
-The duct test samples nine cant angles and seven pitch angles per assembly
+The cassette check samples 33 positions against the shell, cabin and folded
+treads, and checks the nested guards and links. It exempts the bearing pins
+at their guides and the shared axle between crossing links. These are discrete
+checks. They do not certify continuous clearance or structural strength.
+The duct test samples 18 cant angles and nine pitch angles per assembly
 against the fixed coach. In the fork's rotating frame it checks the carrier
 arms, excluding the two journal zones. Thin hoops retain a circular centreline
 during export. Check the intermediate angles as well as the end stops.

@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Ordinata lands on its belly (Codex, PO-25)
+
+The F6 coupe lowers a single guarded pan. A ledge or an obstruction underneath prevents deployment.
+The ducts and amber instrument follow acceleration and turns. Added deck contact shading, cabin finishes,
+a Blender travel check and Godot tests for the cassette, aborted lift and jet direction.
+The two low diagnostic cameras sit inside the Belt 14 railing so the entire pan stays visible.
+
+*Купе садится на единую платформу из днища. Двигатели отклоняются при разгоне, торможении и повороте.*
+
 ## 2026-12-31 — A forest of towers
 
 157 towers go on over their old roofs (`TowerGrowth`, `GrowthPlanner`, `GrowthShape`): 116 of 321 now stand in the Glare instead of 14, in five
