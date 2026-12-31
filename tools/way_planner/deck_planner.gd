@@ -5,7 +5,8 @@
 # of the metro, a way out along every finger beside its tube, a square under every
 # station. THE MANIFOLD, beside the ring of the tube: a ring through the core, squares at
 # the three stations of M3 and a bus from one to the other. THE GLARE, over the second
-# clouds: a crown round Maruyama and a terrace at the head of every shaft.
+# clouds: a horseshoe that binds the towers round Maruyama, and a terrace at the head of every
+# shaft.
 #
 # From those lead bridges to the towers, a walk round each and on to the next. Straight
 # bridges only, for the towers stand square to the map, and none through the helix that
@@ -46,7 +47,6 @@ const FINGER_LANE: float = 12.5
 
 ## In the upper strata.
 const MANIFOLD_RADIUS: float = 237.0
-const CROWN_RADIUS: float = 122.0
 const SKY_FINGERS: Array[int] = [0, 2, 5]
 ## The stops of the tube and the metro up there take that much round them.
 const AT_A_STOP: float = 24.0
@@ -75,6 +75,8 @@ var level: float
 var _summit: Vector2
 ## What every tower of this level measures there. Over the ice, those that stand on it.
 var _towers: Array[Rect2] = []
+## Those of them a horseshoe binds: the walk round them is that much wider.
+var _bound: Array[Rect2] = []
 ## Stops of the tube and landings of lifts a deck leads up to: { at, reach }. There is a
 ## floor there that is not in the plan.
 var _stops: Array[Dictionary] = []
@@ -108,8 +110,13 @@ func _init(towers: Array[Dictionary], layout: CityLayout, at_level: float = Worl
 		for part: Dictionary in layout._build_mass_parts(Vector3(footprint.x, tower["height"], footprint.y), tower["foundation"]):
 			var size: Vector3 = part["size"]
 			var up := level - (tower["position"] as Vector3).y - (part["pos"] as Vector3).y
-			if part["name"] in ["MainMass", "TechBand", "UpperMass"] and absf(up) < size.y * 0.5 - 6.0:
-				_towers.append(Rect2(middle - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z)))
+			var is_here := absf(up) < size.y * 0.5 - 6.0
+			var is_bound: bool = level == WorldSystems.GLARE_LEVEL and Horseshoe.CROWN.has(tower["id"]) and part["name"] == "UpperMass"
+			if part["name"] in ["MainMass", "TechBand", "UpperMass"] and (is_here or is_bound):
+				var walls := Rect2(middle - Vector2(size.x, size.z) * 0.5, Vector2(size.x, size.z))
+				_towers.append(walls)
+				if is_bound:
+					_bound.append(walls)
 
 
 func plan_doggerland(stations: Dictionary[MetroStation, Lift]) -> void:
@@ -151,7 +158,7 @@ func plan_manifold(stations: Dictionary[MetroStation, Lift]) -> void:
 
 
 func plan_glare() -> void:
-	_add_ring("glare_crown", "GLARE CROWN", CROWN_RADIUS, FINGER_HALF, 24.0)
+	_add_horseshoe("glare_crown", "GLARE CROWN", _bound, 24.0)
 	for finger in SKY_FINGERS:
 		var out := Vector2.from_angle(TAU * finger / HoverMetroSystem.SPOKE_COUNT)
 		var on_map := _summit + out * (ShaftSystem.MANIFOLD_RING_RADIUS - ShaftGate.PLATFORM_HALF - 0.14) \
@@ -265,6 +272,46 @@ func _add_ring(key: String, title: String, radius: float, half_width: float, lam
 	ways[key].title = title
 	ways[key].half_width = half_width
 	ways[key].lamp_step = lamp_step
+
+
+## Along the inner side of the towers it binds, open where the gap between them is widest.
+func _add_horseshoe(key: String, title: String, bound: Array[Rect2], lamp_step: float) -> void:
+	## By angle: where the wall nearest to the middle is.
+	var inner: Array[Vector2] = []
+	for walls in bound:
+		var nearest := _summit.clamp(walls.position, walls.end).distance_to(_summit)
+		inner.append(Vector2(fposmod((walls.get_center() - _summit).angle(), TAU), nearest - Horseshoe.HALF_WIDTH - 0.6))
+	inner.sort()
+	var mouth := 0
+	var widest := 0.0
+	for i in inner.size():
+		var gap := fposmod(inner[(i + 1) % inner.size()].x - inner[i].x, TAU)
+		if gap > widest:
+			widest = gap
+			mouth = i
+	var line: Array[Vector2] = []
+	for i in inner.size():
+		var at := inner[(mouth + 1 + i) % inner.size()]
+		if not line.is_empty() and at.x < line[-1].x:
+			at.x += TAU
+		line.append(at)
+	var from := line[0].x - Horseshoe.OVERHANG / line[0].y
+	var to := line[-1].x + Horseshoe.OVERHANG / line[-1].y
+	var way := WayLine.new()
+	way.title = title
+	way.kind = WayLine.Kind.DECK
+	way.half_width = Horseshoe.HALF_WIDTH
+	way.lamp_step = lamp_step
+	var count := roundi((to - from) * line[0].y / POINT_STEP)
+	for i in count + 1:
+		var angle := lerpf(from, to, float(i) / count)
+		var radius := line[0].y if angle < line[0].x else line[-1].y
+		for k in line.size() - 1:
+			if angle >= line[k].x and angle <= line[k + 1].x:
+				radius = lerpf(line[k].y, line[k + 1].y, smoothstep(line[k].x, line[k + 1].x, angle))
+		var point := _summit + Vector2.from_angle(angle) * radius
+		way.points.append(Vector3(point.x, level, point.y))
+	ways[key] = way
 
 
 ## A short wide way, with landing pads at its far end.
@@ -436,18 +483,23 @@ func _plan_bridges() -> int:
 	return count
 
 
+func _get_apron(tower: Rect2) -> float:
+	return Horseshoe.APRON if _bound.has(tower) else APRON
+
+
 func _add_apron(tower: Rect2) -> void:
-	var outer := tower.grow(APRON)
+	var apron := _get_apron(tower)
+	var outer := tower.grow(apron)
 	for side: float in [-1.0, 1.0]:
-		var middle := tower.get_center() + Vector2(0.0, side * (tower.size.y + APRON) * 0.5)
-		_add(DeckPlates.Kind.APRON, middle, Vector2(1.0, 0.0), Vector2(APRON + 0.1, outer.size.x))
-		middle = tower.get_center() + Vector2(side * (tower.size.x + APRON) * 0.5, 0.0)
-		_add(DeckPlates.Kind.APRON, middle, Vector2(0.0, 1.0), Vector2(APRON + 0.1, tower.size.y))
+		var middle := tower.get_center() + Vector2(0.0, side * (tower.size.y + apron) * 0.5)
+		_add(DeckPlates.Kind.APRON, middle, Vector2(1.0, 0.0), Vector2(apron + 0.1, outer.size.x))
+		middle = tower.get_center() + Vector2(side * (tower.size.x + apron) * 0.5, 0.0)
+		_add(DeckPlates.Kind.APRON, middle, Vector2(0.0, 1.0), Vector2(apron + 0.1, tower.size.y))
 
 
 ## From the nearest point of a way to the walk round the tower.
 func _find_way_to(i: int) -> Dictionary:
-	var apron := _towers[i].grow(APRON - 1.0)
+	var apron := _towers[i].grow(_get_apron(_towers[i]) - 1.0)
 	var best := {}
 	var least := LONGEST_TO_WAY
 	for title in ways:
@@ -469,8 +521,8 @@ func _find_way_to(i: int) -> Dictionary:
 
 ## Straight across from one tower to another where they face each other.
 func _find_between(i: int, j: int) -> Dictionary:
-	var a := _towers[i].grow(APRON - 1.0)
-	var b := _towers[j].grow(APRON - 1.0)
+	var a := _towers[i].grow(_get_apron(_towers[i]) - 1.0)
+	var b := _towers[j].grow(_get_apron(_towers[j]) - 1.0)
 	for axis in 2:
 		var other := 1 - axis
 		var from := maxf(a.position[other], b.position[other]) + BRIDGE * 0.5
@@ -540,7 +592,7 @@ func _plan_pads() -> void:
 		while along < way.get_length() - 60.0:
 			var place := way.place(along, side * (way.half_width + PAD.x * 0.5 - 0.2))
 			var middle := Vector2(place.origin.x, place.origin.z)
-			if _towers.all(func(tower: Rect2) -> bool: return not tower.grow(APRON + 4.8).has_point(middle)) \
+			if _towers.all(func(tower: Rect2) -> bool: return not tower.grow(_get_apron(tower) + 4.8).has_point(middle)) \
 					and _is_clear_of_plates(place.origin, 5.2):
 				var ahead := -place.basis.z
 				_add(DeckPlates.Kind.PAD, middle, Vector2(ahead.x, ahead.z), PAD)

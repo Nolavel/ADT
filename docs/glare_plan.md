@@ -1,6 +1,6 @@
 # The Glare: a forest of towers, a few of them bound by horseshoes
 
-Status: **a scheme, nothing is built. Third go, after Stan's own drawings and words. Waits for his yes.**
+Status: **the first horseshoe stands in the game** (Stan's yes: 2026-12-31). The rest is a scheme.
 
 ![Views](concepts/glare/glare_views.jpg)
 
@@ -38,7 +38,8 @@ white from 2500 m. In the sketch 135 of 321 reach the level of the decks, as aga
 ## The smog
 
 White between 2330 and 2650 m, brown between 820 and 1080 m, torn, no solid sheet. Straight down one sees the neon of the Manifold and the fires of
-Doggerland, towards the horizon it closes.
+Doggerland, towards the horizon it closes. In the game: two sheets at 2440 and 2585 m (`strata_fog_deck.gdshader`, `thinnest`), and a haze that
+grows with the depth (`EnvironmentLightingSystem._lay_lids()`, `WHITE_LID`).
 
 ## Open
 
@@ -48,6 +49,7 @@ Doggerland, towards the horizon it closes.
 
 ## Order
 
-1. [ ] The Crown: the horseshoe round Maruyama instead of the ring road, its five towers in the new dress, the thin smog under it. Cost.
+1. [x] The Crown: the horseshoe round Maruyama instead of the ring road, its five towers in the new dress, the thin smog under it. How it
+   is made: `docs/architecture/transit.md`. The third tower ended below the clouds and goes 150 m on. The mouth looks north-east, along the Axis.
 2. [ ] The towers of the centre, then of the whole city.
 3. [ ] The other four horseshoes, the lanes through them.

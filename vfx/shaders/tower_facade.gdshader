@@ -213,7 +213,7 @@ vec3 dressed(vec3 day, vec2 at, float altitude, vec2 up, inout float has_windows
 	vec2 panel = abs(fract(vec2(at.x / 8.0, at.y / 12.0) + 0.5) - 0.5) * vec2(8.0, 12.0);
 	float joint = (1.0 - smoothstep(0.05, 0.10 + max(px.x, px.y), min(panel.x, panel.y))) * near;
 	vec3 white = vec3(0.80, 0.82, 0.84) * mix(0.80, 1.0, smoothstep(0.04, 0.16, grey));
-	white = mix(white, vec3(0.36, 0.48, 0.60), (1.0 - smoothstep(0.045, 0.085, grey)) * 0.72);
+	white = mix(white, vec3(0.085, 0.135, 0.185), (1.0 - smoothstep(0.050, 0.105, grey)) * 0.90);
 	white *= 1.0 - joint * 0.30;
 	// What comes up through the clouds has left a rim on its feet.
 	white *= mix(vec3(0.72, 0.68, 0.60), vec3(1.0), smoothstep(2470.0, 2640.0, altitude + (tongue - 0.5) * 160.0));

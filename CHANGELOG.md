@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — The first horseshoe of the Glare
+
+A deck 21 m wide binds the five towers round Maruyama instead of the ring road: from above a horseshoe, open to the north-east. It has a
+hull with windows, a strip of glass in the floor, seats (`Horseshoe`, `HullBuilder`, `DeckPlanner`). The five wear piers, terraces, steps and
+masts (`tower_shell.gd`), the third now reaches the deck. The clouds are thin and torn: one sees the city through them, and the horseshoe from
+the Manifold. More contrast by day (`lighting_glare.tres`, `glare_day.cube`). Decks and tubes of the Glare are planned anew.
+
+*Первая подкова Глэра вокруг Маруямы: широкая палуба со стеклом в полу, пять башен в новом виде, сквозь белёсый смог виден город.*
+
 ## 2026-12-31 — The Glare: a forest of towers bound by horseshoes, a scheme
 
 `docs/glare_plan.md`, after Stan's drawings: towers go through all three strata and touch nobody; five decks, horseshoes from above,

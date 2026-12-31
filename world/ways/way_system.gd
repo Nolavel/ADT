@@ -147,11 +147,15 @@ func _put_up_lamps(root: Node3D, way: WayLine, ground: GroundHeight) -> void:
 	var is_deck := way.kind == WayLine.Kind.DECK
 	var height := DECK_LAMP_HEIGHT if is_deck else LAMP_HEIGHT
 	var post := MassBuilder.new()
-	post.box(Vector3(0.34, 0.7, 0.34), Vector3(0.0, 0.35, 0.0), DARK)
-	post.box(Vector3(0.14, height, 0.14), Vector3(0.0, height * 0.5, 0.0), STEEL)
-	post.box(Vector3(LAMP_REACH, 0.1, 0.1), Vector3(-LAMP_REACH * 0.5, height, 0.0), STEEL)
-	post.box(Vector3(0.1, 0.9, 0.08), Vector3(-0.35, height - 0.4, 0.0), STEEL, Basis(Vector3.BACK, 0.75))
-	post.box(Vector3(0.95, 0.14, 0.34), Vector3(-LAMP_REACH, height, 0.0), DARK)
+	var paint := DeckBuilder.Paint.new(way.points[0].y)
+	var is_above := WorldSystems.get_stratum_by_height(way.points[0].y) == WorldSystems.Stratum.GLARE
+	var dark := paint.dark if is_above else DARK
+	var steel := paint.steel if is_above else STEEL
+	post.box(Vector3(0.34, 0.7, 0.34), Vector3(0.0, 0.35, 0.0), dark)
+	post.box(Vector3(0.14, height, 0.14), Vector3(0.0, height * 0.5, 0.0), steel)
+	post.box(Vector3(LAMP_REACH, 0.1, 0.1), Vector3(-LAMP_REACH * 0.5, height, 0.0), steel)
+	post.box(Vector3(0.1, 0.9, 0.08), Vector3(-0.35, height - 0.4, 0.0), steel, Basis(Vector3.BACK, 0.75))
+	post.box(Vector3(0.95, 0.14, 0.34), Vector3(-LAMP_REACH, height, 0.0), dark)
 	post.lamp(Vector3(0.8, 0.05, 0.26), Vector3(-LAMP_REACH, height - 0.09, 0.0), LAMP_COLOR, 7.5)
 	var places := get_lamp_places(way)
 	for i in places.size():

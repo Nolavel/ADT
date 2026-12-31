@@ -2,9 +2,11 @@ shader_type spatial;
 
 // The floor one walks on (world/ways/), all from where on it a point is:
 //   UV     metres across and along
-//   UV2.x  0 the floor, 1 what is below its edge
+//   UV2.x  0 the floor, 1 what is below its edge, 2 a row of windows along a hull (hull_builder.gd)
 // Slabs on the ground, steel plates on a deck. Nothing here is a texture, and joints
 // fade out before they shimmer.
+
+global uniform float city_lights;
 
 uniform float is_deck = 0.0;
 uniform vec3 slab : source_color = vec3(0.47, 0.485, 0.50);
@@ -39,7 +41,15 @@ void fragment() {
 	float broad = wash(p * vec2(0.33, 0.12) + 7.0);
 	vec3 color;
 	float rough;
-	if (UV2.x > 0.5) {
+	float rooms = 0.0;
+	if (UV2.x > 1.5) {
+		// Panes three metres wide behind white posts. The light in them is on by night, in most.
+		float post = abs(fract(p.y / 3.0) - 0.5) * 3.0;
+		rooms = smoothstep(1.28, 1.24 - pixel.y, post);
+		color = mix(vec3(0.52, 0.55, 0.585), vec3(0.03, 0.055, 0.075), rooms);
+		rough = mix(0.6, 0.12, rooms);
+		EMISSION = vec3(1.0, 0.88, 0.70) * rooms * city_lights * 1.5 * step(0.3, patch_id(vec2(floor(p.y / 3.0), 3.0)));
+	} else if (UV2.x > 0.5) {
 		color = mix(slab, steel, is_deck) * (0.50 + 0.18 * wash(vec2(p.y * 0.6, p.x * 2.0)));
 		rough = 0.85;
 	} else {
@@ -66,7 +76,7 @@ void fragment() {
 	float grey = dot(color, vec3(0.30, 0.59, 0.11));
 	vec3 dirty = color * mix(vec3(0.74, 0.62, 0.48), vec3(0.42, 0.33, 0.25), smoothstep(0.45, 0.85, broad) * is_deck);
 	vec3 washed = vec3(0.52, 0.55, 0.585) * (0.70 + grey * 0.95);
-	color = dirty * (1.0 - up.x - up.y) + color * up.x + mix(color, washed, is_deck) * up.y;
+	color = dirty * (1.0 - up.x - up.y) + color * up.x + mix(color, washed, is_deck * (1.0 - rooms)) * up.y;
 	ALBEDO = color;
 	ROUGHNESS = rough;
 	SPECULAR = 0.4;

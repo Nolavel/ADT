@@ -537,10 +537,12 @@ func _lay_lids(anchor_y: float, w_to_manifold: float, w_to_glare: float) -> void
 	const SOOT_BEGINS: float = 260.0
 	const SOOT: float = -0.0034
 	const LID: float = 0.0075
+	## Over the second clouds one makes out the city below, paler the deeper it lies (docs/glare_plan.md).
+	const WHITE_LID: float = 0.0009
 	var env := _world_env.environment
 	var under := maxf(SOOT_BEGINS, anchor_y + OFF_THE_EYE)
 	var over := minf(lerpf(WorldSystems.STRATUM_DOGGERLAND_TOP, WorldSystems.STRATUM_MANIFOLD_TOP, w_to_glare), anchor_y - OFF_THE_EYE)
-	var amount := lerpf(SOOT, LID, w_to_manifold)
+	var amount := lerpf(lerpf(SOOT, LID, w_to_manifold), WHITE_LID, w_to_glare)
 	env.fog_height = under if amount < 0.0 else over
 	env.fog_height_density = amount
 

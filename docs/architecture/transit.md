@@ -215,8 +215,15 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   over and under the decks, M1 runs 9.5 m above. The Manifold `Y 1547.5`, at the bridges of the
   shafts: a ring
   through the core, a square beside every station of M3, bus B3 from one to the other. The Glare
-  `Y 2697.5`, clear of the second clouds: a crown round Maruyama, a terrace at the head of every
+  `Y 2697.5`, clear of the second clouds: a horseshoe round Maruyama, a terrace at the head of every
   shaft, and no bus. Above the clouds engines carry the decks.
+- **A horseshoe** (`Horseshoe`, `docs/glare_plan.md`) binds towers of the Glare that stand on an arc: the crown round Maruyama is one, `cty_001`
+  to `005`. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
+  a bound tower the walk is 9 m wide. A deck of the Glare that is 16 m wide or more has a hull (`HullBuilder`): two keels with windows, a strip
+  of glass between them, seats, a point beyond either end. **Another one is a list of towers in `Horseshoe` and a line in `plan_glare()`.**
+- **Bound towers wear the dress of the Glare** (`world/city_lights/tower_shell.gd`): piers, terraces, small towers on the corners, steps and
+  a mast over the old roof (`Horseshoe.CROWN` says how high the walls go). It is part of the one mesh a tower has, and keeps off the mouths
+  hovers come out of (`MOUTHS`: look at them again after the arteries have been planned anew).
 - **How one gets up**: the shaft at Maruyama stops at all three, the shafts at the
   fingers come up beside M3 and at the terraces. Or by car.
 - **`WayLine`** is a line people walk, as data. `Kind.PATH`: nothing is built, the ground is as it
