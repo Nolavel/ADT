@@ -28,8 +28,8 @@ const HEAD_WALLS: float = 2980.0
 const TIP: float = 190.0
 ## That part of the towers of the Glare has a way through.
 const FLOWN_THROUGH: float = 0.5
-## From the middle of a horseshoe.
-const EMBRACED: float = 100.0
+## From the middle of a horseshoe, its mouth with it.
+const EMBRACED: float = 106.0
 const CELL: float = 100.0
 
 var _cells: Dictionary[Vector2i, PackedVector3Array] = {}

@@ -29,7 +29,7 @@ Found, not invented: these towers stand on an arc already, and none is moved.
 
 **All decks lie at `Y 2697.5`.** In the sketch the four stood 6 m lower to 96 m higher. People find their way, tubes stop and maps are drawn for one height in a
 stratum, and at one height the five are one place: 270 to 330 m of air between them is too far for a bridge, so the tube of the Glare joins them, 9 to 35 seconds
-from one to the next. What a horseshoe embraces stays empty; four towers that had grown there went back under the clouds.
+from one to the next. What a horseshoe embraces stays empty; five towers that had grown there or in a mouth went back under the clouds.
 
 A deck is 21 m wide, widens where it goes round a tower, and ends in two points over nothing. A strip of glass runs down its middle: the
 city is under one's feet. A porch and a door at every tower, lamps, seats. No trees, no counters.
@@ -39,10 +39,10 @@ city is under one's feet. A porch and a door at every tower, lamps, seats. No tr
 Steps, piers all the way up, a terrace at every step, small towers on the corners, a mast. Dark and raw below, painted by the works in the middle,
 white from 2500 m. In the sketch 135 of 321 reach the level of the decks, as against 5 bodies now: all the tall ones of the centre and about a third of the rest.
 
-**In the game** (`GrowthPlanner`, `GrowthShape`): 140 towers have gone on **over their old roof**, 91 of them into the Glare, and 16 more that the horseshoes bind;
+**In the game** (`GrowthPlanner`, `GrowthShape`): 139 towers have gone on **over their old roof**, 90 of them into the Glare, and 16 more that the horseshoes bind;
 49 end high in the Manifold, 145 stay in the soot. Every age built on the shoulders of the one before, so nothing below an old roof has
-changed: no deck, tube, opening or lane had to be planned anew. Five shapes. 49 have a way through, 17 m wide: 37
-part in two, with bridges from half to half, 12 have a window 38 m high. 115 of 321 towers now stand in the Glare.
+changed: no deck, tube, opening or lane had to be planned anew. Five shapes. 48 have a way through, 17 m wide: 37
+part in two, with bridges from half to half, 11 have a window 38 m high. 114 of 321 towers now stand in the Glare.
 
 ## The smog
 
