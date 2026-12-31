@@ -25,6 +25,8 @@ var other_side: Vector3 = Vector3.INF
 var reach: float = 0.75
 ## Nobody gets up while whatever drives them says so: too fast, or in the air.
 var is_locked: bool = false
+## What the prompt says before one of them. Empty: a seat like any other.
+var caption: String = ""
 ## People lean with the seat: in a car, not on a bench.
 var leans: bool = false
 ## The view from outside for whoever has the controls: how far behind and above.

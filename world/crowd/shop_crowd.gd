@@ -102,8 +102,9 @@ func _look(citizen: Citizen, shop: int) -> void:
 	citizen.wait(time * 0.5, citizen.pick_posture(), yaw + PI)
 
 
+## Beside the window: at its other end is what reads eyes (ShopCounter).
 func _get_place(shop: int) -> Vector3:
-	return _shops[shop] * Vector3(crowd.random.randf_range(-1.2, 1.2), 0.0, crowd.random.randf_range(0.75, 1.25))
+	return _shops[shop] * Vector3(crowd.random.randf_range(-1.4, -0.2), 0.0, crowd.random.randf_range(0.75, 1.25))
 
 
 func _find_free() -> PackedInt32Array:

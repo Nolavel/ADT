@@ -57,6 +57,7 @@ var _clock: GameClockSystem = null
 var _needs: NeedsComponent = null
 var _ways: WaySystem = null
 var _crowd: CrowdSystem = null
+var _counters: ShopCounters = null
 var _shops: Array[Transform3D] = []
 var _boards: ShaderMaterial = null
 var _says: int = -1
@@ -72,6 +73,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_ways = context.get_system(WaySystem) as WaySystem
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
+	_counters = context.get_system(ShopCounters) as ShopCounters
 	_needs = context.player.get_node_or_null(^"NeedsComponent") as NeedsComponent
 	StreamingSystems.initialized.connect(_on_ring0_spawned)
 
@@ -241,6 +243,7 @@ func _open_shops(tower: Node3D, body: StaticBody3D, facing: Basis, dice: RandomN
 		var trade: int = WORDS[word]
 		_growth.open_shop(foot, trade, dice.randi() % WallGrowth.LOOKS)
 		_shops.append(foot)
+		_counters.add(foot, word)
 		_places[0].append(foot * Transform3D(Basis.from_scale(Vector3.ONE * 0.36), Vector3(0.0, 3.35, 0.95)))
 		_data[0].append(Color(word, trade, dice.randf(), 0.12))
 		if dice.randf() < 0.6:

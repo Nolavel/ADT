@@ -101,6 +101,11 @@ func consume_item(item: ItemResource, owner_node: Node = null) -> bool:
 	return true
 
 
+## Out of hot water, or from under a heater.
+func warm_up() -> void:
+	_set_hours(Need.WARMTH, 0.0)
+
+
 ## The clock has been put forward by so many hours, spent asleep.
 func sleep(hours: float) -> void:
 	_counted = _clock.total_game_hours

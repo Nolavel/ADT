@@ -138,7 +138,7 @@ func _seat_caption(seats: Seats) -> String:
 		return "BUS"
 	if seats.has_controls and owner_node is HoverBase:
 		return "HOVER"
-	return "SEAT"
+	return "SEAT" if seats.caption.is_empty() else seats.caption
 
 
 func _can_sit() -> bool:

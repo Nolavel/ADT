@@ -39,7 +39,8 @@ All signs of the city are four draw calls; the lights on the decks are borrowed 
 ## Order
 
 1. [x] Signs, shops, growth on the walls, boards that read the player, people at the windows.
-2. [ ] Shops one can go into or buy from, beginning with food and beds.
+2. [x] Shops one can buy from: food, tea, beds by the hour, baths, heat (`world/trade/`, `docs/architecture/needs.md`).
+   [ ] The other trades: work, the body, money.
 3. [ ] Works between the towers: sparks, fans, the noise of a shift.
 4. [ ] A crowd when the shift changes.
 5. [ ] A sound for a sign that has a bad contact, voices of the boards.

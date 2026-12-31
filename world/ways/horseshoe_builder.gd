@@ -20,6 +20,9 @@ const COLD: Color = Color("dcebff")
 const PALE: Color = Color("9db4c6")
 const DETAIL_RANGE: float = 1500.0
 
+## What stands in the halls and serves, once they are built.
+var halls: Array[GlareHall] = []
+
 var _plan: HorseshoePlan
 
 
@@ -42,6 +45,10 @@ func build(parent: Node3D) -> void:
 		_make_hall(hall, look)
 		for i in range(look, _plan.halls.size(), 2):
 			_put(root, body, hall, _plan.halls[i])
+			var serves := GlareHall.new(look as GlareHall.Look)
+			serves.transform = _plan.halls[i]
+			halls.append(serves)
+			root.add_child(serves)
 	var balcony := MassBuilder.new()
 	_make_balcony(balcony)
 	for place in _plan.balconies:
@@ -123,22 +130,29 @@ func _make_hall(made: MassBuilder, look: int) -> void:
 	made.lamp(Vector3(LONG - 3.0, 0.08, 1.2), Vector3(0.0, HIGH - 0.45, middle), WARM, 3.2)
 	if look == 0:
 		## Tables.
-		for i in 6:
-			var x := (i - 2.5) * 4.2
-			made.box(Vector3(1.5, 0.08, 1.0), Vector3(x, 0.8, middle + 0.9 * (i % 2)), Color("3a2f28"))
-			made.solid(Vector3(2.9, 0.95, 1.0), Vector3(x, 0.48, middle + 0.9 * (i % 2)))
-			made.box(Vector3(0.16, 0.8, 0.16), Vector3(x, 0.4, middle + 0.9 * (i % 2)), Color("3a2f28"))
+		for table in GlareHall.get_tables():
+			made.block(Vector3(1.4, 0.06, 1.0), table + Vector3.UP * (GlareHall.TABLE_TOP - 0.03), Color("3a2f28"))
+			made.block(Vector3(0.16, GlareHall.TABLE_TOP, 0.16), table + Vector3.UP * GlareHall.TABLE_TOP * 0.5, Color("3a2f28"))
+			made.box(Vector3(0.06, 0.14, 0.06), table + Vector3(0.1, GlareHall.TABLE_TOP + 0.07, 0.3), Color("cfe4ea"))
+			made.lamp(Vector3(0.24, 0.34, 0.24), table + Vector3.UP * (HIGH - 2.4), WARM, 4.0)
 			for side: float in [-1.0, 1.0]:
-				made.box(Vector3(0.55, 0.95, 0.55), Vector3(x + side * 1.2, 0.48, middle + 0.9 * (i % 2)), Color("8a4f3b"))
-				made.lamp(Vector3(0.24, 0.34, 0.24), Vector3(x, HIGH - 2.4, middle + 0.9 * (i % 2)), WARM, 4.0)
+				var chair := table + Vector3(side * GlareHall.CHAIR_FROM_TABLE, 0.0, 0.0)
+				made.box(Vector3(0.52, 0.1, 0.52), chair + Vector3.UP * (GlareHall.SEAT - 0.05), Color("8a4f3b"))
+				made.box(Vector3(0.1, GlareHall.SEAT, 0.1), chair + Vector3.UP * GlareHall.SEAT * 0.5, Color("3a2f28"))
+				made.block(Vector3(0.08, 0.62, 0.52), chair + Vector3(side * 0.3, GlareHall.SEAT + 0.24, 0.0), Color("8a4f3b"))
 	else:
 		## A long counter and what stands behind it.
 		made.block(Vector3(17.0, 1.1, 0.8), Vector3(-2.0, 0.6, middle - 0.4), Color("dfe4e8"))
 		made.box(Vector3(17.2, 0.08, 1.0), Vector3(-2.0, 1.18, middle - 0.4), Color("3a4652"))
-		for i in 11:
-			made.box(Vector3(1.1, 0.5 + 0.35 * ((i * 5) % 4), 0.4), Vector3((i - 5.0) * 2.1, 2.4, BACK + 0.6), [Color("39505f"), Color("7e6248"), Color("9fb0ba")][i % 3])
-		for side: float in [0.0, 1.0]:
-			made.block(Vector3(2.6, 0.9, 1.0), Vector3(8.6 + side * 2.4, 0.5, middle - 1.0 - side * 0.6), Color("8a4f3b"))
+		made.block(Vector3(20.0, 0.95, 0.5), Vector3(-2.0, 0.48, BACK + 0.6), Color("3a4652"))
+		for i in 26:
+			var tall := 0.22 + 0.14 * ((i * 5) % 4)
+			made.box(Vector3(0.16 + 0.14 * (i % 3), tall, 0.2), Vector3(-11.4 + i * 0.75, 0.95 + tall * 0.5, BACK + 0.6), [Color("39505f"), Color("b98a54"), Color("cfe4ea")][i % 3])
+		for sofa in GlareHall.SOFAS:
+			made.box(Vector3(2.4, GlareHall.SEAT, 0.9), sofa + Vector3(0.0, GlareHall.SEAT * 0.5, 0.0), Color("8a4f3b"))
+			made.block(Vector3(2.4, 1.05, 0.24), sofa + Vector3(0.0, 0.53, -0.5), Color("7a4433"))
+			for side: float in [-1.0, 0.0, 1.0]:
+				made.box(Vector3(0.14, 0.66, 0.9), sofa + Vector3(side * 1.2, 0.33, 0.0), Color("7a4433"))
 	## Glass all round, held by fins, and two ways in.
 	const BAY: float = LONG / 9.0
 	const TALL: float = HIGH - 0.5

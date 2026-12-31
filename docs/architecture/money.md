@@ -38,6 +38,8 @@ There are two kinds, and the difference is who remembers. What things cost is in
 | Car | 4, then 1 for every 500 m | no | no |
 | A bowl at a stall | 3, in the Manifold 6, in the Glare 12 | 1, below the clouds | With the cook on the floor one helps oneself: a theft, if anybody sees it |
 | A bed | 10 | no | One sleeps and owes it |
+| Out of a wall in the Manifold | tea 2, heat 2, an hour in a bed 3, a bath 4, a bowl 6 | no | no |
+| In a hall of the Glare | a cup 8, a quiet hour 12, dinner 18 | no | One is let up from the seat again |
 
 While something is owed nothing that reads eyes lets one pass, until there is enough for the
 debt and the price. Then it takes both.
