@@ -30,11 +30,11 @@ none of it above 2190 m or under 1110 m.
 - **Over the heads** rooms on brackets, balconies with washing, ducts, tin roofs, in heaps: there was no room left inside.
 - **From the air** big boards with pictures made of lines, thickest from 60 m under the decks to 105 m over them.
 - **Boards read who stands before them** (`docs/NPC_REACTIONS.md`, 7): half of those within 170 m show a bowl to the hungry, a bed to the
-  tired, a flame to the cold. At 6, 14 and 22 o'clock they all call the shift. Nobody explains it.
+  tired, a flame to the cold. At 6, 14 and 22 o'clock the same ones call the shift. Nobody explains it.
 - **People** stand before the windows, get talking, go on to a door.
 - The air by night is violet.
 
-One city block of it costs four draw calls for the signs; the lights on the decks are borrowed from the twenty the lamps have already.
+All signs of the city are four draw calls; the lights on the decks are borrowed from the twenty the lamps have already.
 
 ## Order
 
