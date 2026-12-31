@@ -102,7 +102,10 @@ func _on_slot_focused(_index: int, _slot_id: StringName) -> void:
 
 func _on_slot_fired(_index: int, slot_id: StringName) -> void:
 	match slot_id:
-		&"continue", &"new_game", &"load_game":
+		&"continue", &"load_game":
+			SaveSystem.continues = FileAccess.file_exists("%s/slot_0.json" % SaveSystem.SAVE_DIRECTORY)
+			get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+		&"new_game":
 			get_tree().change_scene_to_file(WORLD_SCENE_PATH)
 		&"settings":
 			_open_settings()

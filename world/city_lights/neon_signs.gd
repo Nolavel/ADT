@@ -55,6 +55,8 @@ const TEAR: float = 1.2
 var _stream_container: Node3D = null
 var _clock: GameClockSystem = null
 var _needs: NeedsComponent = null
+var _records: IrisRecords = null
+var _actor: StringName
 var _ways: WaySystem = null
 var _crowd: CrowdSystem = null
 var _counters: ShopCounters = null
@@ -75,6 +77,8 @@ func on_world_ready(context: WorldContext) -> void:
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
 	_counters = context.get_system(ShopCounters) as ShopCounters
 	_needs = context.player.get_node_or_null(^"NeedsComponent") as NeedsComponent
+	_records = context.get_system(IrisRecords) as IrisRecords
+	_actor = context.player.get_actor_id()
 	StreamingSystems.initialized.connect(_on_ring0_spawned)
 
 
@@ -113,6 +117,9 @@ func _choose() -> int:
 		if band > most:
 			most = band
 			worst = need
+	## Whoever has not got the price of a bowl is shown where it is earned.
+	if worst >= 0 and _records.get_credit(_actor) < IrisRecords.FARES.meal_high:
+		return Board.WORK
 	match worst:
 		NeedsComponent.Need.FOOD: return Board.BOWL
 		NeedsComponent.Need.SLEEP: return Board.BED

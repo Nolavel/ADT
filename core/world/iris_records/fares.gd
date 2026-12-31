@@ -46,3 +46,8 @@ class_name Fares
 ## The driver of a bus gets this for every passenger, of a train for every stop.
 @export var bus_driver: int = 1
 @export var train_driver: int = 2
+## An hour under a green sign of the Manifold. A double shift is eight of them, paid for at the end.
+@export var hour_of_hands: int = 3
+@export var hour_at_night: int = 5
+@export var hour_of_welding: int = 5
+@export var double_shift: int = 36
