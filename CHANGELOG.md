@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
+
+Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:
+- Added lazy `set_lamp_enabled()` / `toggle_lamp()` / `is_lamp_enabled()` on [`VotiveProjector`](core/components/votive_projector/votive_projector.gd) (`SpotLight3D` at the temple capsule, warm-pale diode tint `#f2e8d1`, restrained `light_energy = 1.65`, `13.5 m` soft cone, shadowless, plus a faint `0.95 m` additive optical cone; zero overhead on crowd NPCs, auto-extinguished on death in `go_dark()`).
+- Wired `[B]` (`toggle_votive_light`) in [`player.gd`](player/player.gd), added a `LIGHT` Tier-2 outer pill under `HANDS` in [`QuickWheel`](ui/quick_wheel/quick_wheel.gd), and added `[C]` / `[B]` entries to [`data/key_hints.tres`](data/key_hints.tres).
+
+> *На височную капсулу Вотива добавлен мягкий направленный луч света ([`VotiveProjector`](core/components/votive_projector/votive_projector.gd), тёпло-бледный диод без ослепляющей яркости, `13.5 м`, тонкий полупрозрачный конус от линзы, `0` нагрузки на NPC). Переключается по `[B]` или через колесо `[Tab] → HANDS → LIGHT`.*
+
 ## 2026-12-30 - Blackrock Hit Flash & Critical-HP Edge Vignette (`DamageVignette`)
 
 Added a torn-ink & muted-brick full-screen edge vignette ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd) `+ .uid`, [`damage_vignette.tscn`](ui/hud/damage_vignette/damage_vignette.tscn), [`damage_vignette.gdshader`](vfx/shaders/damage_vignette.gdshader), registered in [`WORLD_UI_SCENES`](world/world.gd)) driven purely by `HealthComponent.health_changed`:

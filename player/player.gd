@@ -398,6 +398,7 @@ func _ready() -> void:
 	_votive.set_auto_cycle(false)
 	_votive.set_screen_deployed(false, true)
 	InputSystems.ui_overlay_changed.connect(_on_ui_overlay_changed_for_votive)
+	InputSystems.votive_light_toggled.connect(_on_votive_light_toggled)
 	if navigation_component:
 		navigation_component.path_updated.connect(_on_path_updated)
 		navigation_component.destination_reached.connect(_on_destination_reached)
@@ -1152,6 +1153,15 @@ func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	if _votive.get_state() == VotiveProjector.State.DARK:
 		_votive.go_idle()
 	_votive.set_screen_deployed(has_overlay)
+
+
+func _on_votive_light_toggled() -> void:
+	if _votive == null or _is_dead or PlayerState.mode == PlayerState.Mode.MENU:
+		return
+	if InputSystems.has_ui_overlay():
+		return
+	_votive.toggle_lamp()
+	SoundSystems.play(&"menu_tick")
 
 
 ## Comic layer handlers. Each is one edge; none of them reads a state per

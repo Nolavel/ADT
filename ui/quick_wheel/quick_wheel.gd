@@ -384,6 +384,13 @@ func _rebuild_sectors() -> void:
 			"action": func() -> void:
 				PlayerState.set_stance(PlayerState.Stance.COMBAT),
 		},
+		{
+			"label": "LIGHT",
+			"hub_main": "LIGHT",
+			"hub_sub": "VOTIVE TEMPLE BEAM [B]",
+			"action": func() -> void:
+				InputSystems.votive_light_toggled.emit(),
+		},
 	]
 	_sectors.append({
 		"id": &"hands",

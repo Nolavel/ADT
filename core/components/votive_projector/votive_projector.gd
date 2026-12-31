@@ -86,6 +86,9 @@ var _beam_mesh: MeshInstance3D = null
 var _temple_root: Node3D = null
 var _lens_mesh: MeshInstance3D = null
 var _deploy_tween: Tween = null
+var _lamp_light: SpotLight3D = null
+var _lamp_cone: MeshInstance3D = null
+var _lamp_enabled: bool = false
 
 
 func _ready() -> void:
@@ -141,6 +144,80 @@ func set_screen_deployed(deployed: bool, instant: bool = false) -> void:
 	_deploy_tween.tween_method(_set_manual_deploy, _manual_deploy, target, dur)
 
 
+## Toggles the restrained practical light beam emitted directly from the right-
+## temple Votive capsule. Lazily allocated only on callers that use it (player),
+## adding zero lights or meshes to crowd NPCs.
+func set_lamp_enabled(enabled: bool) -> void:
+	if not _available:
+		return
+	_lamp_enabled = enabled
+	if enabled:
+		_ensure_lamp()
+	if _lamp_light != null:
+		_lamp_light.visible = enabled
+	if _lamp_cone != null:
+		_lamp_cone.visible = enabled
+
+
+func toggle_lamp() -> bool:
+	set_lamp_enabled(not _lamp_enabled)
+	return _lamp_enabled
+
+
+func is_lamp_enabled() -> bool:
+	return _lamp_enabled
+
+
+func _ensure_lamp() -> void:
+	if _lamp_light != null:
+		return
+	var temple_rel: Vector3 = temple_local_offset - bone_local_offset
+	var origin: Vector3 = temple_rel + Vector3(-0.004, 0.0, 0.008)
+
+	# Restrained practical alley light: warm-pale diode tint, soft feathered cone,
+	# shadowless so it stays cheap and never flickers against the hood/head.
+	_lamp_light = SpotLight3D.new()
+	_lamp_light.name = "VotiveLamp"
+	_lamp_light.position = origin
+	_lamp_light.rotation_degrees = Vector3(-5.0, 180.0, 0.0)
+	_lamp_light.light_color = Color(0.95, 0.91, 0.82)
+	_lamp_light.light_energy = 1.65
+	_lamp_light.light_specular = 0.25
+	_lamp_light.spot_range = 13.5
+	_lamp_light.spot_attenuation = 1.4
+	_lamp_light.spot_angle = 32.0
+	_lamp_light.spot_angle_attenuation = 1.8
+	_lamp_light.shadow_enabled = false
+	_lamp_light.visible = false
+	add_child(_lamp_light)
+
+	# Subtle 0.95 m optical cone radiating gently from the temple capsule lens.
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.003
+	cone.bottom_radius = 0.24
+	cone.height = 0.95
+	cone.radial_segments = 16
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var cone_mat := StandardMaterial3D.new()
+	cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cone_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cone_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	cone_mat.albedo_color = Color(0.86, 0.84, 0.74, 0.085)
+	_lamp_cone = MeshInstance3D.new()
+	_lamp_cone.name = "VotiveLampCone"
+	_lamp_cone.mesh = cone
+	_lamp_cone.material_override = cone_mat
+	_lamp_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp_cone.position = Vector3(0.0, 0.0, -0.475)
+	_lamp_cone.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_lamp_cone.visible = false
+	_lamp_light.add_child(_lamp_cone)
+
+
 ## Called once per physics frame by owning body. No-op outside TRANSMITTING.
 func update_projection(delta: float) -> void:
 	if not _available or _state != State.TRANSMITTING:
@@ -173,6 +250,7 @@ func go_dark() -> void:
 		return
 	_state = State.DARK
 	_transmit_timer = 0.0
+	set_lamp_enabled(false)
 	_apply_dark_visual()
 
 
