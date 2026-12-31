@@ -191,29 +191,26 @@ func _ensure_lamp() -> void:
 	_lamp_light.visible = false
 	add_child(_lamp_light)
 
-	# Subtle 0.95 m optical cone radiating gently from the temple capsule lens.
+	# Subtle 0.72 m feathered volumetric optical mist cone radiating from the temple lens.
 	var cone := CylinderMesh.new()
-	cone.top_radius = 0.003
-	cone.bottom_radius = 0.24
-	cone.height = 0.95
-	cone.radial_segments = 16
+	cone.top_radius = 0.004
+	cone.bottom_radius = 0.19
+	cone.height = 0.72
+	cone.radial_segments = 24
 	cone.rings = 1
 	cone.cap_top = false
 	cone.cap_bottom = false
-	var cone_mat := StandardMaterial3D.new()
-	cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cone_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cone_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	cone_mat.albedo_color = Color(0.86, 0.84, 0.74, 0.085)
+	var cone_mat := ShaderMaterial.new()
+	cone_mat.shader = load("res://vfx/shaders/votive_lamp_beam.gdshader") as Shader
+	cone_mat.set_shader_parameter(&"beam_color", Color(0.95, 0.90, 0.78, 1.0))
+	cone_mat.set_shader_parameter(&"intensity", 0.15)
 	_lamp_cone = MeshInstance3D.new()
 	_lamp_cone.name = "VotiveLampCone"
 	_lamp_cone.mesh = cone
 	_lamp_cone.material_override = cone_mat
 	_lamp_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_lamp_cone.position = Vector3(0.0, 0.0, -0.475)
-	_lamp_cone.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_lamp_cone.position = Vector3(0.0, 0.0, -0.36)
+	_lamp_cone.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	_lamp_cone.visible = false
 	_lamp_light.add_child(_lamp_cone)
 
