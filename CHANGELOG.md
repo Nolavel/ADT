@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 - The Chutes: Houses Pressed Between Two Towers (`tools/street_kit/chutes.py`)
+
+First gap of the western four (`docs/tower_feet_plan.md`), a rough draft: a street of 106 m, a lane behind it, 15 houses in three rows nailed to `cty_021` and
+`cty_020`, and between them the yard where both towers throw their scrap down chutes. Barrels with a fire in them, people round them. Both ends come out on Panama
+Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air of all streets by night is now smoke over sodium instead of blue
+(`StreetAir.NIGHT`), as the rest of Doggerland since the three strata.
+
+*Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
+
 ## 2026-12-31 - Three Strata One Can Tell Apart, a First Draft (`docs/three_strata_plan.md`)
 
 Towers wear what their height in the world says (`tower_facade.gdshader`, `dressed()`): sooty mended concrete below 1000 m, painted works to 2500 m, white

@@ -13,7 +13,7 @@ TOWERS = ((8.4, 60.4), (52.7, 104.7))   # and from where to where they stand the
 LANE, BACK, FRONT, STREET = -5.4, -3.0, 2.6, 7.2   # front of the west row; back and front of the middle row; front of the east row
 YARD = (46.0, 62.4)
 # The cutting from Panama Circle: where it leaves the square, and the middle of the ring.
-MOUTH, RING, HALF = Vector((-4.5, 8.0, 0)), Vector((-19.5, 31.7, 0)), 2.7
+MOUTH, RING, HALF = Vector((-4.5, 8.0, 0)), Vector((-11.6, 36.0, 0)), 2.7
 SQUARE = (-8.0, 0.0, 0.0, 11.0)
 
 
@@ -36,7 +36,7 @@ def ground_open(*points): return [tuple((L @ Vector((x, y, 0)))[:2]) for x, y in
 
 
 OPEN = [ground_open((-.4, WEST - .5), (LONG + .4, WEST - .5), (LONG + .4, EAST + .6), (-.4, EAST + .6)), ground_open((-8.4, -.4), (-.4, -.4), (-.4, 11.4), (-8.4, 11.4)),
-    ground_open(*(tuple(beside(t, y)[:2]) for t, y in ((0, -HALF - .4), (CUT - 5.0, -HALF - .4), (CUT - 5.0, HALF + .4), (0, HALF + .4))))]
+    ground_open(*(tuple(beside(t, y)[:2]) for t, y in ((0, -HALF - .4), (CUT - .1, -HALF - .4), (CUT - .1, HALF + .4), (0, HALF + .4))))]
 LIT = ('ground_0', 'ground_1', 'yard_floor', 'cutting')
 SHAFT = (L @ Vector((44, -2, 46)), L @ Vector((54.5, -8.5, 1))); SHAFTS = [(SHAFT[0], SHAFT[1], 1.2, 7.5)]
 AIRS = [(tuple(L @ Vector((-4, EAST, -2))), tuple(L @ Vector((LONG, WEST, 20))))]; AIRS = [(tuple(min(a, b) for a, b in zip(*AIRS[0])), tuple(max(a, b) for a, b in zip(*AIRS[0])))]
@@ -71,8 +71,8 @@ def build(k):
     floor(k); cutting(k); south_end(k); yard(k, random.Random(5)); overhead(k, r)
     for name, (at, bays, wide, floors, deep, seed, more) in HOUSES.items():
         kit.GROUP = name; more = dict(more)
-        if name[:3] == 'mid': more = dict(arcade=1.6, ground=3.5, room=1.2, back=True, sides=(0, 0), **more)
-        if name[:4] == 'east': more = dict(arcade=2.4, ground=4.0, room=1.4, **more)
+        if name[:3] == 'mid': more = dict(arcade=3.0, ground=3.5, room=1.5, back=True, sides=(0, 0), **more)
+        if name[:4] == 'east': more = dict(arcade=3.0, ground=4.0, room=1.7, **more)
         k.house(at, bays, wide, floors, deep, seed, name=name, lit=.5, pods=.36, cages=.34, cells=1, **more)
         if name in ('west_2', 'west_3'): # their backs look down the slope
             p = Part(name); q = at @ place(bays * wide, -deep, 0, PI); w = random.Random(seed)
@@ -102,8 +102,8 @@ def cutting(k):
     """From Panama Circle, level through the hill: one goes in between two walls and comes out between two towers."""
     kit.GROUP = 'cutting'; g = Part('cutting'); r = random.Random(3); x0, y0, x1, y1 = SQUARE; at = lambda v: tuple((L @ Vector((v[0], v[1], 0)))[:2]); end = CUT - 4.6
     g.box(x0, y0, -.4, x1, y1, -.006, k.paving, L); k.floor_at('stone', x0, y0, x1, y1, 0, L)
-    low = high(RING.x, RING.y) + .02; a, b = L @ (MOUTH + Vector((0, 0, -.01))), L @ (RING + Vector((0, 0, low))); d = b - a; M = Matrix.Translation(a) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z') @ Matrix.Rotation(-math.asin(d.z / d.length), 4, 'Y')
-    g.box(1.2, -HALF, -.4, d.length, HALF, 0, k.paving, M); kit.FLIGHTS.append(('stone', a, b, 2 * HALF)); [k.gutter(g, 3.0, end - .4, e * (HALF - .4), M, wide=.36) for e in (-1, 1)]
+    low = high(RING.x, RING.y) + .06; a, b = L @ (MOUTH + Vector((0, 0, -.01))), L @ (RING + Vector((0, 0, low))); d = b - a; M = Matrix.Translation(a) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z') @ Matrix.Rotation(-math.asin(d.z / d.length), 4, 'Y')
+    g.box(1.2, -HALF, -.4, d.length, HALF, 0, k.paving, M); kit.FLIGHTS.append(('stone', a, b, 2 * HALF - .7)); [k.gutter(g, 3.0, end - .4, e * (HALF - .4), M, wide=.36) for e in (-1, 1)]
     left = (x0 - MOUTH.x - ASIDE.x * HALF) / AHEAD.x; right = (y1 - MOUTH.y + ASIDE.y * HALF) / AHEAD.y
     for p, q in (((x1, y0), (x0, y0)), ((x0, y0), (x0, beside(left, HALF).y)), (beside(left, HALF), beside(end, HALF)), (beside(end, -HALF), beside(right, -HALF)), ((beside(right, -HALF).x, y1), (x1, y1))): k.retain(g, at(p), at(q), slope, foot=-.4)
     # the gate, read from both sides
@@ -128,6 +128,10 @@ def south_end(k):
 
 # Where they stand on the map: beside the way over the snow, not in it.
 LAMPS_ON_SNOW = ((-322.0, 361.6), (-296.0, 366.0), (-268.0, 363.0), (-246.0, 346.5))
+
+
+# Barrels with a fire in them: along the street, across it.
+FIRES = ((61.4, 9.4), (44.0, -9.8), (98.6, -7.4), (2.0, -9.6))
 
 
 def heap(k, p, x, y, wide, tall, r, n):
@@ -171,6 +175,19 @@ def yard(k, r):
     c = Part('hanging'); [c.box(X + a, -7.7 + b, 5.7 - h, X + a + .4, -7.7 + b + .3, 5.7, r.choice(k.tin + k.pipe), L) for a, b, h in ((-.7, -.4, .5), (-.2, .1, .8), (.3, -.5, .4), (.1, .3, .3))]; c.done()
     for x, y in ((X, -3.6), (X, 5.2)): p.tube([(x, y, 9.4), (x, y, 8.4)], .03, k.dark, L, 5); p.tube([(x, y, 8.4), (x, y, 8.0)], .34, k.iron, L, 12); p.tube([(x, y, 8.0), (x, y, 7.95)], .28, k.lamp, L, 12); k.lamp_at('street', L @ place(x, y, 7.8), 1100, (1.0, .68, .36), .25)
     p.done()
+    # what has been gone through stands pressed and tied, higher than a man
+    kit.GROUP = 'bales'; b = Part('bales')
+    for x, y, n, m in ((47.4, -12.4, 3, 3), (47.4, 12.3, 2, 3), (61.3, 12.3, 1, 4), (60.6, -6.6, 1, 3), (49.2, 12.3, 1, 2)):
+        for i in range(n):
+            for j in range(m - (i % 2)): q = L @ place(x + i * 1.32 + r.uniform(-.05, .05), y, j * 1.02, r.uniform(-.06, .06)); b.box(-.62, -.5, 0, .62, .5, 1.0, r.choice(k.tin + k.pipe + [k.rust]), q); [b.box(e - .03, -.52, 0, e + .03, .52, 1.02, k.dark, q) for e in (-.3, .3)]
+        k.wall_at(x - .7, y - .55, 0, x - .62 + n * 1.32, y + .55, m * 1.0, L)
+    b.done()
+    # and it is cold: whoever waits stands round a barrel
+    kit.GROUP = 'fires'; f = Part('fires'); k.ember = getattr(k, 'ember', None) or glow('ember', (1.0, .34, .06), 9.0, uneven=.5)
+    for x, y in FIRES:
+        f.tube([(x, y, 0), (x, y, .88)], .31, k.rust, L, 14, .3, k.iron); f.tube([(x, y, .80), (x, y, .90)], .26, k.ember, L, 12); [f.box(x + .33 * math.cos(a) - .06, y + .33 * math.sin(a) - .06, .30, x + .33 * math.cos(a) + .06, y + .33 * math.sin(a) + .06, .42, k.ember, L) for a in (.4, 1.9, 3.5, 5.1)]
+        k.wall_at(x - .3, y - .3, 0, x + .3, y + .3, .95, L); k.lamp_at('door', L @ place(x, y, 1.25), 210, (1.0, .46, .16), .3); k.steam_at(x, y, .9, 1.5, 3.0, 1, L); k.hum_at('pump', x, y, .8, .55, L)
+    f.done()
     # the table under its roof of tin: one stands at it on both sides
     kit.GROUP = 'table'; t = Part('table'); a, b, y0, y1 = 49.6, 55.4, -1.7, -.1
     t.box(a, y0, .82, b, y1, .92, k.tin[3], L); [t.box(x, y, 0, x + .1, y + .1, .82, k.rust, L) for x in (a, (a + b) / 2, b - .1) for y in (y0, y1 - .1)]; k.wall_at(a, y0, 0, b, y1, 1.0, L); t.box(a, y0, .92, b, y0 + .05, 1.06, k.rust, L)
@@ -196,9 +213,10 @@ def overhead(k, r):
 
 def people(k):
     D = math.radians
-    for x, y, a in ((50.6, .5, -90), (53.0, .5, -90), (52.0, -2.3, 90), (54.6, -2.3, 90), (57.2, -5.0, 200), (48.6, 9.4, -60)): k.spot('post', x, y, 0, D(a), L)
-    for x, y, a in ((8.4, 8.5, 200), (22.0, 8.6, 170), (30.4, 1.6, 20), (41.6, 8.8, 190), (60.6, 9.0, 220), (66.0, 8.7, 180), (74.4, 1.5, -10), (89.0, 8.6, 200), (100.0, 8.9, 150), (2.6, -7.0, 30), (43.4, -8.0, 0), (97.6, -8.0, 90), (-6.6, 3.0, 20)): k.spot('haunt', x, y, .12 if 6.8 < y < 10 and not 46 < x < 62 or 0 < y < 2.4 else 0, D(a), L)
-    for x, y, z, w, h, warm in ((30.5, 7.4, 0, 3.0, 4.4, 1), (12.0, FRONT + .4, 0, 3.0, 4.6, 0), (39.0, BACK - .4, 0, 2.6, 4.0, 0), (70.0, FRONT + .4, 0, 3.2, 5.0, 0), (84.0, BACK - .4, 0, 2.6, 4.0, 0), (53.6, -9.4, 3.0, 4.2, 5.0, 0)): k.steam_at(x, y, z, w, h, warm, L)
+    for x, y, a in ((50.6, .6, 180), (53.0, .6, 175), (52.0, -2.4, 5), (54.6, -2.4, -10), (57.6, -5.2, 160), (48.6, 9.4, -60)): k.spot('post', x, y, 0, D(a), L)
+    for x, y, a in ((8.4, 8.5, 200), (22.0, 8.6, 170), (30.4, 1.6, 20), (41.6, 8.8, 190), (66.0, 8.7, 180), (74.4, 1.5, -10), (89.0, 8.6, 200), (100.0, 8.9, 150), (-6.6, 3.0, 20)): k.spot('haunt', x, y, .12 if 6.8 < y < 10 and not 46 < x < 62 or 0 < y < 2.4 else 0, D(a), L)
+    for x, y in FIRES: [k.spot('post' if i else 'haunt', x + 1.05 * math.cos(a), y + 1.05 * math.sin(a), 0, a + PI / 2, L) for i, a in enumerate((2.6, 3.9) if y > 0 else (.6, 2.0))]
+    for x, y, z, w, h, warm in ((28.2, 7.4, 0, 2.4, 4.4, 1), (12.0, FRONT + .4, 0, 3.0, 4.6, 0), (39.0, BACK - .4, 0, 2.6, 4.0, 0), (70.0, FRONT + .4, 0, 3.2, 5.0, 0), (89.0, BACK - .4, 0, 2.6, 4.0, 0), (53.6, -9.4, 3.0, 4.2, 5.0, 0)): k.steam_at(x, y, z, w, h, warm, L)
     for what, x, y, z, pitch in (('vent', 17, -11.5, 13, .8), ('pump', 40, -3.4, 2.4, 1.05), ('vent', 82, 11.5, 12, .9), ('pump', 56.6, -7.7, 10.6, .8)): k.hum_at(what, x, y, z, pitch, L)
 
 

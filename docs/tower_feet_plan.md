@@ -1,11 +1,12 @@
 # The feet of the towers: dense low building against them
 
-Status: **a scheme. Nothing of it is built, and nothing is until Stan has said which place comes first.** Stan asked for houses that
-press against the skyscrapers. Today a tower stands in bare snow.
+Status: **the first gap of the first place stands as a draft, the Chutes** (`tools/street_kit/chutes.py`, `chutes_table.gd`). The rest
+is a scheme and waits. Stan asked for houses that press against the skyscrapers; everywhere else a tower still stands in bare snow.
 
 ![Map](concepts/island_streets/feet_map.jpg)
 ![Six sections](concepts/island_streets/feet_cuts.jpg)
 ![The first place](concepts/island_streets/feet_first.jpg)
+![The Chutes in the game](concepts/island_streets/feet_built.jpg)
 
 ## Why anybody lives there
 
@@ -37,7 +38,9 @@ A tower throws things down: warmth, water, scrap, work. Whoever lives at its foo
 
 ## Order
 
-1. One gap of the western four, 27 m between `cty_021` and `cty_020`, as a rough draft.
+1. [x] One gap of the western four, 27 m between `cty_021` and `cty_020`, as a rough draft: **the Chutes**. The two towers stand askew and
+   face each other for 8 m only. There lies the yard: two chutes, two heaps, a beam wedged between the walls, a table where it is all gone through.
+   North of it a wall is in the west, south of it in the east. Street 106 m, level at 112 m, a lane of 2.4 m behind the middle row.
 2. Stan walks it, and the frame is measured on his laptop.
 3. The whole street of the four, 520 m, both ends on Panama Circle, ground from 102 to 119 m.
 4. The other five, one at a time.
