@@ -97,6 +97,13 @@ float highness(float altitude) {
 	return smoothstep(500.0, 2800.0, altitude);
 }
 
+/// How much of a height belongs to the Manifold and to the Glare; what is left is Doggerland. The same numbers
+/// as WorldSystems.STRATUM_*_TOP: the soot ends where the smog does.
+vec2 stratum(float altitude) {
+	return vec2(smoothstep(960.0, 1060.0, altitude) * (1.0 - smoothstep(2440.0, 2540.0, altitude)),
+			smoothstep(2440.0, 2540.0, altitude));
+}
+
 /// Up close a window is a room: brighter under the ceiling lamp, a bar down the
 /// middle, and in every third the blind is half down. `at` is 0..1 in the pane.
 float room(vec2 at, vec2 pixel, float blind) {
@@ -172,6 +179,46 @@ float wear_noise(vec2 p) {
 	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
 	return mix(mix(hash(cell, seed), hash(cell + vec2(1,0), seed), f.x),
 			mix(hash(cell + vec2(0,1), seed), hash(cell + vec2(1,1), seed), f.x), f.y);
+}
+
+/// THREE AGES. The city grew upwards, and whoever could moved out of the smoke: the bottom is the oldest and
+/// has been mended ever since, the middle is a works, the top was built last and is washed.
+vec3 dressed(vec3 day, vec2 at, float altitude, vec2 up, inout float has_windows, inout float rough) {
+	float grey = dot(day, vec3(0.30, 0.59, 0.11));
+	vec2 px = max(fwidth(at), vec2(0.001));
+	float near = 1.0 - smoothstep(0.4, 2.2, max(px.x, px.y));
+
+	// Doggerland: raw concrete under soot. It hangs in long tongues from the line the smog stands at, and what
+	// fell off has been closed with whatever there was.
+	float tongue = wear_noise(vec2(at.x * 0.16, altitude * 0.006));
+	float soot = smoothstep(120.0, 980.0, altitude + (tongue - 0.5) * 420.0);
+	vec3 low = mix(vec3(0.150, 0.130, 0.102), vec3(0.040, 0.034, 0.029), soot) * (0.55 + grey * 3.2);
+	vec2 patch_at = floor(vec2(at.x / BAY, at.y / (STOREY * 1.0)));
+	float mended = step(0.86 - 0.10 * tongue, hash(patch_at, seed)) * step(altitude, 940.0);
+	float kind = hash(patch_at + 31.0, seed);
+	vec3 sheet = kind < 0.4 ? vec3(0.150, 0.062, 0.032) : kind < 0.65 ? vec3(0.070, 0.105, 0.098) : kind < 0.85 ? vec3(0.165, 0.118, 0.055) : vec3(0.120, 0.122, 0.116);
+	float ribs = mix(1.0, 0.72 + 0.28 * step(0.5, fract(at.x * 3.0)), near);
+	low = mix(low, sheet * ribs * (0.6 + 0.6 * tongue), mended * 0.85);
+	has_windows *= 1.0 - mended * (1.0 - up.x - up.y);
+
+	// Manifold: painted steel. Every works has a colour of its own, in broad bands one can name from afar.
+	float band = floor(altitude / 124.0);
+	float coat = hash(vec2(band, 5.0), tower);
+	vec3 works = family == 0.0 ? vec3(0.090, 0.215, 0.235) : family == 1.0 ? vec3(0.350, 0.125, 0.048) : vec3(0.410, 0.255, 0.075);
+	vec3 mid = mix(vec3(0.150, 0.178, 0.195), works, step(0.52, coat) * 0.85) * (0.42 + grey * 4.2);
+	float line = 1.0 - smoothstep(2.4, 2.8 + px.y, abs(mod(altitude, 124.0) - 3.0));
+	mid = mix(mid, vec3(0.52, 0.40, 0.13), line * 0.75);
+
+	// Glare: white panels eight metres wide, thin joints, glass that is only sky.
+	vec2 panel = abs(fract(vec2(at.x / 8.0, at.y / 12.0) + 0.5) - 0.5) * vec2(8.0, 12.0);
+	float joint = (1.0 - smoothstep(0.05, 0.10 + max(px.x, px.y), min(panel.x, panel.y))) * near;
+	vec3 white = vec3(0.80, 0.82, 0.84) * mix(0.80, 1.0, smoothstep(0.04, 0.16, grey));
+	white = mix(white, vec3(0.36, 0.48, 0.60), (1.0 - smoothstep(0.045, 0.085, grey)) * 0.72);
+	white *= 1.0 - joint * 0.30;
+	// What comes up through the clouds has left a rim on its feet.
+	white *= mix(vec3(0.72, 0.68, 0.60), vec3(1.0), smoothstep(2470.0, 2640.0, altitude + (tongue - 0.5) * 160.0));
+	rough = mix(mix(max(rough, 0.90), rough, up.x), min(rough, 0.55), up.y);
+	return low * (1.0 - up.x - up.y) + mid * up.x + white * up.y;
 }
 
 void vertex() {
@@ -398,7 +445,13 @@ void fragment() {
 	} else if (face == FACE_UNDERSIDE || face >= FACE_PORTAL) {
 		day *= 0.54;
 	}
-	ALBEDO = mix(day, night_wall, dusk * 0.88);
+	float altitude = foot + UV.y;
+	vec2 up = stratum(altitude);
+	if (!show_streaming && face != FACE_PILING && face != FACE_DIFFUSER) {
+		day = dressed(day, UV, altitude, up, emission_mask, rough);
+	}
+	// White stays white under the moon.
+	ALBEDO = mix(day, mix(night_wall, vec3(0.42, 0.46, 0.54), up.y), dusk * mix(0.88, 0.62, up.y));
 	ROUGHNESS = rough;
 	EMISSION = navigation;
 
