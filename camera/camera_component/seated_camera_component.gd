@@ -32,8 +32,12 @@ enum View { EYES, ACROSS, OUTSIDE }
 
 @export_group("Outside")
 ## How fast the view swings round after the vehicle.
-@export var outside_turn_rate: float = 4.5
-@export var outside_fov_kick: float = 12.0
+@export var outside_turn_rate: float = 3.6
+@export var outside_fov_kick: float = 16.0
+## At full pace it falls back by this part of its distance.
+@export var outside_falls_back: float = 0.28
+## How much of the lean of what one drives the view takes part in, from outside and from the seat.
+@export var leans_with: Vector2 = Vector2(0.24, 0.45)
 
 @export_group("Going over")
 @export var blend_time: float = 0.55
@@ -115,10 +119,18 @@ func _show_votive(is_shown: bool) -> void:
 	(target.get_node(^"Rig") as PersonRig).votive.visible = is_shown
 
 
+## Radians to the left what one drives leans just now, nobody else's lean.
+func _get_lean() -> float:
+	var seats := Sitting.of(target).seats
+	var vehicle := seats.get_parent() as Node3D
+	return asin(clampf(vehicle.global_basis.x.y, -1.0, 1.0)) if seats.has_controls and vehicle != null else 0.0
+
+
 ## The camera in the seat's space, -Z along the look of whoever sits.
 func _get_view() -> Transform3D:
 	if _view == View.EYES:
-		return Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
+		var roll := Basis(Vector3.BACK, _get_lean() * leans_with.y)
+		return Transform3D(roll * Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
 	var face := Vector3(0.0, across_height, -0.1)
 	var at := face + _get_way_across(_side) * _get_room_across(_side)
 	return Transform3D(Basis.looking_at(face - at, Vector3.UP), at)
@@ -144,13 +156,14 @@ func _get_outside(sitting: Sitting) -> Transform3D:
 	query.shape = probe
 	query.collision_mask = CollisionLayers.CAMERA_OCCLUSION
 	query.transform = Transform3D(Basis.IDENTITY, pivot)
-	query.motion = back * seats.outside.x
+	var away := seats.outside.x * (1.0 + outside_falls_back * seats.pace)
+	query.motion = back * away
 	var vehicle := seats.get_parent() as CollisionObject3D
 	if vehicle != null:
 		query.exclude = [vehicle.get_rid()]
 	var room: float = camera.get_world_3d().direct_space_state.cast_motion(query)[0]
-	var at := pivot + back * maxf(seats.outside.x * room, 1.0)
-	return Transform3D(Basis.looking_at(pivot - at, Vector3.UP), at)
+	var at := pivot + back * maxf(away * room, 1.0)
+	return Transform3D(Basis.looking_at(pivot - at, Vector3.UP) * Basis(Vector3.BACK, _get_lean() * leans_with.x), at)
 
 
 ## Nobody has touched the mouse for a while and it goes: look ahead again.

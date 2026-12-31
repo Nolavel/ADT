@@ -22,6 +22,33 @@ Replaced the 2D torn-ink `InventorySheet` table with a live-street 3D diegetic s
 
 > *Инвентарь `[I]` теперь диегетический: сверху 3D-голограмма Вотива из височной капсулы (кредит, вес, состояние), снизу реальные 3D-предметы рядом с героем; наведённый предмет выдвигается, под ним одна бирка с действиями `[LMB]` / `[R] DROP`. Доводка компоновки — следующим проходом.*
 
+## 2026-12-31 — The car one flies has weight
+
+`HoverDrive` learnt to slide: in the air the nose of a `HoverCar` goes round first and the body follows,
+quicker when slow and on the brakes, leaning up to 45 degrees by the bend it is in. 0 to 50 m/s in 2.9 s
+(3.6 before), back in 1.6 s and 41 m (2.7 s, 68 m). The camera falls back at speed and leans along,
+`HoverTrail` draws the light of the two engines. The bus, the traffic, cruisers and drones fly as before.
+
+*Ховер ожил: резче берёт и тормозит, ложится в поворот до 45°, скользит при развороте и оставляет два световых следа.*
+
+## 2026-12-31 - Cold and Warmth in Doggerland (`Warmth`, `Brazier`, `BreathSystem`, `RoofSmoke`)
+
+A third need, warmth (`NeedsComponent`): only Doggerland is cold, the body says so after five hours of the city, a fire takes it back ten times as fast, a
+hot meal and a night help too. Barrels with a fire stand in Lower Doggerland, West Shore and the Chutes, with people round them (`QuarterPlanner.add_fire()`).
+Everybody near breathes vapour, the player as well, and every other tower that ends below the smog smokes. Two MultiMeshes, a crackle made by the sound kit.
+`docs/architecture/needs.md`, Warmth.
+
+*В Доггерленде холодно: у всех пар изо рта, люди греются у бочек с огнём, с крыш дымит. Игрок мёрзнет, у огня отогревается.*
+
+## 2026-12-31 - The Chutes: Houses Pressed Between Two Towers (`tools/street_kit/chutes.py`)
+
+First gap of the western four (`docs/tower_feet_plan.md`), a rough draft: a street of 106 m, a lane behind it, 15 houses in three rows nailed to `cty_021` and
+`cty_020`, and between them the yard where both towers throw their scrap down chutes. Barrels with a fire in them, people round them. Both ends come out on Panama
+Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air of all streets by night is now smoke over sodium instead of blue
+(`StreetAir.NIGHT`), as the rest of Doggerland since the three strata.
+
+*Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
+
 ## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
 
 Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:
@@ -63,6 +90,14 @@ thick now. Each stratum has a look by day **and by night** (`tools/lut_kit/make_
 Railings, doors and floors of the decks follow (`DeckBuilder.Paint`, `way.gdshader`). No new mesh or texture. The plan holds the history behind it and what is next.
 
 *Три района читаются с первого взгляда: внизу копоть и натрий, в середине крашеная сталь, наверху белизна. Между ними смог и облака, цветокоррекция своя в любой час.*
+
+## 2026-12-31 - Scheme: Dense Low Building at the Feet of the Towers (`docs/tower_feet_plan.md`)
+
+Docs only, nothing in the game changes. Every tower on land (117) sorted by the ground at its feet and the street near it: 41 can carry low houses against
+their walls, in four kinds. Six places are proposed, each with one trade, the western four (`cty_020` to `cty_023`) first. Three sheets in
+`docs/concepts/island_streets/feet_*.jpg`; the volumes come from `tools/street_kit/sketch_feet.py`.
+
+*Схема тесной застройки у подножий башен: карта, разрезы, эскиз первого места. В игре ничего не построено, ждёт слова Stan.*
 
 ## 2026-12-30 - Physical Item Drop (`InventorySheet` + `InteractableObject.spawn_dropped`)
 

@@ -588,7 +588,7 @@ func _lay_fog() -> void:
 ## whole table is worked out anew.
 func _grade() -> void:
 	const STEPS: float = 5.0
-	const MOST: float = 0.9
+	const MOST: float = 0.5
 	if _lut_bank == null or _grading.is_empty():
 		return
 	var street := roundf(_air_share * _fog_night * STEPS) / STEPS * MOST

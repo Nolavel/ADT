@@ -119,6 +119,14 @@ func add_prop(kind: StringName, at: Vector3, yaw: float = 0.0) -> void:
 		_add_lamp(frame * (at + Vector3.UP * 2.6))
 
 
+## A barrel with a fire in it, and places round it for whoever is cold: which way from it, degrees.
+func add_fire(at: Vector3, around: Array = [20.0, 140.0, 260.0]) -> void:
+	const AWAY: float = 1.05
+	add_prop(&"brazier", at)
+	for yaw: float in around:
+		add_haunt(at + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 0.0, AWAY), yaw + 180.0)
+
+
 ## Somebody hangs about there and looks along +Z of it.
 func add_haunt(at: Vector3, yaw: float) -> void:
 	plan.haunts.append(_place(at, yaw))

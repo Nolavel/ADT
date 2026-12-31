@@ -52,6 +52,7 @@ static func _lay_west_side(to: QuarterPlanner) -> void:
 	to.add_row(&"pipe_bridge", PUMP_YARD + 4.9, [[-21.5, 10.2, 90], [-23.7, 10.2, 90]])
 	to.add_row(&"drain_channel", PUMP_YARD, [[-14.3, 16.5, 0], [-14.3, 20.5, 0], [-14.3, 24.0, 0]])
 	to.add_row(&"lantern_bollard", PUMP_YARD, [[-8.6, 13.0, 0], [-8.6, 25.6, 0]])
+	to.add_fire(Vector3(-9.3, PUMP_YARD, 23.4), [200.0, 270.0, 330.0])
 	to.add_row(&"haunt", PUMP_YARD, [[-8.7, 20.4, 90], [-11.6, 25.5, 10]])
 
 

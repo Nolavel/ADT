@@ -60,6 +60,8 @@ func _build(plan: QuarterPlan) -> void:
 			things[kind] = [] as Array[Transform3D]
 		things[kind].append(plan.props[i])
 		_put_down(kind, plan.props[i])
+	## A fire is all of it in Brazier.
+	things.erase("brazier")
 	for kind in things:
 		DoggerlandKits.lay_out(kind, things[kind], self)
 	if not plan.stools.is_empty():
@@ -132,6 +134,9 @@ func _put_down(kind: StringName, place: Transform3D) -> void:
 			benches[-1].append(bench)
 		&"lantern_bollard":
 			DoggerlandKits.add_box(prop, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.56, 0.0)), Vector3(0.34, 1.12, 0.34))
+		&"brazier":
+			DoggerlandKits.add_box(prop, Transform3D(Basis.IDENTITY, Vector3(0.0, Brazier.HIGH * 0.5, 0.0)), Vector3(Brazier.WIDE * 1.8, Brazier.HIGH, Brazier.WIDE * 1.8))
+			prop.add_child(Brazier.new())
 		&"drain_channel":
 			if get_child_count() % STEAMING == 0:
 				_steam_at(prop, Vector3(0.0, 0.05, 0.6), Vector2(1.9, 2.4), Vector2(40.0, 70.0))

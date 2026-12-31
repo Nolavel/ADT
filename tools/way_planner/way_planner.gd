@@ -106,7 +106,7 @@ func plan_quarters(tree: SceneTree) -> void:
 	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
 	for table: GDScript in [LowerDoggerlandTable, WestShoreTable, BiminiLineTable,
 			DarwinsGateTable.West, DarwinsGateTable.Middle, DarwinsGateTable.East,
-			ShelfTable.South, ShelfTable.North]:
+			ShelfTable.South, ShelfTable.North, ChutesTable]:
 		var quarter := QuarterPlanner.new(tree, table.TITLE, walk)
 		table.fill(quarter)
 		quarter.finish()
