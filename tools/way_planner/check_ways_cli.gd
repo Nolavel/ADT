@@ -1,12 +1,19 @@
 # =============================================================================
 # check_ways_cli.gd — runs WayChecker over the finished world:
-#   godot --headless --script res://tools/way_planner/check_ways_cli.gd
+#   godot --script res://tools/way_planner/check_ways_cli.gd        (without a screen: xvfb-run -a godot ...)
+# NOT --headless: there a MultiMesh forgets where its copies are, and every arch, sign and column
+# that is one would pass unseen. Nothing is drawn, so it takes no longer.
 # Ends with 1 when something stands where people walk or hovers fly.
 # =============================================================================
 extends SceneTree
 
 
 func _initialize() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("[WayChecker] Run it without --headless: it would not see the copies in a MultiMesh.")
+		quit(2)
+		return
+	RenderingServer.render_loop_enabled = false
 	change_scene_to_file("res://world/world.tscn")
 	_check()
 

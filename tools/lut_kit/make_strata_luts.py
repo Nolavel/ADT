@@ -22,7 +22,7 @@ LOOKS = {
     "doggerland_night": ("Doggerland Night (Sodium)", 0.78, 1.04, 1.06, (0.020, 0.011, 0.004), (1.10, 0.90, 0.60)),
     # A working day: steel in the shadows, lamps and paint in the lights.
     "manifold_day": ("Manifold Day (Steel and Amber)", 1.14, 1.14, 1.02, (0.000, 0.012, 0.022), (1.00, 0.995, 0.965)),
-    "manifold_night": ("Manifold Night (Second Shift)", 1.12, 1.10, 1.08, (0.000, 0.014, 0.024), (1.06, 1.00, 0.86)),
+    "manifold_night": ("Manifold Night (Second Shift)", 1.16, 1.12, 1.08, (0.018, 0.004, 0.034), (1.05, 0.97, 0.96)),
     # Clean: nothing is really dark, and white is white.
     "glare_day": ("Glare Day (White)", 1.02, 1.20, 1.00, (0.012, 0.018, 0.032), (1.04, 1.02, 0.99)),
     "glare_night": ("Glare Night (Moon on White)", 0.66, 1.00, 1.22, (0.012, 0.018, 0.034), (0.96, 1.03, 1.16)),

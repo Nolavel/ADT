@@ -283,10 +283,15 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a
   passage. In a quarter one gets to every yard and every roof, and whoever is meant to stand somewhere
   has a floor there. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
-  through.
+  through. **Never with `--headless`**: the dummy driver forgets where the copies in a MultiMesh are, and the check
+  passed over all of them until 2026-12-31. It stops with an error now.
+- **The walls of the Manifold** (`NeonSigns`, `docs/manifold_plan.md`) are hung when the towers stand, from the seed of each tower: signs and
+  boards in three MultiMeshes, their glow in a fourth, shop fronts and growth (`WallGrowth`) by cell. A colour is a trade (`NeonSigns.Trade`), the
+  words are drawn by `tools/sign_kit/make_signs.py` in the same order. Boards near the player show their need (`NeedsComponent`) or the change
+  of the shift. All of it is picture without a body, flat enough at eye level to walk along. Nothing hangs before a door or a mouth of the lanes.
 - **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`, `QuarterBuilder`): a mesh and a shape for every 240 m, the
   railings as MultiMeshes that are drawn up close. By night the edges glow
-  (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
+  (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights (`WaySystem.add_light()` for whoever else shines on a deck, in a colour of its own) to the
   nearest of 1860 lamps. Those of a quarter burn by day as well: the sun does not get there.
 - `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
   `GroundGrading` cuts the terrain in its `_ready()`, and `GroundPicture` shows that grid.

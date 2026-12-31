@@ -20,6 +20,7 @@ const PLACES: Dictionary[String, Array] = {
 	"the Bimini Line, night": [Vector3(318.6, 111.7, -176.5), Vector3(352.0, 113.0, -177.1), 20.0],
 	"over the ice, noon": [Vector3(1636.0, 84.4, 150.0), Vector3(1560.0, 150.0, 300.0), 13.0],
 	"the Manifold, night": [Vector3(120.0, 1549.4, 240.0), Vector3(60.0, 1551.0, 268.0), 22.0],
+	"shops of the Manifold, night": [Vector3(-134.0, 1549.2, -107.4), Vector3(-160.0, 1550.6, -105.5), 21.0],
 	"the Glare, noon": [Vector3(-8.6, 2699.4, 164.0), Vector3(-90.0, 2706.0, 140.0), 13.0],
 	"high up, noon": [Vector3(900.0, 900.0, 1500.0), Vector3(0.0, 150.0, 0.0), 13.0],
 }

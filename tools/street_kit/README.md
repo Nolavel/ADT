@@ -11,7 +11,7 @@ godot --headless --path . -s tools/street_kit/dump.gd                       # he
 blender -b -P tools/street_kit/bake.py -- piece=bimini_line samples=56      # three levels of detail, light in every corner
 godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line # -> assets/streets/bimini_line.res
 godot --headless --script res://tools/way_planner/plan_ways_cli.gd -- quarters
-godot --headless --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
+godot --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
 ```
 
 `samples=56` takes about 15 minutes on four cores. Less will do where less has changed:

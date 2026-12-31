@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Neon in the Manifold
+
+The walls of the Manifold say what they sell (`docs/manifold_plan.md`): 1402 shop fronts along the decks, signs whose colour is a trade, boards
+with pictures, rooms and balconies grown on the walls, violet nights (`NeonSigns`, `WallGrowth`, `tools/sign_kit`). Boards read who stands before
+them: the hungry see a bowl. People look into the windows (`ShopCrowd`). **`check_ways_cli.gd` was blind to every MultiMesh** when run with
+`--headless`: now it refuses that, and CI runs it in the job that draws. Nothing old was in the way.
+
+*Неон Манифолда: лавки вдоль палуб, вывески по ремёслам, щиты, которые видят, что ты голоден, люди у витрин. Сторож путей теперь видит всё.*
+
 ## 2026-12-31 — The first horseshoe of the Glare
 
 A deck 21 m wide binds the five towers round Maruyama instead of the ring road: from above a horseshoe, open to the north-east. It has a
