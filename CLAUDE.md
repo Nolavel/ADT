@@ -230,6 +230,7 @@ one is how this file drifted four times.
   Keep duct rings circular at export and check clearance through the tilt range.
   The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.
+  Keep low side views of the pan inside the berth railing.
   The backlight and windscreen share one surface. Draw the inward faces before the
   outward faces on all three glazed parts. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).

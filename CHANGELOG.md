@@ -17,6 +17,7 @@ touched, and — where relevant — which parallel track it came from.
 The F6 coupe lowers a single guarded pan. A ledge or an obstruction underneath prevents deployment.
 The ducts and amber instrument follow acceleration and turns. Added deck contact shading, cabin finishes,
 a Blender travel check and Godot tests for the cassette, aborted lift and jet direction.
+The two low diagnostic cameras sit inside the Belt 14 railing so the entire pan stays visible.
 
 *Купе садится на единую платформу из днища. Двигатели отклоняются при разгоне, торможении и повороте.*
 
