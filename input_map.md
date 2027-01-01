@@ -1,6 +1,6 @@
 # InputMap
 
-> Verified against `project.godot` on **2026-08-12** · Godot 4.8 · GDScript
+> Verified against `project.godot` on **2027-01-01** · Godot 4.8 · GDScript
 
 **This document is the single source of truth for input bindings.** Update it
 in the same commit as any action added, removed or rebound in
@@ -16,7 +16,7 @@ differing only in framing).
 methods. Exceptions: `core/map_source/`, `map_camera/` — editor tooling that
 reads raw `KEY_*` deliberately.
 
-Action count: **36** — 33 live, 3 reserved and unread.
+Action count: **38** — 36 live, 2 reserved and unread.
 
 ---
 
@@ -81,8 +81,10 @@ view is embedded in the editor.
 | `map` | `M` | Map | Карта |
 | `status` | `X` | What is on the eye and in the pocket, for a few seconds (`PurseReadout`) | Кредит и жетоны на несколько секунд |
 | `toggle_stance` | `T` | Toggle `PlayerState.Stance` PEACE ⇄ COMBAT | Смена стойки |
-| `draw_holster` | `Tab` | Draw / holster — **cycles** through the drawable items on the body (`EquipmentComponent`) | Достать / убрать — перебор по предметам |
+| `draw_holster` | `Tab` | **Tap**: draw / holster cycle (`EquipmentComponent`). **Hold**: open `QuickWheel` (`0.25×` slow-mo) | Достать / убрать (нажатие), колесо быстрого выбора (удержание) |
 | `weapon_reload` | `R` | Refill the drawn weapon's magazine (`WeaponComponent`) | Перезарядка магазина |
+| `toggle_votive_light` | `B` | Toggle the restrained temple Votive optical lamp (also in `QuickWheel`) | Вкл/выкл луч лампы Вотива |
+| `look_behind` | `C` **hold** | Look behind over the shoulder (`OnFootCameraComponent`) | Удерживать для взгляда назад |
 
 ---
 
@@ -240,9 +242,8 @@ the input map; removed at the next review if still unread.
 
 | Action | Key | Note |
 |---|---|---|
-| `crouch` | `C`, `Ctrl` | No crouch state on the player |
+| `crouch` | `Ctrl` | No crouch state on the player (`C` moved to `look_behind`) |
 | `debug_info` | `Enter` | Superseded by `toggle_stream_debug` |
-| `crafting` | *(unbound)* | No binding and no reader |
 
 ---
 

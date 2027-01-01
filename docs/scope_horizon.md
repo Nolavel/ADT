@@ -29,7 +29,7 @@ constraint on everything below. A horizon that assumes more is fiction.
 **Sequencing is by dependency, not by date.** Items unlock each other. Calendar
 dates appear only where an external commitment exists.
 
-Last reviewed: 2026-08-28
+Last reviewed: 2027-01-01
 
 ---
 
@@ -41,11 +41,12 @@ horizon has somewhere to go instead of just disappearing from the page.
 
 - **H1. Dependency rules + save contract.** `SaveSystem` walks
   `WORLD_SYSTEM_SCRIPTS` on the `get_save_key()`/`get_save_data()`/
-  `load_save_data()` contract, implemented by `GameClockSystem` and
-  `IncidentRegistry` (stable `StringName` perpetrator ids, game-hour
-  timestamps, versioned payload); sleeping in `LodgingRoom` is the
-  in-fiction save point the contract exists to prove out. See
-  `CHANGELOG.md`, entries dated 2026-08-11 through 2026-08-13.
+  `load_save_data()` contract, implemented by `GameClockSystem`,
+  `IncidentRegistry`, `ActorMemoryRegistry`, `IrisRecords`, `LodgingSystem`,
+  and `PlayerPersistenceSystem` (position, health, needs, equipment, ammo,
+  inventory); sleeping in `LodgingRoom` or a Manifold hourly bed is the
+  in-fiction save point. See `CHANGELOG.md`, 2026-08-11 through 2026-08-13
+  and 2026-12-31.
 
 - **H2. Key hints HUD.** `KeyHintsPanel` reads `PlayerState`
   (`mode`/`view_mode`/`stance`/`is_aiming`) and shows the currently valid
@@ -58,117 +59,81 @@ horizon has somewhere to go instead of just disappearing from the page.
   2026-08-23 (S1–S7): slot data, component rules + persistence, Interact no
   longer decides storage, draw/holster coupled to stance, equipment
   authoritative over authored mesh visibility. See `CHANGELOG.md` entries
-  dated 2026-08-23. Prerequisite for H6 is now met.
+  dated 2026-08-23.
 
-- **Island transition (Blackrock → Aogashima).** All six steps of
-  `docs/island_rescope_brief.md` are done. Step 5, the building generator,
-  was the last one open and is closed by evidence rather than assertion:
-  `tools/city_generator/` holds the four files the 2026-08-25 entry
-  describes, `core/map_source/map_source.tscn` carries 151 `GBX_` markers —
-  exactly the dry-run figure — and `data/world_data.tres` holds 152
-  `BlockData` entries (`landmark`, `tower_001`, `cty_001`–`cty_150`), so the
-  Export step ran and the runtime streams the generated city. That entry's
-  own caveat ("markers actually appearing in `BLOCKS` is his first run") is
-  discharged. See `CHANGELOG.md`, 2026-08-25.
+- **Island transition (Blackrock → Aogashima) & 10×10×4 km three-strata city.**
+  All six steps of `docs/island_rescope_brief.md` closed 2026-08-25, followed
+  in December 2026 by the 10 km frozen-sea / three-strata expansion (Doggerland,
+  Manifold, five Glare horseshoes), flying metro M1–M3, buses B1–B2, tubes,
+  shafts, artery traffic, pooled `Citizen` crowd on `PersonRig` (277 movements),
+  needs (`FOOD`/`SLEEP`/`WARMTH`), `IrisRecords` + tokens economy, Manifold
+  shops & Glare halls, `VendingMachine`s, `QuickWheel`, 3D diegetic `[I]`
+  inventory, and `Brawl` street retaliation. See `CHANGELOG.md`, 2026-12-25
+  through 2027-01-01.
 
 - **H3. Crowd readability** and **H4. Witnesses** — closed **as concepts**,
-  by decision, 2026-08-26. The archetype channels are in (five archetypes in
-  `data/npc_archetypes/`, colour/gait/attention applied through
-  `NPCBase._apply_archetype()`), and the witness chain of
-  `docs/attribution.md` §7 runs end to end: perception → distance ceiling →
-  `WitnessReport` → Votive transmit → COMMITTED / CANCELLED, with the
-  developer observation panel §7 asks for. Four of the five §7 test cases
-  were measured on 2026-08-26 and pass; the fifth (case C) cannot pass under
-  today's tuning, recorded as a known gap in `attribution.md` §7 rather than
-  fixed here. **Refinement of both is deliberately deferred well past H6** —
-  closing them means they stop gating the next horizon, not that they are
-  finished work.
+  by decision, 2026-08-26 (and extended with `ActorMemoryRegistry`,
+  `AppearanceSignature` recognition, `PersonRig` looks/dyes/manners, and
+  `BrpdRadio`). The witness chain of `docs/attribution.md` §7 runs end to end
+  with all four rungs reachable (`3 / 6 / 11 m`). **Refinement remains in Next.**
 
-H1's own task list had one box still unchecked when this horizon closed —
-the Context/Autoload/Signal/Group rule, bundled into H1 because it was
-cheap to write alongside it, was never actually written into `CLAUDE.md`.
-Finished as part of closing H1 rather than left as a loose end on a
-horizon marked done; see `CLAUDE.md`'s Architecture rules.
+- **H6. Carbine chain** — closed mechanically on 2026-08-29 (pickup,
+  `back_pack` stow, save/load with magazine + reserve, draw/holster, firing
+  through `HealthComponent` / `take_hit()` into `IncidentRegistry`, 8-way rifle
+  locomotion). Visual `HeldFit` palm seating and vertical aim pitch (`Aim,
+  stage 2`) remain open polish items in `planned_scope.md`, no longer gating
+  later horizons.
 
 ---
 
-## Now — current horizon
+## Now — current horizons (parallel tracks)
 
-### H6. Carbine chain
+Development currently runs across three non-overlapping tracks coordinated via
+`docs/NOW.md` and `CHANGELOG.md`:
 
-**Why this is Now:** H5 (`EquipmentComponent`) closed on 2026-08-23 and was
-its only prerequisite. The island closed on 2026-08-26, so the reason to hold
-a weapon back — "a weapon on the old vertical city is wasted effort" — is
-spent. H3/H4 closed as concepts the same day and no longer gate anything.
-This is the demo's TIER 2 target and the first real test of ACT.
+### 1. Minute 10: city recognition, eye refusals & wounds (gameplay track)
 
-Built as one connected slice, in this order:
+Now that Minute 5 closes (hunger, warmth, beds, tokens below the clouds, and
+`Brawl` street retaliation), the primary gameplay focus is making consequences
+outlive a single encounter (`core_loop.md` §11, Minute 10):
 
-1. The weapon as an inventory item
-2. Pickup and persist
-3. Draw / holster through `EquipmentComponent`
-4. Locomotion with the weapon drawn
-5. Firing at an NPC, damage through existing `HealthComponent` / `take_hit()`
+1. City recognition & bounty boards when a witness with `FACE` commits a call.
+2. Static cameras and mechanical iris reads that flag/refuse `IrisAccess` doors
+   in the upper strata.
+3. Field wounds & clothing (bandages, taking another garment off a body).
+4. Quick money paid for in dependence (`core_loop.md` §3).
 
-Step 3 is largely met already — `draw_holster` (`B`) and the stance coupling
-landed with H5 S5 — so the slice starts closer to the middle than the list
-suggests. Steps 1, 2 and 5 are the real work.
+### 2. Platform, performance & tooling (technical track)
 
-**Definition of Done:** the weapon can be found on the island, picked up, kept
-across a save/load and a block unload, drawn and holstered, carried while
-moving, and fired at an NPC who takes damage through the existing health
-path and enters the incident record the same way a punch already does.
+1. Low-end laptop performance (`i3-7020U / Intel HD 620` target): merge PR #167
+   baseline, profile startup and per-frame CPU bottlenecks (`frame_cost_cli.gd`).
+2. Diegetic `[I]` inventory polish (`WARMTH` gauge, overlay HUD hiding, 720p
+   legibility).
+3. Headless playtest bot in GitHub Actions CI.
+4. Key remapping and gamepad support (`Settings` → `CONTROLS`, `InputSystems`,
+   live glyph switching in `KeyHintsPanel` / `HoldPrompt`).
 
-**The weapon is the carbine.** It shipped as a pistol on 2026-08-26 and was
-rebuilt around a two-handed carbine the next day, and the horizon is named
-for the carbine from 2026-08-29 because that is what it is: the pistol has
-four or five clips in this project's libraries, while the rifle set has an
-idle, an aim, fires, reloads, turns and — decisively — a full eight-direction
-locomotion pack, which is the only clip set that can actually show step 4.
-Ammunition (a magazine, a reload key and a HUD row) came with it and was not
-in the original list.
+### 3. Ordinata coupe flight & coachwork (`tools/ordinata/`, `tools/coachwork/`)
 
-**Measured against the Definition of Done, 2026-08-29.** Six of the seven
-clauses were driven in a throwaway probe rather than judged by eye, and all
-six pass:
-
-| Clause | Result |
-|---|---|
-| found on the island | `world.tscn` carries the placed `carbine.tscn` instance |
-| picked up | `stow_anywhere()` accepts it onto `back_pack` |
-| kept across save/load | the slot AND the spent magazine both survive a `get_save_data()` / `load_save_data()` round trip (6 rounds in, 6 rounds out) |
-| drawn and holstered | `draw()` accepted, `get_drawn()` reads `carbine`, `holster()` returns it, hands empty after |
-| fired at an NPC, damage through the health path | `_resolve_shot()` → `take_hit()` → `HealthComponent`, 100 → 0 |
-| enters the incident record | `IncidentRegistry.get_latest_incident()` is non-null after the shot; `shot_landed` is wired to the same handler `punch_landed` uses |
-
-The seventh — **carried while moving** — is the one clause a headless probe
-cannot answer, because it is entirely about how the eight-direction rifle
-locomotion reads on screen. **That, and only that, is what H6 is still held
-for.** Everything mechanical in the Definition of Done is now evidenced.
-
-Also outstanding and visual, not mechanical: the carbine's `HeldFit` puts
-the weapon along the forearm but has not been seated in the palm with the
-Item Fitter dock (`docs/ITEM_FITTER.md`).
+F6 coupe (`PO-26`) systems, landing pan, flight envelope, boarding & iris
+trials — kept isolated from F5 Blackrock startup until ready.
 
 ---
 
-## Next — promoted when H6 closes
+## Next — promoted when current horizons close
 
 ### H7. Persistent entity state
 
-Doors, named NPCs, dropped items that survive block unload and save/load.
-Requires classifying every world object into Ephemeral / Persistent /
-Simulated / Global. Cost of deferring rises with every object added before
-the registry exists.
+Doors, named NPCs, dropped items and downed drones that survive block unload
+and save/load. Requires classifying every world object into Ephemeral /
+Persistent / Simulated / Global. Cost of deferring rises with every object
+added before the registry exists.
 
 ### H3 / H4 refinement
 
-Both closed as concepts (see Closed). What was deferred rather than done:
-the SILHOUETTE observation level is unreachable under current tuning
-(`attribution.md` §7), `observation_level` is still written and read by
-nothing, no reaction is differentiated by it, and archetype readability is
-still flat placeholder colour rather than mesh or material variants. None of
-this blocks H6. Revisit after it.
+`observation_level` is already used for personal memory duration and
+recognition (`ActorMemoryRegistry`), but city-wide dispatch still treats every
+committed report identically until Attribution / city recognition lands above.
 
 ---
 

@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Docs sync: `core_loop.md`, `scope_horizon.md`, `planned_scope.md`, `input_map.md` (Antigravity)
+
+Synchronised the four August-era planning/reference docs against `main` (`e659b9a`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory and `Brawl`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).
+
+*Актуализированы устаревшие доки (`core_loop.md` §7/§9/§11, `scope_horizon.md`, `planned_scope.md` и `input_map.md`) под живой `main`.*
+
 ## 2027-01-01 — Tokens are the small change of the bottom
 
 Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night

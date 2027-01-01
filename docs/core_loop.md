@@ -7,7 +7,7 @@ Entry point for anyone joining the project. Read this first, then
 `npc_archetypes.md` (what the crowd looks like), then `NPC_REACTIONS.md`
 (what the crowd and the city do about it).
 
-Verified against HEAD `24b36e6` — 2026-08-13
+Verified against HEAD `e659b9a` — 2027-01-01
 
 ---
 
@@ -191,24 +191,25 @@ It is written down here so it does not get flattened by accident.
 
 | Stage | Built | Missing |
 |---|---|---|
-| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Food one carries, another place to sleep |
-| MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro, lifts, a bus and cars one walks into, sits in and drives, with other people in them; world streaming; day and night; a price for every ride | — |
-| OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
-| DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
-| ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit; the pocket of whoever is down; the carbine; people who hit back (`NPC_REACTIONS.md` §4b) | Forced entry |
-| WHAT BECAME KNOWN | `IncidentRegistry` with stable actor ids instead of node references; drone goes ALERT on a fact within radius, OBSERVE a rung below, addressed spotlight | Witnesses — NPCs report nothing; cameras; a durable wanted record |
-| ADAPT | Sleep in `LodgingRoom`: advance the clock → notify `LodgingSystem` → write the save | Nothing to recalculate against: ALERT expires on a timer, consequences do not accumulate |
+| NEED | `HealthComponent` with three bands, bleeding and fracture; three needs (`FOOD`, `SLEEP`, `WARMTH`) that speak up at thresholds and cap stamina (`docs/architecture/needs.md`); 154 street stalls, 351 Manifold shops (bowl, tea, hourly bed, bath, heat), 24 Glare halls, cashless `VendingMachine`s with carried provisions, `Brazier` fires in Doggerland, `LodgingRoom` bed + save; money as credit on the eye (`IrisRecords`) and tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Field medicine (bandages for bleeding/fracture); quick money paid for in dependence |
+| MOVE | Walk, run, jump, lean, look behind, PEACE/COMBAT stance; hovercars with drift/weight; pneumatic tubes; flying metro M1–M3, shafts/lifts, buses B1–B2, artery traffic, five Glare horseshoes; 10×10×4 km three-strata world streaming; day and night; a price for every ride | — |
+| OBSERVE | Living crowd by the clock on `PersonRig` (looks, dyes, 277 movements, `docs/architecture/people.md`, `crowd.md`); `PerceptionComponent` + `VotiveProjector` temple beacon; `InteractComponent` + 3D world-space `HoldPrompt` + `InteractAlign`; torn-ink HUD (`PlayerHud`, `EventFeed`, `QuickWheel`, `StrataMapAtlas`) and 3D diegetic `[I]` inventory (`InventorySheet`) | Static CCTV cameras |
+| DECIDE | Street literacy is live: people hit back (`NPC_REACTIONS.md` §4b), losing a fistfight costs your tokens, cooks carry more, night thugs lurk by Doggerland stalls, clerks call BRPD on a 3 s red Votive, metro `Inspection` checks tickets, tokens stay below the clouds | Durable city-wide wanted/bounty risk and eye refusals |
+| ACT | Punch in COMBAT and counter-brawl (`NPC_REACTIONS.md` §4b); two-handed carbine with finite magazine/reserve (`WeaponComponent`); `HealthComponent` shared by player, NPCs and drones; `SearchComponent` pockets (`Incident.Kind.THEFT`); `InventoryComponent` + `EquipmentComponent` + `[R]` physical drop; `QuickWheel` (`0.25×` slow-mo); `VendingMachine` / stall / shop / hall purchases; temple lamp `[B]` | Forced entry; taking another garment off a body; vertical aim pitch (`Aim, stage 2`) |
+| WHAT BECAME KNOWN | `IncidentRegistry` (stable actor ids, `DIRECT` vs `WITNESS_REPORT`, `ASSAULT` and `THEFT`); `ActorMemoryRegistry` (personal memory with exponential decay by `observation_level` and `AppearanceSignature` recognition); human Clerk Votive transmission → city-wide dispatch of drones, patrolmen and stratum cruisers + `BrpdRadio` | Static cameras; `IrisAccess` logging sightings or blocking flagged eyes; city-wide wanted/bounty boards (Attribution / BRMA) |
+| ADAPT | Sleep in `LodgingRoom` or Manifold hourly beds (`SaveSystem` + `PlayerPersistenceSystem` saving position, health, needs, equipment, ammo, inventory, `IrisRecords`, `IncidentRegistry`, `ActorMemoryRegistry`); switching to tokens / rear bus doors / off-grid routes when in debt; holstering a drawn weapon to break `EQUIPMENT`/`SILHOUETTE` memory | Consequences that outlive a single encounter at city scale (wanted boards, closed doors in Glare, a second garment for silhouette change) |
 
-Save works: `SaveSystem` walks the world systems, the contract is three
-optional methods (`get_save_key` / `get_save_data` / `load_save_data`)
-checked via `has_method()` like the existing `on_world_ready()`. Keys are
-not class names, so renaming a script does not orphan a file. The format
-version is written from the first save and a foreign version is rejected
-whole. No node references in the payload. Implemented by `GameClockSystem`,
-`IncidentRegistry`, `LodgingSystem`.
+Save works: `SaveSystem` walks the world systems on the three-method contract
+(`get_save_key` / `get_save_data` / `load_save_data`) checked via
+`has_method()`, with versioned primitive payloads and no node references.
+Implemented by `GameClockSystem`, `IncidentRegistry`, `ActorMemoryRegistry`,
+`IrisRecords`, `LodgingSystem`, `CrowdSystem` (id counter) and
+`PlayerPersistenceSystem` (player position, health, needs, equipment,
+inventory, weapon ammo).
 
-**Short version: MOVE and ADAPT are a game. ACT is a prototype with a real
-body. NEED closes since 2026-12-25: food, a bed, and the money for both.**
+**Short version: MOVE, NEED, OBSERVE and street-level DECIDE/ACT are live in
+the build. Minute 1 and Minute 5 close; Minute 10 (city-wide consequences that
+invalidate the old route) is the active frontier.**
 
 ---
 
@@ -257,26 +258,20 @@ Patrolman outside it). Corrected here rather than in the other direction.
 
 Named so they are not mistaken for oversights.
 
-- **Consequence is ahead of the combat it measures.** An incident is
-  recorded for a punch. Health and death exist, but killing costs nothing
-  yet: no wanted state, no price on the head. There is nothing to tune the
-  evidence rules against.
-- **Knowledge does not propagate.** A drone that notices an incident does
-  not alert another. Memory is a single timer. Nothing outlives the
-  encounter, so there is nothing to recalculate against.
-- **People find their way, and have nowhere to go.** NPCs path round
-  buildings and each other, on the island and on the ice, but nobody follows a
-  street, keeps a schedule or pursues the player. Drones find their way round
-  towers too.
-- **The stance/weapon axis is incomplete.** Stance is boolean;
-  weapon-in-hand as an orthogonal modifier does not exist. A drone cannot
-  tell a raised stance from a drawn weapon, which is why intent-based
-  OBSERVE (`NPC_REACTIONS.md` §4a) is blocked.
-- **Sleep and bleeding.** `HealthComponent` warns explicitly: sleep that
-  fast-forwards time must call `suspend_conditions()` before the jump and
-  `resume_conditions()` after, or `minute_passed` fires hundreds of times in
-  a row and kills the player in the dark. Worth verifying against the
-  current `LodgingRoom` wiring.
+- **Killing still has no durable city price.** `Brawl` (`NPC_REACTIONS.md` §4b)
+  now gives fistfights a real stake (counter-blows and lost tokens), and a
+  committed Votive call dispatches BRPD units, but there is no durable
+  wanted/bounty state or eye refusal yet.
+- **City knowledge does not yet stick beyond the encounter.** Personal witness
+  memory (`ActorMemoryRegistry`) persists across saves, but BRPD alert/search
+  still decays on a timer and `IrisAccess` does not flag or refuse a suspect's
+  eye, so nothing forces a long-term route change.
+- **Second garment missing.** `AppearanceSignature` recognition is wired for
+  both drawn item and worn garments, but only one starter jumpsuit exists, so
+  only holstering a weapon is currently playable.
+- **Aim pitch (`Aim, stage 2`) and moving punches.** Shots resolve correctly in
+  3D, but the held carbine barrel stays horizontal, and empty-handed punches
+  still require standing still.
 
 ---
 
@@ -320,8 +315,10 @@ concrete situation, not a quest marker.
 The city learned something, and the old way of closing that same need no
 longer works.
 
-Where we are: minute 1 answers "walk." Minutes 5 and 10 have no answer yet.
-Both are blocked by §8.
+Where we are: **Minute 1 and Minute 5 close in play** (hunger and cold push
+for tokens/food/beds; robbing carries `Brawl` and Votive-dispatch risk).
+**Minute 10 is the active gap** — waiting on city recognition/bounties and
+`IrisAccess` refusals (`scope_horizon.md`).
 
 ---
 
