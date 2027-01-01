@@ -111,10 +111,10 @@ func _on_last_save_pressed() -> void:
 		_show_notice("SAVESYSTEM UNAVAILABLE")
 		_drag.reset_handle(false)
 		return
-	if save_sys.load_from_slot(0):
+	if save_sys.load_from_slot():
 		PlayerState.close_menu()
 	else:
-		_show_notice("NO SAVE IN SLOT 0 — SLEEP IN A ROOM OR PRESS [K]")
+		_show_notice("NO SAVE IN SLOT %s — SLEEP IN A ROOM OR PRESS [K]" % SaveSystem.slot_label(SaveSystem.active_slot))
 		_drag.reset_handle(false)
 
 
