@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Disk cache for runtime mesh LODs
+
+`Copies.get_coarser()` (`core/world/copies.gd`) now caches `ImporterMesh.generate_lods()` results by SHA-256 of the mesh geometry in a single ZSTD-compressed binary bank: an optional read-only pre-baked bank (`res://data/lod_cache.bin`) overlaid with an automatic local cache (`user://lod_cache_v1.bin`). Thread-safe for `GroundPicture`'s `WorkerThreadPool` calls (simplification and compression run outside the mutex) and crash-safe against truncated trailing records; includes `tools/render_probe/bake_lods_cli.gd` to pre-bake the read-only bank offline. (Antigravity parallel track.)
+
+*Кэш LOD-уровней `Copies` на диск (`user://lod_cache_v1.bin` + опционально запечённый `res://data/lod_cache.bin`): повторный запуск не гоняет 1 657 вызовов `ImporterMesh.generate_lods()` заново, а `bake_lods_cli.gd` позволяет запечь банк заранее.*
+
 ## 2027-01-01 — Startup & background CPU cleanup: lazy `ProjectScanner`, quiet hidden debug overlays, throttled `VendingMachine` (Antigravity)
 
 Removed unnecessary startup disk I/O and background per-frame work from hidden inspection panels instanced in `world.tscn`: [`ProjectScanner`](tools/scan_folder_files/project_scanner.gd) now scans `res://` lazily on first reveal of [`ProjectStatsUI`](tools/scan_folder_files/project_stats_ui.gd) instead of opening every project file synchronously on every boot; [`InputDebugger`](tools/input_debugger/input_debugger.gd) disables `_input()` while hidden; [`StatsDisplay`](tools/stats_display/stats_display.gd) pauses its 0.5 s timer while hidden; and distant unfocused [`VendingMachine`](world/ways/vending_machine.gd) instances stagger eligibility checks every 12 frames.
