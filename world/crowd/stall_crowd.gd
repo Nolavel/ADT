@@ -236,7 +236,7 @@ func _rob(now: float) -> void:
 	var mark := _find_mark(_thief.body)
 	if mark != null:
 		_gone.erase(mark)
-		controller.start_fight(mark.body, true)
+		controller.start_fight(mark.body, Brawl.Reason.ROBBERY)
 
 
 ## Somebody who has been here, on the way and with nobody beside them.

@@ -91,17 +91,18 @@ horizon has somewhere to go instead of just disappearing from the page.
 Development currently runs across three non-overlapping tracks coordinated via
 `docs/NOW.md` and `CHANGELOG.md`:
 
-### 1. Minute 10: city recognition, eye refusals & wounds (gameplay track)
+### 1. Minute 10: eye refusals, wounds & dependence (gameplay track)
 
-Now that Minute 5 closes (hunger, warmth, beds, tokens below the clouds, and
-`Brawl` street retaliation), the primary gameplay focus is making consequences
-outlive a single encounter (`core_loop.md` §11, Minute 10):
+With Minute 5 closed (`Brawl` retaliation, tokens below the clouds) and city
+recognition (`OnAir`, `VotiveCamera`, `VotiveNews`, `BroughtIn` — witness
+photographs, `FACE`/`CARBINE`/`SOMEBODY` labels, bounty prices, temple red
+lens) now live in `main`, the active gameplay steps are:
 
-1. City recognition & bounty boards when a witness with `FACE` commits a call.
-2. Static cameras and mechanical iris reads that flag/refuse `IrisAccess` doors
-   in the upper strata.
-3. Field wounds & clothing (bandages, taking another garment off a body).
-4. Quick money paid for in dependence (`core_loop.md` §3).
+1. Eye reading log, static CCTV cameras, and `IrisAccess` refusals in the
+   upper strata.
+2. Field wounds & clothing (bandages, taking another garment off a body).
+3. Quick money paid for in dependence (`core_loop.md` §3).
+4. Tuning `OnAir` bounty prices and crowd response through play.
 
 ### 2. Platform, performance & tooling (technical track)
 

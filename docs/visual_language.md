@@ -185,6 +185,8 @@ Current events, and the character each pool is written to:
 | `npc_throws_off` | And has none |
 | `npc_fights` | Somebody comes at the one who struck them, or at a mark |
 | `npc_robs` | And has what that one carried |
+| `npc_photo` | A Votive has taken him |
+| `npc_knows` | Somebody has seen that face on the air |
 | `player_takes` | Brass out of somebody else's pocket |
 | `player_finds_nothing` | An empty pocket |
 | `player_hungry` | The stomach, once, when it has been too long |
@@ -361,6 +363,9 @@ rules:**
   torn-ink strips (`hud_ink_blot.gdshader`, `3 px` brass/brick accent bar, `2.65 s` hold)
   driven purely by `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals
   (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
+- **Whom the city looks for** (`vfx/shaders/air_notice.gdshaderinc`, `AirScreens`): vermilion, on the left the photograph a witness took, on the right what was done, a price `ON YOUR EYE`, and what he is known by. Never a drawing of him.
+  Boards, Votives and the screens over stalls draw it from global shader parameters (`air_photo`, `air_price`, `air_is_on`), so nothing is handed round and all change at once. His own copy unfolds out of the
+  temple capsule (`VotiveNews`) where the inventory does. Whoever takes a picture flashes white-blue: nothing else in the city does.
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent

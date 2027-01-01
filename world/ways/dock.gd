@@ -75,6 +75,7 @@ func _ready() -> void:
 	_board = _add_label("", Vector3(-0.09, 1.72, -1.25), 0.0021, MARK)
 	_board.rotation.y = -PI * 0.5
 
+	AirScreens.offer(self, Vector3(-DEPTH * 0.5, HEIGHT + 0.95, 0.0), 1.15, -PI * 0.5)
 	var light := OmniLight3D.new()
 	light.position = Vector3(-0.8, HEIGHT - 0.35, 0.0)
 	light.light_color = WARM

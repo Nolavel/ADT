@@ -120,6 +120,10 @@ const FLEE_FAN: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]
 ## Share of a leg that has to be gained in distance from the threat for a
 ## direction to count as away.
 const FLEE_MIN_GAIN: float = 0.3
+## From seeing it to taking the picture, seconds.
+const RAISES_IT_IN: float = 0.3
+## How far he has to be turned towards somebody for them to see his face, as a cosine.
+const SEES_A_FACE: float = -0.1
 
 static var _next_telemetry_sequence: int = 1
 static var _telemetry_entries: Array[IncidentTelemetryEntry] = []
@@ -399,6 +403,11 @@ var _flee_phase_timer: float = 0.0
 var _respond_target: Vector3 = Vector3.ZERO
 ## With FIGHTING, and only then.
 var _brawl: Brawl = null
+var _price_on_him: PriceOnHim = null
+## Backing away is all there is to it, nobody runs.
+var _only_steps_back: bool = false
+## Of the deed that is being called in: the Votive has taken it, and it is on its way.
+var _has_picture: bool = false
 ## True once a RESPONDING Patrolman has closed to respond_arrival_distance
 ## and stopped — see _step_respond(). Distinguishes "still walking there"
 ## from "arrived and holding" for get_debug_action_text() and gates the
@@ -467,6 +476,7 @@ func _ready() -> void:
 	_npc = _actor as NPCBase
 	if not _npc:
 		return
+	_price_on_him = PriceOnHim.new(_npc)
 	for child in _npc.get_children():
 		if child is PerceptionComponent:
 			_perception = child
@@ -575,6 +585,7 @@ func _decide(delta: float) -> void:
 	var observation := _perception.observe_player()
 	if not observation.is_seen:
 		_visible_time = 0.0
+		_price_on_him.rest(delta)
 		_npc.clear_look_target()
 		_npc.clear_facing_target()
 		if _patrol_pair_notice_timer > 0.0 and _is_patrol_pair_operational():
@@ -592,6 +603,9 @@ func _decide(delta: float) -> void:
 		## allow_backpedal=false: this isn't a fresh startle that might still
 		## be worth watching first, it's recognition — straight to RUNNING.
 		_start_flee(observation.position, false)
+		return
+
+	if _act_on_the_price(observation, delta):
 		return
 
 	if errand != null and observation.stance != PlayerState.Stance.COMBAT:
@@ -775,6 +789,7 @@ func _step_errand() -> void:
 
 ## Somebody else in this body: nothing that happened to the last one counts.
 func start_over(with: Errand) -> void:
+	_price_on_him = PriceOnHim.new(_npc)
 	errand = with
 	_cancel_active_witness_report("the body went back")
 	_reaction_state = ReactionState.NONE
@@ -1106,6 +1121,45 @@ func _try_connect_player_swing() -> void:
 	player_node.connect(&"punch_missed", _on_player_punch_missed)
 
 
+# -- Somebody the city pays for, see OnAir and NPC_REACTIONS.md §5 ------------
+
+## True while this one is busy with who that is.
+func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
+	match _price_on_him.weigh(_make_out(observation), delta):
+		PriceOnHim.Verdict.NOTHING:
+			return false
+		PriceOnHim.Verdict.SPOTS:
+			_try_spawn_comic_effect(&"npc_knows")
+			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			_npc.set_facing_target(observation.position)
+			_npc.set_look_target(observation.position)
+		PriceOnHim.Verdict.IN_DOUBT:
+			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			_npc.set_look_target(observation.position)
+		PriceOnHim.Verdict.SHIES:
+			_shy_away(observation.position)
+		PriceOnHim.Verdict.CALLS:
+			_say_he_is_here(observation.position)
+		PriceOnHim.Verdict.TAKES:
+			start_fight(get_tree().get_first_node_in_group(&"player") as CharacterBody3D, Brawl.Reason.PRICE)
+	return true
+
+
+## A few steps back with one's eyes on him, and on with whatever it was.
+func _shy_away(from: Vector3) -> void:
+	_start_flee(from)
+	_enter_flee_phase(FleePhase.BACKING_AWAY)
+	_only_steps_back = true
+
+
+## Nothing was done, so nothing is filed: only the place gets through (Incident.Kind.SIGHTING).
+func _say_he_is_here(at: Vector3) -> void:
+	var sighting := Incident.new()
+	sighting.kind = Incident.Kind.SIGHTING
+	sighting.position = at
+	_start_calling(sighting)
+
+
 # -- Fists, see Brawl and NPC_REACTIONS.md §4b -------------------------------
 
 ## On one's feet again: at whoever did it, or away from them.
@@ -1124,15 +1178,14 @@ func _answer_the_blow() -> void:
 		_start_flee(attacker.global_position, false)
 
 
-## `for_money`: nobody has done anything to this one.
-func start_fight(foe: CharacterBody3D, for_money: bool = false) -> void:
+func start_fight(foe: CharacterBody3D, reason: Brawl.Reason = Brawl.Reason.BLOW) -> void:
 	if _npc.is_knocked_down() or _npc.is_seated():
 		return
 	_cancel_active_witness_report()
 	_reaction_state = ReactionState.FIGHTING
 	_reaction_timer = 0.0
 	_navigation.use_navigation = errand == null or errand.is_on_ground()
-	_brawl = Brawl.new(_npc, _navigation, foe, for_money)
+	_brawl = Brawl.new(_npc, _navigation, foe, reason)
 	_try_spawn_comic_effect(&"npc_fights")
 
 
@@ -1152,7 +1205,10 @@ func _step_fight(delta: float) -> void:
 		Brawl.End.BEATEN:
 			_start_flee(foe.global_position, false)
 		Brawl.End.WON:
-			if _npc.archetype.robs:
+			if foe is not NPCBase and _price_on_him.is_worth_it():
+				BroughtIn.begin(foe)
+				_end_reaction()
+			elif _npc.archetype.robs:
 				_go_through_the_pockets(foe)
 			else:
 				_start_freeze(foe.global_position)
@@ -1285,6 +1341,9 @@ func _on_incident_reported(incident: Incident) -> void:
 	## A pocket is emptied without a sound.
 	if incident.kind == Incident.Kind.THEFT and not vision.is_seen and not dispatched:
 		return
+	## Nothing has happened there.
+	if incident.kind == Incident.Kind.SIGHTING and not dispatched:
+		return
 	telemetry.in_hearing_range += 1
 
 	## DIRECT only. A WITNESS_REPORT arrives seconds after the act, at the
@@ -1344,6 +1403,9 @@ func _on_incident_reported(incident: Incident) -> void:
 		_log_incident_candidate(telemetry, vision, "SEES  REJECT archetype")
 	elif not _npc.has_votive():
 		_log_incident_candidate(telemetry, vision, "SEES  REJECT no-votive")
+	elif not _perception.observe_player().is_seen:
+		## They see that something has happened, and a wall where he stands.
+		_log_incident_candidate(telemetry, vision, "SEES  REJECT nobody-to-photograph")
 	else:
 		_log_incident_candidate(
 			telemetry, vision,
@@ -1389,8 +1451,12 @@ func _call_it_in(incident: Incident) -> void:
 		StringName(player_node.call(&"get_actor_id")),
 		incident.kind,
 		incident.position,
-		Incident.Source.WITNESS_REPORT
+		Incident.Source.WITNESS_REPORT,
+		incident.is_on_police
 	)
+	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
+	if air != null and _current_witness_report != null:
+		air.file(_current_witness_report, incident)
 
 
 ## Phase 1 (BACKING_AWAY) only opens if allow_backpedal is true AND the
@@ -1408,6 +1474,7 @@ func _start_flee(threat_position: Vector3, allow_backpedal: bool = true) -> void
 	_set_flee_direction_from_threat()
 	_reaction_state = ReactionState.FLEEING
 	_reaction_timer = 0.0
+	_only_steps_back = false
 	var start_backing_away := allow_backpedal and _is_player_approaching()
 	_enter_flee_phase(FleePhase.BACKING_AWAY if start_backing_away else FleePhase.RUNNING)
 	_try_spawn_comic_effect(&"npc_flee")
@@ -1524,15 +1591,55 @@ func _start_calling(incident: Incident) -> void:
 	_npc.set_posture(PersonManner.Posture.ON_THE_LINE)
 	_pending_incident = incident
 	_current_witness_report = _build_witness_report(incident)
-	if _votive:
-		_votive.start_transmitting(call_report_duration)
-	_try_spawn_comic_effect(&"npc_call")
+	_has_picture = incident.kind == Incident.Kind.SIGHTING
+	if _has_picture:
+		_start_transmitting()
+		_try_spawn_comic_effect(&"npc_call")
 	if incident_telemetry_enabled:
 		print(
 			"%s transmission start: %s, %.1fs expected" % [
 				INCIDENT_TELEMETRY_PREFIX, _npc.name, call_report_duration,
 			]
 		)
+
+
+func _start_transmitting() -> void:
+	_reaction_timer = 0.0
+	if _votive:
+		_votive.start_transmitting(call_report_duration)
+
+
+## The Votive takes him as he stands there now: a flash, a click, and from then on it is being sent. What the
+## report is good for is what is in the picture. False if he is not in it.
+func _take_his_picture() -> bool:
+	var observation := _perception.observe_player() if _perception else null
+	if observation == null or not observation.is_seen or _current_witness_report == null:
+		return false
+	_has_picture = true
+	_current_witness_report.observation_level = _make_out(observation)
+	_current_witness_report.seen = _player_appearance()
+	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
+	if air != null:
+		air.photograph(_current_witness_report, _npc.global_position + Vector3.UP * _npc.get_eye_height(), _pending_incident.position)
+	if _votive:
+		_votive.flash()
+	SoundSystems.play_at(&"votive_shutter", _npc.global_position + Vector3.UP * _npc.get_eye_height())
+	_try_spawn_comic_effect(&"npc_photo")
+	_start_transmitting()
+	return true
+
+
+## What one makes out of the player from here. Whoever sees him from behind sees no face.
+func _make_out(observation: PlayerObservation) -> WitnessReport.ObservationLevel:
+	var level := _distance_ceiling(observation.distance)
+	if level < WitnessReport.ObservationLevel.FACE:
+		return level
+	var player_node := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	var to_me := _npc.global_position - player_node.global_position
+	to_me.y = 0.0
+	if player_node.get_facing_direction().dot(to_me.normalized()) < SEES_A_FACE:
+		return WitnessReport.ObservationLevel.EQUIPMENT
+	return level
 
 
 ## Resolves this witness's observation quality for incident (docs/
@@ -1544,6 +1651,7 @@ func _build_witness_report(incident: Incident) -> WitnessReport:
 	report.observed_at = Time.get_ticks_msec() / 1000.0
 	report.observed_from = _npc.global_position
 	report.observation_level = _resolve_observation_level(incident)
+	report.seen = _player_appearance()
 	report.status = WitnessReport.Status.PENDING
 	return report
 
@@ -1674,7 +1782,10 @@ func _step_flee_backing_away(delta: float) -> void:
 		return
 
 	if _flee_phase_timer >= backpedal_duration:
-		_enter_flee_phase(FleePhase.RUNNING)
+		if _only_steps_back:
+			_end_reaction()
+		else:
+			_enter_flee_phase(FleePhase.RUNNING)
 		return
 
 	var player_pos := player_node.global_position
@@ -1689,7 +1800,10 @@ func _step_flee_backing_away(delta: float) -> void:
 	if _obstacle_ray and _obstacle_ray.is_colliding():
 		## Backing into something. Nobody plans a path backwards, so give up
 		## on the theatrics and just run instead of pushing through a wall.
-		_enter_flee_phase(FleePhase.RUNNING)
+		if _only_steps_back:
+			_end_reaction()
+		else:
+			_enter_flee_phase(FleePhase.RUNNING)
 		return
 
 	_npc.set_move_intent(_flee_direction, backpedal_speed_ratio, false)
@@ -1845,6 +1959,12 @@ func _step_calling(delta: float) -> void:
 		_abort_call_for_flee()
 		return
 	_reaction_timer += delta
+	if not _has_picture:
+		if _reaction_timer >= RAISES_IT_IN and not _take_his_picture():
+			var place := _pending_incident.position
+			_cancel_active_witness_report("nobody in the picture")
+			_start_freeze(place)
+		return
 	if _reaction_timer >= call_report_duration:
 		_commit_witness_report()
 

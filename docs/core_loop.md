@@ -7,7 +7,7 @@ Entry point for anyone joining the project. Read this first, then
 `npc_archetypes.md` (what the crowd looks like), then `NPC_REACTIONS.md`
 (what the crowd and the city do about it).
 
-Verified against HEAD `e659b9a` — 2027-01-01
+Verified against HEAD `054c849` — 2027-01-01
 
 ---
 
@@ -132,7 +132,7 @@ it is what identifies you.
 It is a key to a cloud record, not a store. Access can be revoked remotely,
 and the holder finds out at the door that did not open. Direct consequence
 for OBSERVE: the player cannot check their own standing. They learn it from
-a refusal.
+a refusal. Whether the city looks for him is another matter: that is on the air for everybody, and so on his own Votive (`NPC_REACTIONS.md` §5).
 
 ---
 
@@ -194,10 +194,10 @@ It is written down here so it does not get flattened by accident.
 | NEED | `HealthComponent` with three bands, bleeding and fracture; three needs (`FOOD`, `SLEEP`, `WARMTH`) that speak up at thresholds and cap stamina (`docs/architecture/needs.md`); 154 street stalls, 351 Manifold shops (bowl, tea, hourly bed, bath, heat), 24 Glare halls, cashless `VendingMachine`s with carried provisions, `Brazier` fires in Doggerland, `LodgingRoom` bed + save; money as credit on the eye (`IrisRecords`) and tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Field medicine (bandages for bleeding/fracture); quick money paid for in dependence |
 | MOVE | Walk, run, jump, lean, look behind, PEACE/COMBAT stance; hovercars with drift/weight; pneumatic tubes; flying metro M1–M3, shafts/lifts, buses B1–B2, artery traffic, five Glare horseshoes; 10×10×4 km three-strata world streaming; day and night; a price for every ride | — |
 | OBSERVE | Living crowd by the clock on `PersonRig` (looks, dyes, 277 movements, `docs/architecture/people.md`, `crowd.md`); `PerceptionComponent` + `VotiveProjector` temple beacon; `InteractComponent` + 3D world-space `HoldPrompt` + `InteractAlign`; torn-ink HUD (`PlayerHud`, `EventFeed`, `QuickWheel`, `StrataMapAtlas`) and 3D diegetic `[I]` inventory (`InventorySheet`) | Static CCTV cameras |
-| DECIDE | Street literacy is live: people hit back (`NPC_REACTIONS.md` §4b), losing a fistfight costs your tokens, cooks carry more, night thugs lurk by Doggerland stalls, clerks call BRPD on a 3 s red Votive, metro `Inspection` checks tickets, tokens stay below the clouds | Durable city-wide wanted/bounty risk and eye refusals |
+| DECIDE | Street literacy is live: people hit back (`NPC_REACTIONS.md` §4b), losing a fistfight costs your tokens, cooks carry more, night thugs lurk by Doggerland stalls, clerks photograph and call BRPD on a 3 s red Votive (`VotiveCamera` / `OnAir`), metro `Inspection` checks tickets, tokens stay below the clouds | Eye-refusal risk at upper-stratum doors (`IrisAccess` log) |
 | ACT | Punch in COMBAT and counter-brawl (`NPC_REACTIONS.md` §4b); two-handed carbine with finite magazine/reserve (`WeaponComponent`); `HealthComponent` shared by player, NPCs and drones; `SearchComponent` pockets (`Incident.Kind.THEFT`); `InventoryComponent` + `EquipmentComponent` + `[R]` physical drop; `QuickWheel` (`0.25×` slow-mo); `VendingMachine` / stall / shop / hall purchases; temple lamp `[B]` | Forced entry; taking another garment off a body; vertical aim pitch (`Aim, stage 2`) |
-| WHAT BECAME KNOWN | `IncidentRegistry` (stable actor ids, `DIRECT` vs `WITNESS_REPORT`, `ASSAULT` and `THEFT`); `ActorMemoryRegistry` (personal memory with exponential decay by `observation_level` and `AppearanceSignature` recognition); human Clerk Votive transmission → city-wide dispatch of drones, patrolmen and stratum cruisers + `BrpdRadio` | Static cameras; `IrisAccess` logging sightings or blocking flagged eyes; city-wide wanted/bounty boards (Attribution / BRMA) |
-| ADAPT | Sleep in `LodgingRoom` or Manifold hourly beds (`SaveSystem` + `PlayerPersistenceSystem` saving position, health, needs, equipment, ammo, inventory, `IrisRecords`, `IncidentRegistry`, `ActorMemoryRegistry`); switching to tokens / rear bus doors / off-grid routes when in debt; holstering a drawn weapon to break `EQUIPMENT`/`SILHOUETTE` memory | Consequences that outlive a single encounter at city scale (wanted boards, closed doors in Glare, a second garment for silhouette change) |
+| WHAT BECAME KNOWN | `IncidentRegistry` (stable actor ids, `DIRECT` vs `WITNESS_REPORT`, `ASSAULT`/`THEFT`/shots/killings); `ActorMemoryRegistry` (personal memory with exponential decay by `observation_level` and `AppearanceSignature`); human Clerk Votive transmission → city-wide dispatch + `BrpdRadio`; witness photograph (`VotiveCamera`), `FACE`/`CARBINE`/`SOMEBODY` caption and bounty on the air (`OnAir`, `VotiveNews`, `NPC_REACTIONS.md` §5), red temple lens while recognisable | Static CCTV cameras; `IrisAccess` sighting log & refusals; BRMA cross-identity attribution |
+| ADAPT | Sleep in `LodgingRoom` or Manifold hourly beds (`SaveSystem` + `PlayerPersistenceSystem`); switching to tokens / rear bus doors / off-grid routes when in debt; holstering carbine to clear `CARBINE` recognition and red temple lens; avoiding cooks who refuse service and crowds/hunters coming for a bounty (`OnAir` / `BroughtIn`) | Tuning bounty prices & crowd response by play; upper-stratum `IrisAccess` refusals; second garment for silhouette change |
 
 Save works: `SaveSystem` walks the world systems on the three-method contract
 (`get_save_key` / `get_save_data` / `load_save_data`) checked via
@@ -207,9 +207,10 @@ Implemented by `GameClockSystem`, `IncidentRegistry`, `ActorMemoryRegistry`,
 `PlayerPersistenceSystem` (player position, health, needs, equipment,
 inventory, weapon ammo).
 
-**Short version: MOVE, NEED, OBSERVE and street-level DECIDE/ACT are live in
-the build. Minute 1 and Minute 5 close; Minute 10 (city-wide consequences that
-invalidate the old route) is the active frontier.**
+**Short version: MOVE, NEED, OBSERVE, street-level DECIDE/ACT and city-wide
+`OnAir` recognition are live in the build. Minute 1 and Minute 5 close; Minute
+10 now has its first full loop (`OnAir` / `VotiveCamera` / `BroughtIn`) ready
+to be played and paired with `IrisAccess` refusals.**
 
 ---
 
@@ -258,14 +259,12 @@ Patrolman outside it). Corrected here rather than in the other direction.
 
 Named so they are not mistaken for oversights.
 
-- **Killing still has no durable city price.** `Brawl` (`NPC_REACTIONS.md` §4b)
-  now gives fistfights a real stake (counter-blows and lost tokens), and a
-  committed Votive call dispatches BRPD units, but there is no durable
-  wanted/bounty state or eye refusal yet.
-- **City knowledge does not yet stick beyond the encounter.** Personal witness
-  memory (`ActorMemoryRegistry`) persists across saves, but BRPD alert/search
-  still decays on a timer and `IrisAccess` does not flag or refuse a suspect's
-  eye, so nothing forces a long-term route change.
+- **The price on his head has not been played.** What a deed costs and who goes
+  for him at what price (`OnAir`, `NPC_REACTIONS.md` §5) are guesses until Stan
+  has walked through it.
+- **The eye does not yet remember or refuse.** `IrisAccess` charges credit and
+  debt, but does not yet log sightings or lock out a flagged identity in the
+  upper strata, and static CCTV cameras are still unbuilt.
 - **Second garment missing.** `AppearanceSignature` recognition is wired for
   both drawn item and worn garments, but only one starter jumpsuit exists, so
   only holstering a weapon is currently playable.
@@ -315,10 +314,11 @@ concrete situation, not a quest marker.
 The city learned something, and the old way of closing that same need no
 longer works.
 
-Where we are: **Minute 1 and Minute 5 close in play** (hunger and cold push
-for tokens/food/beds; robbing carries `Brawl` and Votive-dispatch risk).
-**Minute 10 is the active gap** — waiting on city recognition/bounties and
-`IrisAccess` refusals (`scope_horizon.md`).
+Where we are: **Minute 1 and Minute 5 close in play**, and **Minute 10's first
+half is now live** (`OnAir` / `VotiveCamera` / `BroughtIn` — cooks turn you
+away, hunters come for the bounty, holstering clears `CARBINE` recognition),
+awaiting Stan's playtest plus `IrisAccess` refusals and static cameras
+(`scope_horizon.md`).
 
 ---
 

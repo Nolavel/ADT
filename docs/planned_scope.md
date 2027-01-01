@@ -119,8 +119,7 @@ equipment, inventory, weapon ammo).
 
 - Whether story flags live in their own durable store or as a section of the
   save payload.
-- Whether the durable wanted record is `IncidentRegistry` or a separate
-  object (retention: current `max_incident_age` is 24 game hours).
+- (Decided 2027-01-01: separate, `OnAir`.) Durable wanted/bounty state lives in `OnAir`, separate from `IncidentRegistry` (`max_incident_age` 24 game hours).
 - Event orchestration (system) vs the flags it reads/writes (data) — keep
   them separate.
 - World-object persistence (H7: dropped items, downed drones, door states).
@@ -154,13 +153,14 @@ Named here so the absence is deliberate rather than overlooked:
 
 - **`IrisAccess` as an observation & refusal.** The reader charges credit and
   records unpaid debt (`docs/architecture/money.md`). Recording an `IRIS`
-  sighting or refusing a flagged/wanted identity at upper-stratum doors is not
+  sighting log or refusing a flagged identity at upper-stratum doors is not
   built yet.
-- **Law-enforcement remainder & city-wide wanted state.** BRPD drones, walking
-  `HUMAN + ROBOT` Patrolman pairs, stratum cruisers, `BrpdRadio` and metro
-  `Inspection` exist. Static CCTV cameras, city-wide face/bounty boards, and
-  BRMA (marshals as detectives, `docs/blackrock_authorities.md`,
-  `docs/attribution.md` §5) are not built.
+- **Law-enforcement remainder.** BRPD drones, walking `HUMAN + ROBOT` Patrolman
+  pairs, stratum cruisers, `BrpdRadio`, metro `Inspection`, and `OnAir` /
+  `VotiveCamera` / `VotiveNews` / `BroughtIn` (witness photographs, city-wide
+  bounties, recognition by `FACE`/`CARBINE`/`SOMEBODY`) exist. Static CCTV
+  cameras and BRMA (marshals as detectives resolving separate identities,
+  `docs/blackrock_authorities.md`, `docs/attribution.md` §5) are not built.
 - **Quick money paid for in dependence** (`core_loop.md` §3) — design awaits
   Stan's call on who offers it.
 - **Sound**, what is left of it: `docs/architecture/sound.md` and `BrpdRadio`

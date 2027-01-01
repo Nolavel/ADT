@@ -7,6 +7,7 @@ render_mode cull_back, shadows_disabled;
 //   UV2.x  1 on a face that burns
 
 global uniform float city_lights;
+#include "res://vfx/shaders/air_notice.gdshaderinc"
 
 uniform sampler2D drawing : filter_linear_mipmap, repeat_disable;
 /// How many lie side by side on the sheet, and one over the other.
@@ -17,6 +18,8 @@ uniform float says = -1.0;
 uniform float says_trade = 0.0;
 /// How many of them listen.
 uniform float listening = 0.55;
+/// And how many of those near by show whom the city looks for, while it does.
+uniform float on_air = 0.35;
 /// 1 as the picture changes, 0 soon after.
 uniform float torn : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 listener = vec3(0.0);
@@ -29,6 +32,7 @@ const vec3 TRADES[6] = { vec3(0.10, 0.95, 0.78), vec3(1.0, 0.46, 0.07), vec3(0.6
 
 varying flat vec4 mine;
 varying flat float is_near;
+varying flat float is_air;
 
 float hash(float n) {
 	return fract(sin(n * 91.345) * 47453.545);
@@ -38,6 +42,8 @@ void vertex() {
 	mine = INSTANCE_CUSTOM;
 	is_near = is_board * step(-0.5, says) * step(distance(MODEL_MATRIX[3].xyz, listener), hears)
 			* step(hash(mine.z * 31.0), listening);
+	is_air = is_board * step(0.5, air_is_on) * step(distance(MODEL_MATRIX[3].xyz, listener), hears * 2.0)
+			* step(hash(mine.z * 57.0), on_air);
 }
 
 void fragment() {
@@ -56,6 +62,11 @@ void fragment() {
 		// By the size of a dot on the screen before anything slipped, or a torn line is one grey smear.
 		vec3 seen = textureGrad(drawing, (cell + at) / cells, dFdx(UV) / cells, dFdy(UV) / cells).rgb;
 		vec3 color = TRADES[int((is_near > 0.5 ? says_trade : mine.y) + 0.5)];
+		if (is_air > 0.5) {
+			vec2 down = vec2(1.0, -1.0);
+			seen.rg = air_notice(at, dFdx(UV) * down, dFdy(UV) * down);
+			color = vec3(1.0, 0.16, 0.08);
+		}
 		vec3 light = color * seen.g * 0.22 + mix(color, vec3(1.0), 0.35) * seen.r;
 		// One in four is a lit plate with dark letters.
 		if (is_board < 0.5 && fract(mine.z * 13.7) < 0.25) {

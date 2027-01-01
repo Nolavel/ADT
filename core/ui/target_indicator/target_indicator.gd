@@ -84,6 +84,7 @@ var player_ref: Node3D = null
 # ИНИЦИАЛИЗАЦИЯ
 # ============================================
 func _ready() -> void:
+	VotiveCamera.keep_out.call_deferred(self)
 	visible = false
 	_create_ground()
 	if decal_only:

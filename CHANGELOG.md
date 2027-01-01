@@ -14,9 +14,23 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2027-01-01 — Docs sync: `core_loop.md`, `scope_horizon.md`, `planned_scope.md`, `input_map.md` (Antigravity)
 
-Synchronised the four August-era planning/reference docs against `main` (`e659b9a`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory and `Brawl`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).
+Synchronised the four August-era planning/reference docs against `main` (`054c849`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory `Brawl`, and `OnAir` / `VotiveCamera` / `BroughtIn`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).
 
 *Актуализированы устаревшие доки (`core_loop.md` §7/§9/§11, `scope_horizon.md`, `planned_scope.md` и `input_map.md`) под живой `main`.*
+## 2027-01-01 — They take his picture
+
+What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,
+without a face from behind, and nothing at all if he strikes them down or gets a wall between them first. Nobody knows him from behind either. Beside it stands what was done and what he is known by: `FACE`, `CARBINE`, `SOMEBODY`. The price goes by that, and the lens at his temple is red only while somebody could know him as he looks now.
+
+*Свидетель фотографирует тебя на Votive: вспышка, щелчок, и этот самый снимок идёт в эфир. Издалека видно пятно, со спины лица нет. Успел отвернуться, спрятаться за стену или сбить свидетеля – лица или снимка не будет. Рядом подписано, что произошло и по чему тебя знают: лицо, карабин или просто кто-то.*
+
+## 2027-01-01 — A face on the air, and a price
+
+`OnAir`: a report that gets through puts on the air what the witness made out and a price, over stalls and gates, on boards and on every Votive. People compare for themselves and each has a price of
+their own: some step back, a clerk calls, a cook turns him away, thugs, patrolmen and in the end anybody come for him. Caught he loses his tokens and wakes up below, and has paid (`BroughtIn`).
+He learns of it from his own Votive: it unfolds red by itself, and its lens burns red while he is looked for where he stands (`VotiveNews`). News is quick in the Glare and slow in Doggerland. Shots and killings are deeds of their own now (`Incident.Kind`).
+
+*Тебя узнали: город голограммами показывает то, что разглядел свидетель, и назначает цену. Твой Votive сам вспыхивает красным и показывает то же, линза у виска красная, пока ищут. Прохожие отступают, повар не кормит, бандиты и патруль идут за наградой. Поймали – жетоны забрали, сбросили вниз, расплатился. Наверху новость доходит за секунды, внизу за часы.*
 
 ## 2027-01-01 — Tokens are the small change of the bottom
 
