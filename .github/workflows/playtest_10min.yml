@@ -1,0 +1,82 @@
+# Full 10-minute headless playtest soak ("survive 10 minutes in the live city").
+# Runs nightly on main and on manual dispatch so regular PRs stay fast.
+# Never checks out entire/checkpoints/v1 (CLAUDE.md).
+name: Playtest 10-min Soak
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Soak duration in real seconds (default 600 = 10 min)"
+        required: false
+        default: "600"
+  schedule:
+    - cron: "0 3 * * *"
+
+concurrency:
+  group: playtest-10min-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_LOG_FAIL: '^(ERROR|SCRIPT ERROR|USER ERROR|USER SCRIPT ERROR)'
+
+jobs:
+  soak-10min:
+    name: Playtest bot (10 min soak)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the pinned Godot version
+        id: godot
+        run: |
+          version="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' .claude/hooks/ensure_godot.sh)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare the Godot directory
+        run: sudo install -d -o "$(id -u)" -g "$(id -g)" /opt/godot
+
+      - name: Cache Godot ${{ steps.godot.outputs.version }}
+        uses: actions/cache@v4
+        with:
+          path: /opt/godot
+          key: godot-${{ steps.godot.outputs.version }}-linux-x86_64
+
+      - name: Install Godot
+        run: |
+          sudo sh .claude/hooks/ensure_godot.sh
+          godot --version
+
+      - name: Import project (two passes)
+        run: |
+          godot --headless --editor --quit-after 2000 > /dev/null 2>&1
+          godot --headless --editor --quit-after 2000 2>&1 | tee godot-import-2.log
+          if grep -nE "$GODOT_LOG_FAIL" godot-import-2.log; then
+            echo "::error title=Import failed::Import errors before soak."
+            exit 1
+          fi
+
+      - name: Run 10-minute headless playtest bot
+        run: |
+          set -o pipefail
+          dur="${{ github.event.inputs.seconds || '600' }}"
+          timeout 1200 godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --mode=full --seconds="$dur" 2>&1 | tee godot-soak.log
+          if grep -nE "$GODOT_LOG_FAIL" godot-soak.log; then
+            echo "::error title=Soak errors::Runtime errors during 10-minute playtest."
+            exit 1
+          fi
+          grep -q 'PLAYTEST_BOT=PASS' godot-soak.log
+
+      - name: Upload soak log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-10min-log
+          path: godot-soak.log
+          retention-days: 7

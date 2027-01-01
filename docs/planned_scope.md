@@ -17,7 +17,7 @@ beside it: the city's reaction to the player is specified in
 
 Items promoted from this page to active work move to `scope_horizon.md`.
 
-Last reviewed: 2026-08-24
+Last reviewed: 2027-01-01
 
 ---
 
@@ -51,45 +51,45 @@ The following directories under `player/player_components/` were empty on
 `attributes`, `crafting`, `health`, `hunger`, `progression`,
 `save_player`, `sleep`, `wallet`.
 
-(`equipment` was among them then; it has since been implemented as H5 and is
-no longer planned scope.)
+Most of these have since been built in concrete form:
+`HealthComponent` (`core/components/health_component/`),
+`NeedsComponent` (hunger, sleep, warmth), `IrisRecords` (eye credit/debt) +
+token items, `EquipmentComponent` / `EquipmentVisualsComponent`,
+`WeaponComponent`, `SearchComponent`, `SeatComponent`, and
+`PlayerPersistenceSystem` (player save route).
 
-Implemented components today: `nav_component`, `stamina_component`,
-`interact_component`, `inventory_component`, `equipment_component`,
-`equipment_visuals_component`, `animation_component`.
+Implemented components under `player/player_components/` today:
+`animation_component`, `equipment_component`, `equipment_visuals_component`,
+`interact_component`, `inventory_component`, `needs_component`,
+`search_component`, `seat_component`, `stamina_component`, `weapon_component`.
 
 | Intent | Note |
 |---|---|
-| Health | Needed once damage exists. Damage does not exist. |
 | Progression | Tied to identity, which is a core theme rather than a numbers system. Design not settled. Money exists since 2026-12-25: `docs/architecture/money.md`. |
-| Save (player route) | The remaining gap. See its own section below. |
+| Attributes / Crafting | No design requirement; stays unbuilt unless two live systems demand it. |
 
 ---
 
 ## Equipment — remaining open questions (H5 closed)
 
-H5 is done (S1–S7, 2026-08-23). Layer split, slots, pockets, draw/holster,
-stance symmetry, visuals and save hooks are live. What follows is only what
-is still undecided or unfinished.
+H5 is done (S1–S7, 2026-08-23), and `PlayerPersistenceSystem` now routes
+equipment, inventory, weapon ammo, health, needs and position into `SaveSystem`.
+What follows is only what is still undecided or unfinished.
 
 ### Still undecided
 
 - **The rest of the item model** — physical volume, anything beyond
   size class and observer readability. It predates this page and lives outside
   the repository.
-- **Where the layout resource lives.** Direction remains: a layout `Resource`
-  assigned on the player. Check existing conventions
-  (`data/npc_archetypes/`, `data/comic_effects/`, `data/key_hints.tres`)
-  before inventing a fourth.
 - **Whether a backpack's own slots are also single sockets** or something else.
-- **How a change of clothes looks.** A body is one mesh with its clothes on (`PersonLook`,
-  `docs/architecture/people.md`), so a jacket put on is another look of the same person, and
-  there is none yet. The slots and pockets do not depend on it.
-- **The player-component route into `SaveSystem`.** `SaveSystem` still walks
-  only `WORLD_SYSTEM_SCRIPTS`. Equipment already implements
-  `get_save_key()` / `get_save_data()` / `load_save_data()`, but the walk
-  that would call them from a player component does not exist yet. Same
-  route a persisted inventory will need.
+- **Second garments & clothing swaps.** A body is one mesh with its clothes on
+  (`PersonLook`, `docs/architecture/people.md`), so putting on a jacket taken
+  from a body or shop requires a second `PersonLook` (or skinned garment) and
+  swap UI. Slots, pockets and `AppearanceSignature` recognition already support
+  it once a second garment exists.
+- **Field medicine & ammo pickups.** `HealthComponent` has `BLEEDING` and
+  `FRACTURE`, and `WeaponComponent` has a finite reserve (80 rounds), but
+  bandages/medkits and loose ammunition pickups are not built yet.
 
 ### Hard rules that remain in force
 
@@ -101,9 +101,10 @@ is still undecided or unfinished.
 
 ## Save
 
-Saving is load-bearing. The contract itself exists and is proven on
-`GameClockSystem`, `IncidentRegistry` and `LodgingSystem`. What is missing
-is the layer that lets **player components** reach a save.
+Saving is live for both world systems (`GameClockSystem`, `IncidentRegistry`,
+`ActorMemoryRegistry`, `IrisRecords`, `LodgingSystem`, `CrowdSystem` counter)
+and player components (`PlayerPersistenceSystem`: position, health, needs,
+equipment, inventory, weapon ammo).
 
 ### Conventions to hold to
 
@@ -118,20 +119,19 @@ is the layer that lets **player components** reach a save.
 
 - Whether story flags live in their own durable store or as a section of the
   save payload.
-- (Decided 2027-01-01: separate, `OnAir`.) Whether the durable wanted record is `IncidentRegistry` or a separate
-  object (retention: current `max_incident_age` is far too short).
+- (Decided 2027-01-01: separate, `OnAir`.) Durable wanted/bounty state lives in `OnAir`, separate from `IncidentRegistry` (`max_incident_age` 24 game hours).
 - Event orchestration (system) vs the flags it reads/writes (data) — keep
   them separate.
+- World-object persistence (H7: dropped items, downed drones, door states).
 
 ---
 
 ## Input actions defined but not implemented
 
-Present in `project.godot`, read by nothing:
+Present in `project.godot`, read by nothing (`crafting` has been removed):
 
-- `crouch` — bound to `C` / `Ctrl`, unread
+- `crouch` — bound to `Ctrl`, unread
 - `debug_info` — bound to `Enter`, unread
-- `crafting` — **no binding at all and unread**
 
 They are documented in `input_map.md` as reserved. If still unread at the
 next review, they go.
@@ -140,10 +140,10 @@ next review, they go.
 
 ## Known defects
 
-- ~~**The punch is bound in TPS view only.**~~ Closed 2026-09-02 by the
-  removal of the isometric camera: there is one on-foot camera now, so the
-  view cannot gate the stance's action. The rule it stated still holds —
-  stance is a `PlayerState` axis and must not depend on the camera.
+- **CONFLICT-1** (`scope_horizon.md`) — `TpsCombatCameraState` blended yaw
+  during `TRANSITION` is discarded.
+- **Carbine `HeldFit`** — sits along the forearm; awaits visual palm seating in
+  the Item Fitter dock (`docs/ITEM_FITTER.md`).
 
 ---
 
@@ -151,48 +151,30 @@ next review, they go.
 
 Named here so the absence is deliberate rather than overlooked:
 
-### On the table as of 2026-09-05
-
-Swept deliberately rather than recalled, because two of these had been
-discussed and then dropped out of every subsequent conversation.
-
-- **`IrisAccess` as an observation.** The reader exists since 2026-12-25 and charges
-  (`docs/architecture/money.md`). That a reading is also a sighting at `IRIS` quality, with a
-  place and a time somebody can ask for, is not built.
-- **Law-enforcement remainder.** BRPD drones and two walking HUMAN + ROBOT
-  Patrolman pairs exist; static cameras do not. BRMA (marshals as detectives,
-  the actor for `attribution.md` §5's deferred Attribution) and `IrisAccess`
-  remain design in `docs/blackrock_authorities.md`.
-- **Sound**, what is left of it: `docs/architecture/sound.md` is what there is. Not
-  there: what people shout, and music.
-- **Cameras.** The cheapest BRPD unit and the thing that turns "surveillance
-  density" from a word into a gradient. No design beyond the paragraph in
-  `blackrock_authorities.md` §2.
-- **Recognition.** Proposed 2026-09-04 in
-  `docs/architecture/npc_and_incidents.md` — a memory must match who the player
-  is NOW. Awaiting approval. Note before building: only the weapon lever is
-  playable, since no second garment exists.
-- **Aim, stage 2.** The gameplay shot is correct; the weapon pose is not.
-  Measured at the firing frame: 5.96 deg level, 30.61 up, 32.94 down, with the
-  barrel locked to the body's horizontal axis. What is missing is pitch and
-  only pitch — `docs/architecture/player_and_camera.md`.
-- **`core/map_source/map_data.gd`.** A `MapData` resource schema with no
-  producer and no consumer, found by the new orphan detector and whitelisted
-  rather than deleted, since it sits in the level-design tool set `CLAUDE.md`
-  marks do-not-refactor. Wire it or drop it — Stan's call.
-
-- **NPC and AI (remaining).** Pursuit, memory beyond one ALERT timer, reaction that spreads beyond one drone's
-  radius, full witness system. Design: `NPC_REACTIONS.md`, `core_loop.md` §7.
-- **Combat.** Health, damage numbers, death, a weapon beyond the punch,
-  lock-on that actually locks. Consequence system is currently ahead of the
-  combat it measures.
-- **Missions.**
-- **Animation beyond locomotion and stances.** Layered upper-body blending;
-  any attack beyond the one punch. `new5` / Weapons.res is effectively empty.
+- **`IrisAccess` as an observation & refusal.** The reader charges credit and
+  records unpaid debt (`docs/architecture/money.md`). Recording an `IRIS`
+  sighting log or refusing a flagged identity at upper-stratum doors is not
+  built yet.
+- **Law-enforcement remainder.** BRPD drones, walking `HUMAN + ROBOT` Patrolman
+  pairs, stratum cruisers, `BrpdRadio`, metro `Inspection`, and `OnAir` /
+  `VotiveCamera` / `VotiveNews` / `BroughtIn` (witness photographs, city-wide
+  bounties, recognition by `FACE`/`CARBINE`/`SOMEBODY`) exist. Static CCTV
+  cameras and BRMA (marshals as detectives resolving separate identities,
+  `docs/blackrock_authorities.md`, `docs/attribution.md` §5) are not built.
+- **Quick money paid for in dependence** (`core_loop.md` §3) — design awaits
+  Stan's call on who offers it.
+- **Sound**, what is left of it: `docs/architecture/sound.md` and `BrpdRadio`
+  are live. Not there: crowd shouts/chatter and music.
+- **Aim, stage 2.** The gameplay shot is correct; the weapon barrel pitch stays
+  horizontal (`docs/architecture/player_and_camera.md`).
+- **`core/map_source/map_data.gd`.** Whitelisted orphan schema in the
+  do-not-refactor level-design tool set. Wire it or drop it — Stan's call.
+- **Combat remainder.** Health, death, carbine and `Brawl` (street counter-blows
+  and mugging) are live. Not built: a second weapon (concealed pistol / melee),
+  true TPS lock-on, layered upper-body punch while moving.
+- **Missions / forced entry.** Not scheduled; `core_loop.md` forbids quest
+  markers.
 - **`RaycastService`.** Deliberately not built. Revisit when a third query
   domain appears beyond perception and camera.
-- **Inter-block and vertical connections.** World data describes blocks but
-  not what connects them. No level index, no elevator, no traversal link.
-  Prerequisite: a mission or traversal feature that actually needs to address
-  a location by level. Cheap to add while missions, navigation, NPC schedules
-  and save records are still few.
+- **Key remapping & gamepad support.** Scheduled on the technical track
+  (`scope_horizon.md`).
