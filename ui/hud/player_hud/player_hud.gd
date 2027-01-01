@@ -149,7 +149,7 @@ func _bind_ammo(context: WorldContext) -> void:
 
 
 func _process(delta: float) -> void:
-	if PlayerState.mode == PlayerState.Mode.MENU:
+	if PlayerState.mode == PlayerState.Mode.MENU or InputSystems.has_ui_overlay():
 		visible = false
 		return
 	visible = true

@@ -64,6 +64,7 @@ ALLOWED_ORPHANS = {
     "tools/people_kit/make_moves.gd",                     # the kit behind assets/people/, by hand
     "tools/people_kit/make_looks.gd",                     # the same, after it
     "tools/people_kit/bake_crowd_moves.gd",               # the same, last; again when a manner changes
+    "tools/ci/playtest_bot_cli.gd",                      # headless playtest bot run by CI and local soak checks
     # --- Open, not settled. ---
     # A Resource schema with class_name MapData and neither producer nor
     # consumer. It sits in core/map_source/, the level-design tool set CLAUDE.md

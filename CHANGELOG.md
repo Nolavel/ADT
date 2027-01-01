@@ -18,6 +18,24 @@ touched, and — where relevant — which parallel track it came from.
 
 *Кэш LOD-уровней `Copies` на диск (`user://lod_cache_v1.bin` + опционально запечённый `res://data/lod_cache.bin`): повторный запуск не гоняет 1 657 вызовов `ImporterMesh.generate_lods()` заново, а `bake_lods_cli.gd` позволяет запечь банк заранее.*
 
+## 2027-01-01 — Startup & background CPU cleanup: lazy `ProjectScanner`, quiet hidden debug overlays, throttled `VendingMachine` (Antigravity)
+
+Removed unnecessary startup disk I/O and background per-frame work from hidden inspection panels instanced in `world.tscn`: [`ProjectScanner`](tools/scan_folder_files/project_scanner.gd) now scans `res://` lazily on first reveal of [`ProjectStatsUI`](tools/scan_folder_files/project_stats_ui.gd) instead of opening every project file synchronously on every boot; [`InputDebugger`](tools/input_debugger/input_debugger.gd) disables `_input()` while hidden; [`StatsDisplay`](tools/stats_display/stats_display.gd) pauses its 0.5 s timer while hidden; and distant unfocused [`VendingMachine`](world/ways/vending_machine.gd) instances stagger eligibility checks every 12 frames.
+
+*Убрана фоновая нагрузка скрытых отладочных панелей в `world.tscn`: `ProjectScanner` больше не обходит весь проект с диска при каждом запуске (только при первом нажатии `]`), скрытые `InputDebugger` и `StatsDisplay` не работают в фоне, а далёкие автоматы `VendingMachine` проверяют дистанцию раз в 12 кадров.*
+
+## 2027-01-01 — Headless playtest bot in GitHub Actions CI (`tools/ci/playtest_bot_cli.gd`) (Antigravity)
+
+Added a headless playtest bot ([`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd)) that boots `world.tscn`, drives real movement/sprint/jump/stance/overlay inputs, exercises `NeedsComponent` hunger and cold thresholds + recovery, verifies `SaveSystem` round-trip on an isolated slot, and checks body/world invariants throughout. Wired fast `--mode=pr` checks into [`.github/workflows/godot.yml`](.github/workflows/godot.yml) and added a nightly/manual 10-minute soak workflow in [`.github/workflows/playtest_10min.yml`](.github/workflows/playtest_10min.yml).
+
+*В репозиторий и GitHub Actions добавлен игровой headless-бот (`playtest_bot_cli.gd`): быстрая автопроверка цикла движения, оверлеев, нужд (голод/холод) и сейв/лоада идёт на каждом PR, а полный 10-минутный прогон — по ночному расписанию и кнопке запуска.*
+
+## 2027-01-01 — Diegetic inventory `[I]`: `WARMTH` gauge, HUD hiding & 720p legibility (Antigravity)
+
+Added the fourth biometric bar (`WARMTH`, `WARM`/`CHILL`/`COLD`) and live `NeedsComponent.band_changed` refresh to the Votive glass ledger in [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd), raised the ledger SubViewport (`1152×608`) and typography for 720p legibility, and tightened callout clearance below the item rail. Fixed [`player_hud.gd`](ui/hud/player_hud/player_hud.gd) re-showing itself every frame while a live-street UI overlay (`InputSystems.has_ui_overlay()`) is open.
+
+*В 3D-инвентаре `[I]` появилась четвёртая шкала холода (`WARMTH`), шрифты на стекле стали крупнее и чётче, подпись предмета поднята к рельсе, а HUD больше не пробивается сквозь открытый инвентарь.*
+
 ## 2027-01-01 — Ordinata in the city (PO-27, codex/ordinata-berths)
 
 AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
@@ -40,7 +58,6 @@ known to be him, or it is him, by what and for how many hours. It unfolds on `X`
 Money is called what it is: **tokens** on the eye everywhere, **coupons** in Doggerland, a printed slip instead of a coin (item `coupon`, was `token`). His name is **Syd Fortune** (Stan, 2027-01-01); no document had it, now `docs/core_loop.md` §1 does.
 
 *Votive показывает, кто ты сейчас: имя, токены и одну строку – никто не ищет, ищут кого-то другого или ищут тебя, по чему и сколько часов ещё. По X и само при каждой перемене. Токены теперь на глазу у всех, а внизу в Доггерленде талоны, как в войну. Зовут его Сид Форчун.*
-
 ## 2027-01-01 — They take his picture
 
 What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,

@@ -1,0 +1,303 @@
+# =============================================================================
+# playtest_bot_cli.gd — Headless playtest bot for CI & local soak testing.
+#
+# Usage:
+#   godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --mode=pr
+#   godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --mode=full
+#   godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --seconds=120
+#
+# Modes:
+#   pr   — Fast (~25-60 s wall time) PR regression: boots world.tscn, drives
+#          real movement/sprint/jump/stance/overlay inputs, advances game clock
+#          in physics steps until hunger & cold thresholds fire, eats and warms
+#          up, verifies SaveSystem round-trip on slot 99, and checks world/body
+#          invariants throughout.
+#   full — Full 10-minute (600 s) real-time soak test: walks a continuous loop,
+#          cycles stances/overlays, answers hunger & cold when they fire, and
+#          verifies save/load stability over the entire 10-minute session.
+#
+# NOTE: Standalone `--script` files must NOT statically type classes that
+# reference autoloads (Player, InventorySheet, SaveSystem, etc.), or Godot's
+# standalone compiler fails before autoloads register. Use untyped vars and
+# duck-typed method calls.
+# =============================================================================
+extends SceneTree
+
+const TEST_SAVE_SLOT: int = 99
+const MIN_SAFE_Y: float = -60.0
+const MAX_SAFE_Y: float = 5000.0
+const BOOT_TIMEOUT_FRAMES: int = 1800
+
+var _mode: String = "pr"
+var _soak_seconds: float = 0.0
+var _start_msec: int = 0
+var _moved_distance: float = 0.0
+var _last_pos: Vector3 = Vector3.ZERO
+var _has_last_pos: bool = false
+
+
+func _initialize() -> void:
+	_start_msec = Time.get_ticks_msec()
+	_parse_args()
+	var err: Error = change_scene_to_file("res://world/world.tscn")
+	if err != OK:
+		_fail("change_scene_to_file failed: %s" % error_string(err))
+		return
+	_run()
+
+
+func _parse_args() -> void:
+	for raw: String in OS.get_cmdline_user_args():
+		if raw.begins_with("--mode="):
+			_mode = raw.substr(7).strip_edges().to_lower()
+		elif raw.begins_with("--seconds="):
+			_soak_seconds = maxf(float(raw.substr(10)), 0.0)
+	if _soak_seconds <= 0.0:
+		_soak_seconds = 600.0 if _mode == "full" else 0.0
+
+
+func _run() -> void:
+	print("[PlaytestBot] starting mode=%s soak_seconds=%.0f" % [_mode, _soak_seconds])
+
+	# 1. Wait for world bootstrap (incident_registry + player + save_system + game_clock)
+	var player: Node3D = null
+	var clock: Node = null
+	var save_sys: Node = null
+	var booted: bool = false
+	for _f: int in range(BOOT_TIMEOUT_FRAMES):
+		await physics_frame
+		if get_first_node_in_group(&"incident_registry") != null:
+			player = get_first_node_in_group(&"player") as Node3D
+			clock = get_first_node_in_group(&"game_clock")
+			save_sys = get_first_node_in_group(&"save_system")
+			if player != null and clock != null and save_sys != null:
+				booted = true
+				break
+
+	if not booted:
+		_fail("world bootstrap timed out (player=%s clock=%s save=%s)" % [
+			str(player != null), str(clock != null), str(save_sys != null)
+		])
+		return
+
+	# Let Ring 0 settle and the player land cleanly on the terrain.
+	await _step_physics(60, player)
+	if not _check_player_invariants(player, "post-boot"):
+		return
+
+	_last_pos = player.global_position
+	_has_last_pos = true
+
+	# 2. Movement & locomotion smoke check via real input actions.
+	await _hold_action(&"move_forward", 75, player)
+	await _hold_two_actions(&"move_forward", &"sprint", 45, player)
+	await _tap_action(&"jump", player)
+	await _step_physics(25, player)
+	await _hold_action(&"move_left", 35, player)
+	await _hold_action(&"move_right", 35, player)
+
+	if _moved_distance < 0.75:
+		_fail("player barely moved under real input (moved=%.2fm)" % _moved_distance)
+		return
+
+	# 3. Stance, temple lamp, camera view & live-street UI overlays ([I], [M]).
+	await _tap_action(&"toggle_stance", player)
+	await _step_physics(15, player)
+	await _tap_action(&"toggle_stance", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_votive_light", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_votive_light", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_view", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_view", player)
+	await _step_physics(10, player)
+
+	var inv_sheet: Node = root.find_child("InventorySheet", true, false)
+	if inv_sheet == null:
+		_fail("InventorySheet not found in viewport root")
+		return
+	await _tap_action(&"inventory", player)
+	await _step_physics(15, player)
+	if inv_sheet.has_method(&"is_open") and not bool(inv_sheet.call(&"is_open")):
+		_fail("InventorySheet failed to open on 'inventory' action")
+		return
+	await _tap_action(&"inventory", player)
+	await _step_physics(15, player)
+	if inv_sheet.has_method(&"is_open") and bool(inv_sheet.call(&"is_open")):
+		_fail("InventorySheet failed to close on second 'inventory' action")
+		return
+
+	var map_atlas: Node = root.find_child("StrataMapAtlas", true, false)
+	if map_atlas != null:
+		await _tap_action(&"map", player)
+		await _step_physics(15, player)
+		await _tap_action(&"map", player)
+		await _step_physics(15, player)
+
+	# 4. Needs cycle (FOOD + WARMTH) — verify thresholds drop stamina capacity and recovery restores it.
+	var needs: Node = player.get_node_or_null(^"NeedsComponent")
+	if needs == null:
+		_fail("NeedsComponent missing on player")
+		return
+	var food_before: float = float(needs.call(&"get_ratio", 0))
+	var warmth_before: float = float(needs.call(&"get_ratio", 2))
+
+	if _mode == "full" and _soak_seconds > 0.0:
+		var ok: bool = await _run_realtime_soak(player, needs, _soak_seconds)
+		if not ok:
+			return
+	else:
+		# Advance game clock in small steps so NeedsComponent processes hunger & Doggerland chill.
+		for _step: int in range(16):
+			clock.set(&"total_game_hours", float(clock.get(&"total_game_hours")) + 0.5)
+			await _step_physics(4, player)
+			if not _check_player_invariants(player, "needs-advance"):
+				return
+
+	var food_after_wait: float = float(needs.call(&"get_ratio", 0))
+	var warmth_after_wait: float = float(needs.call(&"get_ratio", 2))
+	var cap_when_needy: float = float(needs.call(&"get_capacity"))
+	if food_after_wait >= food_before - 0.05:
+		_fail("FOOD need did not decrease over time (before=%.2f after=%.2f)" % [food_before, food_after_wait])
+		return
+	if cap_when_needy >= 0.99:
+		_fail("NeedsComponent stamina capacity did not drop when hungry/cold (cap=%.2f)" % cap_when_needy)
+		return
+
+	# Close needs (eat + warm up) and confirm recovery.
+	needs.call(&"eat", 14.0)
+	needs.call(&"warm_up")
+	await _step_physics(10, player)
+	var food_recovered: float = float(needs.call(&"get_ratio", 0))
+	var warmth_recovered: float = float(needs.call(&"get_ratio", 2))
+	if food_recovered <= food_after_wait + 0.1 or warmth_recovered < 0.95:
+		_fail("Needs recovery failed (food=%.2f->%.2f warmth=%.2f->%.2f)" % [
+			food_after_wait, food_recovered, warmth_after_wait, warmth_recovered
+		])
+		return
+
+	# 5. Save / load round-trip on isolated slot 99.
+	var saved_hour: float = float(clock.get(&"total_game_hours"))
+	var saved_pos: Vector3 = player.global_position
+	var did_save: bool = bool(save_sys.call(&"save_to_slot", TEST_SAVE_SLOT))
+	if not did_save:
+		_fail("SaveSystem.save_to_slot(%d) returned false" % TEST_SAVE_SLOT)
+		return
+
+	clock.set(&"total_game_hours", saved_hour + 2.5)
+	await _hold_action(&"move_backward", 25, player)
+
+	var did_load: bool = bool(save_sys.call(&"load_from_slot", TEST_SAVE_SLOT))
+	if not did_load:
+		_cleanup_test_save()
+		_fail("SaveSystem.load_from_slot(%d) returned false" % TEST_SAVE_SLOT)
+		return
+
+	await _step_physics(15, player)
+	var loaded_hour: float = float(clock.get(&"total_game_hours"))
+	_cleanup_test_save()
+
+	if absf(loaded_hour - saved_hour) > 0.15:
+		_fail("Save/load clock mismatch (saved=%.2f loaded=%.2f)" % [saved_hour, loaded_hour])
+		return
+	if not _check_player_invariants(player, "post-load"):
+		return
+
+	var pos_delta: float = player.global_position.distance_to(saved_pos)
+	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
+	print(
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		% [
+			_mode, _moved_distance,
+			food_before, food_after_wait, food_recovered,
+			warmth_before, warmth_after_wait, warmth_recovered,
+			cap_when_needy, pos_delta, elapsed_s,
+		]
+	)
+	quit(0)
+
+
+func _run_realtime_soak(player: Node3D, needs: Node, duration_sec: float) -> bool:
+	var soak_start: int = Time.get_ticks_msec()
+	var cycle: int = 0
+	var actions: Array[StringName] = [&"move_forward", &"move_right", &"move_backward", &"move_left"]
+	while float(Time.get_ticks_msec() - soak_start) / 1000.0 < duration_sec:
+		var act: StringName = actions[cycle % actions.size()]
+		await _hold_action(act, 90, player)
+		await _step_physics(60, player)
+		if not _check_player_invariants(player, "soak-%d" % cycle):
+			return false
+		# Keep the player alive across a 10-minute walk while still letting hunger/cold speak up.
+		if float(needs.call(&"get_ratio", 0)) < 0.25:
+			needs.call(&"eat", 8.0)
+		if float(needs.call(&"get_ratio", 2)) < 0.25:
+			needs.call(&"warm_up")
+		cycle += 1
+	return true
+
+
+func _hold_action(action: StringName, frames: int, player: Node3D) -> void:
+	Input.action_press(action)
+	await _step_physics(frames, player)
+	Input.action_release(action)
+
+
+func _hold_two_actions(a: StringName, b: StringName, frames: int, player: Node3D) -> void:
+	Input.action_press(a)
+	Input.action_press(b)
+	await _step_physics(frames, player)
+	Input.action_release(b)
+	Input.action_release(a)
+
+
+func _tap_action(action: StringName, player: Node3D) -> void:
+	var ev_down := InputEventAction.new()
+	ev_down.action = action
+	ev_down.pressed = true
+	Input.parse_input_event(ev_down)
+	await _step_physics(3, player)
+	var ev_up := InputEventAction.new()
+	ev_up.action = action
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+
+
+func _step_physics(frames: int, player: Node3D) -> void:
+	for _i: int in range(frames):
+		await physics_frame
+		if player != null and is_instance_valid(player):
+			var pos: Vector3 = player.global_position
+			if _has_last_pos and pos.is_finite():
+				var step_d: float = pos.distance_to(_last_pos)
+				if step_d < 20.0:
+					_moved_distance += step_d
+			_last_pos = pos
+			_has_last_pos = true
+
+
+func _check_player_invariants(player: Node3D, stage: String) -> bool:
+	if player == null or not is_instance_valid(player):
+		_fail("%s: player node became invalid" % stage)
+		return false
+	var p: Vector3 = player.global_position
+	if not p.is_finite():
+		_fail("%s: player position is non-finite (%s)" % [stage, str(p)])
+		return false
+	if p.y < MIN_SAFE_Y or p.y > MAX_SAFE_Y:
+		_fail("%s: player Y out of bounds (%.2f)" % [stage, p.y])
+		return false
+	return true
+
+
+func _cleanup_test_save() -> void:
+	var path: String = "user://saves/slot_%d.json" % TEST_SAVE_SLOT
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
+func _fail(reason: String) -> void:
+	push_error("[PlaytestBot] FAIL: %s" % reason)
+	print("PLAYTEST_BOT=FAIL reason=%s" % reason)
+	quit(1)

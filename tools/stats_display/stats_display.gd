@@ -32,6 +32,13 @@ func _ready():
 	play_session_start_time = Time.get_unix_time_from_system()
 	stats_timer.wait_time = 0.5
 	stats_timer.start()
+	visibility_changed.connect(_sync_timer_active)
+	_sync_timer_active()
+
+
+func _sync_timer_active() -> void:
+	if stats_timer != null:
+		stats_timer.paused = not is_visible_in_tree()
 
 
 func setup_ui_positioning():
@@ -49,7 +56,7 @@ func setup_label_style():
 
 
 func _on_stats_timer_timeout():
-	if not stats_label:
+	if not stats_label or not is_visible_in_tree():
 		return
 
 	var fps := Engine.get_frames_per_second()
