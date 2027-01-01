@@ -3,6 +3,7 @@ render_mode unshaded, cull_back, fog_disabled;
 
 // Two small phosphor tubes behind the physical bezels. The horizon stays
 // level in a bank. The amber repeaters follow the common landing gear stroke.
+uniform vec3 pilot = vec3(0.0); // captured km/h, light level, hazard phase
 uniform bool secondary = false;
 uniform float gear = 0.0;
 uniform vec4 cant = vec4(0.0);
@@ -41,6 +42,13 @@ void fragment() {
 		vec2 wheel = d - vec2(0.215, 0.212);
 		ink += stroke(length(wheel) - 0.079, 0.008);
 		ink += 0.84 * (1.0 - smoothstep(0.018, 0.039, length(wheel))) * (1.0 - gear);
+		if (pilot.x > 0.5) {
+			ink += number((q - vec2(0.102, 0.0)) * 14.6, pilot.x, 3.0);
+			ink += stroke(q.y + 0.092, 0.009) * step(d.x, 0.096);
+		}
+		ink += step(1.0, pilot.y) * stroke(q.y - 0.39, 0.015) * step(abs(q.x + 0.20), 0.052);
+		ink += step(6.0, pilot.y) * stroke(q.y - 0.39, 0.015) * step(abs(q.x + 0.07), 0.052);
+		ink += pilot.z * stroke(q.y - 0.39, 0.015) * step(abs(q.x - 0.20), 0.062);
 		// Nose up on the repeater. The four moving pips indicate exhaust direction.
 		float roll = q.x < 0.0 ? (q.y > 0.0 ? cant.x : cant.y) : (q.y > 0.0 ? cant.z : cant.w);
 		vec2 nozzle = sign(q) * wheel - vec2(sin(roll), sin(pitch) * cos(roll)) * 0.087;

@@ -197,6 +197,20 @@ exclusive, so the bindings do not conflict at runtime.
 In the F6 Ordinata scene, hold F at the open left door. Leaving needs a full
 stop on all four feet and a clear walk off the driver's step.
 
+Only the seated **Ordinata** pilot has the following controls. Use them once both doors seal.
+
+| Action | Key | Description | RU |
+|---|---|---|---|
+| `sprint` | `Shift` | Tap in forward flight to capture horizontal km/h, tap again to release | Зафиксировать скорость / отпустить |
+| `hover_lamps` | `J` | Auto → low → high → off | Авто → ближний → дальний → выкл. |
+| `hover_hazards` | `N` | Toggle all four corner lamps together | Аварийка |
+| `hover_wiper` | `U` | Auto → intermittent → continuous → park | Авто → с паузой → постоянно → убрать |
+| `hover_horn` | `Y` | Hold to sound the horn | Удерживать для гудка |
+
+The lock and HOLD show the target. Lift W once after capture. A fresh W press passes
+another vehicle, then release W to return. S, contact, touchdown or lost control cancels.
+Brake lights respond to deceleration even with the lamps off. Sprint on foot is unchanged.
+
 ---
 
 ## 5a. ON_FOOT — on a seat

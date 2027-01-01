@@ -1,8 +1,8 @@
 # =============================================================================
-# hover_trail.gd — HoverTrail: the light the two engines of a car leave behind them, for as long as it
+# hover_trail.gd — HoverTrail: the light the engines of a car leave behind them, for as long as it
 # flies fast. It shows the way it slid, not the way it points.
 #
-# A child of the car, drawn in the world. Two strips made anew every frame out of the last places the
+# A child of the car, drawn in the world. Strips made anew every frame out of the last places the
 # engines were at; for the one car somebody flies.
 # =============================================================================
 extends MeshInstance3D
@@ -19,6 +19,9 @@ const LEAST_STEP: float = 0.35
 
 ## Where the engines are, in the car's space.
 var engines: Array[Vector3] = []
+## An exposed nozzle has a visible plume beside the chase camera. Join the
+## newest sample to it, including between distance-spaced history samples.
+var attached := false
 
 var _strips := ImmediateMesh.new()
 ## The oldest first: a place for every engine, then when it was there and how bright.
@@ -36,6 +39,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var material := ShaderMaterial.new()
 	material.shader = GLOW
+	if attached:
+		material.set_shader_parameter(&"near", Vector2(0.45, 1.75))
+		material.set_shader_parameter(&"energy", 0.96)
 	material_override = material
 	extra_cull_margin = 80.0
 
@@ -47,16 +53,27 @@ func follow(car: Transform3D, pace: float, delta: float) -> void:
 		_places.remove_at(0)
 		_when.remove_at(0)
 		_bright.remove_at(0)
-	var bright := smoothstep(SHOWS.x, SHOWS.y, pace)
+	var bright := smoothstep(6.0, 28.0, pace) if attached else smoothstep(SHOWS.x, SHOWS.y, pace)
+	var temporary := false
 	if bright > 0.0 or not _bright.is_empty() and _bright[-1] > 0.0:
 		var here := PackedVector3Array()
 		for engine in engines:
 			here.append(car * engine)
-		if _places.is_empty() or _places[-1][0].distance_to(here[0]) > LEAST_STEP:
+		var gap := INF if _places.is_empty() else _places[-1][0].distance_to(here[0])
+		if attached and gap > maxf(4.0, pace * delta * 2.0 + 1.0):
+			_places.clear()
+			_when.clear()
+			_bright.clear()
+		temporary = attached and gap > 0.001 and gap <= LEAST_STEP
+		if temporary or gap > LEAST_STEP:
 			_places.append(here)
 			_when.append(_now)
 			_bright.append(bright)
 	_draw()
+	if temporary:
+		_places.pop_back()
+		_when.resize(_when.size() - 1)
+		_bright.resize(_bright.size() - 1)
 
 
 func _draw() -> void:

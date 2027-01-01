@@ -381,7 +381,14 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   pad before lowering a single rigid pan. The drive waits until the pan has folded.
   Three floor and capsule checks protect the path from the step to the exit.
   The coupe reads velocity change and turn rate after HoverDrive moves. It tilts
-  the ducts and updates the exhaust origins and the amber instrument locally.
+  the ducts and updates four exhaust origins and the amber instrument locally.
+  The optional HoverDrive setpoint controls horizontal pace after the turn has
+  redistributed forward and lateral speed. Lift stays independent. Zero retains
+  manual control on every other vehicle. A second W press temporarily overrides
+  the setting. Steering, banking and camera changes leave it intact.
+  The preview passes city lighting to the coupe. It samples overhead cover and the
+  stratum fog bands on the vehicle itself. Its windshield collects condensation
+  in the bands. Only that pane shares sweep coordinates with the external blade.
   See `tools/coachwork/README.md`.
 - **Blackrock art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
   cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.

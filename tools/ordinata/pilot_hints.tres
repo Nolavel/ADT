@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="KeyHintsCatalog" format=3]
+
+[ext_resource type="Script" uid="uid://dxfo0lkh8qq6" path="res://ui/hud/player_hud/key_hint_entry.gd" id="1_entry"]
+[ext_resource type="Script" uid="uid://de37mj8lo13e1" path="res://ui/hud/player_hud/key_hints_catalog.gd" id="2_catalog"]
+
+[sub_resource type="Resource" id="sprint"]
+script = ExtResource("1_entry")
+action_name = &"sprint"
+description = "Tap: hold speed / release"
+category = 0
+modes = Array[int]([1])
+sort_order = 200
+
+[sub_resource type="Resource" id="hover_lamps"]
+script = ExtResource("1_entry")
+action_name = &"hover_lamps"
+description = "Lights: auto / low / high / off"
+category = 1
+modes = Array[int]([1])
+sort_order = 201
+
+[sub_resource type="Resource" id="hover_hazards"]
+script = ExtResource("1_entry")
+action_name = &"hover_hazards"
+description = "Hazard lights"
+category = 1
+modes = Array[int]([1])
+sort_order = 202
+
+[sub_resource type="Resource" id="hover_wiper"]
+script = ExtResource("1_entry")
+action_name = &"hover_wiper"
+description = "Wiper: auto / interval / on / off"
+category = 1
+modes = Array[int]([1])
+sort_order = 203
+
+[sub_resource type="Resource" id="hover_horn"]
+script = ExtResource("1_entry")
+action_name = &"hover_horn"
+description = "Hold: horn"
+category = 1
+modes = Array[int]([1])
+sort_order = 204
+
+[resource]
+script = ExtResource("2_catalog")
+entries = Array[ExtResource("1_entry")]([SubResource("sprint"), SubResource("hover_lamps"), SubResource("hover_hazards"), SubResource("hover_wiper"), SubResource("hover_horn")])

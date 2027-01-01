@@ -10,9 +10,6 @@ extends AudioStreamPlayer3D
 class_name Voice
 
 const SPEED_OF_SOUND: float = 343.0
-## Loud after so many seconds, and silent.
-const COMES_IN: float = 0.35
-const GOES_IN: float = 0.45
 ## Behind a wall: this much less, and only the low of it.
 const BEHIND: float = -9.0
 const CLEAR_CUTOFF: float = 7000.0
@@ -69,7 +66,7 @@ func leave() -> void:
 func move(delta: float, ear: Vector3, ear_velocity: Vector3) -> void:
 	position += _velocity * delta
 	_level = move_toward(_level, 0.0 if is_leaving else 1.0,
-			delta / (GOES_IN if is_leaving else COMES_IN))
+			delta / maxf(0.001, def.envelope.y if is_leaving else def.envelope.x))
 	if is_leaving and _level <= 0.0:
 		stop()
 		def = null
