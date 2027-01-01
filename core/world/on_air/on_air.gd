@@ -31,8 +31,12 @@ const HUNTERS: int = 3
 const EVERY_TICKS: int = 15
 ## Somebody has just called to say he is here: nobody else need do that for so long, seconds.
 const TOLD_FOR: float = 25.0
-const PICTURE: StringName = &"air_picture"
+## Global to all shaders: whether anybody is looked for here, the picture of him, and the price.
+const IS_ON: StringName = &"air_is_on"
+const PHOTO: StringName = &"air_photo"
 const PRICE: StringName = &"air_price"
+const DEED: StringName = &"air_deed"
+const KNOWN: StringName = &"air_known"
 
 var _notices: Array[AirNotice] = []
 var _player: CharacterBody3D = null
@@ -45,13 +49,20 @@ var _told: float = -INF
 var _settled_at: float = -INF
 var _screens := AirScreens.new()
 var _news := VotiveNews.new()
+var _camera := VotiveCamera.new()
+var _nothing: ImageTexture = null
+var _shown: Texture2D = null
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	var grey := Image.create_empty(8, 8, false, Image.FORMAT_L8)
+	grey.fill(Color(0.2, 0.2, 0.2))
+	_nothing = ImageTexture.create_from_image(grey)
 	_show(null)
 	add_child(_screens)
 	add_child(_news)
+	add_child(_camera)
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -63,6 +74,11 @@ func on_world_ready(context: WorldContext) -> void:
 func _physics_process(_delta: float) -> void:
 	if _clock != null and Engine.get_physics_frames() % EVERY_TICKS == 0:
 		_look()
+
+
+## Somebody's Votive takes him as he stands there.
+func photograph(report: WitnessReport, eye: Vector3, deed: Vector3) -> void:
+	_camera.take(report, eye, _player, deed)
 
 
 ## A report that got through. What was already told of the same deed only gets better.
@@ -77,14 +93,17 @@ func file(report: WitnessReport, deed: Incident) -> void:
 			if level > other.level:
 				other.level = level
 				other.seen = report.seen
+				other.picture = report.picture
 				other.is_told = false
 			return
 	var notice := AirNotice.new()
 	notice.stratum = WorldSystems.get_stratum_by_height(deed.position.y)
 	if notice.stratum == WorldSystems.Stratum.DOGGERLAND and randf() < LOST_BELOW:
 		return
+	notice.deed = deed.kind
 	notice.level = level
 	notice.seen = report.seen
+	notice.picture = report.picture
 	notice.price = PRICES[deed.kind] * (FOR_THE_POLICE if deed.is_on_police else 1) \
 			* (IN_THE_GLARE if notice.stratum == WorldSystems.Stratum.GLARE else 1)
 	notice.made = _clock.total_game_hours
@@ -173,19 +192,22 @@ func _look() -> void:
 		if dearest == null or notice.get_price(now) > dearest.get_price(now):
 			dearest = notice
 	_show(dearest)
-	_news.tell(dearest != null, is_new)
+	_news.tell(dearest != null, is_new, get_price_on_player(WitnessReport.ObservationLevel.FACE) > 0)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).
 func _show(notice: AirNotice) -> void:
-	var picture := -1
-	if notice != null:
-		match notice.level:
-			WitnessReport.ObservationLevel.SILHOUETTE: picture = 0 if notice.seen.drawn == &"" else 1
-			WitnessReport.ObservationLevel.EQUIPMENT: picture = 2 if notice.seen.drawn == &"" else 3
-			_: picture = 4
-	RenderingServer.global_shader_parameter_set(PICTURE, float(picture))
+	RenderingServer.global_shader_parameter_set(IS_ON, 1.0 if notice != null else 0.0)
 	RenderingServer.global_shader_parameter_set(PRICE, float(notice.get_price(_clock.total_game_hours)) if notice != null else 0.0)
+	if notice != null:
+		RenderingServer.global_shader_parameter_set(DEED, float(notice.deed))
+		RenderingServer.global_shader_parameter_set(KNOWN, float(notice.get_known()))
+	var photo: Texture2D = notice.get_texture() if notice != null else null
+	if photo == null:
+		photo = _nothing
+	if photo != _shown:
+		_shown = photo
+		RenderingServer.global_shader_parameter_set(PHOTO, photo)
 	_screens.show_near(_player, notice != null)
 
 

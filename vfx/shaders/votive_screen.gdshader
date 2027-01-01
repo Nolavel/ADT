@@ -64,7 +64,7 @@ vec4 sample_channel(float idx, vec2 uv_in, float t, float seed) {
 	vec2 u = uv_in;
 
 	// Whom the city looks for takes four of the fifteen channels while it does.
-	if (air_picture > -0.5 && ci < 14.5 && mod(ci, 4.0) < 0.5) {
+	if (air_is_on > 0.5 && ci < 14.5 && mod(ci, 4.0) < 0.5) {
 		vec2 on_air = air_notice(u, dFdx(u), dFdy(u));
 		return vec4(1.0, 0.34, 0.20, clamp(on_air.r + on_air.g * 0.35, 0.0, 1.0));
 	}

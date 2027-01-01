@@ -519,6 +519,18 @@ def make_off_air() -> np.ndarray:
     return fade(0.8 * unit(tune([(0.0, 392.0), (0.19, 587.3)], 1.4, 0.35)), 0.01, 0.2)
 
 
+def make_shutter() -> np.ndarray:
+    """A picture is taken: two leaves of a shutter, and a charge that runs up after it."""
+    leaf = [(300, -14.0), (1800, -2.0), (4200, 0.0), (9000, -10.0), (14000, -30.0)]
+    n = count(0.5)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for at, level, seed in ((0.0, 1.0, 5), (0.075, 0.7, 6)):
+        click = burst(0.05, 0.0006, leaf, seed, 9.0)
+        out[count(at):count(at) + len(click)] += level * unit(click)
+    return fade(out + 0.07 * np.sin(2.0 * np.pi * (2600.0 * t + 2100.0 * t * t)) * np.minimum(t * 20.0, 1.0) * np.exp(-6.0 * t), 0.0005, 0.08)
+
+
 def make_knows() -> np.ndarray:
     """Somebody has seen that face before: one short low stroke."""
     return fade(unit(tune([(0.0, 155.6), (0.05, 220.0)], 0.7, 0.9)), 0.002, 0.1)
@@ -681,7 +693,7 @@ ONCE = {
     "sign/bus": lambda: tuned([(0.0, 587.3), (0.22, 440.0)], 1.1),
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
-    "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows,
+    "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

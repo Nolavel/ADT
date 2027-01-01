@@ -218,7 +218,7 @@ owners allocate no projection mesh or material, and its state calls are no-ops.
 
 Under §0 it acquires a meaning it did not have: **the Votive is what a human
 uses INSTEAD of reading a retina.** It carries a picture of the incident, not an
-identity. Two capabilities, two seams — a machine reads the credential, a person
+identity (built 2027-01-01: `VotiveCamera`, and it is a real picture). Two capabilities, two seams — a machine reads the credential, a person
 photographs the scene. Mechanical actors do not transmit iris data through a
 Votive because they do not own one; identity resolution remains BRMA's deferred
 job rather than leaking into the terminal.

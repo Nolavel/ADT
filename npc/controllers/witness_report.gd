@@ -53,6 +53,8 @@ var observed_at: float = 0.0
 ## observation_level.
 var observed_from: Vector3 = Vector3.ZERO
 
+## What their Votive has taken (VotiveCamera), grey. Null without a screen.
+var picture: Image = null
 ## The looks of whoever did it, or null.
 var seen: AppearanceSignature = null
 
