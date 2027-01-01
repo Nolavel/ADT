@@ -230,7 +230,8 @@ one is how this file drifted four times.
   F6 uses the same Belt 14 car with slot access disabled. Keep the coupe out of taxi
   assignment and saved vehicle poses. Each berth owns a separate saved luggage well.
   Only the fully open right door permits transfers of loose pack items. Its backrest
-  tilts forward. The unoccupied hull settles over fixed contacts and rises with
+  tilts forward. Keep the two load readings and transfer controls on the inventory
+  rail in exchange mode only. The unoccupied hull settles over fixed contacts and rises with
   either leaf before the tread swings through its lowest point.
   Only its left seat accepts a pilot through the
   shared Seats, Sitting, HoverDrive and camera path.

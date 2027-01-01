@@ -12,6 +12,10 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Legible luggage rail (Codex)
+Increase load and item callout size in exchange mode. Restore the normal glass on inventory open.
+*Увеличены цифры веса и подписи обмена у правой двери.*
+
 ## 2027-01-01 — Ordinata PO-29, low stance and luggage (Codex)
 The empty coupe settles 140 mm on shorter side guards. Both treads keep their boarding height.
 AirTraffic saves loose cargo by berth. Hold F at the right door to use the folding seat and inventory rail.

@@ -168,6 +168,15 @@ func open_overlay() -> void:
 		visible = false
 		return
 
+	# The hold has two loads and no biometric strip. Give them the whole glass.
+	var exchange := _cargo != null
+	_holo_mesh.scale = Vector3.ONE * (1.45 if exchange else 1.0)
+	_callout_mesh.scale = Vector3.ONE * (1.55 if exchange else 1.0)
+	_holo_mat.set_shader_parameter(&"glass_alpha", 0.93 if exchange else 0.66)
+	_holo_mat.set_shader_parameter(&"glass_tint",
+			Color("160f09") if exchange else Color(0.05, 0.13, 0.18))
+	_holo_mat.set_shader_parameter(&"rim_tint",
+			COL_BRASS if exchange else Color(0.48, 0.86, 0.96))
 	InputSystems.register_ui_overlay(self)
 	# Replace the hero's small decorative face-votive with our interactive 3D ledger
 	if _votive != null:
@@ -806,7 +815,7 @@ func _rebuild_physical_items() -> void:
 	# Adjust baseline rail & callout vertical clearance neatly for 1, 2, or 3 rows
 	var bottom_y: float = -float(rows) * row_spacing * 0.5 - 0.055
 	_rail_mesh.position = Vector3(0.0, bottom_y, 0.0)
-	_callout_mesh.position = Vector3(0.0, bottom_y - 0.105, 0.11)
+	_callout_mesh.position = Vector3(0.0, bottom_y - (0.19 if _cargo != null else 0.105), 0.11)
 
 
 # =============================================================================
@@ -922,19 +931,23 @@ func _refresh_votive_ledger() -> void:
 
 func _cargo_ledger(box: VBoxContainer) -> void:
 	var heading := "LUGGAGE" if _unloading else "PACK"
-	box.add_child(_mk_lbl("ORDINATA     /     %s     %d / %d" % [heading, _page + 1, _pages],
-			UiTheme.font_body_bold(), 49, COL_BRASS_BRIGHT))
+	var font := UiTheme.font_body_bold()
+	box.add_child(_mk_lbl("ORDINATA   /   %s    %d / %d" % [heading, _page + 1, _pages],
+			font, 55, COL_BRASS_BRIGHT))
 	box.add_child(_mk_rule(COL_BRASS))
 	for store: InventoryComponent in [_inventory, _cargo]:
-		var kg := store.get_total_weight()
 		var title := "PACK" if store == _inventory else "LUGGAGE"
 		var color := COL_BRASS_BRIGHT if heading == title else COL_PAPER_SOFT
-		box.add_child(_mk_gauge(title, kg / store.max_carry_weight,
-				"%.1f / %.0f KG" % [kg, store.max_carry_weight], color))
+		var row := HBoxContainer.new()
+		row.add_child(_mk_lbl(title, font, 56, color, true))
+		row.add_child(_mk_lbl("%.1f / %.0f KG" % [store.get_total_weight(),
+				store.max_carry_weight], font, 56, color))
+		box.add_child(row)
+	box.add_child(_mk_rule(COL_BRASS))
 	box.add_child(_mk_lbl("[R]  VIEW PACK" if _unloading else "[R]  VIEW LUGGAGE",
-			UiTheme.font_body_bold(), 42, COL_PAPER))
-	box.add_child(_mk_lbl("[A / D]  SELECT        [ENTER]  MOVE ONE        [ESC]  CLOSE",
-			UiTheme.font_body_bold(), 28, COL_PAPER_SOFT))
+			font, 52, COL_PAPER))
+	box.add_child(_mk_lbl("[A / D]  SELECT     [ENTER]  MOVE     [ESC]  CLOSE",
+			font, 38, COL_PAPER_SOFT))
 
 
 func _refresh_callout() -> void:
@@ -971,7 +984,7 @@ func _refresh_callout() -> void:
 	if _cargo != null:
 		var destination := _inventory if _unloading else _cargo
 		qty_txt = "x%d" % cnt
-		stat_txt = "%.2f KG   /   UNIT" % item.weight
+		stat_txt = "%.2f KG" % item.weight
 		sub_txt = "LUGGAGE  >  PACK" if _unloading else "PACK  >  LUGGAGE"
 		if destination.can_add(item):
 			act1_txt = "[LMB] TAKE" if _unloading else "[LMB] STOW"
@@ -1016,6 +1029,14 @@ func _refresh_callout() -> void:
 	hdr.add_child(_mk_lbl(title_txt, UiTheme.font_body_bold(), 46, COL_PAPER, true))
 	hdr.add_child(_mk_lbl(qty_txt, UiTheme.font_body_bold(), 34, COL_BRASS_BRIGHT, false))
 
+	if _cargo != null:
+		var font := UiTheme.font_body_bold()
+		vb.add_child(_mk_rule(COL_BRASS))
+		vb.add_child(_mk_lbl(sub_txt, font, 36, COL_PAPER_SOFT))
+		var action := act1_txt if not act1_txt.is_empty() else act2_txt
+		vb.add_child(_mk_lbl("%s     /     %s" % [action, stat_txt], font, 39, COL_BRASS_BRIGHT))
+		_callout_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
 	if not stat_txt.is_empty():
 		vb.add_child(_mk_lbl(stat_txt, UiTheme.font_body_bold(), 28, COL_ICE))
 	if not sub_txt.is_empty():
@@ -1050,6 +1071,8 @@ func _sync_3d_transforms(delta: float, snap: bool) -> void:
 
 	# 1. Position 3D Votive Holographic Ledger in upper-right quadrant (never blocking hero on left!)
 	var holo_pos: Vector3 = cam_pos + cam_fwd * 1.56 + cam_right * 0.66 + cam_up * 0.30
+	if _cargo != null:
+		holo_pos += cam_up * 0.31 + cam_right * 0.27
 	_holo_mesh.global_position = holo_pos
 	var holo_face: Vector3 = (cam_pos - holo_pos).normalized()
 	_holo_mesh.look_at(holo_pos - (holo_face * 0.92 + cam_right * 0.14).normalized(), cam_up)
