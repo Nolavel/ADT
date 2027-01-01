@@ -98,10 +98,9 @@ recognition (`OnAir`, `VotiveCamera`, `VotiveNews`, `BroughtIn` — witness
 photographs, `FACE`/`CARBINE`/`SOMEBODY` labels, bounty prices, temple red
 lens) now live in `main`, the active gameplay steps are:
 
-1. Eye reading log, static CCTV cameras, and `IrisAccess` refusals in the
-   upper strata.
+1. ~~Eye reading log, cameras, and `IrisAccess` refusals in the upper strata.~~ Built (`EyeLog`, `Watchers`).
 2. Field wounds & clothing (bandages, taking another garment off a body).
-3. Quick money paid for in dependence (`core_loop.md` §3).
+3. ~~Quick money paid for in dependence (`core_loop.md` §3).~~ Built: pawn, loans, pay later.
 4. Tuning `OnAir` bounty prices and crowd response through play.
 
 ### 2. Platform, performance & tooling (technical track)

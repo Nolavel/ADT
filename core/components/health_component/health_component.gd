@@ -16,7 +16,7 @@
 # ticking, no clock dependency. That is why setup() is optional.
 #
 # TIME: the drain is driven by GameClockSystem.minute_passed, never by _process.
-# One game minute is ~2 real seconds (48 real minutes per game day), which is
+# One game minute is 5 real seconds (two real hours per game day), which is
 # smooth enough to read on a bar and costs nothing per frame. Menu pause is
 # already covered — the clock pauses with the tree. SLEEP IS NOT: a sleep that
 # skips time via GameClockSystem.time_scale would fire minute_passed hundreds of
@@ -57,11 +57,11 @@ signal died()
 ## Health per GAME hour drained while an injury is active and the band is
 ## CRITICAL. Two thirds of the bar are a grace zone — a wound only starts
 ## costing life once the body is already failing.
-@export var condition_drain_per_game_hour: float = 2.0
+@export var condition_drain_per_game_hour: float = 5.0
 
 ## Drain below TERMINAL_THRESHOLD. Three times faster, roughly three real
 ## minutes from 10 to zero: long enough to decide, too short to think it over.
-@export var terminal_drain_per_game_hour: float = 6.0
+@export var terminal_drain_per_game_hour: float = 15.0
 
 ## Below this health the accelerated drain takes over.
 const TERMINAL_THRESHOLD: float = 10.0

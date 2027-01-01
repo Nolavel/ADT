@@ -11,7 +11,7 @@
 #
 # ПРОИЗВОДИТЕЛЬНОСТЬ: _process только наращивает аккумулятор (одна float-
 # операция). Вся рассылка сигналов — по факту смены ИГРОВОЙ МИНУТЫ
-# (~раз в 2 реальные секунды при 48-минутных сутках), не каждый кадр.
+# (раз в 5 реальных секунд при двухчасовых сутках), не каждый кадр.
 #
 # ПАУЗА: process_mode намеренно дефолтный (PROCESS_MODE_INHERIT).
 # PlayerState.open_menu() ставит get_tree().paused = true — время
@@ -47,11 +47,12 @@ signal night_started(day_number: int)
 ## this system either way.
 const GROUP_GAME_CLOCK: StringName = &"game_clock"
 
-## Полные игровые сутки за 48 реальных минут (1 игровой час = 2 реальные минуты).
-const REAL_MINUTES_PER_GAME_DAY: float = 48.0
+## Two hours for a day and a night: an hour of the city is five minutes (Stan, 2027-01-01). Whoever changes it goes through
+## docs/architecture/time.md: what he feels while he is out was made to last so many minutes, and is written in hours.
+const REAL_MINUTES_PER_GAME_DAY: float = 120.0
 
-## Стартовое время — вечер: неон и ночная атмосфера в кадре с первого запуска.
-const START_HOUR: float = 16.0
+## Стартовое время — перед самым вечером: неон зажигается в первые минуты.
+const START_HOUR: float = 17.0
 
 ## Границы игрового «дня» (для day_started / night_started / is_day_time()).
 const DAY_START_HOUR: float = 6.0

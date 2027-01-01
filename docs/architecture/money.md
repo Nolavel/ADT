@@ -62,7 +62,7 @@ Between 19 and 5 o'clock a thug may lean among those who eat and go after somebo
 People remember a face, and that is on the air. Machines know a name and say nothing (`EyeLog`, `core/world/eye_log/`).
 
 - **Whatever reads an eye writes down where and when**, paid or not. When a witness has told of a deed (`OnAir.told`), the city looks whose eye was read within 120 m and three minutes after it.
-  Once is chance, **twice at two deeds is a name** (Stan, 2027-01-01: two, for now). It takes three hours of the city in the Manifold, seconds in the Glare; what is told of in Doggerland nobody looks into.
+  Once is chance, **twice at two deeds is a name** (Stan, 2027-01-01: two, for now). It takes an hour of the city in the Manifold, seconds in the Glare; what is told of in Doggerland nobody looks into.
   A coupon, a walk or a far door leaves nothing. A machine of the BRPD within 3 m of him while he does it knows at once, anywhere.
 - **Then that eye is shut** (`IrisRecords.shut()`), and nobody tells him. The first door says `EYE SHUT`, and his card says it from then on. Lifts, tubes, M3, halls, counters, cabs and the
   `ExchangeMachine` are closed and what is on the eye is frozen. The bed is not: there one saves.

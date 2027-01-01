@@ -7,8 +7,8 @@ a task.
 ## The body (`NeedsComponent`, a child of the player)
 
 - **Three needs, food, sleep and warmth, in hours of the city.** Each has three bands: fine, wanting, failing.
-  Hunger speaks up after 10 hours and gives way after 26, want of sleep after 16 and 30.
-- A game begins 7.5 hours after the last meal, so **the first need is felt after five minutes**
+  Hunger speaks up after 5 hours and gives way after 13, want of sleep after 16 and 30. How long an hour is: `docs/architecture/time.md`.
+- A game begins 4 hours after the last meal, so **the first need is felt after five minutes**
   (`core_loop.md` §11, minute 5).
 - **What it costs is stamina**: three quarters of the ceiling while something is wanting, less than
   half while it is failing. All of them are not worse than the worst of them, and `player.gd` takes the
@@ -20,9 +20,9 @@ a task.
 ## Warmth (`Warmth`, `Brazier`)
 
 - **Only Doggerland is cold.** An hour out there counts as one, in the Manifold as a third, in the Glare as none: up there the air is
-  heated (`docs/three_strata_plan.md`). The body speaks up after 5 hours, some ten minutes, and gives way after 11.
-- **Whoever stands by a fire gets it back** ten times as fast: half an hour for a whole evening. In a cabin or a carriage three times
-  as fast. A meal is worth an hour and a half, a night all of it.
+  heated (`docs/three_strata_plan.md`). The body speaks up after 2 hours, some ten minutes, and gives way after 4.5.
+- **Whoever stands by a fire gets it back** ten times as fast: a quarter of an hour for a whole evening. In a cabin or a carriage three times
+  as fast. A meal is worth half an hour, a night all of it.
 - What gives warmth is a `Node3D` in the group `Warmth.GROUP` that says how far (meta `Warmth.REACH`). Today that is the `Brazier`, a
   barrel with a fire: `QuarterPlanner.add_fire()` puts one down, with places round it for people. They stand there, or sit on their heels.
 - **Where it is cold one sees breath** (`BreathSystem`): everybody within 16 m and the player, faster when running. One MultiMesh, a

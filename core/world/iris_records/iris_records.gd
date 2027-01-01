@@ -20,6 +20,8 @@ signal eye_read(eye: StringName, place: Vector3)
 ## The first door that did not open.
 signal refused(identity: StringName)
 signal eyes_changed(identity: StringName)
+## What he owes the lenders has changed by so much (docs/architecture/loans.md).
+signal lent_changed(identity: StringName, left: int, by: int)
 
 ## For whoever stands in the world and never gets a WorldContext.
 const GROUP: StringName = &"iris_records"
@@ -32,6 +34,7 @@ var _worn: Dictionary[StringName, StringName] = {}
 ## Where a shut eye went through last, and whose.
 var _tip: Vector3 = Vector3.INF
 var _tip_is_from: StringName = &""
+var _clock: GameClockSystem = null
 
 
 func _ready() -> void:
@@ -136,8 +139,60 @@ func charge_or_owe(identity: StringName, price: int) -> Answer:
 	return answer
 
 
-func pay_in(identity: StringName, credit: int) -> void:
-	_change(identity, credit)
+## What of it reaches them: whoever has borrowed gets a part, and the lenders the rest.
+func pay_in(identity: StringName, credit: int) -> int:
+	var theirs := mini(maxi(floori(credit * FARES.loan_takes), 1), get_lent(identity)) if credit > 1 else 0
+	_change(identity, credit - theirs)
+	if theirs > 0:
+		_change_lent(identity, -theirs)
+	return credit - theirs
+
+
+# -- The lenders ----------------------------------------------------------
+# It hangs on the eye and not on the man: with another pair nobody can ask him for it.
+
+func get_lent(identity: StringName) -> int:
+	return _get_account(identity)["lent"]
+
+
+## `credit` of it now, on the eye, if any. `back` of it later.
+func lend(identity: StringName, credit: int, back: int) -> void:
+	var account := _get_account(identity)
+	if account["lent"] == 0:
+		account["lent_until"] = _get_now() + FARES.loan_for
+	if credit > 0:
+		_change(identity, credit)
+	_change_lent(identity, back)
+
+
+## As much as there is on the eye. What is left then.
+func pay_back(identity: StringName) -> int:
+	var sum := mini(get_lent(identity), get_credit(identity))
+	if sum > 0:
+		_change(identity, -sum)
+		_change_lent(identity, -sum)
+	return get_lent(identity)
+
+
+## Hours of the city until they want it all back. Below zero he is late.
+func get_hours_to_pay(identity: StringName) -> float:
+	return _get_account(identity)["lent_until"] - _get_now()
+
+
+func is_late(identity: StringName) -> bool:
+	return get_lent(identity) > 0 and get_hours_to_pay(identity) < 0.0
+
+
+func _change_lent(identity: StringName, by: int) -> void:
+	var account := _get_account(identity)
+	account["lent"] += by
+	lent_changed.emit(identity, account["lent"], by)
+
+
+func _get_now() -> float:
+	if _clock == null:
+		_clock = get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem
+	return _clock.total_game_hours
 
 
 ## They were read going through without paying.
@@ -162,7 +217,7 @@ func _get_account_of(eye: StringName) -> Dictionary:
 
 
 static func _make_account(holder: String, credit: int) -> Dictionary:
-	return {"credit": credit, "owed": 0, "holder": holder, "is_shut": false, "has_been_refused": false}
+	return {"credit": credit, "owed": 0, "holder": holder, "is_shut": false, "has_been_refused": false, "lent": 0, "lent_until": 0.0}
 
 
 # -- Saving, see SaveSystem -----------------------------------------------
@@ -196,4 +251,6 @@ func load_save_data(data: Dictionary) -> void:
 			"holder": String(accounts[identity].get("holder", FARES.first_holder)),
 			"is_shut": bool(accounts[identity].get("is_shut", false)),
 			"has_been_refused": bool(accounts[identity].get("has_been_refused", false)),
+			"lent": int(accounts[identity].get("lent", 0)),
+			"lent_until": float(accounts[identity].get("lent_until", 0.0)),
 		}

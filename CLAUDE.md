@@ -190,9 +190,12 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/people.md` | What a body is, wears and moves by: frames, looks, dyes, manners, `PersonRig`, `tools/people_kit/` |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/money.md` | Tokens on the eye, coupons in the pocket, what reads, remembers and refuses |
+| `docs/architecture/time.md` | How long a day is, why, and everything that is counted in its hours |
 | `docs/architecture/needs.md` | Hunger and sleep, stalls, what a night does |
 | `docs/architecture/wounds.md` | Blood on the clothes, wounds, who minds them, what mends them |
 | `docs/architecture/pledges.md` | What of himself he can pawn, and how he gets it back |
+| `docs/architecture/loans.md` | `LOANS` and `PAY LATER`: what goes to the lenders, and how his own Votive turns on him when he is late |
+| `docs/architecture/watchers.md` | The six kinds of camera: where they hang, what they keep, send and notice, what putting one out costs |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `OnAir`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |

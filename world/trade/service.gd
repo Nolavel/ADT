@@ -12,7 +12,7 @@ enum Kind { BROTH, TEA, BED, BATH, HEAT, DINNER, WHITE_TEA, QUIET_HOUR, MEND, CL
 
 const TITLES: Array[String] = ["HOT BOWL", "TEA", "BED, ONE HOUR", "HOT BATH", "HEAT", "DINNER", "WHITE TEA", "A QUIET HOUR", "SKIN AND BONE", "LIGHT WASH"]
 ## A cup is worth so many hours without a meal, and awake.
-const CUP: Vector2 = Vector2(4.0, 1.5)
+const CUP: Vector2 = Vector2(2.0, 1.5)
 ## Lying in hot water, so many awake.
 const BATH_RESTS: float = 2.0
 ## Whoever has just had it is not offered it again.

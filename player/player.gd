@@ -1479,6 +1479,9 @@ func _update_punch(delta: float) -> void:
 func _resolve_punch_hit() -> void:
 	var target := _find_punch_target(punch_reach, punch_angle_deg)
 	if target == null:
+		var watcher := Watcher.find_before(get_tree(), self, get_facing_direction(), punch_reach)
+		if watcher != null:
+			watcher.put_out()
 		## An air swing is still something a bystander can see, so it is
 		## announced — but only as a signal, never through IncidentRegistry:
 		## nothing happened that the city could have a record of.
@@ -1733,6 +1736,16 @@ func _resolve_shot() -> void:
 	var origin := _shot_origin()
 	var direction := _shot_direction(origin)
 	var target := _find_shot_target(origin, direction, shot_range, shot_angle_deg)
+	## Something that looks (Watcher), and he aimed at it rather than at somebody. The ray of the aim goes past so small a
+	## thing to the wall behind it, and the barrel is beside the eye: so it goes by what lies under the sight.
+	var view := get_viewport().get_camera_3d().global_transform
+	var aside := shot_angle_deg * 0.5
+	if target != null:
+		aside = minf(aside, rad_to_deg((-view.basis.z).angle_to(target.get_shot_target_point() - view.origin)))
+	var watcher := Watcher.find_under_sight(get_tree(), view, origin, shot_range, aside)
+	if watcher != null:
+		target = null
+		watcher.put_out()
 
 	## Before every branch below, and once per shot. A round was spent at the
 	## trigger whatever happens here, so the streak is owed on a hit, on a

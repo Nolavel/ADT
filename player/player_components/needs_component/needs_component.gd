@@ -19,15 +19,15 @@ signal band_changed(need: Need, band: Band)
 signal ate
 
 ## Hours without a meal, and awake, until the body says so and until it gives way.
-@export var food_hours: Vector2 = Vector2(10.0, 26.0)
+@export var food_hours: Vector2 = Vector2(5.0, 13.0)
 @export var sleep_hours: Vector2 = Vector2(16.0, 30.0)
 ## Hours out in the cold of Doggerland. Elsewhere they count for less, by a fire they run back (Warmth).
-@export var cold_hours: Vector2 = Vector2(5.0, 11.0)
+@export var cold_hours: Vector2 = Vector2(2.0, 4.5)
 ## A hot meal is worth so many of them.
-@export var hot_meal: float = 1.5
+@export var hot_meal: float = 0.6
 ## How many it has been when a game begins. The first need is felt after some five
 ## minutes: until then one learns to walk (docs/core_loop.md §11).
-@export var began_with: Vector2 = Vector2(7.5, 9.0)
+@export var began_with: Vector2 = Vector2(4.0, 10.0)
 ## An hour asleep takes back so many awake, and costs so much of an hour's hunger.
 @export var hour_of_sleep: float = 2.2
 @export var hunger_asleep: float = 0.5

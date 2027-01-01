@@ -14,9 +14,33 @@ touched, and — where relevant — which parallel track it came from.
 
 ## 2027-01-01 — Living Strata Map `[M]`: survival POIs, per-stratum `OnAir` heat & waypoint compass (Antigravity)
 
-Upgraded [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) into an actionable survival chart without modifying any world systems: passively discovers and renders food stalls/automats/dining halls, lodgings/beds/quiet halls, clinics/Veils, `NEW EYES`, and `PAWN` counters across all three strata (clustered cleanly in the Manifold) with hover distance callouts; reads `OnAir` and `IrisRecords` passively to flag hot strata (`ON AIR <price>` / `EYE REFUSED`) on the tabs, chart, and vertical altitude rail; and adds RMB snap-to-POI / custom waypoints (`[C]` clears) backed by a quiet top-center [`WaypointCompass`](ui/strata_map/waypoint_compass.gd) hairline that auto-clears on arrival. Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with map POI and waypoint regression assertions.
+Upgraded [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) into an actionable survival chart without modifying any world systems: passively discovers and renders food stalls/automats/dining halls, lodgings/beds/quiet halls, clinics/Veils, `NEW EYES`, and `PAWN` counters across all three strata (clustered and priority-decluttered in screen space) with hover distance callouts; reads `OnAir` and `IrisRecords` passively to flag hot strata (`ON AIR <price>` / `EYE REFUSED`) on the tabs, chart, and vertical altitude rail; and adds RMB snap-to-POI / custom waypoints (`[C]` clears) backed by a quiet top-center [`WaypointCompass`](ui/strata_map/waypoint_compass.gd) hairline that auto-clears on arrival. Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with map POI and waypoint regression assertions.
 
-*Карта `[M]` стала рабочим инструментом выживания: показывает койки, лавки/автоматы/залы еды, клиники/Завесы, `NEW EYES` и `PAWN` на всех трёх стратах с подсказкой дистанции по наведению, подсвечивает статус розыска `OnAir` и отказ глаза по этажам, а правый клик ставит путевую метку (`[C]` сброс) с тихим компасным ориентиром вверху экрана и автосбросом по прибытии.*
+*Карта `[M]` стала рабочим инструментом выживания: показывает койки, лавки/автоматы/залы еды, клиники/Завесы, `NEW EYES` и `PAWN` на всех трёх стратах с экранной разгрузкой и подсказкой дистанции по наведению, подсвечивает статус розыска `OnAir` и отказ глаза по этажам, а правый клик ставит путевую метку (`[C]` сброс) с тихим компасным ориентиром вверху экрана и автосбросом по прибытии.*
+
+## 2027-01-01 — A day is two hours long
+
+It was 48 minutes, the pace of games where the time of day is scenery. An hour of the city is five minutes now (`GameClockSystem.REAL_MINUTES_PER_GAME_DAY`), as in The Long Dark. What he feels while he is out keeps its minutes and so
+got other hours: hunger, cold, bleeding, what the city makes of a reading, how long people remember. What is called a day stays a day: sleep, the lenders, a face on the air. The game begins at 17:00.
+Why, and the table to go through before anybody changes it again: `docs/architecture/time.md`.
+
+*Сутки теперь два часа, а не 48 минут. Час города – пять минут. Есть хочется каждые пять часов, спать – к одиннадцати вечера, как у людей. Сколько минут до голода, холода и погони – почти как раньше.*
+
+## 2027-01-01 — In debt, and his own Votive belongs to them
+
+`LOANS` and `PAY LATER` in the Manifold have a smile on the wall now and nobody behind it (`LoanCounter`): 60 tokens without a pledge, or a bowl, heat and new skin at once. Half as much again goes back, and until then half of whatever
+comes in (`IrisRecords.lend()`, `pay_in()`). Whoever is late gets their advertisements out of his own Votive, whispered, more often from day to day, and best of all in the middle of a fight (`Lenders`, `LenderAd`).
+`docs/architecture/loans.md`. The card on the Votive has a line for it.
+
+*Долг: 60 токенов без залога или еда и лечение сразу, а вернуть в полтора раза больше. Пока не вернул, половина прихода уходит им. Просрочил – реклама вылезает из твоего Votive и шепчет, особенно в драке. Закрыть можно, но на второй день она переспросит.*
+
+## 2027-01-01 — The city has eyes of its own
+
+`Watchers`, and none of the six is a box: a lamp that is a flower and opens, a ball of glass on a stem, a brass reed with a slit, an ochre post as tall as a man whose head turns, an insect's eye over a door, and below
+an old one whose lid falls shut. Many in the Glare, few in the Manifold, three in Doggerland, none where he starts. What he does before one it keeps for 7, 18 or 60 s and then it is on the air like a witness's picture. Put out before
+that, it has sent nothing, but that it is silent is noticed above. Near by it reads the eye. Shots and fists find them (`player.gd`). Modelled by `tools/watcher_kit/build.py`, contract in `docs/architecture/watchers.md`.
+
+*Камеры: шесть видов, и ни одной коробки. Увидела преступление – держит снимок несколько секунд (горит жёлтым) и отправляет. Успел разбить – снимка нет, но наверху на замолчавшее место прилетят. Вблизи читает глаз.*
 
 ## 2027-01-01 — Settings `VIDEO`: display controls, GPU knobs & Low-End preset (Antigravity)
 

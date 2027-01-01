@@ -50,7 +50,7 @@ signal memory_recorded(memory: ActorMemory)
 ## DECELERATES, so each better look bought proportionally less than the one
 ## before. Retuned 2026-09-04 (Stan: exponential, and the floor is 12 rather
 ## than 6): a face is worth three equipments, an iris three faces, all the way
-## up. 324 game hours is 13.5 in-game days.
+## up. 135 game hours are five and a half in-game days.
 ##
 ## Values tune by playing, the same status IncidentRegistry.max_incident_age
 ## has always had. What does NOT move is that a worse look must decay faster —
@@ -61,10 +61,10 @@ signal memory_recorded(memory: ActorMemory)
 ## not see anything files no memory, and remember() refuses that case at the
 ## door instead of writing a row that expires immediately.
 const LIFETIME_HOURS: Dictionary = {
-	WitnessReport.ObservationLevel.SILHOUETTE: 12.0,
-	WitnessReport.ObservationLevel.EQUIPMENT: 36.0,
-	WitnessReport.ObservationLevel.FACE: 108.0,
-	WitnessReport.ObservationLevel.IRIS: 324.0,
+	WitnessReport.ObservationLevel.SILHOUETTE: 5.0,
+	WitnessReport.ObservationLevel.EQUIPMENT: 15.0,
+	WitnessReport.ObservationLevel.FACE: 45.0,
+	WitnessReport.ObservationLevel.IRIS: 135.0,
 }
 
 ## Oldest memories are dropped past this count regardless of age — the hard

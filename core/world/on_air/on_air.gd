@@ -25,7 +25,7 @@ const PRICES: Dictionary[Incident.Kind, int] = {
 const FOR_THE_POLICE: int = 2
 const IN_THE_GLARE: int = 2
 ## Hours of the city until a notice is there, by stratum: the slower of the two counts.
-const TAKES: Array[float] = [4.0, 1.2, 0.05]
+const TAKES: Array[float] = [1.6, 0.5, 0.02]
 ## One in so many reports out of Doggerland never arrives.
 const LOST_BELOW: float = 0.4
 ## From that price on no shop reads the eye of somebody who looks like that.
@@ -243,7 +243,21 @@ func _write_card(card: StandingCard) -> void:
 				hours = notice.get_hours_left(now)
 	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), \
 			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours, \
-			(_player.get_node(^"PledgesComponent") as PledgesComponent).get_line())
+			"\n".join([_get_debt_line(who), (_player.get_node(^"PledgesComponent") as PledgesComponent).get_line()].filter(
+					func(line: String) -> bool: return not line.is_empty())))
+
+
+func _get_debt_line(who: StringName) -> String:
+	var lent := _records.get_lent(who)
+	if lent == 0:
+		return ""
+	var hours := ceili(absf(_records.get_hours_to_pay(who)))
+	return "YOU OWE %d   HALF OF ALL YOU GET   %s" % [lent, "%d H LATE" % hours if _records.is_late(who) else "%d H" % hours]
+
+
+## His own Votive is telling him something already.
+func is_telling() -> bool:
+	return _news.is_unfolded()
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

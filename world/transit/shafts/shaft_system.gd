@@ -129,6 +129,9 @@ func _build_gates(finger: int) -> void:
 		gate.rotation.y = _get_yaw(finger, level)
 		add_child(gate)
 		gates.append(gate)
+		if level > 0:
+			for side: float in [-1.0, 1.0]:
+				Watchers.offer(gate, Watcher.Kind.POST if level == 1 else Watcher.Kind.REED, Transform3D(Basis.IDENTITY, Vector3(side * 1.75, 0.0, 2.95)))
 	shafts.append(gates)
 
 
