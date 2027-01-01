@@ -13,6 +13,9 @@ class_name SeatComponent
 ## All the seats of the city are asked, so not every tick.
 const LOOK_TICKS: int = 4
 const HOLD_TIME: float = 0.28
+## On a bench in the open: let go before that, and one gets up; hold it, and one lies down (Night).
+const GETS_UP_UNTIL: float = 0.5
+const SLEEPS_AFTER: float = 1.5
 ## The prompt pins directly onto the seat / steering yoke.
 const PROMPT_UP: float = 0.24
 
@@ -23,6 +26,7 @@ var _seats: Seats = null
 var _place: int = -1
 var _anchor := Marker3D.new()
 var _is_done: bool = false
+var _offers_sleep: bool = false
 var _has_key_to_get_up: bool = false
 var _prompt: HoldPrompt = null
 
@@ -41,10 +45,14 @@ func _exit_tree() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _sitting.is_sitting():
+		## While he was stepping up to it the seat was still in front of him.
+		_let_go()
 		if not InputSystems.is_interact_claimed():
 			InputSystems.claim_interact(self)
 			_has_key_to_get_up = true
+		_offer_sleep(_has_key_to_get_up and _can_sleep_here())
 		return
+	_offer_sleep(false)
 	if _has_key_to_get_up:
 		_has_key_to_get_up = false
 		InputSystems.release_interact(self)
@@ -56,12 +64,19 @@ func _physics_process(_delta: float) -> void:
 
 func on_interact_claimed() -> void:
 	_is_done = _sitting.is_sitting() and _sitting.seats.is_locked
-	if _seats != null:
+	if _seats != null or _offers_sleep:
 		_get_prompt().set_holding(true)
 
 
 func on_interact_held(duration: float) -> void:
 	if _is_done:
+		return
+	if _offers_sleep:
+		_get_prompt().set_progress(clampf((duration - GETS_UP_UNTIL) / (SLEEPS_AFTER - GETS_UP_UNTIL), 0.0, 1.0))
+		if duration >= SLEEPS_AFTER:
+			_is_done = true
+			_offer_sleep(false)
+			Night.begin_outside(_player)
 		return
 	if _seats != null:
 		_get_prompt().set_progress(clampf(duration / HOLD_TIME, 0.0, 1.0))
@@ -74,11 +89,7 @@ func on_interact_held(duration: float) -> void:
 		var seats := _seats
 		var place := _place
 		_let_go()
-		var is_static_bench: bool = (not seats.has_controls) and (not seats.leans) \
-				and not (seats.get_parent() is HoverCar) \
-				and not (seats.get_parent() is HoverBus) \
-				and not (seats.get_parent() is MetroCar)
-		if is_static_bench:
+		if _is_bench(seats):
 			var stand_pos: Vector3 = seats.get_front(place)
 			var seat_xf: Transform3D = seats.get_place(place)
 			var seat_yaw: float = seat_xf.basis.get_euler().y + PI
@@ -92,10 +103,41 @@ func on_interact_held(duration: float) -> void:
 		_sitting.sit(seats, place)
 
 
-func on_interact_released(_duration: float) -> void:
+func on_interact_released(duration: float) -> void:
+	if _offers_sleep and not _is_done:
+		_get_prompt().set_holding(false)
+		_get_prompt().set_progress(0.0)
+		if duration < GETS_UP_UNTIL:
+			_sitting.stand()
+		return
 	if _seats != null and not _is_done:
 		_get_prompt().set_holding(false)
 		_get_prompt().set_progress(0.0)
+
+
+# -- Asleep where one sits ------------------------------------------------
+
+## Something that stays where it is and that nobody drives.
+func _is_bench(seats: Seats) -> bool:
+	return not seats.has_controls and not seats.leans and not (seats.get_parent() is HoverCar) \
+			and not (seats.get_parent() is HoverBus) and not (seats.get_parent() is MetroCar)
+
+
+func _can_sleep_here() -> bool:
+	return _is_bench(_sitting.seats) and not _sitting.is_on_the_way() and Night.is_possible()
+
+
+func _offer_sleep(is_offered: bool) -> void:
+	if is_offered == _offers_sleep:
+		return
+	_offers_sleep = is_offered
+	if not is_offered:
+		_anchor.get_parent().remove_child(_anchor)
+		_get_prompt().hide_prompt()
+		return
+	_sitting.seats.add_child(_anchor)
+	_anchor.position = _sitting.seats.places[_sitting.place] * Vector3(0.0, PROMPT_UP, -0.5)
+	_get_prompt().show_prompt(_anchor, "SLEEP HERE")
 
 
 # -- What is in front of one ----------------------------------------------

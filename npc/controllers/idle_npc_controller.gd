@@ -61,7 +61,8 @@ enum State { IDLE, WALKING }
 ## instant, fully-attributed report on the spot: a caller now resolves an
 ## observation quality and holds a WitnessReport PENDING for
 ## call_report_duration before it actually commits — see _step_calling().
-enum ReactionState { NONE, FLEEING, FROZEN, RESPONDING, CALLING, FIGHTING }
+## GIVEN_UP: on the ground before anything was done, see give_up().
+enum ReactionState { NONE, FLEEING, FROZEN, RESPONDING, CALLING, FIGHTING, GIVEN_UP }
 
 ## FLEEING's own two sub-phases (NPC_REACTIONS.md §4 extension). BACKING_AWAY
 ## is the witness realising the aggressor knows it saw something — it backs
@@ -88,6 +89,9 @@ class IncidentTelemetryEntry:
 	## own comment on why these are counted, not printed by name.
 	var skip_counts: Dictionary = {}
 	var skip_total: int = 0
+
+## Seconds on the ground once he is at peace again.
+const STAYS_DOWN: Vector2 = Vector2(4.0, 8.5)
 
 ## How far ahead the obstacle raycast checks, metres.
 const OBSTACLE_CHECK_DISTANCE: float = 1.5
@@ -402,6 +406,8 @@ var _flee_phase_timer: float = 0.0
 ## Where a RESPONDING (Patrolman-only) NPC is walking to.
 var _respond_target: Vector3 = Vector3.ZERO
 ## With FIGHTING, and only then.
+var _gives_up_in: float = 0.0
+var _stays_down: float = 0.0
 var _brawl: Brawl = null
 var _price_on_him: PriceOnHim = null
 ## Backing away is all there is to it, nobody runs.
@@ -668,6 +674,8 @@ func get_debug_action_text() -> String:
 			return "CALL\nwitness"
 		ReactionState.FIGHTING:
 			return "FIGHT"
+		ReactionState.GIVEN_UP:
+			return "DOWN\ngave up"
 
 	if _visible_time > 0.0:
 		return "LOOK\nsaw"
@@ -797,6 +805,7 @@ func start_over(with: Errand) -> void:
 	if _brawl != null:
 		_brawl.leave()
 		_brawl = null
+	_npc.lie_low(false)
 	_was_knocked_down = false
 	_visible_time = 0.0
 	_flee_phase = FleePhase.RUNNING
@@ -1160,6 +1169,42 @@ func _say_he_is_here(at: Vector3) -> void:
 	sighting.kind = Incident.Kind.SIGHTING
 	sighting.position = at
 	_start_calling(sighting)
+
+
+# -- He whom the street knows, see Hush --------------------------------------
+
+## Nothing has happened yet, and this one is on the ground. Whoever was running or calling drops it.
+func give_up() -> void:
+	if _npc.is_knocked_down() or _npc.is_seated() or _reaction_state in [ReactionState.FIGHTING, ReactionState.RESPONDING]:
+		return
+	_reaction_timer = 0.0
+	if _reaction_state == ReactionState.GIVEN_UP:
+		return
+	_cancel_active_witness_report()
+	_reaction_state = ReactionState.GIVEN_UP
+	## Not all of them in the same moment.
+	_gives_up_in = randf_range(0.05, 0.55)
+	_stays_down = randf_range(STAYS_DOWN.x, STAYS_DOWN.y)
+	_npc.set_move_intent(Vector3.ZERO, 0.0)
+	_npc.clear_facing_target()
+	_npc.clear_look_target()
+
+
+## As long as he is at it, and a while longer.
+func _step_given_up(delta: float) -> void:
+	_reaction_timer += delta
+	_gives_up_in -= delta
+	if _gives_up_in <= 0.0:
+		_npc.lie_low(true)
+	if _reaction_timer > _stays_down:
+		_npc.lie_low(false)
+		_end_reaction()
+
+
+## Out of his way, for somebody who stands here and has no place to go to.
+func step_back(from: Vector3) -> void:
+	if _reaction_state == ReactionState.NONE and not _npc.is_knocked_down() and not _npc.is_seated():
+		_shy_away(from)
 
 
 # -- Fists, see Brawl and NPC_REACTIONS.md §4b -------------------------------
@@ -1756,6 +1801,8 @@ func _step_reaction(delta: float) -> void:
 			_step_calling(delta)
 		ReactionState.FIGHTING:
 			_step_fight(delta)
+		ReactionState.GIVEN_UP:
+			_step_given_up(delta)
 
 
 func _step_flee(delta: float) -> void:

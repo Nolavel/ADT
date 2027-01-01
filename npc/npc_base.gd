@@ -555,6 +555,12 @@ func set_guard(is_up: bool) -> void:
 		_animation.set_fighting(is_up)
 
 
+## On the ground of their own accord (IdleNPCController.give_up()).
+func lie_low(is_low: bool) -> void:
+	if _animation:
+		_animation.set_low(is_low)
+
+
 func has_guard() -> bool:
 	return _has_guard
 

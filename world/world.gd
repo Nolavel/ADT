@@ -64,6 +64,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ActorMemoryRegistry,         # ← what one actor personally remembers; NOT the city's record, different lifetime
 	OnAir,                       # ← whom the city shows, and what it pays for him; people decide the rest
 	IrisRecords,                 # ← what the city holds an eye to be good for: credit, debts
+	Pattern,                     # ← how he goes about it: what neither another face nor another name changes
 	EyeLog,                      # ← where and when an eye was read, and whose name that gives away
 	LodgingSystem,                # ← durable per-room record; survives block unloading like IncidentRegistry
 	WorldNavigationSystem,       # ← navmesh chunks around the player; what NPCs walk by
@@ -81,6 +82,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers
 	ArteryTraffic,               # ← two thousand hovers from tower to tower through all three strata, by timetable
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
+	Precinct,                    # ← where one comes to who fell asleep in the Glare; after the crowd, two of whom stand there
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 	ShopCounters,                # ← which shop fronts of the Manifold sell something; before the signs that name them

@@ -52,6 +52,8 @@ var stall: Stall
 
 var _promenade: Promenade
 var _cook: Citizen = null
+## For as long as he is about whom nobody serves, see turn_away().
+var _has_left: bool = false
 var _turns: Dictionary[int, Citizen] = {}
 var _places: Dictionary[int, Citizen] = {}
 var _is_open: bool = false
@@ -72,6 +74,7 @@ func look_after(now: float) -> void:
 	if not _promenade.has_in_view(stall.global_position):
 		dismiss_all()
 		_cook = null
+		_has_left = false
 		_thief = null
 		_gone.clear()
 		_is_open = false
@@ -106,6 +109,8 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 ## The cook goes back round the end of the counter. Nobody else is hungry any more.
 func find_way_back(citizen: Citizen, _now: float) -> void:
+	if citizen == _cook:
+		_has_left = false
 	if citizen != _cook:
 		_leave(citizen)
 		return
@@ -118,8 +123,36 @@ func find_way_back(citizen: Citizen, _now: float) -> void:
 		citizen.go(_at(at))
 
 
+## The cook as well: round the end of the counter and out of his sight, or, where there is no way
+## out, with the face to the wall. Nobody serves while he is there. The pots he can have.
+func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
+	if citizen != _cook:
+		break_off(citizen, from, now)
+		_leave(citizen)
+		return TURNS_AGAIN
+	if _has_left:
+		return TURNS_AGAIN
+	_has_left = true
+	_cook.drop_plans(now)
+	if stall.is_in_a_wall():
+		_cook.wait_until(_is_clear, PersonManner.Posture.STAND, _get_yaw() + PI)
+	else:
+		var beside := Stall.SIZE.x * 0.5 + 0.55
+		for at: Vector3 in [Vector3(beside, 0.0, Stall.COOK_AT.z), Vector3(beside + 1.6, 0.0, Stall.COOK_AT.z)]:
+			_cook.go(_at(at))
+		_cook.wait_until(_is_clear, PersonManner.Posture.STAND, _get_yaw() + PI)
+	_cook.then(func(cook: Citizen) -> void:
+		_has_left = false
+		find_way_back(cook, crowd.get_now()))
+	return TURNS_AGAIN
+
+
+func _is_clear() -> bool:
+	return not crowd.hush.is_over(stall.global_position)
+
+
 func _is_at_the_pots(now: float) -> bool:
-	if _cook == null or _cook.venue != self or _cook.body != null and _cook.body.is_knocked_down():
+	if _has_left or _cook == null or _cook.venue != self or _cook.body != null and _cook.body.is_knocked_down():
 		return false
 	return _cook.get_position(now).distance_to(_at(stall.get_cook_at())) < 1.0
 

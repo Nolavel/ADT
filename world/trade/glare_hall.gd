@@ -110,7 +110,7 @@ func _on_taken(place: int, body: CharacterBody3D) -> void:
 	var at := seats.places[place]
 	var kind := Service.Kind.DINNER if look == Look.TABLES else Service.Kind.QUIET_HOUR
 	## Full, or wide awake: then one may just sit there and look out.
-	if not Service.is_wanted(kind, body) or kind == Service.Kind.QUIET_HOUR and not HourAsleep.is_possible():
+	if not Service.is_wanted(kind, body) or kind == Service.Kind.QUIET_HOUR and not Night.is_possible():
 		return
 	if _sell(kind, body, at * Vector3(0.0, 0.75, -0.9)):
 		if look == Look.TABLES:

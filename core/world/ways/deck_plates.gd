@@ -31,6 +31,8 @@ const CELL: float = 60.0
 ## The piers the tubes stop at: the middle of the floor, +Z towards the way people come by.
 @export var tubes: Array[Transform3D] = []
 @export var tube_titles: PackedStringArray = PackedStringArray()
+## The middle of the floor the cell of the BRPD stands on, +Z towards the way (plan_precinct_cli.gd).
+@export var precinct: Transform3D = Transform3D.IDENTITY
 
 ## Which plates reach into a square of the map.
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}

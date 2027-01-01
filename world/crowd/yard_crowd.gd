@@ -126,6 +126,14 @@ func find_way_back(citizen: Citizen, _now: float) -> void:
 		_leave(citizen)
 
 
+func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
+	var place := _get_place(citizen)
+	break_off(citizen, from, now)
+	if place == null or not place.is_post:
+		_leave(citizen)
+	return TURNS_AGAIN
+
+
 func is_on_ground() -> bool:
 	return true
 
@@ -146,7 +154,8 @@ func _is_free(place: Place) -> bool:
 
 
 func _find_free(for_work: bool) -> Place:
-	var free := _places.filter(func(place: Place) -> bool: return place.is_job == for_work and not place.is_post and _is_free(place))
+	var free := _places.filter(func(place: Place) -> bool: return place.is_job == for_work and not place.is_post and _is_free(place) \
+			and not crowd.hush.is_over(place.at.origin))
 	return null if free.is_empty() else free[crowd.random.randi() % free.size()]
 
 

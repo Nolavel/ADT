@@ -1149,6 +1149,23 @@ func lose_coupons() -> int:
 	return lost
 
 
+## Asleep where anybody can get at him: the coupons go, and whatever one can eat.
+func lose_what_is_loose() -> int:
+	var lost := lose_coupons()
+	for stack in _inventory.get_stacks():
+		var item := stack["item"] as ItemResource
+		if item.consume_verb.is_empty():
+			continue
+		while _inventory.take(item.id) != null:
+			lost += 1
+	return lost
+
+
+## And he notices.
+func find_pockets_empty() -> void:
+	_try_spawn_comic_effect(&"player_robbed")
+
+
 ## SearchComponent has been through a pocket.
 func finish_search(position: Vector3, found: int) -> void:
 	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
@@ -1279,10 +1296,10 @@ func _on_need_band_changed(need: NeedsComponent.Need, band: NeedsComponent.Band)
 
 
 ## A night is what heals. An open wound or a broken bone lets it get only so far.
-func _on_slept(_room_id: StringName, hours: float) -> void:
-	_needs.sleep(hours)
+func _on_slept(_room_id: StringName, hours: float, rest: float, is_outside: bool) -> void:
+	_needs.sleep(hours, rest, is_outside)
 	var is_hurt := _health.has_any_condition()
-	_health.heal(hours * HEALED_PER_HOUR * _pledges.get_worth(PledgesComponent.Part.SLEEP), _health.max_health * (HealthComponent.BAND_IMPAIRED_RATIO if is_hurt else 1.0))
+	_health.heal(hours * rest * HEALED_PER_HOUR * _pledges.get_worth(PledgesComponent.Part.SLEEP), _health.max_health * (HealthComponent.BAND_IMPAIRED_RATIO if is_hurt else 1.0))
 
 
 ## --- Punch (COMBAT only) ---

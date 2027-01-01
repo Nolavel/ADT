@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The way he acts, and where he sleeps
+`Pattern`: one hidden number, louder when he goes first and when he kills, never quite silent again. In Doggerland people stop talking, turn
+their backs and leave, the cook too (`Hush`); at the worst they lie down before he does anything. Every bed is a `Night` now: lines in the dark,
+a lock that turns, half the rest. One can sleep on a bench and is robbed; whoever sleeps in the Glare wakes in the new `Precinct` of the
+Manifold, with a fine. The crowd walks round a player who stands still. Contract: `docs/architecture/pattern.md`.
+*Почерк: улица замолкает и расходится, на пике ложится сама. Сон перестал быть безопасным, спать можно на лавке, а за сон в Глэре
+просыпаешься в участке Манифолда.*
+
 ## 2027-01-01 — Atomic saves, `.bak` corruption recovery & 3 save slots (Antigravity)
 
 Hardened [`SaveSystem`](core/world/save_system/save_system.gd) with crash-safe atomic writes (`.tmp` write + flush + JSON validation -> `.bak` rotation of valid previous saves -> atomic rename into `slot_<n>.json`), automatic `.bak` fallback on load when a primary file is missing or corrupt (while keeping v1 format backward compatibility and `load_missing_save_data()` intact), and `SLOT_COUNT = 3` player-facing slots tracked via `SaveSystem.active_slot`. Updated [`DeathScreen`](ui/death_screen/death_screen.gd) and [`MenuController`](core/controllers/menu_controller/menu_controller.gd) to reload the active slot instead of hardcoding slot 0, and added a frameless ink-brass `I / II / III` slot selector (`[1–3]` keys or click, live day/stratum/clock/incident readout, backup-ready indicator, and two-click erase) to [`MainMenuStand`](ui/main_menu/main_menu_stand.gd) / [`main_menu.tscn`](ui/main_menu/main_menu.tscn). Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) to verify atomic writes, `.bak` rotation, active-slot isolation, and live corruption recovery (`save_bak=ok`).

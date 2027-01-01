@@ -7,6 +7,7 @@
 class_name DamageVignette
 extends Control
 
+const GROUP: StringName = &"damage_vignette"
 const LOW_HP_THRESHOLD: float = 0.32
 const HIT_DECAY_RATE: float = 2.6
 const PULSE_HZ: float = 1.15
@@ -19,10 +20,13 @@ var _last_hp: float = -1.0
 var _hit_flash: float = 0.0
 var _low_hp: float = 0.0
 var _pulse_phase: float = 0.0
+## Seconds the heart still beats in his eyes after a bad night.
+var _throbs: float = 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group(GROUP)
 	visible = false
 	set_process(false)
 	if _rect != null and _rect.material is ShaderMaterial:
@@ -48,7 +52,14 @@ func _on_health_changed(current: float, maximum: float) -> void:
 	_refresh_low_hp(current, maximum)
 
 
+func throb(seconds: float) -> void:
+	_throbs = seconds
+	visible = true
+	set_process(true)
+
+
 func _on_died() -> void:
+	_throbs = 0.0
 	# DeathScreen owns the screen once dead; clear vignette cleanly.
 	_hit_flash = 0.0
 	_low_hp = 0.0
@@ -71,10 +82,11 @@ func _refresh_low_hp(current: float, maximum: float) -> void:
 func _process(delta: float) -> void:
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(_hit_flash - delta * HIT_DECAY_RATE, 0.0)
-	if _low_hp > 0.002:
+	_throbs = maxf(_throbs - delta, 0.0)
+	if _low_hp > 0.002 or _throbs > 0.0:
 		_pulse_phase = fmod(_pulse_phase + delta * PULSE_HZ, 1.0)
 	_push_uniforms()
-	if _hit_flash <= 0.002 and _low_hp <= 0.002:
+	if _hit_flash <= 0.002 and _low_hp <= 0.002 and _throbs <= 0.0:
 		visible = false
 		set_process(false)
 
@@ -84,4 +96,5 @@ func _push_uniforms() -> void:
 		return
 	_mat.set_shader_parameter(&"hit_flash", _hit_flash)
 	_mat.set_shader_parameter(&"low_hp", _low_hp)
+	_mat.set_shader_parameter(&"throb", clampf(_throbs / 3.0, 0.0, 1.0))
 	_mat.set_shader_parameter(&"pulse_phase", _pulse_phase)

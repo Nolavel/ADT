@@ -60,7 +60,7 @@ static func give(kind: Kind, player: CharacterBody3D) -> void:
 		Kind.HEAT:
 			needs.warm_up()
 		Kind.BED, Kind.QUIET_HOUR:
-			HourAsleep.begin(player)
+			Night.begin(player, Night.Place.BY_THE_HOUR if kind == Kind.BED else Night.Place.ROOM, Night.BY_THE_HOUR, Night.HOURS_BY_THE_HOUR)
 		Kind.MEND:
 			Sweep.begin(player, Sweep.MENDS, _get_wounds(player).mend.bind(1.0))
 		Kind.CLEAN:
