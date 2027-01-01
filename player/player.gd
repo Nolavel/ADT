@@ -1133,9 +1133,9 @@ func be_struck(from_position: Vector3, damage: float) -> void:
 
 
 ## Somebody stronger goes through his pockets for once.
-func lose_tokens() -> int:
+func lose_coupons() -> int:
 	var lost := 0
-	while _inventory.take(FareGates.TOKEN) != null:
+	while _inventory.take(FareGates.COUPON) != null:
 		lost += 1
 	return lost
 

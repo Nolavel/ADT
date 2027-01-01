@@ -74,7 +74,10 @@ func _init(model: Node3D) -> void:
 		material.set_shader_parameter(&"windshield", true)
 	for part: MeshInstance3D in model.get_children():
 		var finish := alloy
-		if part in _scissors or part in _shields:
+		# Several parked cars share the mesh. Drop the small moving parts first.
+		part.visibility_range_end = 180.0
+		if part in _scissors or part in _shields or part.name.begins_with("Link") \
+				or part.name in [&"Column", &"Yoke"]:
 			part.visibility_range_end = 38.0
 		if part.name in [&"Interior", &"Yoke", &"Column"]:
 			finish = trim
@@ -218,7 +221,7 @@ func vector_thrust(stowed: float, thrust: Vector3, yaw_rate: float, airborne: bo
 	var rpm := clampf(17.0 * sqrt(thrust.length() / 9.81), 10.0, 33.0)
 	_rpm = move_toward(_rpm, rpm * ramp, 44.0 * delta) if stowed > 0.0 else 0.0
 	_spin = fposmod(_spin + delta * _rpm, TAU)
-	var load_ratio := clampf(_rpm / 31.0, 0.0, 1.0)
+	var load_ratio := load_factor()
 	_plume.set_shader_parameter(&"thrust", load_ratio)
 	var length := (0.26 + 0.88 * load_ratio) if airborne else 0.37
 	var fork := Basis(Vector3.RIGHT, _pitch)
@@ -240,6 +243,17 @@ func vector_thrust(stowed: float, thrust: Vector3, yaw_rate: float, airborne: bo
 		_rotors[i].basis = tilt * Basis(Vector3.UP, side * _spin) * unbake
 	_status.set_shader_parameter(&"cant", _cant)
 	_status.set_shader_parameter(&"pitch", _pitch)
+
+
+func load_factor() -> float:
+	return clampf(_rpm / 31.0, 0.0, 1.0)
+
+
+## Exit plane in physics space. Jet meshes also include a variable length scale.
+func nozzle(index: int) -> Transform3D:
+	var duct := _ducts[index]
+	var basis := duct.global_basis * Basis(Vector3.BACK, signf(duct.position.x) * TOE)
+	return Transform3D(basis, duct.global_position - basis.y * 0.155)
 
 
 ## Same interpolated transforms as the drawn engines. Array order is FL, RL, FR, RR.

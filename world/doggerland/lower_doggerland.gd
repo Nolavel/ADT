@@ -108,6 +108,9 @@ func _put_up_house(kind: String, place: Transform3D) -> void:
 			_steam_at(body, Vector3(2.2, 9.7, z), Vector2(3.4, 6.0), Vector2(110.0, 190.0))
 	elif kind == "hover_repair_dock":
 		body.add_child(Hum.new(&"vent", Vector3(0.0, 3.6, -0.4), 1.12))
+		var door := NewEyes.new()
+		door.position = kit.doors[0]
+		body.add_child(door)
 	elif kind == "hydroponic_stack":
 		body.add_child(Hum.new(&"pump", Vector3(5.6, 1.2, -4.6), 0.8))
 		body.add_child(Hum.new(&"vent", Vector3(2.0, 3.0, 8.4), 0.88))

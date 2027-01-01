@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "../../assets/textures/signs"); FONT = os.path.join(HERE, "../../assets/fonts/BlackRock/BlackRock-Regular.ttf")
 WORDS = ["NIGHT SHIFT", "HANDS WANTED", "WELDERS", "DOUBLE SHIFT", "BEDS BY THE HOUR", "SLEEP", "HOT BATHS", "HEAT",
          "BROTH", "NOODLES", "FRIED FISH", "TEA", "LOANS", "TOKENS", "PAWN", "PAY LATER",
-         "CLEAN AIR", "LUNGS", "TEETH", "NEW EYES", "REPAIRS", "BATTERIES", "BOLTS", "PIPES",
+         "CLEAN AIR", "LUNGS", "TEETH", "NEW HANDS", "REPAIRS", "BATTERIES", "BOLTS", "PIPES",
          "RADIO", "LAUNDRY", "BARBER", "BOOTS", "LIVE ABOVE", "WHITE WALLS", "GO UP", "TOMORROW"]
 BOARDS = ["WORK", "BED", "BOWL", "EYE", "AIR", "ABOVE", "LOAN", "SHIFT", "HEAT", "UP", "FISH", "PLAIN"]
 
@@ -97,7 +97,7 @@ DEEDS = ["BEATEN", "ROBBED", "SHOT", "KILLED"]; KNOWN = ["SOMEBODY", "IN HAND", 
 
 
 def air(d):
-    W, H = 512, 288; write(d, "ON YOUR EYE", int(.70 * W), int(.59 * H), int(.27 * W), int(.07 * H)); d.rectangle((6, 6, W - 7, H - 7), outline=200, width=5); d.rectangle((int(.705 * W), int(.725 * H), int(.96 * W), int(.735 * H)), fill=150)
+    W, H = 512, 288; write(d, "TOKENS", int(.70 * W), int(.59 * H), int(.27 * W), int(.07 * H)); d.rectangle((6, 6, W - 7, H - 7), outline=200, width=5); d.rectangle((int(.705 * W), int(.725 * H), int(.96 * W), int(.735 * H)), fill=150)
     for k in range(10): write(d, str(k), W + k % 5 * W / 5 + 8, k // 5 * H / 2 + 6, int(W / 5 - 16), int(H / 2 - 12))
     for row, words in enumerate((DEEDS, KNOWN)):
         for k, word in enumerate(words): write(d, word, k * 256 + 8, H + row * 144 + 32, 240, 80)

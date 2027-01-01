@@ -14,7 +14,7 @@ Here every lamp is a sign, and every sign has a trade:
 | Green | work: hands wanted, welders, repairs |
 | Amber | food |
 | Violet | a roof: beds by the hour, baths, heat |
-| Red | the body: lungs, teeth, new eyes, clean air |
+| Red | the body: lungs, teeth, new hands, clean air |
 | Pink | money: loans, tokens, pay later |
 | White | up there: live above, white walls, tomorrow |
 

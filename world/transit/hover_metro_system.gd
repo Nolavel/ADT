@@ -189,7 +189,7 @@ func _define_ice_ring() -> void:
 	for finger: int in SPOKE_COUNT:
 		var station := _add_station(line, FINGER_NAMES[finger], axis.length * finger / SPOKE_COUNT)
 		station.fare = IrisRecords.FARES.metro
-		station.takes_tokens = true
+		station.takes_coupons = true
 		if finger == AXIS_FINGER:
 			station.shaft_at = AXIS_ASIDE
 	_open_stations(line)
@@ -235,7 +235,7 @@ func _define_axis_express() -> void:
 	for station: MetroStation in line["stations"]:
 		## One comes to the gate from the platform of the ice ring and has paid there.
 		station.fare = IrisRecords.FARES.metro if station != gate else 0
-		station.takes_tokens = true
+		station.takes_coupons = true
 	_open_stations(line)
 	caldera.add_stairs(_ground)
 	for station: MetroStation in line["stations"]:

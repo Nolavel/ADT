@@ -32,13 +32,13 @@ These are hard rules, not tuning choices.
    The report can be incomplete, degraded, or (later) wrong. The registry stores what was told, not what happened.
 
 2. **REPORT never contains a resolved actor identity.**  
-   No `suspect_id`, no player reference, no “this was Sid.” Identity is produced later, by Attribution, from the contents of one or more reports.
+   No `suspect_id`, no player reference, no “this was Syd.” Identity is produced later, by Attribution, from the contents of one or more reports.
 
 3. **OBSERVATION ≠ CRIME.**  
    The NPC records physical facts (contact, injury, presence of a weapon). Classification into assault / self-defence / accident belongs to the city, not the witness.
 
 4. **`IncidentRegistry` holds messages, not conclusions.**  
-   An incident entry means “the city received a statement with this set of observed facts.” It does not mean “Sid committed an assault.”
+   An incident entry means “the city received a statement with this set of observed facts.” It does not mean “Syd committed an assault.”
 
 5. **Quality of knowledge is the gameplay surface.**  
    The player can act on what was seen: prevent the event from being observed, prevent the face from being seen, change appearance, discard distinctive equipment, interrupt transmission, or leave a situation in which the crime is known but the actor is not.
@@ -76,7 +76,7 @@ What a witness physically registered about a person present at the event.
 - distinctive traits
 - observation_level (existing scale: SILHOUETTE < PERSON < EQUIPMENT < FACE < IRIS)
 
-This is still not identity. “A man in a dark jacket with a pistol” is not “Sid.”
+This is still not identity. “A man in a dark jacket with a pistol” is not “Syd.”
 
 ### 3.3 Attribution / identification
 
