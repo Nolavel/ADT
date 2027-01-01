@@ -5,12 +5,18 @@
 # Doggerland (Stan, 2027-01-01), so nothing is written there: a small eye glows beside the door. One pays
 # in coupons, sleeps, and is somebody else (IrisRecords.give_new_eyes()): another name and nothing on it.
 # What people have seen of his face they still know, no knife helps against that (OnAir).
+#
+# Whoever comes bleeding or with a broken bone is closed up first, with the foam and the staples one has for
+# hulls: it holds, it is ugly, and the blood stays on him. Nobody reads anything.
 # =============================================================================
 extends Node3D
 class_name NewEyes
 
 const HOURS: float = 6.0
 const STAYS_SHUT: float = 2.4
+const STAPLES_TAKE: float = 2.0
+## As good as that one is afterwards.
+const HOLDS: float = HealthComponent.BAND_IMPAIRED_RATIO
 ## From the middle of the doorstep, its +X to the street.
 const GLOWS_AT: Vector3 = Vector3(0.05, 1.62, 0.92)
 const SPOT_AT: Vector3 = Vector3(0.35, 1.0, 0.0)
@@ -43,7 +49,12 @@ func _ready() -> void:
 	spot.prompt_label = "NEW EYES  %d" % IrisRecords.FARES.new_eyes
 	spot.align_face_only = true
 	spot.align_radius = 0.7
-	spot.is_wanted = func() -> bool: return not Blackout.is_going_on()
+	spot.is_wanted = func() -> bool:
+		if Blackout.is_going_on():
+			return false
+		var player := get_tree().get_first_node_in_group(&"player")
+		spot.prompt_label = "STAPLES  %d" % IrisRecords.FARES.stapled if _is_hurt(player) else "NEW EYES  %d" % IrisRecords.FARES.new_eyes
+		return true
 	spot.used.connect(_on_used)
 	add_child(spot)
 
@@ -51,19 +62,34 @@ func _ready() -> void:
 func _on_used(player: CharacterBody3D) -> void:
 	var pocket := player.get_node(^"InventoryComponent") as InventoryComponent
 	var has := pocket.get_count(FareGates.COUPON)
-	if has < IrisRecords.FARES.new_eyes:
-		_says.say("%d COUPONS. YOU HAVE %d" % [IrisRecords.FARES.new_eyes, has], IrisAccess.BAD)
+	var is_hurt := _is_hurt(player)
+	var costs := IrisRecords.FARES.stapled if is_hurt else IrisRecords.FARES.new_eyes
+	if has < costs:
+		_says.say("%d COUPONS. YOU HAVE %d" % [costs, has], IrisAccess.BAD)
 		return
-	if not Blackout.begin(player, STAYS_SHUT, _cut.bind(player)):
+	if not Blackout.begin(player, STAYS_SHUT, (_staple if is_hurt else _cut).bind(player)):
 		return
-	for i in IrisRecords.FARES.new_eyes:
+	for i in costs:
 		pocket.take(FareGates.COUPON)
 	SoundSystems.play_at(&"doors_close", global_position)
 
 
+static func _is_hurt(player: Node) -> bool:
+	return (player.get_node(^"WoundsComponent") as WoundsComponent).is_hurt()
+
+
+func _staple(player: CharacterBody3D) -> void:
+	(player.get_node(^"WoundsComponent") as WoundsComponent).mend(HOLDS)
+	_let_out(player, STAPLES_TAKE)
+
+
 func _cut(player: CharacterBody3D) -> void:
 	(get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords).give_new_eyes(player.get_actor_id())
-	(get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours += HOURS
+	_let_out(player, HOURS)
+
+
+func _let_out(player: CharacterBody3D, hours: float) -> void:
+	(get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours += hours
 	## Out of the door again, his back to it.
 	player.wake_at(global_transform * Vector3(0.75, 0.1, 0.0), global_basis.get_euler().y + PI * 0.5)
 

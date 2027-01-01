@@ -31,6 +31,8 @@ const LOST_BELOW: float = 0.4
 ## From that price on no shop reads the eye of somebody who looks like that.
 const SHOPS_REFUSE: int = 125
 const MOST: int = 24
+## Whoever lives off others leaves him alone for so long after one of them has tried, seconds.
+const ROBBED_EVERY: float = 90.0
 ## More than that do not go for one man at the same time.
 const HUNTERS: int = 3
 const EVERY_TICKS: int = 15
@@ -50,6 +52,7 @@ var _clock: GameClockSystem = null
 var _on_player: Array[int] = [0, 0, 0, 0, 0]
 var _hunters: Array[NPCBase] = []
 var _told: float = -INF
+var _robbed: float = -INF
 ## Hour of the city he was brought in last. What he did before that is settled.
 var _settled_at: float = -INF
 var _screens := AirScreens.new()
@@ -181,6 +184,15 @@ func may_tell() -> bool:
 	return true
 
 
+## One of those below sees that he can neither run nor hit back. Not all of them at once, and not all the time.
+func may_rob() -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _robbed < ROBBED_EVERY:
+		return false
+	_robbed = now
+	return true
+
+
 func _is_known(notice: AirNotice, height: float) -> bool:
 	return _clock.total_game_hours >= notice.made + maxf(TAKES[notice.stratum], TAKES[WorldSystems.get_stratum_by_height(height)])
 
@@ -228,7 +240,8 @@ func _write_card(card: StandingCard) -> void:
 				standing = StandingCard.Standing.HIM
 				known = notice.get_known()
 				hours = notice.get_hours_left(now)
-	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), standing, known, hours)
+	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), \
+			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

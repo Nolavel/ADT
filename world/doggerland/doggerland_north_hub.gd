@@ -42,6 +42,8 @@ static func build(host: Node3D) -> void:
 	# Turned +90 deg so the giant bay & portal crane open NORTH (-Z) onto their apron beside CALDERA PATH.
 	_add_building(host, mb, &"heavy_repair_bay", "N_HeavyRepairBay", 38.0, WORKS_Y, -293.0, 90.0, 13.6, 17.2)
 
+	_open_the_clinic(host)
+
 	# ── 2. Stepped Pedestrian Decks & Gentle 9 deg Bypass Ramp ───────────────
 	_add_deck(host, mb, "N_Care_Court", -0.5, CARE_Y, -298.0, 17.4, 0.55, 24.0)
 	_add_deck(host, mb, "N_Care_East_Walk", 12.5, CARE_Y, -306.0, 10.0, 0.55, 4.6)
@@ -91,6 +93,14 @@ static func build(host: Node3D) -> void:
 
 	print("[LowerDoggerland] North Caldera Hub: 3 buildings (Kits 07-09), 3 decks, %d props" % [
 		props[&"drain_channel"].size() + props[&"plaza_bench"].size() + props[&"lantern_bollard"].size()])
+
+
+## Beside its door under the canopy. It has nobody in it: it prints skin and sets bones like the Manifold does, for
+## whoever lets it read their eye.
+static func _open_the_clinic(host: Node3D) -> void:
+	var counter := ShopCounter.new()
+	host.add_child(counter)
+	counter.open(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(12.0 - 5.12, CARE_Y, -296.0 - 3.0)), Service.Kind.MEND)
 
 
 static func _push_prop(props: Dictionary[StringName, Array], kind: StringName,

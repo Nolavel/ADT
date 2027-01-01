@@ -16,6 +16,8 @@ enum Look { TABLES, COUNTER }
 const TABLE_TOP: float = 0.8
 const CHAIR_FROM_TABLE: float = 1.15
 const SEAT: float = 0.46
+## Where the two doorways are, see HorseshoeBuilder.HALL_WAYS_IN.
+const WAYS_IN: Array[float] = [-6.0, 6.0]
 ## The front edge of the counter.
 const COUNTER_AT: float = -1.5
 const CUPS_AT: Array[float] = [-6.0, 1.0]
@@ -62,6 +64,10 @@ static func get_tables() -> Array[Vector3]:
 
 func _ready() -> void:
 	add_child(seats)
+	for x in WAYS_IN:
+		var veil := Veil.new()
+		veil.position = Vector3(x, 0.0, HorseshoeBuilder.HALL_FRONT)
+		add_child(veil)
 	AirScreens.offer(self, Vector3(0.0, 3.7, -4.1), 1.7)
 	seats.taken.connect(_on_taken)
 	seats.left.connect(func(_place: int, _body: CharacterBody3D) -> void: _dish.hide())
@@ -117,6 +123,9 @@ func _on_taken(place: int, body: CharacterBody3D) -> void:
 func _sell(kind: Service.Kind, player: CharacterBody3D, says_at: Vector3) -> bool:
 	_reader.price = Service.get_price(kind)
 	_reader.label.position = says_at
+	if (player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody():
+		_reader.say("NOT LIKE THAT", IrisAccess.BAD)
+		return false
 	if _reader.read(player) != IrisRecords.Answer.PASS:
 		return false
 	Service.give(kind, player)
