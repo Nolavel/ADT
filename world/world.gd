@@ -55,6 +55,7 @@ extends Node3D
 var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	GameClockSystem,             # ← время: единственный источник истины
 	EnvironmentLightingSystem,   # ← свет/небо/туман: подписчик часов
+	WeatherSystem,               # ← altitude-driven weather: cold snow below, draughts in Manifold, warm clear Glare above
 	TPSMovementSystem,
 	MenuSystem,
 	WorldBorderDebugSystem,

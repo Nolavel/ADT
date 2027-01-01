@@ -200,6 +200,27 @@ func _run() -> void:
 		])
 		return
 
+	# 4b. Altitude-driven weather invariants: Doggerland snow/blizzard > Manifold draught > Glare strictly warm & clear.
+	var weather_sys: Node = get_first_node_in_group(&"weather_system")
+	if weather_sys == null:
+		_fail("WeatherSystem missing from scene tree")
+		return
+	weather_sys.call(&"set_weather_override", 0.90)
+	var w_dog: Dictionary = weather_sys.call(&"get_weather_at", Vector3(0.0, 120.0, 0.0))
+	var w_man: Dictionary = weather_sys.call(&"get_weather_at", Vector3(0.0, 1550.0, 0.0))
+	var w_glr: Dictionary = weather_sys.call(&"get_weather_at", Vector3(0.0, 2750.0, 0.0))
+	weather_sys.call(&"clear_weather_override")
+	if float(w_dog.get("precipitation", 0.0)) < 0.65 or float(w_dog.get("chill_multiplier", 0.0)) <= 1.25:
+		_fail("Doggerland blizzard did not activate precipitation/chill (%s)" % str(w_dog))
+		return
+	if float(w_man.get("precipitation", 1.0)) >= float(w_dog.get("precipitation", 0.0)):
+		_fail("Manifold precipitation should stay below Doggerland (%s)" % str(w_man))
+		return
+	if float(w_glr.get("precipitation", 1.0)) > 0.001 or float(w_glr.get("fog_boost", 1.0)) > 0.001 \
+			or float(w_glr.get("chill_multiplier", 1.0)) > 0.001 or not bool(w_glr.get("is_warm_glare", false)):
+		_fail("Glare must stay strictly warm and clear with zero snow/chill (%s)" % str(w_glr))
+		return
+
 	# 5. Save / load round-trip on isolated slot 99.
 	var saved_hour: float = float(clock.get(&"total_game_hours"))
 	var saved_pos: Vector3 = player.global_position
@@ -230,7 +251,7 @@ func _run() -> void:
 	var pos_delta: float = player.global_position.distance_to(saved_pos)
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
 			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,

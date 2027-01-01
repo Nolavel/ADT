@@ -53,7 +53,7 @@ func _exit_tree() -> void:
 
 
 ## depth: 0 under the sky, 1 inside of a mountain (Surroundings).
-func update(delta: float, ear: Vector3, openness: float, depth: float, hour: float) -> void:
+func update(delta: float, ear: Vector3, openness: float, depth: float, hour: float, wind_scale: float = 1.0) -> void:
 	var high := smoothstep(TO_GLARE.x, TO_GLARE.y, ear.y)
 	var above := smoothstep(TO_MANIFOLD.x, TO_MANIFOLD.y, ear.y)
 	var rock := db_to_linear(-ROCK * depth)
@@ -62,7 +62,7 @@ func update(delta: float, ear: Vector3, openness: float, depth: float, hour: flo
 	_set_level(&"bed_low", sqrt(1.0 - above) * awake, delta)
 	_set_level(&"bed_mid", sqrt(above * (1.0 - high)) * awake, delta)
 	_set_level(&"bed_high", sqrt(high) * rock, delta)
-	_set_level(&"wind", _get_wind(ear.y) * openness * openness, delta)
+	_set_level(&"wind", _get_wind(ear.y) * wind_scale * openness * openness, delta)
 	if not get_tree().paused:
 		_wait -= delta
 		if _wait <= 0.0:
