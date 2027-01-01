@@ -104,7 +104,7 @@ signal incidents_restored()
 ## REAL_MINUTES_PER_GAME_DAY and time_scale 1.0) was chosen as a value long
 ## enough that no ordinary session or errand expires a record by accident,
 ## short enough that this still reads as an aging log and not the
-## permanent, only-cleared-on-mission-completion record Sid's wanted broadcast
+## permanent, only-cleared-on-mission-completion record Syd's wanted broadcast
 ## is in canon — this registry is a first slice of WitnessSystem, not that
 ## system. max_incidents below is the actual safety valve against unbounded
 ## growth in a busy city, so raising this doesn't trade away that guarantee.

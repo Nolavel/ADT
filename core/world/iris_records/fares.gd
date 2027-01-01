@@ -36,7 +36,7 @@ class_name Fares
 
 @export_group("Money")
 ## The name in the eye he comes with.
-@export var first_holder: String = "SID VANCE"
+@export var first_holder: String = "SYD FORTUNE"
 ## On the eye of somebody the city has not seen before.
 @export var start_credit: int = 30
 ## What a machine gives for a coupon.

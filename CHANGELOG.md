@@ -16,9 +16,9 @@ touched, and — where relevant — which parallel track it came from.
 
 Stan: one does not know who one is and how one stands. The Votive has a card of him now (`StandingCard`): the name in his eye, his tokens, and one line in one colour, nobody looks for him, not
 known to be him, or it is him, by what and for how many hours. It unfolds on `X`, on coming into the city and whenever it changes, also when it is over. `IrisRecords` keeps a name to each eye.
-Money is called what it is: **tokens** on the eye everywhere, **coupons** in Doggerland, a printed slip instead of a coin (item `coupon`, was `token`). The surname is a stand-in until Stan gives one.
+Money is called what it is: **tokens** on the eye everywhere, **coupons** in Doggerland, a printed slip instead of a coin (item `coupon`, was `token`). His name is **Syd Fortune** (Stan, 2027-01-01); no document had it, now `docs/core_loop.md` §1 does.
 
-*Votive показывает, кто ты сейчас: имя, токены и одну строку – никто не ищет, ищут кого-то другого или ищут тебя, по чему и сколько часов ещё. По X и само при каждой перемене. Токены теперь на глазу у всех, а внизу в Доггерленде талоны, как в войну. Фамилия временная.*
+*Votive показывает, кто ты сейчас: имя, токены и одну строку – никто не ищет, ищут кого-то другого или ищут тебя, по чему и сколько часов ещё. По X и само при каждой перемене. Токены теперь на глазу у всех, а внизу в Доггерленде талоны, как в войну. Зовут его Сид Форчун.*
 
 ## 2027-01-01 — They take his picture
 

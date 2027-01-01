@@ -53,7 +53,7 @@ debt and the price. Then it takes both.
 **Others are paid, on the eye** (`ShiftCrowd`). Under the green signs of the Manifold people work. At 6, 14 and 22 o'clock the shift ends: they come out of the
 doors, stand in line at a pay box, it reads the eye, says `+24` (`Fares.shift_pay`), and they walk home. Nothing of it is in a pocket.
 
-**So Sid earns below.** Whoever has coupons is in Doggerland, and at a stall at night one sees who: they have just paid there. He is not the only one who looks.
+**So Syd earns below.** Whoever has coupons is in Doggerland, and at a stall at night one sees who: they have just paid there. He is not the only one who looks.
 Between 19 and 5 o'clock a thug may lean among those who eat and go after somebody who walks off alone (`StallCrowd`, `NPC_REACTIONS.md` §4b). What he took is on him.
 
 ## Contracts

@@ -73,7 +73,7 @@ money is needed, so who here can be taken. The body drives the cycle, not a
 quest log.
 
 The narrow verb set is a property of the character, not a poverty of design.
-Sid is street-level, bottom rung; violence and improvised force are his
+Syd Fortune (Stan, 2027-01-01) is street-level, bottom rung; violence and improvised force are his
 entire language. Widening that list means rewriting the character.
 
 **He is not in the city legally, and he has no honest income** (Stan, 2027-01-01). The one thing he is good

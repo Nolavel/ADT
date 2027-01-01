@@ -2,7 +2,7 @@
 
 The first street is walked, nothing drives there (`CLAUDE.md`, a world without wheels):
 no line down the middle, no rails, gutters at the foot of the walls. It asks whether to
-stay in view, step inside or get behind the pump. A person who already recognised Sid keeps that memory. Neither shadows nor the
+stay in view, step inside or get behind the pump. A person who already recognised Syd keeps that memory. Neither shadows nor the
 door trigger grant anonymity. The existing perception ray against WALL decides
 what a witness can see.
 
@@ -27,7 +27,7 @@ the night desk, heat exchanger and awning. Keep all three on ordinary navigation
 
 For a repeatable sight check, wait for Clerk2 at the Street marker looking down
 local −X. At z 21, stand at x 0.6, go around the enclosure to x −4.1 and return.
-The clerk sees Sid, loses sight and sees him again. Neither position is out of
+The clerk sees Syd, loses sight and sees him again. Neither position is out of
 range. The observation alone does not trigger a call. Check the separate memory
 and reporting tests before changing the witness rules.
 
