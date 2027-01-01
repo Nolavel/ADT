@@ -243,6 +243,11 @@ func _process(delta: float) -> void:
 			_feedback_alert = false
 			_refresh_prompt()
 
+	# Distant unfocused machines only re-check eligibility every 12 frames (staggered).
+	if _focused_bay < 0 and _feedback_timer <= 0.0 \
+			and (Engine.get_process_frames() + get_instance_id()) % 12 != 0:
+		return
+
 	if not _is_player_eligible():
 		_clear_focus()
 		return

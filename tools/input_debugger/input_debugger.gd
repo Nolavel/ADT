@@ -17,7 +17,17 @@ func _ready():
 	_timer.connect("timeout", Callable(self, "_on_timer_timeout"))
 	add_child(_timer)
 
+	visibility_changed.connect(_sync_input_enabled)
+	_sync_input_enabled()
+
+
+func _sync_input_enabled() -> void:
+	set_process_input(is_visible_in_tree())
+
+
 func _input(event):
+	if not is_visible_in_tree():
+		return
 	if event is InputEventKey and event.pressed:
 		var key_name: String = event.as_text()  # <-- вот так получаем нормальное имя клавиши
 		_show_input("Key: %s" % key_name)

@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Startup & background CPU cleanup: lazy `ProjectScanner`, quiet hidden debug overlays, throttled `VendingMachine` (Antigravity)
+
+Removed unnecessary startup disk I/O and background per-frame work from hidden inspection panels instanced in `world.tscn`: [`ProjectScanner`](tools/scan_folder_files/project_scanner.gd) now scans `res://` lazily on first reveal of [`ProjectStatsUI`](tools/scan_folder_files/project_stats_ui.gd) instead of opening every project file synchronously on every boot; [`InputDebugger`](tools/input_debugger/input_debugger.gd) disables `_input()` while hidden; [`StatsDisplay`](tools/stats_display/stats_display.gd) pauses its 0.5 s timer while hidden; and distant unfocused [`VendingMachine`](world/ways/vending_machine.gd) instances stagger eligibility checks every 12 frames.
+
+*Убрана фоновая нагрузка скрытых отладочных панелей в `world.tscn`: `ProjectScanner` больше не обходит весь проект с диска при каждом запуске (только при первом нажатии `]`), скрытые `InputDebugger` и `StatsDisplay` не работают в фоне, а далёкие автоматы `VendingMachine` проверяют дистанцию раз в 12 кадров.*
+
 ## 2027-01-01 — Tokens are the small change of the bottom
 
 Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night
