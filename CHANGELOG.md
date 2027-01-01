@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Docs sync: `core_loop.md`, `scope_horizon.md`, `planned_scope.md`, `input_map.md` (Antigravity)
+
+Synchronised the four August-era planning/reference docs against `main` (`054c849`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory `Brawl`, and `OnAir` / `VotiveCamera` / `BroughtIn`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).
+
+*Актуализированы устаревшие доки (`core_loop.md` §7/§9/§11, `scope_horizon.md`, `planned_scope.md` и `input_map.md`) под живой `main`.*
+
 ## 2027-01-01 — Disk cache for runtime mesh LODs
 
 `Copies.get_coarser()` (`core/world/copies.gd`) now caches `ImporterMesh.generate_lods()` results by SHA-256 of the mesh geometry in a single ZSTD-compressed binary bank: an optional read-only pre-baked bank (`res://data/lod_cache.bin`) overlaid with an automatic local cache (`user://lod_cache_v1.bin`). Thread-safe for `GroundPicture`'s `WorkerThreadPool` calls (simplification and compression run outside the mutex) and crash-safe against truncated trailing records; includes `tools/render_probe/bake_lods_cli.gd` to pre-bake the read-only bank offline. (Antigravity parallel track.)
