@@ -3,7 +3,7 @@
 # fronts of the Manifold sell something, and the few counters that stand where the player is.
 #
 # The sign over a front says what is behind it, and it is so: amber feeds, violet has beds by
-# the hour, baths and heat (docs/manifold_plan.md). The other trades are shut for now.
+# the hour, baths and heat, green hires (docs/manifold_plan.md). The other trades are shut.
 # =============================================================================
 extends Node3D
 class_name ShopCounters
@@ -13,7 +13,12 @@ const BY_WORD: Dictionary[int, Service.Kind] = {
 	4: Service.Kind.BED, 5: Service.Kind.BED, 6: Service.Kind.BATH, 7: Service.Kind.HEAT,
 	8: Service.Kind.BROTH, 9: Service.Kind.BROTH, 10: Service.Kind.BROTH, 11: Service.Kind.TEA,
 }
-const COUNTERS: int = 6
+## Green: whoever mends or sells parts always has something to carry.
+const JOBS: Dictionary[int, Job.Kind] = {
+	0: Job.Kind.NIGHT, 1: Job.Kind.HANDS, 2: Job.Kind.WELDER, 3: Job.Kind.DOUBLE,
+	20: Job.Kind.HANDS, 21: Job.Kind.HANDS, 22: Job.Kind.HANDS, 23: Job.Kind.HANDS,
+}
+const COUNTERS: int = 8
 const NEAR: float = 26.0
 const CELL: float = 30.0
 const EVERY_TICKS: int = 20
@@ -22,6 +27,8 @@ const EVERY_TICKS: int = 20
 class Shop:
 	var foot: Transform3D
 	var kind: Service.Kind
+	var job: Job.Kind
+	var hires: bool = false
 	var counter: ShopCounter = null
 
 
@@ -42,11 +49,15 @@ func on_world_ready(context: WorldContext) -> void:
 
 ## A front has been put up, with this word over it.
 func add(foot: Transform3D, word: int) -> void:
-	if not BY_WORD.has(word):
+	if not BY_WORD.has(word) and not JOBS.has(word):
 		return
 	var shop := Shop.new()
 	shop.foot = foot
-	shop.kind = BY_WORD[word]
+	shop.hires = JOBS.has(word)
+	if shop.hires:
+		shop.job = JOBS[word]
+	else:
+		shop.kind = BY_WORD[word]
 	_shops.append(shop)
 	_cells.get_or_add(_get_cell(foot.origin), []).append(shop)
 
@@ -79,7 +90,10 @@ func _physics_process(_delta: float) -> void:
 	for shop in near:
 		if shop.counter == null:
 			shop.counter = _counters.pop_back()
-			shop.counter.open(shop.foot, shop.kind)
+			if shop.hires:
+				shop.counter.hire(shop.foot, shop.job)
+			else:
+				shop.counter.open(shop.foot, shop.kind)
 			_open.append(shop)
 
 

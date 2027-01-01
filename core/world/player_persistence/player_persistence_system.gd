@@ -38,6 +38,23 @@ const SAVE_KEY: StringName = &"player_components"
 ## have had their own _ready() — Godot's ordering is bottom-up.
 var _player: Node = null
 
+## Where the player stood last on their own feet, on something that stays where it is, and
+## which way they faced. A bed, a seat or a train is not a place to wake in.
+const STANDS: String = "stands"
+const LOOKS_EVERY: int = 20
+var _stood_at: Vector3 = Vector3.INF
+var _stood_yaw: float = 0.0
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.get_physics_frames() % LOOKS_EVERY != 0:
+		return
+	var body := _player as CharacterBody3D
+	if body != null and body.is_on_floor() and PlayerState.mode == PlayerState.Mode.ON_FOOT and not body.is_dead() \
+			and not Sitting.of(body).is_sitting() and Carriage.carrying(body) == null:
+		_stood_at = body.global_position
+		_stood_yaw = body.rotation.y
+
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
@@ -64,7 +81,10 @@ func get_save_data() -> Dictionary:
 			)
 			continue
 		components[key] = component.call(&"get_save_data")
-	return {"components": components}
+	var data := {"components": components}
+	if _stood_at.is_finite():
+		data[STANDS] = [_stood_at.x, _stood_at.y, _stood_at.z, _stood_yaw]
+	return data
 
 
 func load_save_data(data: Dictionary) -> void:
@@ -73,6 +93,12 @@ func load_save_data(data: Dictionary) -> void:
 		var key := String(component.call(&"get_save_key"))
 		if components.has(key):
 			component.call(&"load_save_data", components[key])
+	var stands: Array = data.get(STANDS, [])
+	if stands.size() == 4:
+		_player.wake_at(Vector3(stands[0], stands[1], stands[2]) + Vector3.UP * 0.05, stands[3])
+	elif _player.is_dead():
+		## Saved before the place was.
+		_player.wake_at(WorldSystems.spawn_point + Vector3.UP * 0.3, _player.rotation.y)
 
 
 ## Direct children of the player that implement the contract. Direct children

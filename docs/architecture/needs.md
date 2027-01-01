@@ -68,5 +68,4 @@ a task.
 
 ## Not decided
 
-Whether hunger ever hurts. Food one carries. Whether one wakes where one slept: a save does not know
-where the player was, wherever the bed is.
+Whether hunger ever hurts. Food one carries. How long one may go without sleep before one falls over.

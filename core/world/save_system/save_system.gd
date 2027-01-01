@@ -68,6 +68,9 @@ const GROUP_SAVE_SYSTEM: StringName = &"save_system"
 ## keep its own separate registry.
 var _systems: Array[Node] = []
 
+## The main menu has been asked to go on with a saved game: the next world begins with it.
+static var continues: bool = false
+
 
 func _ready() -> void:
 	add_to_group(GROUP_SAVE_SYSTEM)
@@ -80,6 +83,9 @@ func _ready() -> void:
 ## use for player/camera/stream_container.
 func on_world_ready(context: WorldContext) -> void:
 	_systems = context.systems
+	if continues:
+		continues = false
+		load_from_slot.call_deferred(0)
 
 
 ## Collects every system's get_save_data() under its own get_save_key() and

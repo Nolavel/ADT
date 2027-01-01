@@ -45,7 +45,21 @@ While something is owed nothing that reads eyes lets one pass, until there is en
 debt and the price. Then it takes both.
 
 **Earned honestly**: at the wheel of a bus, 1 for every passenger. At the lever of a train, 2 for
-every stop.
+every stop. **Under a green sign of the Manifold** (`Job`, `Shift`):
+
+| Sign | Pays | Terms |
+|---|---|---|
+| `HANDS WANTED`, repairs, batteries, bolts, pipes | 3 an hour | always |
+| `NIGHT SHIFT` | 5 an hour | from 22 to 6 |
+| `WELDERS` | 5 an hour | it burns 2.5 health an hour |
+| `DOUBLE SHIFT` | 36 | eight hours, nothing for whoever leaves before |
+
+- One stays as long as one likes: the clock of the city runs thirty times as fast (`GameClockSystem.time_scale`), four seconds an hour, and F
+  is the way out. An hour begun is not paid for. Whoever is hit is free at once.
+- **It is paid for with the body.** Eight hours at the bench are eight hours without a meal and without sleep. Whoever gives way is sent home
+  and not taken on again before they have eaten or slept.
+- Eight hours of hands bring 24. A day in the Manifold costs some 34, one over the ice some 16: one works up there and lives down here.
+- To whoever wants something and has not got the price of a bowl, the boards show the open hand of work.
 
 ## Contracts
 

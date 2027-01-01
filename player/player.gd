@@ -1144,6 +1144,27 @@ func _on_died() -> void:
 	_try_spawn_comic_effect(&"player_death")
 
 
+## A saved game has been loaded: on one's feet at `place`, whatever one was in or had died of.
+func wake_at(place: Vector3, yaw: float) -> void:
+	Sitting.of(self).fall_off()
+	_is_dead = false
+	_animation_component.revive()
+	if _votive != null:
+		_votive.go_idle()
+	teleport_to(place)
+	rotation.y = yaw
+	set_movement_enabled(true)
+
+
+func is_dead() -> bool:
+	return _is_dead
+
+
+## See Shift: "working", "mending", or nothing any more.
+func work_as(state: StringName) -> void:
+	_animation_component.carry_as(state)
+
+
 func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	if _votive == null:
 		return

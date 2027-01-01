@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2026-12-31 — Work, and waking where one slept
+
+Green signs of the Manifold hire (`world/trade/job.gd`, `shift.gd`): 362 places, four kinds of work. The clock of the city runs thirty times as fast while one is at it,
+one leaves when one likes, and the body pays. Boards show work to whoever cannot pay for a bowl.
+**Fixed:** `LAST SAVE` after a death left a dead player with full health; `CONTINUE` and `LOAD` in the main menu began a new game. A save now knows where one stood
+(`PlayerPersistenceSystem`), and `player.wake_at()` puts one there on one's feet, out of a hover or a seat too.
+
+*Работа в Манифолде: зелёные вывески нанимают, часы бегут, деньги капают, тело устаёт. Загрузка после смерти и «Продолжить» в меню наконец работают, просыпаешься там, где был.*
+
 ## 2026-12-31 — Shops and halls that sell
 
 `world/trade/`: 351 shop fronts of the Manifold sell what their sign says (a bowl, tea, a bed by the hour, a bath, heat), by eye, out of the wall.
