@@ -30,6 +30,9 @@ const READY_AFTER: int = 2
 ## The darkest and the lightest are never nearer to each other than this.
 const LEAST_SPAN: float = 0.25
 
+## On this layer is what only the player is shown: prompts, marks. Nobody else can photograph that.
+const FOR_HIS_EYES: int = 1 << 18
+
 ## Who has taken something and is waiting for it: { report, view }.
 var _queue: Array[Dictionary] = []
 var _view := SubViewport.new()
@@ -54,6 +57,14 @@ func _ready() -> void:
 	_view.add_child(_camera)
 	add_child(_view)
 	set_process(false)
+
+
+## What hangs under `what` by now is for the player alone.
+static func keep_out(what: Node) -> void:
+	if what is VisualInstance3D:
+		(what as VisualInstance3D).layers = FOR_HIS_EYES
+	for child in what.get_children():
+		keep_out(child)
 
 
 ## From `eye`, of him and of whoever lies before him. It is in the report before the report is through.
@@ -95,7 +106,7 @@ func _set_up(shot: Dictionary) -> void:
 		return
 	_camera.global_transform = shot["view"]
 	_camera.fov = shot["fov"]
-	_camera.cull_mask = main.cull_mask
+	_camera.cull_mask = main.cull_mask & ~FOR_HIS_EYES
 	_camera.environment = _get_plain_look()
 	_camera.make_current()
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE

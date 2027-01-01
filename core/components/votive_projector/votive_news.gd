@@ -3,8 +3,8 @@
 #
 # There are no stars and nothing in the HUD. What he wears at his temple shows everybody
 # what is on the air, and so it shows him as well: it unfolds by itself, red, for as long as it takes to
-# see who that is and what is paid, and folds up. From then on its lens burns red for as long as he is known
-# where he stands. When it is blue again nobody here looks for him.
+# see what was done, what is paid and what he is known by, and folds up. From then on its lens burns red for as
+# long as somebody here could know him as he looks now. With the carbine put away that may be over at once.
 # =============================================================================
 extends Node3D
 class_name VotiveNews
@@ -28,6 +28,7 @@ var _glass_look := ShaderMaterial.new()
 var _fan_look := ShaderMaterial.new()
 var _tween: Tween = null
 var _is_on_air: bool = false
+var _can_be_known: bool = false
 ## Something has come in while he could not see it.
 var _waits: bool = false
 
@@ -50,6 +51,7 @@ func _ready() -> void:
 		part.top_level = true
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		part.layers = VotiveCamera.FOR_HIS_EYES
 		part.hide()
 		add_child(part)
 	set_process(false)
@@ -59,15 +61,16 @@ func follow(player: CharacterBody3D) -> void:
 	_player = player
 
 
-## Asked four times a second: whether he is on the air where he stands, and whether there is something he
-## has not been shown yet.
-func tell(is_on_air: bool, is_new: bool) -> void:
+## Asked four times a second: whether he is on the air where he stands, whether there is something he has not
+## been shown yet, and whether anybody could know him by what is shown.
+func tell(is_on_air: bool, is_new: bool, can_be_known: bool) -> void:
 	## Coming to where he is known already is news as well.
 	_waits = (_waits or is_new or not _is_on_air) and is_on_air
-	if is_on_air != _is_on_air:
-		_is_on_air = is_on_air
-		_get_votive().set_on_air(is_on_air)
-		if not is_on_air:
+	_is_on_air = is_on_air
+	if can_be_known != _can_be_known:
+		_can_be_known = can_be_known
+		_get_votive().set_on_air(can_be_known)
+		if not can_be_known:
 			SoundSystems.play(&"off_air")
 	if _waits and not InputSystems.has_ui_overlay() and not BroughtIn.is_going_on() and not _player.is_dead():
 		_waits = false

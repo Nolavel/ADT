@@ -17,8 +17,16 @@ const LASTS: Dictionary[WitnessReport.ObservationLevel, float] = {
 	WitnessReport.ObservationLevel.FACE: 48.0,
 }
 
+## What one can know him by, and it says so beside the picture. By SOMEBODY nobody finds anybody.
+enum Known { SOMEBODY, THING, CARBINE, FACE }
+## And what part of the price that is worth.
+const WORTH: Dictionary[Known, float] = {Known.SOMEBODY: 0.2, Known.THING: 0.5, Known.CARBINE: 0.5, Known.FACE: 1.0}
+const CARBINE: StringName = &"carbine"
+
+var deed: Incident.Kind = Incident.Kind.ASSAULT
 var level: WitnessReport.ObservationLevel = WitnessReport.ObservationLevel.SILHOUETTE
 var seen: AppearanceSignature = null
+## For the deed, if they had his face.
 var price: int = 0
 var picture: Image = null:
 	set(value):
@@ -40,17 +48,25 @@ func get_texture() -> Texture2D:
 	return _texture
 
 
+func get_known() -> Known:
+	if level >= WitnessReport.ObservationLevel.FACE:
+		return Known.FACE
+	if seen == null or seen.drawn == &"":
+		return Known.SOMEBODY
+	return Known.CARBINE if seen.drawn == CARBINE else Known.THING
+
+
 ## What is paid by now. It melts away with the notice itself.
 func get_price(now: float) -> int:
-	return roundi(price * clampf(1.0 - (now - made) / LASTS[level], 0.0, 1.0))
+	return roundi(price * WORTH[get_known()] * clampf(1.0 - (now - made) / LASTS[level], 0.0, 1.0))
 
 
 func is_over(now: float) -> bool:
 	return now - made >= LASTS[level]
 
 
-func is_about(deed: Incident) -> bool:
-	return is_equal_approx(done_at, deed.timestamp) and place.is_equal_approx(deed.position)
+func is_about(incident: Incident) -> bool:
+	return is_equal_approx(done_at, incident.timestamp) and place.is_equal_approx(incident.position)
 
 
 ## Whether somebody who looks like that could be the one, for an eye that makes out as much as
@@ -69,7 +85,7 @@ func fits(looks: AppearanceSignature, makes_out: WitnessReport.ObservationLevel)
 
 func to_save_data() -> Dictionary:
 	return {
-		"level": int(level), "seen": seen.to_save_data(), "price": price, "made": made, "stratum": int(stratum),
+		"deed": int(deed), "level": int(level), "seen": seen.to_save_data(), "price": price, "made": made, "stratum": int(stratum),
 		"done_at": done_at, "place": [place.x, place.y, place.z], "is_told": is_told,
 		"picture": Marshalls.raw_to_base64(picture.save_webp_to_buffer(true, 0.7)) if picture != null else "",
 	}
@@ -77,6 +93,7 @@ func to_save_data() -> Dictionary:
 
 static func from_save_data(data: Dictionary) -> AirNotice:
 	var notice := AirNotice.new()
+	notice.deed = int(data.get("deed", Incident.Kind.ASSAULT)) as Incident.Kind
 	notice.level = int(data.get("level", WitnessReport.ObservationLevel.SILHOUETTE)) as WitnessReport.ObservationLevel
 	notice.seen = AppearanceSignature.from_save_data(data.get("seen", {}) as Dictionary)
 	notice.price = int(data.get("price", 0))

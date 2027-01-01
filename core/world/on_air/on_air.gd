@@ -35,6 +35,8 @@ const TOLD_FOR: float = 25.0
 const IS_ON: StringName = &"air_is_on"
 const PHOTO: StringName = &"air_photo"
 const PRICE: StringName = &"air_price"
+const DEED: StringName = &"air_deed"
+const KNOWN: StringName = &"air_known"
 
 var _notices: Array[AirNotice] = []
 var _player: CharacterBody3D = null
@@ -98,6 +100,7 @@ func file(report: WitnessReport, deed: Incident) -> void:
 	notice.stratum = WorldSystems.get_stratum_by_height(deed.position.y)
 	if notice.stratum == WorldSystems.Stratum.DOGGERLAND and randf() < LOST_BELOW:
 		return
+	notice.deed = deed.kind
 	notice.level = level
 	notice.seen = report.seen
 	notice.picture = report.picture
@@ -189,13 +192,16 @@ func _look() -> void:
 		if dearest == null or notice.get_price(now) > dearest.get_price(now):
 			dearest = notice
 	_show(dearest)
-	_news.tell(dearest != null, is_new)
+	_news.tell(dearest != null, is_new, get_price_on_player(WitnessReport.ObservationLevel.FACE) > 0)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).
 func _show(notice: AirNotice) -> void:
 	RenderingServer.global_shader_parameter_set(IS_ON, 1.0 if notice != null else 0.0)
 	RenderingServer.global_shader_parameter_set(PRICE, float(notice.get_price(_clock.total_game_hours)) if notice != null else 0.0)
+	if notice != null:
+		RenderingServer.global_shader_parameter_set(DEED, float(notice.deed))
+		RenderingServer.global_shader_parameter_set(KNOWN, float(notice.get_known()))
 	var photo: Texture2D = notice.get_texture() if notice != null else null
 	if photo == null:
 		photo = _nothing

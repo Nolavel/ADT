@@ -320,6 +320,14 @@ air_price={
 "type": "float",
 "value": 0.0
 }
+air_deed={
+"type": "float",
+"value": 0.0
+}
+air_known={
+"type": "float",
+"value": 0.0
+}
 
 [threading]
 

@@ -15,9 +15,9 @@ touched, and — where relevant — which parallel track it came from.
 ## 2027-01-01 — They take his picture
 
 What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,
-without a face from behind, and nothing at all if he strikes them down or gets a wall between them first. Nobody knows him from behind either.
+without a face from behind, and nothing at all if he strikes them down or gets a wall between them first. Nobody knows him from behind either. Beside it stands what was done and what he is known by: `FACE`, `CARBINE`, `SOMEBODY`. The price goes by that, and the lens at his temple is red only while somebody could know him as he looks now.
 
-*Свидетель фотографирует тебя на Votive: вспышка, щелчок, и этот самый снимок идёт в эфир. Издалека видно пятно, со спины лица нет. Успел отвернуться, спрятаться за стену или сбить свидетеля – лица или снимка не будет.*
+*Свидетель фотографирует тебя на Votive: вспышка, щелчок, и этот самый снимок идёт в эфир. Издалека видно пятно, со спины лица нет. Успел отвернуться, спрятаться за стену или сбить свидетеля – лица или снимка не будет. Рядом подписано, что произошло и по чему тебя знают: лицо, карабин или просто кто-то.*
 
 ## 2027-01-01 — A face on the air, and a price
 

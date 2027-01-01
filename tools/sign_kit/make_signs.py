@@ -5,7 +5,7 @@
 #   sign_rows.png     words lying down, 2 by 16, one word 8 to 1
 #   sign_stacks.png   the same words standing, letter under letter, 16 by 2, 1 to 8
 #   sign_boards.png   pictures for the big boards, 4 by 3, 16 to 9
-#   air_sheet.png     beside the picture of whom the city looks for: a frame, two lines, and the ten digits of the price (OnAir)
+#   air_sheet.png     beside the picture of whom the city looks for: a frame, the ten digits of the price, what was done and what he is known by (OnAir)
 # The order of WORDS and BOARDS is the order the game knows them by (NeonSigns.WORDS, BOARDS).
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -92,13 +92,19 @@ def picture(d, i, x, y):
 
 
 
+# In the order of Incident.Kind, and of AirNotice.Known.
+DEEDS = ["BEATEN", "ROBBED", "SHOT", "KILLED"]; KNOWN = ["SOMEBODY", "IN HAND", "CARBINE", "FACE"]
+
+
 def air(d):
-    W, H = 512, 288; write(d, "SEEN", int(.70 * W), int(.13 * H), int(.27 * W), int(.15 * H)); write(d, "ON YOUR EYE", int(.70 * W), int(.74 * H), int(.27 * W), int(.10 * H)); d.rectangle((6, 6, W - 7, H - 7), outline=200, width=5)
+    W, H = 512, 288; write(d, "ON YOUR EYE", int(.70 * W), int(.59 * H), int(.27 * W), int(.07 * H)); d.rectangle((6, 6, W - 7, H - 7), outline=200, width=5); d.rectangle((int(.705 * W), int(.725 * H), int(.96 * W), int(.735 * H)), fill=150)
     for k in range(10): write(d, str(k), W + k % 5 * W / 5 + 8, k // 5 * H / 2 + 6, int(W / 5 - 16), int(H / 2 - 12))
+    for row, words in enumerate((DEEDS, KNOWN)):
+        for k, word in enumerate(words): write(d, word, k * 256 + 8, H + row * 144 + 32, 240, 80)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     sheet((1024, 1024), rows, 7, "sign_rows.png"); sheet((1024, 1024), stacks, 7, "sign_stacks.png")
     sheet((2048, 864), lambda d: [picture(d, i, i % 4 * 512, i // 4 * 288) for i in range(12)], 9, "sign_boards.png")
-    sheet((1024, 288), air, 9, "air_sheet.png")
+    sheet((1024, 576), air, 9, "air_sheet.png")
