@@ -308,9 +308,13 @@ air_sheet={
 "type": "sampler2D",
 "value": "res://assets/textures/signs/air_sheet.png"
 }
-air_picture={
+air_photo={
+"type": "sampler2D",
+"value": "res://assets/textures/signs/air_sheet.png"
+}
+air_is_on={
 "type": "float",
-"value": -1.0
+"value": 0.0
 }
 air_price={
 "type": "float",

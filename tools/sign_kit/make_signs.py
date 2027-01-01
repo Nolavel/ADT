@@ -5,7 +5,7 @@
 #   sign_rows.png     words lying down, 2 by 16, one word 8 to 1
 #   sign_stacks.png   the same words standing, letter under letter, 16 by 2, 1 to 8
 #   sign_boards.png   pictures for the big boards, 4 by 3, 16 to 9
-#   air_sheet.png     whom the city looks for, 3 by 2: five pictures and the ten digits of the price (OnAir)
+#   air_sheet.png     beside the picture of whom the city looks for: a frame, two lines, and the ten digits of the price (OnAir)
 # The order of WORDS and BOARDS is the order the game knows them by (NeonSigns.WORDS, BOARDS).
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -92,34 +92,13 @@ def picture(d, i, x, y):
 
 
 
-def notice(d, i, x, y):
-    W, H = 512, 288; P = lambda u, v: (x + u * W, y + v * H); line = lambda pts, w=7, f=255: d.line([P(*p) for p in pts], fill=f, width=w, joint="curve")
-    def oval(u, v, a, b, **k): d.ellipse((*P(u - a, v - b), *P(u + a, v + b)), **k)
-    if i == 5:
-        for k in range(10): write(d, str(k), x + k % 5 * W / 5 + 8, y + k // 5 * H / 2 + 6, int(W / 5 - 16), int(H / 2 - 12))
-        return
-    is_armed, is_clear = i in (1, 3), i in (2, 3)
-    if i < 4:       # somebody in a dark jacket with the hood up
-        tone = 255 if is_clear else 120
-        d.polygon([P(*p) for p in ((.25, .075), (.283, .095), (.308, .165), (.314, .26), (.300, .36), (.335, .41), (.165, .41), (.200, .36), (.186, .26), (.192, .165), (.217, .095))], fill=tone)
-        if is_clear: oval(.25, .255, .036, .098, fill=0)
-        d.polygon([P(*p) for p in ((.185, .385), (.315, .385), (.375, .47), (.395, .80), (.35, .80), (.335, .60), (.33, .97), (.17, .97), (.165, .60), (.15, .80), (.105, .80), (.125, .47))], fill=tone)
-        if is_clear:
-            line([(.25, .42), (.25, .95)], 5, 0); line([(.185, .40), (.215, .52), (.25, .56), (.285, .52), (.315, .40)], 7, 0); line([(.19, .72), (.22, .84)], 5, 0); line([(.31, .72), (.28, .84)], 5, 0)
-        if is_armed: line([(.10, .80), (.335, .535)], 24, 0); line([(.085, .82), (.345, .525)], 13); line([(.085, .82), (.135, .87)], 13); line([(.215, .675), (.235, .745)], 9)
-    else:           # the face in the hood
-        d.polygon([P(*p) for p in ((.25, .07), (.305, .095), (.352, .19), (.372, .34), (.362, .53), (.335, .70), (.365, .80), (.42, .985), (.08, .985), (.135, .80), (.165, .70), (.138, .53), (.128, .34), (.148, .19), (.195, .095))], fill=255)
-        d.polygon([P(*p) for p in ((.25, .165), (.292, .195), (.322, .29), (.330, .42), (.322, .57), (.298, .71), (.25, .79), (.202, .71), (.178, .57), (.170, .42), (.178, .29), (.208, .195))], fill=0)
-        line([(.25, .86), (.25, .985)], 5, 0); line([(.185, .82), (.25, .90), (.315, .82)], 5, 0)
-        for s in (-1, 1): line([(.25 + s * .064, .385), (.25 + s * .020, .405)], 9); oval(.25 + s * .041, .455, .019, .024, outline=255, width=4); oval(.25 + s * .041, .457, .008, .014, fill=255)
-        line([(.240, .44), (.232, .555), (.222, .585), (.236, .605), (.264, .605), (.278, .585), (.268, .555)], 5)
-        line([(.212, .680), (.238, .660), (.25, .667), (.262, .660), (.288, .680)], 6); line([(.212, .680), (.25, .688), (.288, .680)], 4); line([(.220, .690), (.25, .718), (.280, .690)], 6)
-    write(d, "SEEN HIM" if i == 4 else "SEEN", *P(.53, .10), int(.42 * W), int(.20 * H)); write(d, "ON YOUR EYE", *P(.53, .80), int(.42 * W), int(.11 * H))
-    d.rectangle((*P(.012, .02), *P(.988, .98)), outline=200, width=5)
+def air(d):
+    W, H = 512, 288; write(d, "SEEN", int(.70 * W), int(.13 * H), int(.27 * W), int(.15 * H)); write(d, "ON YOUR EYE", int(.70 * W), int(.74 * H), int(.27 * W), int(.10 * H)); d.rectangle((6, 6, W - 7, H - 7), outline=200, width=5)
+    for k in range(10): write(d, str(k), W + k % 5 * W / 5 + 8, k // 5 * H / 2 + 6, int(W / 5 - 16), int(H / 2 - 12))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     sheet((1024, 1024), rows, 7, "sign_rows.png"); sheet((1024, 1024), stacks, 7, "sign_stacks.png")
     sheet((2048, 864), lambda d: [picture(d, i, i % 4 * 512, i // 4 * 288) for i in range(12)], 9, "sign_boards.png")
-    sheet((1536, 576), lambda d: [notice(d, i, i % 3 * 512, i // 3 * 288) for i in range(6)], 9, "air_sheet.png")
+    sheet((1024, 288), air, 9, "air_sheet.png")

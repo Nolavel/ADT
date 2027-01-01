@@ -42,7 +42,7 @@ void vertex() {
 	mine = INSTANCE_CUSTOM;
 	is_near = is_board * step(-0.5, says) * step(distance(MODEL_MATRIX[3].xyz, listener), hears)
 			* step(hash(mine.z * 31.0), listening);
-	is_air = is_board * step(-0.5, air_picture) * step(distance(MODEL_MATRIX[3].xyz, listener), hears * 2.0)
+	is_air = is_board * step(0.5, air_is_on) * step(distance(MODEL_MATRIX[3].xyz, listener), hears * 2.0)
 			* step(hash(mine.z * 57.0), on_air);
 }
 

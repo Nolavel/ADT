@@ -2,7 +2,7 @@
 # air_notice.gd — AirNotice: what the city shows of somebody, and what it pays for them
 # (docs/NPC_REACTIONS.md, 5).
 #
-# It is what ONE witness got to see and not who that was. There is no name in it and no actor
+# It is the picture ONE witness took (VotiveCamera) and not who that was. There is no name in it and no actor
 # id, and two of them are never laid side by side: the city does not guess that they mean the
 # same man. That would be Attribution (docs/attribution.md, 5). Whoever meets him compares
 # with their own eyes, and can only compare what they can make out from there.
@@ -20,6 +20,10 @@ const LASTS: Dictionary[WitnessReport.ObservationLevel, float] = {
 var level: WitnessReport.ObservationLevel = WitnessReport.ObservationLevel.SILHOUETTE
 var seen: AppearanceSignature = null
 var price: int = 0
+var picture: Image = null:
+	set(value):
+		picture = value
+		_texture = ImageTexture.create_from_image(value) if value != null else null
 ## Hour of the city the report came in, and how high up that was.
 var made: float = 0.0
 var stratum: WorldSystems.Stratum = WorldSystems.Stratum.DOGGERLAND
@@ -28,6 +32,12 @@ var done_at: float = 0.0
 var place: Vector3 = Vector3.ZERO
 ## The player has seen it on his own Votive (VotiveNews).
 var is_told: bool = false
+
+var _texture: ImageTexture = null
+
+
+func get_texture() -> Texture2D:
+	return _texture
 
 
 ## What is paid by now. It melts away with the notice itself.
@@ -61,6 +71,7 @@ func to_save_data() -> Dictionary:
 	return {
 		"level": int(level), "seen": seen.to_save_data(), "price": price, "made": made, "stratum": int(stratum),
 		"done_at": done_at, "place": [place.x, place.y, place.z], "is_told": is_told,
+		"picture": Marshalls.raw_to_base64(picture.save_webp_to_buffer(true, 0.7)) if picture != null else "",
 	}
 
 
@@ -74,5 +85,10 @@ static func from_save_data(data: Dictionary) -> AirNotice:
 	notice.done_at = float(data.get("done_at", 0.0))
 	var at: Array = data.get("place", [0.0, 0.0, 0.0])
 	notice.place = Vector3(float(at[0]), float(at[1]), float(at[2]))
+	var packed := String(data.get("picture", ""))
+	if not packed.is_empty():
+		var image := Image.new()
+		if image.load_webp_from_buffer(Marshalls.base64_to_raw(packed)) == OK:
+			notice.picture = image
 	notice.is_told = bool(data.get("is_told", false))
 	return notice
