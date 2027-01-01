@@ -5,7 +5,7 @@
 # identity: another pair of eyes would be another account. Whatever reads eyes asks
 # here (IrisAccess). Nobody can look up how they stand, one finds out at the gate.
 #
-# Tokens are not in here. They are things in a pocket, and that is the point of them.
+# Coupons are not in here. They are things in a pocket, and that is the point of them.
 # Neither is the crowd: people without an id get no account (ActorBase.actor_id), so
 # this holds nobody but the player and cannot grow.
 # =============================================================================
@@ -28,6 +28,11 @@ var _accounts: Dictionary[StringName, Dictionary] = {}
 func _ready() -> void:
 	name = "IrisRecords"
 	add_to_group(GROUP)
+
+
+## The name the city reads in that eye.
+func get_holder(identity: StringName) -> String:
+	return _get_account(identity)["holder"]
 
 
 func get_credit(identity: StringName) -> int:
@@ -74,7 +79,7 @@ func _change(identity: StringName, by: int) -> void:
 
 func _get_account(identity: StringName) -> Dictionary:
 	if not _accounts.has(identity):
-		_accounts[identity] = {"credit": FARES.start_credit, "owed": 0}
+		_accounts[identity] = {"credit": FARES.start_credit, "owed": 0, "holder": FARES.first_holder}
 	return _accounts[identity]
 
 
@@ -98,4 +103,5 @@ func load_save_data(data: Dictionary) -> void:
 		_accounts[StringName(identity)] = {
 			"credit": int(accounts[identity].get("credit", 0)),
 			"owed": int(accounts[identity].get("owed", 0)),
+			"holder": String(accounts[identity].get("holder", FARES.first_holder)),
 		}

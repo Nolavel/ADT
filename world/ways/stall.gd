@@ -2,7 +2,7 @@
 # stall.gd — Stall: a counter under a roof, and somebody behind it who cooks.
 #
 # One eats on one's feet. At the left end of the counter something reads eyes, the bowl
-# at the right one takes a token, wherever anybody still takes them: not above the
+# at the right one takes a coupon, wherever anybody still takes them: not above the
 # clouds (docs/architecture/money.md). While nobody minds it one helps oneself, and
 # whoever sees that has seen a theft.
 #
@@ -50,7 +50,7 @@ var way_in: float = 0.0
 
 var _steam: Steam
 var _reader := IrisAccess.new()
-## Only where anybody takes tokens.
+## Only where anybody takes coupons.
 var _bowl: IrisAccess = null
 var _spots: Array[HoldSpot] = []
 
@@ -89,16 +89,16 @@ func _ready() -> void:
 	_reader.add_child(_reader.label)
 	add_child(_reader)
 	_add_spot(EYE_AT, _is_hungry, _on_eye)
-	if _takes_tokens():
+	if _takes_coupons():
 		_bowl = IrisAccess.new()
-		_bowl.idle_text = "1 TOKEN"
+		_bowl.idle_text = "1 COUPON"
 		_bowl.idle_color = IrisAccess.BRASS
 		_bowl.label = IrisAccess.make_sign("", 0.0013, 30.0)
 		_bowl.label.position = Vector3(1.15, 0.82, FRONT + 0.012)
 		_bowl.add_child(_bowl.label)
 		add_child(_bowl)
 		_add_spot(BOWL_AT, func(player: Node3D) -> bool:
-				return _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.TOKEN) > 0), _on_bowl)
+				return _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.COUPON) > 0), _on_bowl)
 
 
 ## Whether one can eat there.
@@ -178,7 +178,7 @@ func _on_bowl(player: CharacterBody3D) -> void:
 		return
 	if not is_minded:
 		_feed(player)
-	elif _get_inventory(player).take(FareGates.TOKEN) != null:
+	elif _get_inventory(player).take(FareGates.COUPON) != null:
 		_bowl.say("THANKS", IrisAccess.GOOD)
 		_feed(player)
 
@@ -198,12 +198,12 @@ func _get_inventory(player: Node3D) -> InventoryComponent:
 	return player.get_node(^"InventoryComponent") as InventoryComponent
 
 
-func _takes_tokens() -> bool:
+func _takes_coupons() -> bool:
 	return global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP
 
 
 func _get_price() -> int:
-	if _takes_tokens():
+	if _takes_coupons():
 		return IrisRecords.FARES.meal
 	return IrisRecords.FARES.meal_high if global_position.y < WorldSystems.STRATUM_MANIFOLD_TOP else IrisRecords.FARES.meal_glare
 
@@ -247,7 +247,7 @@ static func _build(to: MassBuilder, awning: Color) -> void:
 		to.box(Vector3(0.02, 0.24, 0.02), Vector3(x, 2.26, 0.95), DARK)
 
 
-## What reads eyes, and what takes tokens.
+## What reads eyes, and what takes coupons.
 static func _build_fittings(to: MassBuilder) -> void:
 	to.box(Vector3(0.3, 0.2, 0.05), Vector3(-1.05, 0.82, FRONT - 0.015), DARK)
 	to.box(Vector3(0.09, 0.3, 0.09), Vector3(-1.3, COUNTER + 0.14, FRONT - 0.12), STEEL)

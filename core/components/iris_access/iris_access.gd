@@ -58,7 +58,7 @@ func read(body: Node3D) -> IrisRecords.Answer:
 			say("-%d   %d LEFT" % [before - left, left], GOOD)
 			trigger_scan(body, GOOD)
 		IrisRecords.Answer.NO_CREDIT:
-			say("NO CREDIT", BAD)
+			say("NO TOKENS", BAD)
 			trigger_scan(body, BAD)
 		IrisRecords.Answer.OWES:
 			say("OWES %d" % records.get_owed(identity), BAD)

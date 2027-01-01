@@ -2,7 +2,7 @@
 # fare_box.gd — FareBox: what a bus wants from whoever gets in.
 #
 # The front door has an eye: whoever comes in there is read and charged. At the rear
-# door people get off, and there hangs a box for tokens that sees nobody and stops
+# door people get off, and there hangs a box for coupons that sees nobody and stops
 # nobody either. Whether somebody has paid at all, only they know (has_paid).
 # =============================================================================
 extends Node3D
@@ -25,7 +25,7 @@ func _ready() -> void:
 	_eye.price = IrisRecords.FARES.bus
 	_eye.idle_text = "EYE  %d" % _eye.price
 	_eye.scanner_offset = Vector3(HoverBus.HALF_WIDTH + 0.02, 2.24, HoverBus.DOORS[0])
-	_brass.idle_text = "TOKEN"
+	_brass.idle_text = "COUPON"
 	_brass.idle_color = IrisAccess.BRASS
 	for door in 2:
 		var over: IrisAccess = [_eye, _brass][door]
@@ -36,14 +36,14 @@ func _ready() -> void:
 		add_child(over)
 	var slot := HoldSpot.new()
 	slot.name = "Slot"
-	slot.position = HoverBus.TOKEN_BOX - Vector3(0.15, 0.3, 0.0)
+	slot.position = HoverBus.COUPON_BOX - Vector3(0.15, 0.3, 0.0)
 	slot.reach = 1.15
 	slot.prompt_label = "FARE"
 	slot.align_face_only = true
 	slot.align_radius = 0.62
 	slot.play_gesture_on_use = true
-	slot.is_wanted = _can_drop_a_token
-	slot.used.connect(_on_token_dropped)
+	slot.is_wanted = _can_drop_a_coupon
+	slot.used.connect(_on_coupon_dropped)
 	add_child(slot)
 	_bus.boarded.connect(_on_boarded)
 	_bus.left.connect(func(body: CharacterBody3D) -> void:
@@ -62,7 +62,7 @@ func let_in(door: int) -> void:
 	if door == 0:
 		_eye.wave_through()
 	else:
-		_brass.say("TOKEN", IrisAccess.GOOD, 0.7)
+		_brass.say("COUPON", IrisAccess.GOOD, 0.7)
 
 
 func _on_boarded(body: CharacterBody3D) -> void:
@@ -84,14 +84,14 @@ func _on_wheel_taken(_place: int, body: CharacterBody3D) -> void:
 			_taken = 0
 
 
-func _can_drop_a_token() -> bool:
+func _can_drop_a_coupon() -> bool:
 	var player := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
 	return not _has_paid and Carriage.carrying(player) == _bus \
-			and (player.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.TOKEN) > 0
+			and (player.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.COUPON) > 0
 
 
-func _on_token_dropped(player: CharacterBody3D) -> void:
-	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.TOKEN) != null:
+func _on_coupon_dropped(player: CharacterBody3D) -> void:
+	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.COUPON) != null:
 		_has_paid = true
 
 

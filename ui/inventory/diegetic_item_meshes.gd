@@ -1,7 +1,7 @@
 # =============================================================================
 # diegetic_item_meshes.gd — Physical 3D showcase mesh builder for the diegetic
 # [I] inventory array. Uses real ItemResource.held_mesh when present, and exact
-# Doggerland VendingMachine / transit-token tactile miniatures for provisions.
+# Doggerland VendingMachine / transit-coupon tactile miniatures for provisions.
 # =============================================================================
 class_name DiegeticItemMeshes
 extends RefCounted
@@ -66,11 +66,13 @@ static func build_mesh_node(item: ItemResource) -> Node3D:
 			_add_box(root, Vector3(0.115, 0.074, 0.024), Vector3.ZERO, CHEW_PACK, 0.38, 0.25)
 			_add_box(root, Vector3(0.118, 0.020, 0.027), Vector3(0.0, -0.016, 0.0), BRASS_MET, 0.32, 0.78)
 			_add_box(root, Vector3(0.088, 0.016, 0.027), Vector3(0.0, 0.018, 0.0), UDON_BOX, 0.65, 0.05)
-		&"token":
-			var c := _add_cyl(root, 0.044, 0.012, Vector3.ZERO, BRASS_MET, 0.26, 0.90)
-			c.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-			var inner := _add_cyl(root, 0.025, 0.015, Vector3.ZERO, SOOT_MET, 0.55, 0.45)
-			inner.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		&"coupon":
+			## Printed on card, cut off a sheet, with a stamp across it.
+			_add_box(root, Vector3(0.105, 0.066, 0.005), Vector3.ZERO, Color(0.74, 0.63, 0.42), 0.92, 0.0)
+			_add_box(root, Vector3(0.105, 0.010, 0.0056), Vector3(0.0, 0.022, 0.0), Color(0.46, 0.17, 0.12), 0.9, 0.0)
+			_add_box(root, Vector3(0.060, 0.016, 0.0056), Vector3(-0.012, -0.004, 0.0), Color(0.24, 0.20, 0.16), 0.9, 0.0)
+			var stamp := _add_cyl(root, 0.014, 0.0062, Vector3(0.034, -0.014, 0.0), Color(0.46, 0.17, 0.12), 0.9, 0.0)
+			stamp.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		_:
 			var verb: String = item.consume_verb.to_upper()
 			if verb == "DRINK":

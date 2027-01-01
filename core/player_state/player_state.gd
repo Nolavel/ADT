@@ -100,7 +100,7 @@ func set_view_mode(new_view: ViewMode) -> void:
 
 ## Not reset by open_menu()/close_menu() on purpose: stance is a statement
 ## about intent, not part of the pause bookkeeping mode is. Coming back
-## from the menu, Sid is still in whatever stance he was in.
+## from the menu, Syd is still in whatever stance he was in.
 func set_stance(new_stance: Stance) -> void:
 	if new_stance == stance:
 		return

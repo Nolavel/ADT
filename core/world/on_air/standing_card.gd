@@ -1,0 +1,92 @@
+# =============================================================================
+# standing_card.gd — StandingCard: who he is at the moment, and whether anybody looks for him.
+#
+# A card of light out of his own Votive (VotiveNews unfolds and places it): the name the city
+# reads in his eye, what is on that eye, and one line on how he stands. The line has three
+# answers and a colour each, so that it can be told from the corner of the eye:
+# nobody looks for him, somebody is looked for and he does not look like that, or it is him.
+# =============================================================================
+extends Node3D
+class_name StandingCard
+
+enum Standing { NOBODY, NOT_LIKE_HIM, HIM }
+
+const SIZE: Vector2 = Vector2(0.60, 0.205)
+const SHADER: Shader = preload("res://vfx/shaders/standing_card.gdshader")
+const COLORS: Dictionary[Standing, Color] = {
+	Standing.NOBODY: Color(0.45, 0.88, 0.94), Standing.NOT_LIKE_HIM: Color(1.0, 0.68, 0.24), Standing.HIM: Color(1.0, 0.24, 0.14),
+}
+const LINES: Dictionary[Standing, String] = {
+	Standing.NOBODY: "NOBODY LOOKS FOR YOU", Standing.NOT_LIKE_HIM: "NOT KNOWN TO BE YOU", Standing.HIM: "THEY LOOK FOR YOU",
+}
+## By what somebody is known, in the order of AirNotice.Known.
+const KNOWN: Array[String] = ["SOMEBODY", "WHAT WAS IN HAND", "THE CARBINE", "YOUR FACE"]
+const PAPER: Color = Color(0.97, 0.95, 0.90)
+
+var _plate := MeshInstance3D.new()
+var _look := ShaderMaterial.new()
+var _name_line: Label3D = null
+var _purse_line: Label3D = null
+var _standing_line: Label3D = null
+var _reason_line: Label3D = null
+
+
+func _ready() -> void:
+	name = "StandingCard"
+	var quad := QuadMesh.new()
+	quad.size = SIZE
+	_look.shader = SHADER
+	_look.render_priority = 20
+	_plate.mesh = quad
+	_plate.material_override = _look
+	_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_plate)
+	_name_line = _add_line(0.066, 0.00052, UiTheme.font_body_bold())
+	_purse_line = _add_line(0.021, 0.00030, UiTheme.font_body_bold())
+	_standing_line = _add_line(-0.029, 0.00041, UiTheme.font_body_bold())
+	_reason_line = _add_line(-0.073, 0.00030, UiTheme.font_body_bold())
+	VotiveCamera.keep_out(self)
+	set_deploy(0.0)
+
+
+## `known` and `hours` only count while somebody is looked for.
+func write(holder: String, tokens: int, standing: Standing, known: AirNotice.Known, hours: float) -> void:
+	_name_line.text = holder
+	_purse_line.text = "%d TOKENS ON YOUR EYE" % tokens
+	_standing_line.text = LINES[standing]
+	_standing_line.modulate = COLORS[standing]
+	_look.set_shader_parameter(&"tint", COLORS[standing])
+	_reason_line.text = "" if standing == Standing.NOBODY else "%s   %d H" % [KNOWN[known], ceili(hours)]
+
+
+func set_deploy(part: float) -> void:
+	visible = part > 0.01
+	_look.set_shader_parameter(&"deploy", part)
+	var written := smoothstep(0.7, 1.0, part)
+	for line: Label3D in [_name_line, _purse_line, _standing_line, _reason_line]:
+		line.transparency = 1.0 - written
+
+
+func get_color() -> Color:
+	return _standing_line.modulate
+
+
+func get_texts() -> Array[String]:
+	return [_name_line.text, _purse_line.text, _standing_line.text, _reason_line.text]
+
+
+func _add_line(y: float, pixel: float, font: Font) -> Label3D:
+	var line := Label3D.new()
+	line.font = font
+	line.font_size = 88
+	line.pixel_size = pixel
+	line.outline_size = 0
+	line.modulate = PAPER
+	line.shaded = false
+	line.no_depth_test = true
+	line.render_priority = 21
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	line.position = Vector3(-SIZE.x * 0.5 + 0.032, y, 0.002)
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
+	return line

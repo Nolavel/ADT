@@ -21,7 +21,7 @@ Implemented for all six roles that have a look of their own: clothes and silhoue
 
 Everything the player needs from a passer-by answers two questions:
 
-- **Worth taking?** — does this person carry anything: tokens, `NPCArchetypeData.pocket`, and only in Doggerland.
+- **Worth taking?** — does this person carry anything: coupons, `NPCArchetypeData.pocket`, and only in Doggerland.
 - **Watching me?** — will they notice, and does it matter if they do.
 
 The second axis is not an animation state; head-turning already exists via
@@ -78,7 +78,7 @@ not call it in.
 
 **Mechanic.** In the yards of Lower Doggerland (`YardCrowd`), at a bench beside a hover somebody
 has brought in, at a valve, at crates. Absorbed while they work and there from morning to evening.
-They pay in tokens and do not call anything in either.
+They pay in coupons and do not call anything in either.
 
 **Nature is orthogonal to all of the above.** Human, synthetic or robot is a
 separate axis from the role, because it changes what an actor can PERCEIVE
