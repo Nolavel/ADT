@@ -10,6 +10,8 @@ shader_type canvas_item;
 
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 uniform float low_hp : hint_range(0.0, 1.0) = 0.0;
+// After a bad night (Night): the heart closes the edges twice and lets go.
+uniform float throb : hint_range(0.0, 1.0) = 0.0;
 uniform float pulse_phase : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 soot_color : source_color = vec4(0.03, 0.015, 0.012, 1.0);
 uniform vec4 brick_color : source_color = vec4(0.58, 0.11, 0.075, 1.0);
@@ -45,5 +47,13 @@ void fragment() {
 	float brick_mix = clamp(hit_flash * 0.85 + low_hp * 0.60 * beat, 0.0, 0.90);
 	vec3 col = mix(soot_color.rgb, brick_color.rgb, brick_mix);
 	float alpha = mask * clamp(hit_flash * 0.78 + low_hp * 0.62 * beat, 0.0, 0.82);
+	if (throb > 0.0) {
+		float at = pulse_phase * 6.2831853;
+		float two = pow(max(sin(at), 0.0), 4.0) + 0.65 * pow(max(sin(at - 1.25), 0.0), 4.0);
+		float tight = mix(0.95, 0.42, throb * (0.45 + 0.55 * two));
+		float ring = smoothstep(tight, tight + 0.62, dist + ragged) * throb;
+		col = mix(col, mix(soot_color.rgb, brick_color.rgb, 0.22 * two), ring);
+		alpha = max(alpha, ring * 0.94);
+	}
 	COLOR = vec4(col, alpha);
 }

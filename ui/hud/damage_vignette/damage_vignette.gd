@@ -95,5 +95,6 @@ func _push_uniforms() -> void:
 	if _mat == null:
 		return
 	_mat.set_shader_parameter(&"hit_flash", _hit_flash)
-	_mat.set_shader_parameter(&"low_hp", maxf(_low_hp, clampf(_throbs / 2.5, 0.0, 0.8)))
+	_mat.set_shader_parameter(&"low_hp", _low_hp)
+	_mat.set_shader_parameter(&"throb", clampf(_throbs / 3.0, 0.0, 1.0))
 	_mat.set_shader_parameter(&"pulse_phase", _pulse_phase)
