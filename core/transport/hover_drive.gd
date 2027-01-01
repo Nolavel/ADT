@@ -98,20 +98,28 @@ func _init(driven: CharacterBody3D, not_ground: Array[RID] = []) -> void:
 	_excluded.append(driven.get_rid())
 
 
-## All of them from -1 to 1: forward, right and up are positive.
-func steer(throttle: float, turn: float, climb: float, delta: float) -> void:
+## Inputs from -1 to 1. Optional horizontal airspeed setpoint in m/s, zero for manual.
+func steer(throttle: float, turn: float, climb: float, delta: float, hold := 0.0) -> void:
 	is_flying = is_flying or climb > 0.0
 	if is_flying:
-		_fly(throttle, turn, climb if body.global_position.y < ceiling else minf(climb, 0.0), delta)
+		_fly(throttle, turn, climb if body.global_position.y < ceiling else minf(climb, 0.0), delta, hold)
 	else:
 		_glide(throttle, turn, delta)
 
 
-func _fly(throttle: float, turn: float, climb: float, delta: float) -> void:
+func _fly(throttle: float, turn: float, climb: float, delta: float, hold: float) -> void:
+	var pace := Vector2(speed, _side).length() if hold > 0.0 else 0.0
 	_turn_in_the_air(throttle, turn, delta)
 	var forward := get_forward()
 	var right := forward.cross(Vector3.UP)
-	if is_zero_approx(throttle):
+	if hold > 0.0:
+		# Preserve the slide, but do not let the turn's lateral recovery add speed
+		# on top of the governor. The vertical channel remains independent.
+		var rate := air_braking * air_coast if pace > hold else air_acceleration
+		pace = move_toward(pace, hold, rate * delta)
+		_side = clampf(_side, -pace, pace)
+		speed = sqrt(maxf(0.0, pace * pace - _side * _side))
+	elif is_zero_approx(throttle):
 		speed = move_toward(speed, 0.0, air_braking * air_coast * delta)
 	else:
 		var rate := air_acceleration if throttle * speed >= 0.0 else air_braking

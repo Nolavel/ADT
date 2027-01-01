@@ -616,7 +616,26 @@ def record(pack: str, name: str, curve: Curve = [(40, 0), (16000, 0)], speed: fl
     return shape_once(stretch(trim(take(pack, name)), speed), curve)
 
 
+def make_horn() -> np.ndarray:
+    """Two driven diaphragms. Integer cycles of the reeds and their slow flutter."""
+    t = np.arange(count(2.0)) / SR
+    out = np.zeros_like(t)
+    for f, flutter in [(172.5, 6.5), (216.0, 8.0)]:
+        phase = 2 * np.pi * f * t + 0.067 * np.sin(2 * np.pi * flutter * t)
+        reed = np.tanh(2.7 * np.sin(phase) + 0.65 * np.sin(2 * phase + 0.4))
+        out += reed + 0.62 * np.sin(phase * 2) + 0.26 * np.sin(phase * 4 + 0.57)
+    return shape(out, [(60, -30), (156, -4), (380, 1), (860, 0), (1550, -6), (3700, -24), (10000, -50)])
+
+
+def make_horn_release() -> np.ndarray:
+    t = np.arange(count(0.32)) / SR
+    clack = burst(0.32, 0.002, [(90, -32), (580, -4), (1620, 1), (4600, -16), (12000, -39)], 261, 65)
+    ring = sum(np.sin(2 * np.pi * (f - 16 * t) * t) for f in (341, 427, 851, 1304))
+    return clack * 0.55 + ring * np.exp(-21 * t) * (1 - np.exp(-700 * t))
+
+
 LOOPS = {
+    "ride/horn": make_horn,
     "ride/car": make_car, "ride/bus": make_bus, "ride/metro": make_metro, "ride/drone": make_drone,
     "ride/wail": make_wail,
     "ride/artery": make_artery, "inside/metro": make_inside_metro, "inside/bus": make_inside_bus,
@@ -629,6 +648,7 @@ LOOPS = {
     "place/neon": make_neon, "place/rest": make_rest, "place/teahouse": make_teahouse,
 }
 ONCE = {
+    "ride/horn_release": make_horn_release,
     **{"city/ice_%d" % i: (lambda i=i: make_ice(i)) for i in range(6)},
     **{"city/steel_%d" % i: (lambda i=i: make_steel(i)) for i in range(5)},
     **{"city/siren_%d" % i: (lambda i=i: make_siren(i)) for i in range(2)},

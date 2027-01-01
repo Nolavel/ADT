@@ -81,6 +81,15 @@ To add a line: write it in `voice_lines.py`, `make_voices.py <model> <name>`, th
 **`listen_to_voices.py <name>`**, which hears it back and says what cannot be made out. It found every
 "Foot" to be a "Foota" before anybody had to. A name the model reads wrong gets its sounds in `SPOKEN`.
 
+### Ordinata horn
+
+In the F6 coupe, `car_horn` borrows one moving voice through `Heard`. The bank sets
+its attack and release in seconds with `SoundDef.envelope`. Ambient loops retain
+their previous fades. A short tap survives the roll call and releasing the contact
+plays `car_horn_release` once at the nose. Both sounds are synthesized locally.
+Rebuild with `python3 tools/sound_kit/make_sounds.py . ride/horn` and keep looping
+enabled on the OGG. There is no NPC stimulus attached to the horn.
+
 ### Buses (`default_bus_layout.tres`)
 
 | Bus | Goes to | What | Effects |

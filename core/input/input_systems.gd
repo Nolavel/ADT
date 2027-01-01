@@ -224,6 +224,12 @@ var _edge_frames: Dictionary = {}
 ## whole of wiring it up. Wheel actions are not in this list: they arrive as
 ## mouse events and are latched in _handle_mouse_button_event().
 const POLLED_EDGE_ACTIONS: Array[StringName] = [
+	&"sprint",
+	&"move_backward",
+	&"hover_lamps",
+	&"hover_hazards",
+	&"hover_wiper",
+	&"hover_horn",
 	&"jump",
 	&"toggle_view",
 	&"lock_on",
@@ -696,6 +702,18 @@ func is_aim_pressed() -> bool:
 ## --- Stance ---
 func is_stance_toggle_just_pressed() -> bool:
 	return _has_edge(&"toggle_stance")
+
+
+func is_gear_toggle_pressed(action: StringName) -> bool:
+	return _has_edge(action)
+
+
+func is_horn_held() -> bool:
+	return Input.is_action_pressed(&"hover_horn") or _has_edge(&"hover_horn")
+
+
+func is_brake_pressed() -> bool:
+	return Input.is_action_pressed(&"move_backward") or _has_edge(&"move_backward")
 
 
 ## Hover's vertical axis: +1 up (hover_up), -1 down (hover_down).

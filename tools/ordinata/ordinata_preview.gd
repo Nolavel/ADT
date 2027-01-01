@@ -26,6 +26,10 @@ func _init_world() -> void:
 	var pad := _find_pad()
 	$Ordinata.global_transform = pad.translated_local(Vector3.UP * 0.30)
 	$Ordinata.visitor = player
+	for system in _systems:
+		if system is EnvironmentLightingSystem:
+			$Ordinata.equipment.sky = system
+			break
 	player.teleport_to(pad * APPROACH)
 	var towards := pad.origin - player.global_position
 	player.rotation.y = atan2(towards.x, towards.z)

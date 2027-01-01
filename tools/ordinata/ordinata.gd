@@ -1,8 +1,9 @@
 extends HoverBase
 
-# PO-25. This coupe belongs to the F6 world only. The city still owns all input,
+# PO-26. This coupe belongs to the F6 world only. The city still owns all input,
 # seating, character motion, camera and streaming. The pan contacts are measured
 # from the GLB. All four pads on a level deck and a free exit are separate conditions.
+const Equipment := preload("res://tools/ordinata/ordinata_systems.gd")
 const Rig := preload("res://tools/ordinata/ordinata_rig.gd")
 const CONTACT := preload("res://vfx/shaders/ordinata_contact.gdshader")
 const CLEARANCE := 0.30
@@ -17,6 +18,7 @@ var visitor: CharacterBody3D
 var driver_seat: PilotSeat
 var _drive: HoverDrive
 var _rig: Rig
+var equipment: Equipment
 var _contact: MeshInstance3D
 var _contact_finish := ShaderMaterial.new()
 var _pan: CollisionShape3D
@@ -74,6 +76,8 @@ func _ready() -> void:
 	_exit_probe.radius = 0.36
 	_bay_probe.size = Vector3(1.29, 0.29, 2.83)
 	_rig = Rig.new($Model)
+	equipment = Equipment.new(self, _rig)
+	add_to_group(Heard.GROUP)
 	_contact = _make_contact()
 	_box(Vector3(0, 0.50, 0), Vector3(1.96, 1.01, 4.55))
 	_box(Vector3(0, 1.05, 0.10), Vector3(1.34, 0.57, 1.94))
@@ -112,7 +116,7 @@ func _physics_process(delta: float) -> void:
 	if visitor == null:
 		return
 	var driving := _pilot != null
-	if not driving and _stowed == 0.0 and global_position.distance_squared_to(
+	if not driving and not equipment.hazards and _stowed == 0.0 and global_position.distance_squared_to(
 			visitor.global_position) > 3600.0:
 		return
 	var at := to_local(visitor.global_position)
@@ -128,18 +132,33 @@ func _physics_process(delta: float) -> void:
 	driver_seat.accessible = not driving and _rig.open_left()
 	driver_seat.door_ready = _rig.open_left()
 	var demand := Vector3.ZERO
+	var hold := 0.0
 	var enabled := seated and not driver_seat.leaving and _rig.sealed()
-	if enabled and PlayerState.mode == PlayerState.Mode.HOVER:
+	enabled = enabled and PlayerState.mode == PlayerState.Mode.HOVER and not InputSystems.has_ui_overlay()
+	equipment.switches(self, enabled, delta)
+	if enabled:
 		var axis := InputSystems.get_move_axis()
 		# Screen forward is negative Y. Demand is right, climb, forward.
 		demand = Vector3(axis.x, clampf(InputSystems.get_hover_vertical_axis()
 				+ _border_vertical_bias, -1.0, 1.0), -axis.y)
-	elif not driving and _drive.is_flying:
-		demand.y = -0.35
-	_advance(demand, delta)
+		hold = equipment.target(self, _drive, demand.z)
+		if hold > 0.0:
+			demand.z = hold / _drive.air_speed
+	else:
+		cruise_speed = 0.0
+		if not driving and _drive.is_flying:
+			demand.y = -0.35
+	var previous_speed := _drive.speed
+	var previous_pace := indicated_speed()
+	_advance(demand, delta, hold)
+	if not _drive.is_flying or get_slide_collision_count() > 0:
+		cruise_speed = 0.0
+	# Measure loss of forward or reverse pace. Bank and vertical trim are not braking.
+	var slowing := previous_pace - indicated_speed() > 1.5 * delta
+	equipment.update(self, _rig, driving, slowing or previous_speed * demand.z < 0.0, delta)
 	_rig.controls(driver_seat, seated and not driver_seat.leaving, demand.x, demand.y, delta)
 	if driving or Engine.get_physics_frames() % 30 == 0:
-		_rig.instruments(global_transform, velocity.length())
+		_rig.instruments(global_transform, indicated_speed())
 	driver_seat.pace = clampf(absf(_drive.speed) / max_speed, 0.0, 1.0)
 	driver_seat.is_locked = not seated or _stowed > 0.0 or not _safe_exit()
 	if driver_seat.leaving and seated:
@@ -149,7 +168,12 @@ func _physics_process(delta: float) -> void:
 			Sitting.of(_pilot).stand()
 
 
-func _advance(demand: Vector3, delta: float) -> void:
+## Vertical trim has a separate gauge. Both instruments show the ground track.
+func indicated_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func _advance(demand: Vector3, delta: float, hold := 0.0) -> void:
 	# Do not drag the pan on takeoff, or deploy them over a gap in the deck.
 	var launch := demand.z != 0.0 or demand.y > 0.0
 	if _stowed == 0.0 and not launch:
@@ -176,7 +200,7 @@ func _advance(demand: Vector3, delta: float) -> void:
 		if _border_bias_strength > 0.0 and demand.z > 0.0 and _drive.is_flying:
 			var angle := _drive.get_forward().signed_angle_to(_border_bias_dir, Vector3.DOWN)
 			_drive.turn_body(angle * _border_bias_strength * delta)
-		_drive.steer(demand.z, demand.x, demand.y, delta)
+		_drive.steer(demand.z, demand.x, demand.y, delta, hold)
 	elif _stowed == 0.0:
 		velocity = Vector3.ZERO
 		if is_in_group(AirTraffic.AIR_OBSTACLES):
@@ -270,7 +294,8 @@ func _on_taken(_place: int, body: CharacterBody3D) -> void:
 		_pilot = body
 		if _trail == null:
 			_trail = HoverTrail.new()
-			_trail.engines.resize(2)
+			_trail.engines.resize(4)
+			_trail.attached = true
 			add_child(_trail)
 		PlayerState.current_hover = self
 		PlayerState.set_mode(PlayerState.Mode.HOVER)
@@ -280,11 +305,21 @@ func _on_left(_place: int, body: CharacterBody3D) -> void:
 	remove_collision_exception_with(body)
 	driver_seat.leaving = false
 	if _pilot == body:
+		cruise_speed = 0.0
 		_pilot = null
 		if PlayerState.current_hover == self:
 			PlayerState.current_hover = null
 			if PlayerState.mode == PlayerState.Mode.HOVER:
 				PlayerState.set_mode(PlayerState.Mode.ON_FOOT)
+
+
+func get_pilot_hints() -> KeyHintsCatalog:
+	return preload("res://tools/ordinata/pilot_hints.tres")
+
+
+func tell(heard: Heard) -> void:
+	if equipment.horn:
+		heard.hum(get_instance_id(), &"car_horn", to_global(Equipment.HORN_AT), velocity)
 
 
 func _on_ran_over(body: CharacterBody3D, speed: float) -> void:

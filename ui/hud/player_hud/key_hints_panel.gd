@@ -340,6 +340,12 @@ func _rebuild() -> void:
 
 	var active := catalog.get_active_entries(
 			PlayerState.mode, PlayerState.view_mode, PlayerState.stance, PlayerState.is_aiming, _posture)
+	# Only the current seat can advertise its own equipment.
+	var ride := PlayerState.current_hover
+	if PlayerState.mode == PlayerState.Mode.HOVER and is_instance_valid(ride) and ride.has_method(&"get_pilot_hints"):
+		var extra: KeyHintsCatalog = ride.get_pilot_hints()
+		active.append_array(extra.get_active_entries(PlayerState.mode, PlayerState.view_mode,
+				PlayerState.stance, PlayerState.is_aiming, _posture))
 	var wanted := _collect_row_keys(active)
 	if wanted == _shown_row_keys:
 		return

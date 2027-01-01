@@ -2,6 +2,7 @@ extends RefCounted
 
 # The imported pivots are in hull coordinates, including 31 degrees of toe baked
 # into each duct and impeller. Drive the three siblings from a common rotation.
+const PLUME := preload("res://vfx/shaders/ordinata_plume.gdshader")
 const FINISH := preload("res://vfx/shaders/ordinata.gdshader")
 const GLASS := preload("res://vfx/shaders/ordinata_glass.gdshader")
 const INSIDE := preload("res://vfx/shaders/ordinata_glass_inside.gdshader")
@@ -17,6 +18,11 @@ const BLADE := 0.800
 const DROP := 0.319
 const PIN := 0.395
 
+var glass: Array[ShaderMaterial] = []
+var _coat := ShaderMaterial.new()
+var _selector := MeshInstance3D.new()
+var _plume := ShaderMaterial.new()
+var _jets: Array[MeshInstance3D] = []
 var _keel: Node3D
 var _scissors: Array[Node3D] = []
 var _shields: Array[Node3D] = []
@@ -48,11 +54,10 @@ func _init(model: Node3D) -> void:
 			_scissors.append(model.get_node(end + blade))
 	_yoke = model.get_node("Yoke")
 	_column = model.get_node("Column")
-	var coat := ShaderMaterial.new()
-	coat.shader = FINISH
-	var trim := coat.duplicate() as ShaderMaterial
+	_coat.shader = FINISH
+	var trim := _coat.duplicate() as ShaderMaterial
 	trim.set_shader_parameter(&"cabin", true)
-	var alloy := coat.duplicate() as ShaderMaterial
+	var alloy := _coat.duplicate() as ShaderMaterial
 	alloy.set_shader_parameter(&"machinery", true)
 	var pane := ShaderMaterial.new()
 	pane.shader = GLASS
@@ -62,6 +67,11 @@ func _init(model: Node3D) -> void:
 	cabin.shader = INSIDE
 	cabin.render_priority = -1
 	cabin.next_pass = pane
+	var wind := cabin.duplicate() as ShaderMaterial
+	wind.next_pass = pane.duplicate()
+	glass.assign([wind, wind.next_pass])
+	for material in glass:
+		material.set_shader_parameter(&"windshield", true)
 	for part: MeshInstance3D in model.get_children():
 		var finish := alloy
 		if part in _scissors or part in _shields:
@@ -69,12 +79,12 @@ func _init(model: Node3D) -> void:
 		if part.name in [&"Interior", &"Yoke", &"Column"]:
 			finish = trim
 		elif part.mesh.get_surface_count() > 1:
-			finish = coat
+			finish = _coat
 		part.set_surface_override_material(0, finish)
 		if part.mesh.get_surface_count() > 1:
 			# Delay simplification at the roof, glass and both curved door reveals.
 			part.lod_bias = 4.0
-			part.set_surface_override_material(1, cabin)
+			part.set_surface_override_material(1, wind if part.name == &"Coach" else cabin)
 	for i in 2:
 		var letter := "L" if i == 0 else "R"
 		_leaves.append(model.get_node("Leaf" + letter))
@@ -88,8 +98,50 @@ func _init(model: Node3D) -> void:
 	_horizon = _tube(model, Vector3(-0.352, 0.915, -0.583), Vector2(0.31, 0.131), -0.329, 0.0)
 	_status = _tube(model, Vector3(-0.019, 0.894, -0.533), Vector2(0.16, 0.178), -0.326, -0.354)
 	_status.set_shader_parameter(&"secondary", true)
+	_add_selector(model)
+	_add_jets()
 	cassette(0.0)
 	vector_thrust(0.0, Vector3.UP, 0.0, false, 0.0)
+
+
+# The left dial below the horizon already has a body in the GLB. Fit a live
+# brass pointer to its shaft without touching either grip or the speed scale.
+func _add_selector(model: Node3D) -> void:
+	var cap := BoxMesh.new()
+	cap.size = Vector3(0.009, 0.025, 0.006)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("ba9758")
+	metal.metallic = 0.62
+	metal.roughness = 0.43
+	cap.material = metal
+	_selector.mesh = cap
+	_selector.name = "LampSwitch"
+	_selector.rotation.x = -0.329
+	_selector.position = Vector3(-0.352, 0.915, -0.583) + _selector.basis * Vector3(-0.141, -0.128, 0.081)
+	_selector.visibility_range_end = 6.0
+	model.add_child(_selector)
+
+
+func signals(lights: Vector4, mode: int, hold: float) -> void:
+	_coat.set_shader_parameter(&"signals", lights)
+	_status.set_shader_parameter(&"pilot", Vector3(roundf(hold * 3.6), lights.x, maxf(lights.w, 0.0)))
+	_selector.basis = Basis(Vector3.RIGHT, -0.329) * Basis(Vector3.BACK, 1.08 - mode * 0.72)
+
+
+func _add_jets() -> void:
+	var bell := BoxMesh.new()
+	bell.size = Vector3(0.58, 1.0, 0.58)
+	_plume.shader = PLUME
+	bell.material = _plume
+	for duct in _ducts:
+		var jet := MeshInstance3D.new()
+		jet.name = "Jet"
+		jet.mesh = bell
+		jet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		jet.rotation.z = signf(duct.position.x) * TOE
+		jet.visible = false
+		duct.add_child(jet)
+		_jets.append(jet)
 
 
 func sealed() -> bool:
@@ -166,6 +218,9 @@ func vector_thrust(stowed: float, thrust: Vector3, yaw_rate: float, airborne: bo
 	var rpm := clampf(17.0 * sqrt(thrust.length() / 9.81), 10.0, 33.0)
 	_rpm = move_toward(_rpm, rpm * ramp, 44.0 * delta) if stowed > 0.0 else 0.0
 	_spin = fposmod(_spin + delta * _rpm, TAU)
+	var load_ratio := clampf(_rpm / 31.0, 0.0, 1.0)
+	_plume.set_shader_parameter(&"thrust", load_ratio)
+	var length := (0.26 + 0.88 * load_ratio) if airborne else 0.37
 	var fork := Basis(Vector3.RIGHT, _pitch)
 	for i in _ducts.size():
 		var side := signf(_ducts[i].position.x)
@@ -176,6 +231,10 @@ func vector_thrust(stowed: float, thrust: Vector3, yaw_rate: float, airborne: bo
 		_cant[i] = lerpf(_cant[i], cant * ramp, response)
 		var tilt := fork * Basis(Vector3.BACK, _cant[i])
 		var unbake := Basis(Vector3.BACK, -side * TOE)
+		var jet := _jets[i]
+		jet.visible = load_ratio > 0.04
+		jet.scale.y = length
+		jet.position = unbake.inverse() * Vector3.DOWN * (0.155 + length * 0.5)
 		_forks[i].basis = fork
 		_ducts[i].basis = tilt * unbake
 		_rotors[i].basis = tilt * Basis(Vector3.UP, side * _spin) * unbake
@@ -186,10 +245,10 @@ func vector_thrust(stowed: float, thrust: Vector3, yaw_rate: float, airborne: bo
 ## Same interpolated transforms as the drawn engines. Array order is FL, RL, FR, RR.
 func place_outlets(engines: Array[Vector3], pose: Transform3D) -> void:
 	var inverse := pose.affine_inverse()
-	for i in 2:
-		var rear := _ducts[2 * i + 1].get_global_transform_interpolated()
-		var outlet := Vector3.DOWN.rotated(Vector3.BACK, SIDES[i] * TOE) * 0.165
-		engines[i] = inverse * (rear * outlet)
+	for i in _ducts.size():
+		var duct := _ducts[i]
+		var axis := Vector3.DOWN.rotated(Vector3.BACK, signf(duct.position.x) * TOE)
+		engines[i] = inverse * (duct.get_global_transform_interpolated() * (axis * 0.32))
 
 
 func _tube(model: Node3D, origin: Vector3, size: Vector2, pitch: float, yaw: float) -> ShaderMaterial:

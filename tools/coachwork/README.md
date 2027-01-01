@@ -182,7 +182,7 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-25 in Godot
+## pipilazio ordinata PO-26 in Godot
 
 **Open `res://tools/ordinata/ordinata_preview.tscn` and press F6** in Godot 4.8.
 You start on the connecting walk at the Belt 14 berth. Walk around with the normal
@@ -195,6 +195,22 @@ instrument shows km/h, horizon and metres above the world datum. The amber
 instrument shows nozzle direction and pan travel. Stop over a clear deck, descend with
 Ctrl, wait for the pan and hold F to get out. Leave room on the left.
 F8 stops the scene. F5 runs the usual game with Blackrock.
+
+Once both leaves are shut, use the five pilot commands in `input_map.md`.
+The lock and HOLD show captured horizontal km/h. The same number lights up
+between the duct indicators. In forward flight at least 1 m/s, tap Shift even
+with W held. Release W, press it again to pass, then release to coast back.
+Shift, S, a collision, touchdown or loss of control drops the target.
+
+J turns the selector below the horizon through AUTO, LOW, HI and OFF.
+AUTO+ means the low beam is active. The car checks city lights, fog and
+overhead cover four times a second. One spotlight covers the two lamps.
+N flashes the front lower lamps and the ends of the rear ribbon together.
+The centre still shows braking with hazards or blackout selected.
+U cycles AUTO, INT, RUN and OFF. Dense stratum mist wets the windscreen.
+The automatic wiper responds to that film. The linked blade finishes its
+return stroke when turned off. There is no rain simulation in this test.
+Y holds the two-diaphragm horn. The city mixes it at the nose of the vehicle.
 
 The preview inherits the real world, finds the pad in WayMap, puts the origin
 300 mm above the deck and starts the normal player facing the nose. It substitutes
@@ -212,7 +228,9 @@ HoverDrive still moves the car. The rig uses the measured change in world veloci
 a speed-dependent drag term and a lift bias. It removes the body bank once and
 damps the response. A longitudinal push aims exhaust aft. Braking reverses it.
 The lateral load is common to both pairs. Turn rate and angular acceleration
-bias the pairs in opposite directions. The exhaust roots follow the rear rims.
+bias the pairs in opposite directions. The exhaust roots follow all four rims.
+A short volume under each outlet follows rotor load while hovering. Four
+world-space strips join these outlets at speed, including during a slide.
 The visual rig does not feed forces back into HoverDrive.
 
 The exit needs a floor and capsule room all the way across the left tread.
@@ -226,7 +244,7 @@ From the project root, after import, run the check with or without images.
 
 ```sh
 godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent
-OUT="$PWD/../PO25" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
+OUT="$PWD/../PO26" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
 ```
 
 Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
@@ -234,7 +252,9 @@ at spawn and on each side, one open leaf at a time, travel and stowage, three
 glass surfaces, level ducts, pan contacts, impeller pivots and the save replacement.
 The first command also tests a short ledge, a blocked bay, pilot boarding, mid-stroke
 pins and shields, cancelled lift, takeoff, landing, a blocked step, exit timing and
-the nozzle axes in acceleration, braking and both turns. The second command needs a display.
+the nozzle axes in acceleration, braking and both turns. It also checks lighting
+under a test roof, manual modes, hazard phase, horn tap, wiper parking, four jets,
+speed capture, brake release and contact with a temporary wall. The second command needs a display.
 Use a fresh output directory
 for each revision. Player uses the game camera. Front, Rear, Side, Roof, Nose,
 Quarter, Right, FenderL, FenderR, Gear, Profile, Open and Entry use fixed cameras relative
