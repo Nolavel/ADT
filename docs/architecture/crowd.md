@@ -33,12 +33,12 @@ steps left (`direct`) and when somebody is back on their feet after a fright (`f
 | `Promenade` | one `WayLine`, a path or a deck, 170 m either way of the player |
 | `DoorsCrowd` | out of a door of a tower, over the bridges, into another or onto a way |
 | `StopCrowd` | a dock; whoever flies the bus there, the timetable or the player |
-| `StallCrowd` | a stall, or a counter in the wall of a house (`Stall.trade`): the cook, who waits, who eats (`needs.md`). Where nothing to eat is sold they only stand and talk |
+| `StallCrowd` | a stall, or a counter in the wall of a house (`Stall.trade`): the cook, who waits, who eats (`needs.md`), and at night in Doggerland who watches them (`money.md`). Where nothing to eat is sold they only stand and talk |
 | `PlatformCrowd` | a platform of the metro |
 | `StairsCrowd`, `LiftCrowd` | the way to a platform and from it |
 | `TubeCrowd` | a stop of the tubes: who waits for their turn, who lands and walks off. Where no way is near they come out of doors (`DoorsCrowd.send_out_to`) (`transit.md`) |
 | `ShopCrowd` | the shop fronts of the Manifold, the halls and balconies of the horseshoes: who looks into a window for a while, gets talking and goes on to a door |
-| `ShiftCrowd` | the green fronts of the Manifold: who stands at a bench, and when a shift ends who waits at a pay box and carries the wage home (`money.md`) |
+| `ShiftCrowd` | the green fronts of the Manifold: who stands at a bench, and when a shift ends who waits at a pay box (`money.md`) |
 | `YardCrowd` | the yards of a quarter: who works at a bench or a valve from morning to evening, who sits or stands about for a while. At a railing over a street or in a lane too narrow for the navmesh somebody has a post and stays (`QuarterPlan.posts`) |
 | `Ride` | everybody in one car, bus or lift |
 | `Wayside` | whoever was driven off; gone once nobody looks |

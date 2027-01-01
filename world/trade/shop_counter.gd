@@ -89,9 +89,10 @@ func open_pay_box(foot: Transform3D) -> void:
 	show()
 
 
-## To somebody of the shift.
-func pay_out(tokens: int) -> void:
-	_reader.say("+%d TOKENS" % tokens, IrisAccess.GOOD)
+## To the eye of somebody of the shift, who has a body if they are near.
+func pay_out(credit: int, to: Node3D) -> void:
+	_reader.say("+%d" % credit, IrisAccess.GOOD)
+	_reader.trigger_scan(to)
 
 
 func close() -> void:

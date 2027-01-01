@@ -1,11 +1,10 @@
 # =============================================================================
-# shift_crowd.gd — ShiftCrowd: who works under the green signs of the Manifold, and what they
-# carry home (docs/architecture/money.md, docs/npc_archetypes.md).
+# shift_crowd.gd — ShiftCrowd: who works under the green signs of the Manifold, and when
+# they go home (docs/architecture/money.md).
 #
-# At the benches somebody stands with their hands busy, and with nothing in their pocket. At
-# 6, 14 and 22 o'clock the shift ends. They come out of the doors, stand in line at a pay
-# box, one hears it count, and each walks off home with the wage on them: some along a full
-# deck, some alone. Nothing says who that is. One has seen them paid, or knows the hour.
+# At the benches somebody stands with their hands busy. At 6, 14 and 22 o'clock the shift ends.
+# They come out of the doors, stand in line at a pay box, it reads the eye and says how much,
+# and each walks off home. There is nothing of it in a pocket: who wants that has to go down.
 # =============================================================================
 extends CrowdVenue
 class_name ShiftCrowd
@@ -129,18 +128,11 @@ func find_way_back(citizen: Citizen, now: float) -> void:
 
 # -- At work ----------------------------------------------------------------
 
-## Somebody of the shift. What they earn they have not got yet.
-func _make_worker() -> Citizen:
-	var worker := crowd.make_citizen(MIX)
-	worker.pocket = 0
-	return worker
-
-
 func _fill(near: Array[Place], is_paying: bool, now: float) -> void:
 	for place in near:
 		if not place.pays:
 			if not is_paying and place.worker == null:
-				place.worker = _make_worker()
+				place.worker = crowd.make_citizen(MIX)
 				welcome(place.worker)
 				place.worker.place_at(place.foot * AT_THE_BENCH, _get_yaw(place) + PI, now)
 				_work(place.worker, place)
@@ -148,7 +140,7 @@ func _fill(near: Array[Place], is_paying: bool, now: float) -> void:
 			for i in crowd.random.randi_range(0, LINE - 1):
 				if people.size() >= MOST:
 					break
-				var waits := _make_worker()
+				var waits := crowd.make_citizen(MIX)
 				welcome(waits)
 				place.line.append(waits)
 				waits.place_at(place.foot * (AT_THE_BOX + BEHIND * i), _get_yaw(place) + PI, now)
@@ -165,15 +157,13 @@ func _call_to_the_bench(near: Array[Place]) -> void:
 	if free.is_empty():
 		return
 	var place: Place = free[crowd.random.randi() % free.size()]
-	var citizen := crowd.doors.send_out_to(place.foot * AT_THE_BENCH, func(who: Citizen) -> void:
+	crowd.doors.send_out_to(place.foot * AT_THE_BENCH, func(who: Citizen) -> void:
 			if place.worker != null and place.worker != who:
 				crowd.doors.find_way_back(who, crowd.get_now())
 				return
 			place.worker = who
 			welcome(who)
 			_work(who, place), _pick())
-	if citizen != null:
-		citizen.pocket = 0
 
 
 # -- The end of a shift -----------------------------------------------------
@@ -198,9 +188,7 @@ func _call_to_the_box(near: Array[Place]) -> void:
 	var box := _find_box(near, crowd.player.global_position + Vector3(crowd.random.randf_range(-40.0, 40.0), 0.0, crowd.random.randf_range(-40.0, 40.0)))
 	if box == null:
 		return
-	var citizen := crowd.doors.send_out_to(box.foot * (AT_THE_BOX + Vector3(0.0, 0.0, 1.0)), _join_line.bind(box), _pick())
-	if citizen != null:
-		citizen.pocket = 0
+	crowd.doors.send_out_to(box.foot * (AT_THE_BOX + Vector3(0.0, 0.0, 1.0)), _join_line.bind(box), _pick())
 
 
 func _find_box(near: Array[Place], at: Vector3) -> Place:
@@ -240,11 +228,8 @@ func _step_up(citizen: Citizen, box: Place) -> void:
 
 func _pay(citizen: Citizen, box: Place) -> void:
 	var wage := IrisRecords.FARES.shift_pay
-	var tokens := crowd.random.randi_range(wage.x, wage.y)
-	citizen.put_in_pocket(tokens)
-	_counters.pay_out(box.foot, tokens)
+	_counters.pay_out(box.foot, crowd.random.randi_range(wage.x, wage.y), citizen.body)
 	box.line.erase(citizen)
-	## A look at it, and home.
 	citizen.wait(crowd.random.randf_range(0.8, 2.0), PersonManner.Posture.STAND, _get_yaw(box))
 	citizen.then(func(who: Citizen) -> void: crowd.doors.send_home(who, HOME))
 

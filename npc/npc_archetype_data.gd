@@ -31,7 +31,7 @@ class_name NPCArchetypeData
 ## "Worth taking?" — does this archetype carry anything worth robbing: whether
 ## `pocket` is worth the risk, SearchComponent finds out.
 @export var worth_taking: bool = false
-## Tokens in their pocket, the least and the most.
+## Tokens in their pocket, the least and the most, in Doggerland. Higher up nobody has any.
 @export var pocket: Vector2i = Vector2i.ZERO
 ## The city has an account for this one and they pay by looking. Without it they pay in
 ## tokens, at the slot.
@@ -101,6 +101,15 @@ class_name NPCArchetypeData
 ## for Patrolman (see that field's own comment) — the two are mutually
 ## exclusive in practice, not because either checks the other.
 @export var is_witness_caller: bool = false
+
+
+@export_group("Fists (NPC_REACTIONS.md §4b)")
+## How likely one of them is to come at whoever has knocked them down, and not to run.
+@export_range(0.0, 1.0) var fights_back: float = 0.0
+## Health a blow of theirs costs the player. Somebody of the crowd it costs twice that.
+@export var blow: float = 8.0
+## With somebody beaten they go through the pockets.
+@export var robs: bool = false
 
 
 ## The body of one of them, `who` being any number that stays the same.

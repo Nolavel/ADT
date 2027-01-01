@@ -21,7 +21,7 @@ Implemented for all six roles that have a look of their own: clothes and silhoue
 
 Everything the player needs from a passer-by answers two questions:
 
-- **Worth taking?** — does this person carry anything: tokens, `NPCArchetypeData.pocket`.
+- **Worth taking?** — does this person carry anything: tokens, `NPCArchetypeData.pocket`, and only in Doggerland.
 - **Watching me?** — will they notice, and does it matter if they do.
 
 The second axis is not an animation state; head-turning already exists via
@@ -55,7 +55,7 @@ that "worth taking" is a real judgement rather than a formality.
 **Thug.** Materially identical to the player. Alert, fights back, will not
 call the police — the bottom does not report the bottom. A risk with no
 legal consequence, which makes it the cleanest demonstration of how evidence
-works.
+works. At night, by a stall, he hunts as well (`NPC_REACTIONS.md` §4b), and what he took is on him.
 
 **Commuter.** Moving with purpose, absorbed in getting somewhere. Something
 to take, low resistance. The default target, and therefore the first

@@ -61,7 +61,7 @@ enum State { IDLE, WALKING }
 ## instant, fully-attributed report on the spot: a caller now resolves an
 ## observation quality and holds a WitnessReport PENDING for
 ## call_report_duration before it actually commits — see _step_calling().
-enum ReactionState { NONE, FLEEING, FROZEN, RESPONDING, CALLING }
+enum ReactionState { NONE, FLEEING, FROZEN, RESPONDING, CALLING, FIGHTING }
 
 ## FLEEING's own two sub-phases (NPC_REACTIONS.md §4 extension). BACKING_AWAY
 ## is the witness realising the aggressor knows it saw something — it backs
@@ -397,6 +397,8 @@ var _flee_phase: FleePhase = FleePhase.RUNNING
 var _flee_phase_timer: float = 0.0
 ## Where a RESPONDING (Patrolman-only) NPC is walking to.
 var _respond_target: Vector3 = Vector3.ZERO
+## With FIGHTING, and only then.
+var _brawl: Brawl = null
 ## True once a RESPONDING Patrolman has closed to respond_arrival_distance
 ## and stopped — see _step_respond(). Distinguishes "still walking there"
 ## from "arrived and holding" for get_debug_action_text() and gates the
@@ -529,7 +531,8 @@ func _decide(delta: float) -> void:
 		## best reason to ran got up and stared. Set here rather than
 		## there: this needs no cone maths and no incident at all, and it
 		## also covers a punch from a player this NPC never saw coming.
-		_record_memory(WitnessReport.ObservationLevel.FACE)
+		if _npc.get_attacker() == null:
+			_record_memory(WitnessReport.ObservationLevel.FACE)
 		_cancel_active_witness_report()
 		if _votive:
 			_votive.go_dark()
@@ -542,6 +545,7 @@ func _decide(delta: float) -> void:
 		_was_knocked_down = false
 		if _votive:
 			_votive.go_idle()
+		_answer_the_blow()
 
 	_try_join_partner_response()
 
@@ -579,7 +583,7 @@ func _decide(delta: float) -> void:
 		_decide_wander(delta)
 		return
 
-	if _recognises_player():
+	if _recognises_player() and not (_npc.archetype and _npc.archetype.fights_back >= 1.0):
 		## This NPC witnessed an incident, still remembers, and knows the
 		## player as they look now — no fresh incident needed, just seeing
 		## the player again is enough (this task's own "сразу бежит, без
@@ -648,6 +652,8 @@ func get_debug_action_text() -> String:
 			return "LOOK\nresponding" if _respond_arrived else "WALK\nresponding"
 		ReactionState.CALLING:
 			return "CALL\nwitness"
+		ReactionState.FIGHTING:
+			return "FIGHT"
 
 	if _visible_time > 0.0:
 		return "LOOK\nsaw"
@@ -773,6 +779,9 @@ func start_over(with: Errand) -> void:
 	_cancel_active_witness_report("the body went back")
 	_reaction_state = ReactionState.NONE
 	_reaction_timer = 0.0
+	if _brawl != null:
+		_brawl.leave()
+		_brawl = null
 	_was_knocked_down = false
 	_visible_time = 0.0
 	_flee_phase = FleePhase.RUNNING
@@ -1095,6 +1104,83 @@ func _try_connect_player_swing() -> void:
 		return
 	_swing_source = player_node
 	player_node.connect(&"punch_missed", _on_player_punch_missed)
+
+
+# -- Fists, see Brawl and NPC_REACTIONS.md §4b -------------------------------
+
+## On one's feet again: at whoever did it, or away from them.
+func _answer_the_blow() -> void:
+	var attacker: CharacterBody3D = _npc.get_attacker()
+	if attacker == null:
+		attacker = get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	if attacker == null or _npc.archetype == null:
+		return
+	if _reaction_state == ReactionState.FIGHTING or randf() < _npc.archetype.fights_back:
+		start_fight(attacker)
+		## The other half of a pair does not look on.
+		if _is_patrol_pair_operational():
+			_patrol_partner_controller.call_deferred(&"start_fight", attacker)
+	elif _npc.get_attacker() != null:
+		_start_flee(attacker.global_position, false)
+
+
+## `for_money`: nobody has done anything to this one.
+func start_fight(foe: CharacterBody3D, for_money: bool = false) -> void:
+	if _npc.is_knocked_down() or _npc.is_seated():
+		return
+	_cancel_active_witness_report()
+	_reaction_state = ReactionState.FIGHTING
+	_reaction_timer = 0.0
+	_navigation.use_navigation = errand == null or errand.is_on_ground()
+	_brawl = Brawl.new(_npc, _navigation, foe, for_money)
+	_try_spawn_comic_effect(&"npc_fights")
+
+
+func is_fighting() -> bool:
+	return _reaction_state == ReactionState.FIGHTING
+
+
+func _step_fight(delta: float) -> void:
+	var end := _brawl.step(delta)
+	if end == Brawl.End.NOT_YET:
+		return
+	var foe := _brawl.foe
+	_brawl.leave()
+	_brawl = null
+	_navigation.use_navigation = true
+	match end:
+		Brawl.End.BEATEN:
+			_start_flee(foe.global_position, false)
+		Brawl.End.WON:
+			if _npc.archetype.robs:
+				_go_through_the_pockets(foe)
+			else:
+				_start_freeze(foe.global_position)
+		_:
+			_end_reaction()
+
+
+## Whoever lies there or cannot go on loses what they have on them, and not their life.
+func _go_through_the_pockets(foe: CharacterBody3D) -> void:
+	var found := 0
+	if foe is NPCBase:
+		found = (foe as NPCBase).empty_pocket()
+	else:
+		found = foe.lose_tokens()
+	_npc.put_in_pocket(found)
+	_try_spawn_comic_effect(&"npc_robs" if found > 0 else &"player_finds_nothing")
+	_start_flee(foe.global_position, false)
+
+
+## Two others are at it near by. Nobody files anything, see Brawl.
+func startle(position: Vector3) -> void:
+	if _npc.is_knocked_down() or _reaction_state != ReactionState.NONE or _npc.archetype == null \
+			or _npc.archetype.robs or _npc.archetype.responds_by_approaching:
+		return
+	if randf() < _npc.archetype.flee_probability:
+		_start_flee(position)
+	else:
+		_start_freeze(position)
 
 
 ## The one entry point for "the player swung at nothing while I was looking."
@@ -1558,6 +1644,8 @@ func _step_reaction(delta: float) -> void:
 			_step_respond(delta)
 		ReactionState.CALLING:
 			_step_calling(delta)
+		ReactionState.FIGHTING:
+			_step_fight(delta)
 
 
 func _step_flee(delta: float) -> void:

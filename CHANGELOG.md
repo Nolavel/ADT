@@ -17,6 +17,21 @@ touched, and — where relevant — which parallel track it came from.
 Added the fourth biometric bar (`WARMTH`, `WARM`/`CHILL`/`COLD`) and live `NeedsComponent.band_changed` refresh to the Votive glass ledger in [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd), raised the ledger SubViewport (`1152×608`) and typography for 720p legibility, and tightened callout clearance below the item rail. Fixed [`player_hud.gd`](ui/hud/player_hud/player_hud.gd) re-showing itself every frame while a live-street UI overlay (`InputSystems.has_ui_overlay()`) is open.
 
 *В 3D-инвентаре `[I]` появилась четвёртая шкала холода (`WARMTH`), шрифты на стекле стали крупнее и чётче, подпись предмета поднята к рельсе, а HUD больше не пробивается сквозь открытый инвентарь.*
+## 2027-01-01 — Tokens are the small change of the bottom
+
+Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night
+a thug may lean at a stall of Doggerland and rob somebody who walks off alone (`StallCrowd`). `Brawl`: a pursuer took a walking mark for an obstacle and zigzagged, he
+keeps up now; only for money does anybody run.
+
+*Жетоны – мелочь низа. Наверху платят глазом: в карманах пусто, зарплата приходит на глаз. Ночью у лавок Доггерленда бандит высматривает, у кого есть жетоны. Вор теперь догоняет, а от ударенного по-прежнему можно уйти.*
+
+## 2027-01-01 — The street hits back
+
+`Brawl`: whoever is knocked down gets up and runs, or comes at the one who did it. Thugs and patrolmen always do, a mechanic or a cook sometimes. Guard, wind-up, counter-blow;
+one can step away or walk off. Fists do not kill the player: a thug takes his tokens and runs, and can be caught. On payday thugs rob workers (`ShiftCrowd`).
+An NPC struck by another no longer remembers the player for it (`take_hit(…, by)`).
+
+*Улица даёт сдачи: бандит и патрульный бьют в ответ, остальные по характеру. Проиграл – лишился жетонов, но вора можно догнать. В час получки бандиты сами грабят рабочих.*
 
 ## 2027-01-01 — Payday
 
