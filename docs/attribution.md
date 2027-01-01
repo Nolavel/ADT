@@ -91,6 +91,9 @@ robot may resolve `IRIS`. See `docs/blackrock_authorities.md` §0.
 | 3–6 m | FACE |
 | ≤ 3 m | IRIS for mechanical observers; FACE for humans |
 
+**Since 2027-01-01 it is a photograph** (`VotiveCamera`), so two more things count, because one would see them in it: from behind there is no FACE, whatever the distance, and with a
+wall between them there is no witness.
+
 ### Not seeing it and seeing it worse are different cases
 
 The first pass at this page collapsed two different things into one
@@ -551,6 +554,8 @@ This is the first thing in the build that makes the three seconds of
 transmission cost something to the player, and therefore the first thing
 that makes suppressing a witness mid-transmission a decision rather than a
 curiosity.
+
+**Since 2027-01-01 it also puts a picture and a price on the air**, and that one does go by how good the look was (`NPC_REACTIONS.md` §5). What follows is about the units that fly to the place.
 
 It is deliberately *not* yet differentiated by observation quality.
 `observation_level` is still resolved, carried on the `WitnessReport`, and

@@ -132,7 +132,7 @@ it is what identifies you.
 It is a key to a cloud record, not a store. Access can be revoked remotely,
 and the holder finds out at the door that did not open. Direct consequence
 for OBSERVE: the player cannot check their own standing. They learn it from
-a refusal.
+a refusal. Whether the city looks for him is another matter: that is on the air for everybody, and so on his own Votive (`NPC_REACTIONS.md` §5).
 
 ---
 
@@ -196,8 +196,8 @@ It is written down here so it does not get flattened by accident.
 | OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
 | ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit; the pocket of whoever is down; the carbine; people who hit back (`NPC_REACTIONS.md` §4b) | Forced entry |
-| WHAT BECAME KNOWN | `IncidentRegistry` with stable actor ids instead of node references; drone goes ALERT on a fact within radius, OBSERVE a rung below, addressed spotlight | Witnesses — NPCs report nothing; cameras; a durable wanted record |
-| ADAPT | Sleep in `LodgingRoom`: advance the clock → notify `LodgingSystem` → write the save | Nothing to recalculate against: ALERT expires on a timer, consequences do not accumulate |
+| WHAT BECAME KNOWN | `IncidentRegistry` with stable actor ids instead of node references; drone goes ALERT on a fact within radius, OBSERVE a rung below, addressed spotlight; clerks who call it in; a picture and a price on the air, and people who know it (`NPC_REACTIONS.md` §5) | Cameras |
+| ADAPT | Sleep in `LodgingRoom`: advance the clock → notify `LodgingSystem` → write the save | The cook who no longer sells, the deck one had better not cross: played by nobody yet |
 
 Save works: `SaveSystem` walks the world systems, the contract is three
 optional methods (`get_save_key` / `get_save_data` / `load_save_data`)
@@ -257,10 +257,8 @@ Patrolman outside it). Corrected here rather than in the other direction.
 
 Named so they are not mistaken for oversights.
 
-- **Consequence is ahead of the combat it measures.** An incident is
-  recorded for a punch. Health and death exist, but killing costs nothing
-  yet: no wanted state, no price on the head. There is nothing to tune the
-  evidence rules against.
+- **The price on his head has not been played.** What a deed costs and who goes for him
+  at what price (`NPC_REACTIONS.md` §5) are guesses until Stan has walked through it.
 - **Knowledge does not propagate.** A drone that notices an incident does
   not alert another. Memory is a single timer. Nothing outlives the
   encounter, so there is nothing to recalculate against.

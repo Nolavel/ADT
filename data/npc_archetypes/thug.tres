@@ -29,6 +29,8 @@ accent = Color(0.6392, 0.2275, 0.1412, 1)
 [resource]
 script = ExtResource("1_archdata")
 archetype_name = "Thug"
+takes_at = 25
+shies_at = 0
 worth_taking = false
 pocket = Vector2i(0, 1)
 pays_by_eye = false

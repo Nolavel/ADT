@@ -96,6 +96,7 @@ static func _get_pin_texture() -> ImageTexture:
 
 
 func _ready() -> void:
+	VotiveCamera.keep_out.call_deferred(self)
 	anchor = get_parent() as Node3D
 	parent_object = anchor as InteractableObject
 	

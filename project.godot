@@ -304,6 +304,30 @@ city_lights={
 "type": "float",
 "value": 0.0
 }
+air_sheet={
+"type": "sampler2D",
+"value": "res://assets/textures/signs/air_sheet.png"
+}
+air_photo={
+"type": "sampler2D",
+"value": "res://assets/textures/signs/air_sheet.png"
+}
+air_is_on={
+"type": "float",
+"value": 0.0
+}
+air_price={
+"type": "float",
+"value": 0.0
+}
+air_deed={
+"type": "float",
+"value": 0.0
+}
+air_known={
+"type": "float",
+"value": 0.0
+}
 
 [threading]
 

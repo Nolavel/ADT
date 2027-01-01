@@ -170,12 +170,16 @@ func _call_out(incident: Incident) -> void:
 	var answers := net.queue.filter(func(entry: Entry) -> bool: return not entry.is_talk)
 	net.queue.clear()
 	var desk := "desk_" + DESKS[WorldSystems.get_stratum_by_height(incident.position.y)]
-	report(incident.position, [
+	var news: Array[String] = [
 		desk + ("_theft" if incident.kind == Incident.Kind.THEFT else "_assault"),
 		"%s_at_%s" % [desk, _get_sector(incident.position)],
 		desk + ("_told" if is_told else "_seen"),
 		"cruiser_go" if has_sent else desk + "_nobody",
-	])
+	]
+	## Nothing has happened, somebody has only been seen.
+	if incident.kind == Incident.Kind.SIGHTING:
+		news.pop_front()
+	report(incident.position, news)
 	net.queue.append_array(answers)
 
 

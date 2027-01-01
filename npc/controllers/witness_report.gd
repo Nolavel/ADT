@@ -12,15 +12,11 @@
 # section 2/section 7), and never changes afterward — a witness cannot walk
 # closer and retroactively recognise a face. It is written and read by
 # nothing else in this build: section 5 (attribution) is the deferred
-# consumer, not scheduled. That is intentional, not dead code — see
-# attribution.md section 7's own paragraph on this field before "cleaning it
-# up".
+# consumer, not scheduled. What is shown of somebody and for how long goes by it
+# since 2027-01-01 (OnAir).
 #
-# observed_equipment (attribution.md section 4's full struct) is deliberately
-# NOT a field here: nothing in this build populates it — no clothing/held-item
-# detection exists — and an empty field would read as the same kind of promise
-# player_observation.gd's own header warns against for its missing held-item
-# field. Add it only alongside whatever system would actually fill it in.
+# `seen` is how the one who did it looked at that moment. It goes on the air as
+# far as observation_level allows (OnAir, AirNotice), and it names nobody.
 # =============================================================================
 extends RefCounted
 class_name WitnessReport
@@ -56,5 +52,10 @@ var observed_at: float = 0.0
 ## section 4's "for later line-of-sight reasoning". Unread today, same as
 ## observation_level.
 var observed_from: Vector3 = Vector3.ZERO
+
+## What their Votive has taken (VotiveCamera), grey. Null without a screen.
+var picture: Image = null
+## The looks of whoever did it, or null.
+var seen: AppearanceSignature = null
 
 var status: Status = Status.PENDING

@@ -256,6 +256,39 @@ which at the bottom means people materially identical to the player. The
 loop inverts: the crowd starts reading the player the way the player reads
 the crowd.
 
+**Built 2027-01-01** (`OnAir`, `core/world/on_air/`), to Stan's choice of three questions:
+
+- **Somebody takes his picture** (Stan: a photograph and no drawing, that is how it is in life). 0.3 s after the deed the witness's Votive flashes and clicks (`CLICK`), and one sees from across the street who it was. Then it is
+  sent, for 3 s, as ever. Struck down before or during that, there is nothing.
+- **What is in the picture is what the city has** (`VotiveCamera`): the place, the one on the ground, what is in his hand, and him, out of the eyes of that witness. From 6 m he has a face, from 11 one sees what he holds, from farther he
+  is a few dots. From behind he has no face at all, and turning away in those 0.3 s is enough. With a wall between them nobody takes anything.
+- **A report that got through puts the picture on the air**, and beside it three things: what was done (`BEATEN`, `ROBBED`, `SHOT`, `KILLED`), the price, and **what he is known by** (`AirNotice.Known`): `FACE`, `CARBINE`, or only
+  `SOMEBODY`, by which nobody finds anybody. So he knows whether to run, to put the carbine away, or to shrug.
+  There is no name in it. Two notices are never compared, the city does not guess that they mean the same man.
+- **He is told by his own Votive** (`VotiveNews`; Stan: no stars, but one has to know). When it has come to where he stands, or he comes to where it is, it unfolds red beside his head by itself for
+  two and a half seconds, with a sound: the same picture and price everybody sees, so he knows what gives him away. The lens at his temple then burns red for as long as somebody there could know him as he looks
+  now, and goes back to blue when not: with only his carbine on the air it does so as he puts it away. Nothing of it is in the HUD, and with something else open it waits.
+- **Everybody else sees it** as holograms: over stalls and docks, at station gates, tube bells and the gates of a quarter, in the halls of the Glare, on a third of the boards of the Manifold, and now and then on anybody's Votive.
+- **Everybody looks for themselves** (`PriceOnHim`), as well as one can from there: a face from 6 m and not from behind, a thing in the hand from 11, both clothes and thing from
+  farther. With the carbine away only a face still gives him away. They stop and look for 0.9 s. Whoever will come for him says so at once (`IT'S HIM`, and a low stroke), so that there is that moment to leave in. Then it goes by what he is worth to them:
+
+| Role | From | What they do |
+|---|---|---|
+| Patrolman | 1 | comes for him |
+| Clerk, resident | 5 | steps back; a clerk calls it in, and the BRPD goes to the place |
+| Commuter | 15, 165 | steps back, comes for him |
+| Thug | 25 | comes for him |
+| Mechanic | 25, 100 | steps back, comes for him |
+| Cook | 45 | `NOT YOU`, neither for the eye nor for a token |
+| Shops of the Manifold | 125 | `NOT YOU` |
+
+- **The price**: theft 10, a blow 20, a shot 50, a killing 100, twice that for one of the BRPD and twice in the Glare. That is for a face; for a thing in the hand half of it, for somebody a fifth. All that fits him counts together. It melts away with the notice: a silhouette
+  is shown for 8 hours of the city, a thing for 16, a face for 48.
+- **News goes up quickly and down slowly.** In the Glare it is there in seconds, in the Manifold after two or three minutes of play, in Doggerland after eight, and of what is reported down there
+  two in five are lost. So below he has time, and no safety: thugs watch the air as well.
+- **At most three go for him at once**, and whoever runs gets away. Caught (`BroughtIn`): his tokens are gone, three hours have passed, he lies in the poorest quarter, and with that he has paid. Nothing is shown of him any more.
+- **Only time and height bring the price down.** Somebody who sees to it for a favour would be the dependence of `core_loop.md` §3, and is not decided.
+
 Open: how fixation is telegraphed. The player must be able to tell that a
 drone or camera recorded them; the escalation rule of section 3 applies
 here too, and no mechanism has been chosen.
@@ -303,8 +336,8 @@ Named so the absence is deliberate:
   peers — is undecided.
 - Spawn composition — which archetypes appear together, in what proportion,
   per stratum and time of day.
-- Whether a durable wanted record is the same object as `IncidentRegistry`
-  or a separate one. The registry already carries stable actor ids and
+- ~~Whether a durable wanted record is the same object as `IncidentRegistry`
+  or a separate one.~~ Separate, decided 2027-01-01: `OnAir` (§5), which outlives it. The registry already carries stable actor ids and
   game-hour timestamps (H1, see `CLAUDE.md`'s `IncidentRegistry` entry) — the
   node-reference/engine-uptime problem this bullet used to describe is fixed.
   What is still short-lived is retention: `max_incident_age` defaults to

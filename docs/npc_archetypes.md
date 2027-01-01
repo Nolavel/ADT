@@ -95,6 +95,8 @@ minority, enabling the Call response. It carries **no** visual tell by
 design (`NPC_REACTIONS.md` §4): if witnesses were identifiable, the player
 would clear sightlines and the crowd would become a puzzle.
 
+**What somebody is worth to them** when the city pays for him is in `takes_at` and `shies_at`, and in the table of `NPC_REACTIONS.md` §5.
+
 ---
 
 ## 3. Channels

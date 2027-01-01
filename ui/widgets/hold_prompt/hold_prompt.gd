@@ -124,6 +124,8 @@ func _ready() -> void:
 		_ink_mat.set_shader_parameter(&"progress", 0.0)
 
 	_billboard = get_node_or_null(billboard_path) as Sprite3D
+	if _billboard != null:
+		VotiveCamera.keep_out(_billboard)
 	if _billboard == null:
 		push_warning("[HoldPrompt] no Sprite3D at billboard_path — the prompt will not be visible")
 	else:
