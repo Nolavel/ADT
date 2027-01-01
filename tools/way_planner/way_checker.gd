@@ -13,7 +13,7 @@
 # a floor there.
 #
 # RUN IT AFTER MOVING A WAY, A STATION, A COLUMN OR A TOWER:
-#   godot --headless --script res://tools/way_planner/check_ways_cli.gd
+#   godot --script res://tools/way_planner/check_ways_cli.gd
 # =============================================================================
 extends RefCounted
 class_name WayChecker
@@ -69,6 +69,11 @@ func look() -> Dictionary[String, Vector3]:
 
 func get_count() -> int:
 	return _boxes.size()
+
+
+## What has to be empty, for whoever plans something large.
+func get_boxes() -> Array[Dictionary]:
+	return _boxes
 
 
 ## Does something that has to be empty reach that close to a point? For whoever plans.
@@ -233,6 +238,9 @@ func _for_cells(from_x: float, from_z: float, to_x: float, to_z: float, what: Ca
 
 func _is_at_home(node: Node) -> bool:
 	while node != _world:
+		## What stands on a horseshoe is not the deck itself.
+		if String(node.name) == "Horseshoes":
+			return false
 		if node is CharacterBody3D or node is MetroCar or String(node.name) in AT_HOME or String(node.name).ends_with("_Trains"):
 			return true
 		node = node.get_parent()
@@ -372,6 +380,14 @@ func _follow_flights(found: Dictionary[String, Vector3]) -> void:
 		if not tubes.has(cell):
 			tubes[cell] = PackedVector3Array()
 		(tubes[cell] as PackedVector3Array).append(point)
+	## Signs and rooms on the walls are no bodies.
+	var hung := {}
+	for signs: NeonSigns in _world.find_children("*", "NeonSigns", true, false):
+		for bounds in signs.get_bounds():
+			_for_cells(bounds.position.x, bounds.position.z, bounds.end.x, bounds.end.z, func(cell: Vector2i) -> void:
+					if not hung.has(cell):
+						hung[cell] = []
+					(hung[cell] as Array).append(bounds.grow(ball.radius)))
 	for flight in network.flights.size():
 		var since := AT_HOME_FOR
 		var at := network.get_point(flight, since)
@@ -381,6 +397,9 @@ func _follow_flights(found: Dictionary[String, Vector3]) -> void:
 			for point: Vector3 in tubes.get(Vector3i((next / CELL).floor()), PackedVector3Array()):
 				if point.distance_to(next) < ball.radius + TubeBuilder.RADIUS:
 					found["a tube, on flight %d" % flight] = next
+			for bounds: AABB in hung.get(Vector2i(floori(next.x / CELL), floori(next.z / CELL)), []):
+				if bounds.has_point(next):
+					found["something on a wall, on flight %d" % flight] = next
 			query.transform = Transform3D(Basis.IDENTITY, at)
 			query.motion = next - at
 			if space.cast_motion(query)[0] < 1.0:

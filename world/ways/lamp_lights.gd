@@ -21,6 +21,7 @@ const COLOR: Color = Color("ffc27a")
 var _places: Array[Transform3D] = []
 ## Which of them burn by day as well: under an arcade, in a yard the sun never sees.
 var _is_always_on: PackedByteArray = PackedByteArray()
+var _colors: PackedColorArray = PackedColorArray()
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _lights: Array[SpotLight3D] = []
 ## Which lamp a light is at, -1 for none.
@@ -44,13 +45,14 @@ func _ready() -> void:
 		_at.append(-1)
 
 
-func add(place: Transform3D, is_always_on: bool = false) -> void:
+func add(place: Transform3D, is_always_on: bool = false, color: Color = COLOR) -> void:
 	var cell := _get_cell(place.origin)
 	if not _cells.has(cell):
 		_cells[cell] = PackedInt32Array()
 	_cells[cell].append(_places.size())
 	_places.append(place)
 	_is_always_on.append(1 if is_always_on else 0)
+	_colors.append(color)
 
 
 func get_count() -> int:
@@ -82,6 +84,7 @@ func _physics_process(_delta: float) -> void:
 				break
 			_at[free] = lamp
 			_lights[free].transform = _places[lamp]
+			_lights[free].light_color = _colors[lamp]
 	for i in LIGHTS:
 		_lights[i].visible = _at[i] >= 0
 		if _at[i] >= 0:

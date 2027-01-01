@@ -68,6 +68,10 @@ const STOP_EPSILON: float = 0.6
 
 ## Намерения текущего кадра. move: x=вправо, y=вперёд, в диапазоне [-1..1];
 ## vertical: [-1..1] (вверх/вниз), 0 = удержание высоты.
+## Optional pilot readouts. A zero horizontal setpoint means manual flight.
+var cruise_speed := 0.0
+var equipment_readout := ""
+
 var _intent_move: Vector2 = Vector2.ZERO
 var _intent_vertical: float = 0.0
 var _intent_fresh: bool = false
@@ -85,6 +89,10 @@ var _body_mesh: Node3D = null
 var _border_bias_dir:      Vector3 = Vector3.ZERO
 var _border_bias_strength: float   = 0.0
 var _border_vertical_bias: float   = 0.0
+
+
+func indicated_speed() -> float:
+	return velocity.length()
 
 
 func _ready() -> void:

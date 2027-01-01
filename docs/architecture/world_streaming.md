@@ -56,6 +56,9 @@ it must not be drawn whole.
 - **Hovers** far off are one light mesh for all kinds (`HoverShapes.get_far_mesh`), whose lamps grow
   with the distance; near the player they are drawn in full. **People** farther than 90 m have a third
   of the triangles (`Figures.FAR`).
+- **A frame does as many physics ticks as it takes to keep up with the clock**, so a dear tick makes slow frames slower still. Not more than
+  four of them (`physics/common/max_physics_steps_per_frame`): under 15 FPS the game goes slower instead. On a GPU that shares memory with the
+  processor the 3D picture is drawn about 648 lines high and stretched, the HUD is not (`GameSettings.get_render_scale()`, VIDEO > RENDER SCALE).
 - **`tools/render_probe/frame_cost_cli.gd`** says what a frame costs on the machine it runs on, system
   by system. The engine's own count of triangles is wrong for a MultiMesh drawn coarser: it counts one
   copy.

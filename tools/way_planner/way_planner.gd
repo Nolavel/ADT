@@ -85,6 +85,11 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 	middle.plan_manifold(metro.get_stations())
 	var high := DeckPlanner.new(towers, layout, WorldSystems.GLARE_LEVEL, arteries)
 	high.plan_glare()
+	for shoe in Horseshoe.SHOES:
+		if shoe["level"] != WorldSystems.GLARE_LEVEL:
+			var hanging := DeckPlanner.new(towers, layout, shoe["level"], arteries)
+			hanging.plan_horseshoe()
+			high.absorb(hanging)
 	for decks: DeckPlanner in [low, middle, high]:
 		for name in decks.ways:
 			_save(decks.ways[name], name)
@@ -93,6 +98,7 @@ func plan(tree: SceneTree, towers: Array[Dictionary], with_arteries: bool = true
 	_save(low.plates, "plates")
 	_save(middle.plates, "plates_manifold")
 	_save(high.plates, "plates_glare")
+	_save(high.dress, "horseshoes")
 	metro.queue_free()
 	if not with_arteries:
 		return
@@ -106,7 +112,7 @@ func plan_quarters(tree: SceneTree) -> void:
 	var walk: Array[WayLine] = [load(OUTPUT % ["metro_walk", "tres"])]
 	for table: GDScript in [LowerDoggerlandTable, WestShoreTable, BiminiLineTable,
 			DarwinsGateTable.West, DarwinsGateTable.Middle, DarwinsGateTable.East,
-			ShelfTable.South, ShelfTable.North]:
+			ShelfTable.South, ShelfTable.North, ChutesTable]:
 		var quarter := QuarterPlanner.new(tree, table.TITLE, walk)
 		table.fill(quarter)
 		quarter.finish()

@@ -52,6 +52,8 @@ var _lift := Vector4.ZERO
 var _yoke: MeshInstance3D
 var _pedestrian: Node3D
 var _beam: SpotLight3D
+## There from the first time somebody flies it.
+var _trail: HoverTrail = null
 ## Nobody is in it and it stands: nothing to work out until somebody gets in.
 var _is_settled: bool = false
 
@@ -68,6 +70,17 @@ func _ready() -> void:
 	_drive.top_speed = 12.0
 	_drive.air_speed = max_speed
 	_drive.climb_speed = vertical_speed
+	_drive.air_acceleration = 17.0
+	_drive.air_braking = 30.0
+	_drive.air_turn = 2.1
+	_drive.air_turn_slow = 3.0
+	_drive.air_turn_ease = 16.0
+	_drive.brake_turn = 1.4
+	_drive.air_grip = 4.2
+	_drive.catches = 0.85
+	_drive.bank = 0.80
+	_drive.nose = 0.17
+	_drive.lean_rate = 7.0
 	_drive.ran_over.connect(_on_ran_over)
 
 	var collider := CollisionShape3D.new()
@@ -127,7 +140,9 @@ func _ready() -> void:
 
 
 ## One decision for the whole car. Keep all hinges alive across LOD changes.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _trail != null:
+		_trail.follow(get_global_transform_interpolated(), velocity.length() if _driver != null and _drive.is_flying else 0.0, delta)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -273,6 +288,11 @@ func _on_driver_changed(_place: int, body: CharacterBody3D) -> void:
 		_rented = self
 	_beam.visible = _driver != null
 	if _driver != null:
+		if _trail == null:
+			_trail = HoverTrail.new()
+			for side: float in [-1.0, 1.0]:
+				_trail.engines.append(HoverShapes.JET_AT * Vector3(side, 1.0, 1.0) + Vector3(0.0, 0.0, HoverShapes.JET.z * 0.5))
+			add_child(_trail)
 		PlayerState.current_hover = self
 		PlayerState.set_mode(PlayerState.Mode.HOVER)
 	elif PlayerState.current_hover == self:

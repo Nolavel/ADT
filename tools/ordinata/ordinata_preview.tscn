@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/world.tscn" id="1_city"]
+[ext_resource type="Script" path="res://tools/ordinata/ordinata_preview.gd" id="2_preview"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/ordinata.glb" id="3_car"]
+[ext_resource type="Script" path="res://tools/ordinata/ordinata.gd" id="4_coupe"]
+
+[node name="World" instance=ExtResource("1_city")]
+script = ExtResource("2_preview")
+
+[node name="Ordinata" type="CharacterBody3D" parent="."]
+script = ExtResource("4_coupe")
+
+[node name="Model" parent="Ordinata" instance=ExtResource("3_car")]

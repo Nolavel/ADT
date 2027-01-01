@@ -6,16 +6,28 @@ a task.
 
 ## The body (`NeedsComponent`, a child of the player)
 
-- **Two needs, food and sleep, in hours of the city.** Each has three bands: fine, wanting, failing.
+- **Three needs, food, sleep and warmth, in hours of the city.** Each has three bands: fine, wanting, failing.
   Hunger speaks up after 10 hours and gives way after 26, want of sleep after 16 and 30.
 - A game begins 7.5 hours after the last meal, so **the first need is felt after five minutes**
   (`core_loop.md` §11, minute 5).
 - **What it costs is stamina**: three quarters of the ceiling while something is wanting, less than
-  half while it is failing. Two needs are not worse than the worst of them, and `player.gd` takes the
+  half while it is failing. All of them are not worse than the worst of them, and `player.gd` takes the
   lower of this and what health leaves. Nobody dies of hunger.
-- It says so once, as a word (`player_hungry`, `player_tired`), and with two small gauges under the
+- It says so once, as a word (`player_hungry`, `player_tired`, `player_cold`), and with three small gauges under the
   health (`NeedsReadout`) that go away again. They stay only while something is failing. `X` shows them.
 - Saved with the player (`PlayerPersistenceSystem`), and so is health now.
+
+## Warmth (`Warmth`, `Brazier`)
+
+- **Only Doggerland is cold.** An hour out there counts as one, in the Manifold as a third, in the Glare as none: up there the air is
+  heated (`docs/three_strata_plan.md`). The body speaks up after 5 hours, some ten minutes, and gives way after 11.
+- **Whoever stands by a fire gets it back** ten times as fast: half an hour for a whole evening. In a cabin or a carriage three times
+  as fast. A meal is worth an hour and a half, a night all of it.
+- What gives warmth is a `Node3D` in the group `Warmth.GROUP` that says how far (meta `Warmth.REACH`). Today that is the `Brazier`, a
+  barrel with a fire: `QuarterPlanner.add_fire()` puts one down, with places round it for people. They stand there, or sit on their heels.
+- **Where it is cold one sees breath** (`BreathSystem`): everybody within 16 m and the player, faster when running. One MultiMesh, a
+  breath is written once and hangs where it was let out.
+- **`RoofSmoke`**: every other tower that ends below the smog burns something on its roof. That is what the smog is made of.
 
 ## Food (`Stall`, `StallCrowd`)
 
@@ -39,6 +51,16 @@ a task.
   open wound or a broken bone it only gets one to two thirds.
 - `LodgingSystem.slept` says that somebody has; the room itself decides nothing of this.
 
+## The same needs, higher up (`world/trade/`)
+
+- **`Service`** says what there is, what it costs and what it does. Nobody is offered what the body has no use for.
+- **The Manifold serves itself.** The word on a shop sign is what is sold there (`ShopCounters.BY_WORD`): amber feeds, violet has beds by the
+  hour, baths and heat. 351 of the 1402 fronts sell something. Six `ShopCounter`s stand at whichever are nearest; the rest is only drawn.
+- **An hour in a bed** (`HourAsleep`): the eyes close, the clock goes on an hour, and it is a night's sleep in small: it takes back 2.2 hours
+  awake and saves the game. Not with one's fists up. Unlike the lodging by the spawn it is not given to whoever cannot pay.
+- **The Glare serves whoever sits down** (`GlareHall`, 24 of them). To the hungry a dinner is brought; in an armchair an hour goes by. Whoever
+  wants neither may just sit there. `HallCrowd` puts people at the other tables, and never changes them while one looks.
+
 ## To tune
 
 `NeedsComponent` in `player.tscn` has the hours and what they cost, `data/fares.tres` the prices,
@@ -46,4 +68,4 @@ a task.
 
 ## Not decided
 
-Whether hunger ever hurts. Food one carries. A place to sleep other than the one by the spawn.
+Whether hunger ever hurts. Food one carries. How long one may go without sleep before one falls over.

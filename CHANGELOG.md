@@ -12,6 +12,302 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Tokens are the small change of the bottom
+
+Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night
+a thug may lean at a stall of Doggerland and rob somebody who walks off alone (`StallCrowd`). `Brawl`: a pursuer took a walking mark for an obstacle and zigzagged, he
+keeps up now; only for money does anybody run.
+
+*Жетоны – мелочь низа. Наверху платят глазом: в карманах пусто, зарплата приходит на глаз. Ночью у лавок Доггерленда бандит высматривает, у кого есть жетоны. Вор теперь догоняет, а от ударенного по-прежнему можно уйти.*
+
+## 2027-01-01 — The street hits back
+
+`Brawl`: whoever is knocked down gets up and runs, or comes at the one who did it. Thugs and patrolmen always do, a mechanic or a cook sometimes. Guard, wind-up, counter-blow;
+one can step away or walk off. Fists do not kill the player: a thug takes his tokens and runs, and can be caught. On payday thugs rob workers (`ShiftCrowd`).
+An NPC struck by another no longer remembers the player for it (`take_hit(…, by)`).
+
+*Улица даёт сдачи: бандит и патрульный бьют в ответ, остальные по характеру. Проиграл – лишился жетонов, но вора можно догнать. В час получки бандиты сами грабят рабочих.*
+
+## 2027-01-01 — Payday
+
+People work under the green signs of the Manifold, and at 6, 14 and 22 o'clock they are paid (`ShiftCrowd`, 121 pay boxes, 121 benches). Before the hour their pockets
+are empty, after it each carries 6 to 10 tokens home. Nothing marks them. Nobody looks into the windows of green fronts any more, they work there.
+
+*Получка: в 6, 14 и 22 часа рабочие Манифолда выходят со смены, стоят в очереди к кассе и несут домой полные карманы. Кто из них при деньгах, надо увидеть самому.*
+
+## 2027-01-01 — Ordinata PO-26 pilot controls and exhaust
+
+The F6 coupe captures horizontal speed through turns, with a lock on the HUD and
+a setpoint on the service tube. Its four moving ducts now emit short jets and
+trails. The on-board selector, beam, brake ribbon, hazards, linked wiper and
+spatial two-tone horn follow the pilot. Added seat-specific hints, original
+sound synthesis and regression checks. Blackrock remains the F5 vehicle.
+
+*В купе на F6 добавлены круиз на Shift, индикатор HOLD и повторитель в кабине.
+Свет переключается на J, аварийка на N, дворник на U, гудок на Y.
+Стоп-сигнал реагирует и на замедление после обгона.
+Струи следуют за четырьмя двигателями. На F5 остался Blackrock.*
+
+## 2027-01-01 — No honest money
+
+Stan: he is not in the city legally and is good for one thing, hurting people. The work under green signs, added the day before, is gone again (`Job`, `Shift`), and so are the
+wages of whoever drives a bus or a train since 2026-12-25. All of it went against `docs/core_loop.md` §1, which now says so in plain words.
+Waking where one slept stays. Green signs stay as what they are: work for others.
+
+*Честного заработка у Сида больше нет: ни смен в Манифолде, ни зарплаты за рулём. Он в городе нелегально и умеет одно, делать людям больно.*
+
+## 2026-12-31 — Work, and waking where one slept
+
+Green signs of the Manifold hire (`world/trade/job.gd`, `shift.gd`): 362 places, four kinds of work. The clock of the city runs thirty times as fast while one is at it,
+one leaves when one likes, and the body pays. Boards show work to whoever cannot pay for a bowl.
+**Fixed:** `LAST SAVE` after a death left a dead player with full health; `CONTINUE` and `LOAD` in the main menu began a new game. A save now knows where one stood
+(`PlayerPersistenceSystem`), and `player.wake_at()` puts one there on one's feet, out of a hover or a seat too.
+
+*Работа в Манифолде: зелёные вывески нанимают, часы бегут, деньги капают, тело устаёт. Загрузка после смерти и «Продолжить» в меню наконец работают, просыпаешься там, где был.*
+
+## 2026-12-31 — Shops and halls that sell
+
+`world/trade/`: 351 shop fronts of the Manifold sell what their sign says (a bowl, tea, a bed by the hour, a bath, heat), by eye, out of the wall.
+In the 24 halls of the Glare whoever sits down is served: a dinner, or an hour in an armchair; a cup at the counter. The same needs cost three to six times as much as over the
+ice. People sit at the tables (`HallCrowd`). The Glare has people of its own now, in white (`resident.tres`, `glare_mix.tres`).
+
+*Лавки Манифолда и залы Глэра открыты: миска, чай, койка на час, баня и тепло внизу, ужин и тихий час в кресле наверху, втридорога. В Глэре появились свои жители в белом.*
+
+## 2026-12-31 — Five horseshoes
+
+North, West and East Arc and the South Ring: four more decks of the Glare, each binds four towers and embraces nothing (`Horseshoe.SHOES`). Each hangs at
+a height of its own (`WorldSystems.HANGING_DECKS`: navigation, crowd and planners know them) and has a width and ends of its own. Halls, balconies, roofs on
+ribs, gates of light, bridges from tower to tower (`HorseshoeBuilder`). The tube of the Glare climbs from one to the next. Sixteen more towers are bound and wear the dress of the Glare. What
+stood in the arcs went back under the clouds. No artery had to move.
+
+*Три новые подковы и кольцо Глэра на разных высотах: залы, балконы над городом, крылья над палубой, галереи между башнями, труба между всеми.*
+
+## 2026-12-31 — Ordinata lands on its belly (Codex, PO-25)
+
+The F6 coupe lowers a single guarded pan. A ledge or an obstruction underneath prevents deployment.
+The ducts and amber instrument follow acceleration and turns. Added deck contact shading, cabin finishes,
+a Blender travel check and Godot tests for the cassette, aborted lift and jet direction.
+The two low diagnostic cameras sit inside the Belt 14 railing so the entire pan stays visible.
+
+*Купе садится на единую платформу из днища. Двигатели отклоняются при разгоне, торможении и повороте.*
+
+## 2026-12-31 — A forest of towers
+
+157 towers go on over their old roofs (`TowerGrowth`, `GrowthPlanner`, `GrowthShape`): 116 of 321 now stand in the Glare instead of 14, in five
+shapes, with terraces, steps and masts. 51 have a way through that a hover fits into. Nothing below an old roof has changed, so no deck, tube or lane was planned
+anew. The lowest round of the BRPD in the Glare is 220 m wider.
+
+*Лес башен: полторы сотни башен надстроены поверх старых крыш, сто с лишним поднялись в Глэр, пятьдесят из них можно пролететь насквозь.*
+
+## 2026-12-31 — Neon in the Manifold
+
+The walls of the Manifold say what they sell (`docs/manifold_plan.md`): 1402 shop fronts along the decks, signs whose colour is a trade, boards
+with pictures, rooms and balconies grown on the walls, violet nights (`NeonSigns`, `WallGrowth`, `tools/sign_kit`). Boards read who stands before
+them: the hungry see a bowl. People look into the windows (`ShopCrowd`). **`check_ways_cli.gd` was blind to every MultiMesh** when run with
+`--headless`: now it refuses that, and CI runs it in the job that draws. Nothing old was in the way.
+
+*Неон Манифолда: лавки вдоль палуб, вывески по ремёслам, щиты, которые видят, что ты голоден, люди у витрин. Сторож путей теперь видит всё.*
+
+## 2026-12-31 — The first horseshoe of the Glare
+
+A deck 21 m wide binds the five towers round Maruyama instead of the ring road: from above a horseshoe, open to the north-east. It has a
+hull with windows, a strip of glass in the floor, seats (`Horseshoe`, `HullBuilder`, `DeckPlanner`). The five wear piers, terraces, steps and
+masts (`tower_shell.gd`), the third now reaches the deck. The clouds are thin and torn: one sees the city through them, and the horseshoe from
+the Manifold. More contrast by day (`lighting_glare.tres`, `glare_day.cube`). Decks and tubes of the Glare are planned anew.
+
+*Первая подкова Глэра вокруг Маруямы: широкая палуба со стеклом в полу, пять башен в новом виде, сквозь белёсый смог виден город.*
+
+## 2026-12-31 — The Glare: a forest of towers bound by horseshoes, a scheme
+
+`docs/glare_plan.md`, after Stan's drawings: towers go through all three strata and touch nobody; five decks, horseshoes from above,
+bind groups of them that stand on an arc already; the clouds are whitish smog one sees the city through. Views from real places
+(`tools/street_kit/sketch_glare.py`, `sketch_smog.py`). Nothing in the game has changed.
+
+*Схема Глэра: лес башен, пять палуб-подков между ними и полупрозрачный белёсый смог. В игре пока ничего не менялось.*
+
+## 2026-12-31 - Hybrid 3D Diegetic Inventory `[I]` (Votive Ledger + Physical Item Array)
+
+Replaced the 2D torn-ink `InventorySheet` table with a live-street 3D diegetic split (accepted by Stan, polish to follow):
+- [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd) (same `class_name`, same `WORLD_UI_SCENES` slot, slim [`inventory_sheet.tscn`](ui/inventory/inventory_sheet.tscn)) lazily builds a 3D stage under `stream_container`: a curved `VOTIVE // IRIS LEDGER` glass projected from the hero's real right-temple capsule through an optical fan (`EYE`, pack load, free pockets, `HEALTH`/`FOOD`/`REST`, stratum), and a physical 3D array of carried items with brass ticks, `xN` pips, a lifted focus item in a brass bracket and one 3D callout (`[LMB]` consume / draw / holster, `[R]`/`[RMB]` physical `DROP` via `InteractableObject.spawn_dropped()`).
+- New [`diegetic_item_meshes.gd`](ui/inventory/diegetic_item_meshes.gd) (`held_mesh` or `VendingMachine`-matching miniatures), [`diegetic_votive_glass.gdshader`](vfx/shaders/diegetic_votive_glass.gdshader), [`diegetic_votive_fan.gdshader`](vfx/shaders/diegetic_votive_fan.gdshader).
+- Ambient HUD siblings are hidden while open and restored on close; closed = hidden stage, disabled `SubViewport`s, no processing.
+- Verified live in `Forward+` (`DIEGETIC_INV_TEST=PASS`), `find_orphan_scripts.py` `0` orphans, `check_sounds.py` `86/86`.
+
+> *Инвентарь `[I]` теперь диегетический: сверху 3D-голограмма Вотива из височной капсулы (кредит, вес, состояние), снизу реальные 3D-предметы рядом с героем; наведённый предмет выдвигается, под ним одна бирка с действиями `[LMB]` / `[R] DROP`. Доводка компоновки — следующим проходом.*
+
+## 2026-12-31 — Fly the two-door Ordinata at Belt 14 (codex/ordinata-pilot)
+
+PO-24 repairs the front wing normals at both cutouts. The duct rings keep their
+radius through export and the clearance check samples the tilt range. Engine bays, sills and cabin
+get reflected fill. The F6 scene uses the city pilot, HoverDrive and camera, with
+a working yoke, instruments, four tilting ducts and four retractable landing shoes.
+The HUD uses the corner position in the fitted cockpit to keep its displays visible.
+The driver needs a level landing and a clear step to dismount. Blackrock stays on F5.
+
+*В F6 можно сесть за штурвал купе, взлететь, сменить вид и приземлиться на четыре опоры. Поправили блики на передних крыльях и свет в нишах и салоне.*
+
+## 2026-12-31 — The car one flies has weight
+
+`HoverDrive` learnt to slide: in the air the nose of a `HoverCar` goes round first and the body follows,
+quicker when slow and on the brakes, leaning up to 45 degrees by the bend it is in. 0 to 50 m/s in 2.9 s
+(3.6 before), back in 1.6 s and 41 m (2.7 s, 68 m). The camera falls back at speed and leans along,
+`HoverTrail` draws the light of the two engines. The bus, the traffic, cruisers and drones fly as before.
+
+*Ховер ожил: резче берёт и тормозит, ложится в поворот до 45°, скользит при развороте и оставляет два световых следа.*
+
+## 2026-12-31 - Cold and Warmth in Doggerland (`Warmth`, `Brazier`, `BreathSystem`, `RoofSmoke`)
+
+A third need, warmth (`NeedsComponent`): only Doggerland is cold, the body says so after five hours of the city, a fire takes it back ten times as fast, a
+hot meal and a night help too. Barrels with a fire stand in Lower Doggerland, West Shore and the Chutes, with people round them (`QuarterPlanner.add_fire()`).
+Everybody near breathes vapour, the player as well, and every other tower that ends below the smog smokes. Two MultiMeshes, a crackle made by the sound kit.
+`docs/architecture/needs.md`, Warmth.
+
+*В Доггерленде холодно: у всех пар изо рта, люди греются у бочек с огнём, с крыш дымит. Игрок мёрзнет, у огня отогревается.*
+
+## 2026-12-31 - The Chutes: Houses Pressed Between Two Towers (`tools/street_kit/chutes.py`)
+
+First gap of the western four (`docs/tower_feet_plan.md`), a rough draft: a street of 106 m, a lane behind it, 15 houses in three rows nailed to `cty_021` and
+`cty_020`, and between them the yard where both towers throw their scrap down chutes. Barrels with a fire in them, people round them. Both ends come out on Panama
+Circle, one through a cutting. `check_ways_cli.gd`: nothing in the way. The air of all streets by night is now smoke over sodium instead of blue
+(`StreetAir.NIGHT`), as the rest of Doggerland since the three strata.
+
+*Желоба: первая щель Западной четвёрки. Двор между двумя башнями, куда падает хлам, улица сквозь него, бочки с огнём. Ночью воздух улиц бурый, а не голубой.*
+
+## 2026-12-30 - Restrained Optical Temple Light on Votive Capsule (`[B]` / `QuickWheel`)
+
+Added a subtle, non-blinding practical light beam emitting directly from the right-temple Votive capsule for dark alleys and tunnels:
+- Added lazy `set_lamp_enabled()` / `toggle_lamp()` / `is_lamp_enabled()` on [`VotiveProjector`](core/components/votive_projector/votive_projector.gd) (`SpotLight3D` at the temple capsule, warm-pale diode tint `#f2e8d1`, restrained `light_energy = 1.65`, `13.5 m` soft cone, shadowless, plus a faint `0.95 m` additive optical cone; zero overhead on crowd NPCs, auto-extinguished on death in `go_dark()`).
+- Wired `[B]` (`toggle_votive_light`) in [`player.gd`](player/player.gd), added a `LIGHT` Tier-2 outer pill under `HANDS` in [`QuickWheel`](ui/quick_wheel/quick_wheel.gd), and added `[C]` / `[B]` entries to [`data/key_hints.tres`](data/key_hints.tres).
+
+> *На височную капсулу Вотива добавлен мягкий направленный луч света ([`VotiveProjector`](core/components/votive_projector/votive_projector.gd), тёпло-бледный диод без ослепляющей яркости, `13.5 м`, тонкий полупрозрачный конус от линзы, `0` нагрузки на NPC). Переключается по `[B]` или через колесо `[Tab] → HANDS → LIGHT`.*
+
+## 2026-12-30 - Blackrock Hit Flash & Critical-HP Edge Vignette (`DamageVignette`)
+
+Added a torn-ink & muted-brick full-screen edge vignette ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd) `+ .uid`, [`damage_vignette.tscn`](ui/hud/damage_vignette/damage_vignette.tscn), [`damage_vignette.gdshader`](vfx/shaders/damage_vignette.gdshader), registered in [`WORLD_UI_SCENES`](world/world.gd)) driven purely by `HealthComponent.health_changed`:
+- Fires a crisp ragged soot/brick edge kick on any hit (`0.38 s` decay) and pulses gently along the perimeter below `32%` HP, clearing cleanly on death for `DeathScreen`.
+- Fully hidden and non-processing (`0.00 ms` CPU/GPU) whenever healthy and idle.
+
+> *Добавлена периферийная виньетка попаданий и критического HP ([`DamageVignette`](ui/hud/damage_vignette/damage_vignette.gd)) в стиле Blackrock (рваная тушь + кирпично-багряный импульс по краям экрана при ударе и мягкая пульсация при HP `< 32%`; в здоровом состоянии полностью скрыта — `0.00 ms`).*
+
+## 2026-12-30 - Landing Impact Feel & Fall Recovery (`player.gd`)
+
+Connected the existing quadratic fall-damage pipeline (`_check_fall_damage()` / `_apply_fall_damage()` in [`player.gd`](player/player.gd)) to tactile camera, audio, and momentum feedback:
+- Moderate and hard landings (`>= 3.2 m/s`) now trigger `camera.add_landing_impact(impact_speed)` (vertical spring dip + impact shake) and spatial audio (`&"step_stone"` for light landings, `&"fall"` for damaging falls).
+- Damaging falls (`>= 6 HP`) damp horizontal sprint momentum (`speed *= 0.25`) so roof/ledge drops land with real weight instead of sliding at full sprint.
+
+> *К системе урона от падения в [`player.gd`](player/player.gd) подключена физическая отдача: при приземлении срабатывает проседание и импульс камеры (`add_landing_impact`), пространственный звук (`step_stone` / `fall`), а при тяжёлом падении с уроном гасится инерция бега.*
+
+## 2026-12-30 - CameraJuice (Recoil, Hit Kick, Landing Dip, Sprint FOV) & Look Behind (`[C]`)
+
+Added responsive camera weight and classic GTA-style look-behind without fighting wall clamping or follow smoothing:
+- Bound `look_behind` to `[C]` (keeping `[Ctrl]` on `crouch`) and `toggle_votive_light` to `[B]` in [`project.godot`](project.godot) and [`InputSystems`](core/input/input_systems.gd).
+- Added instant 180° Look Behind while holding `[C]` in both [`OnFootCameraComponent`](camera/camera_component/on_foot_camera_component.gd) (clean cut on press/release preserving aim yaw) and [`SeatedCameraComponent`](camera/camera_component/seated_camera_component.gd) (`OUTSIDE` hover/bus view), plus smooth dynamic Sprint (`+4.5°`) and Aim (`-6.0°`) FOV around `GameSettings.base_fov`.
+- Added additive damped recoil kick (`+2.1°` pitch + micro-shake on firearm shot), directional damage roll + impulse (`HealthComponent.health_changed`), and a vertical spring landing dip (`add_landing_impact()`) in [`camera_follow.gd`](camera/camera_follow.gd).
+
+> *Добавлен вес камеры (`CameraJuice`: отдача вверх и микротряска при выстреле, импульс и крен при уроне, проседание при приземлении, динамический FOV при спринте `+4.5°` и прицеливании `-6°`) и мгновенный взгляд назад на 180° по удержанию `[C]` пешком и в ховере.*
+
+## 2026-12-31 - Three Strata One Can Tell Apart, a First Draft (`docs/three_strata_plan.md`)
+
+Towers wear what their height in the world says (`tower_facade.gdshader`, `dressed()`): sooty mended concrete below 1000 m, painted works to 2500 m, white
+panels above. `EnvironmentLightingSystem._lay_lids()` lets them go up into the smog from below and hides what lies under it from above; both cloud decks are
+thick now. Each stratum has a look by day **and by night** (`tools/lut_kit/make_strata_luts.py`), before that all three shared one at dusk and at night.
+Railings, doors and floors of the decks follow (`DeckBuilder.Paint`, `way.gdshader`). No new mesh or texture. The plan holds the history behind it and what is next.
+
+*Три района читаются с первого взгляда: внизу копоть и натрий, в середине крашеная сталь, наверху белизна. Между ними смог и облака, цветокоррекция своя в любой час.*
+
+## 2026-12-31 - Scheme: Dense Low Building at the Feet of the Towers (`docs/tower_feet_plan.md`)
+
+Docs only, nothing in the game changes. Every tower on land (117) sorted by the ground at its feet and the street near it: 41 can carry low houses against
+their walls, in four kinds. Six places are proposed, each with one trade, the western four (`cty_020` to `cty_023`) first. Three sheets in
+`docs/concepts/island_streets/feet_*.jpg`; the volumes come from `tools/street_kit/sketch_feet.py`.
+
+*Схема тесной застройки у подножий башен: карта, разрезы, эскиз первого места. В игре ничего не построено, ждёт слова Stan.*
+
+## 2026-12-30 - Physical Item Drop (`InventorySheet` + `InteractableObject.spawn_dropped`)
+
+Closed the overweight-pack loop so loose items carried in the pack can now be dropped back into the 3D world and picked back up:
+- Added [`InteractableObject.spawn_dropped()`](world/interactables/Interactables.gd) static factory creating a physical `RigidBody3D` pickup (`Area` in `"interactables"` group + `InteractiveVisualIndicator`, using `item.held_mesh` or a stylized snack box / canister / token parcel) gently tossed ahead of the player.
+- Added a compact `DROP` control on every pack row in [`InventorySheet`](ui/inventory/inventory_sheet.gd) so players can shed pack weight cleanly at any time.
+
+> *Добавлено выбрасывание предметов из рюкзака обратно в 3D-мир: [`InteractableObject.spawn_dropped()`](world/interactables/Interactables.gd) спавнит реальный физический подбираемый объект перед персонажем, а в [`InventorySheet`](ui/inventory/inventory_sheet.gd) у каждого предмета в рюкзаке появилась кнопка `DROP` для сброса лишнего веса.*
+
+## 2026-12-30 - NPC Run Speed Tier for Fleeing & Patrol Response (`NPCBase.run_speed`)
+
+Resolved the known `docs/NOW.md` limitation where fleeing NPCs walked at `3.0 m/s` and could never cover `flee_far_distance` (`80 m`) within `flee_duration` (`20 s`):
+- Added `@export var run_speed: float = 5.4` (scaled by `archetype.walk_speed_multiplier`) and an optional `running: bool = false` flag on [`NPCBase.set_move_intent()`](npc/npc_base.gd) so ordinary wander/errands stay unchanged while panic flight and patrol dispatch run at `~5.4 m/s` (`108 m` in `20 s`, triggering `NPCAnimationComponent._get_gait()` run clips automatically).
+- Enabled `running = true` in [`IdleNPCController`](npc/controllers/idle_npc_controller.gd) for Phase-2 fleeing (`_step_flee_running()`) and dispatched Patrolman response (`_step_responding()`).
+
+> *Исправлен известный баг из `docs/NOW.md`: у [`NPCBase`](npc/npc_base.gd) добавлен скоростной ярус бега `run_speed = 5.4 м/с` (масштабируется архетипом), подключённый в [`IdleNPCController`](npc/controllers/idle_npc_controller.gd) для фазы бегства в панике и бега патрульного на вызов. Теперь прохожие реально убегают бегом и достигают дистанции `80 м` за ~15 с.*
+
+## 2026-12-30 - KeyHintsPanel Blackrock Alignment & `key_hints.tres` Fixes
+
+Updated [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) and [`data/key_hints.tres`](data/key_hints.tres) to match the live Blackrock torn-ink HUD (`docs/NOW.md` working-tool mismatch resolved):
+- Aligned header/description colors to warm brass & paper, applied `UiTheme.font_mono()` uppercase styling to category headers (`MOVEMENT` / `ACTION`), and updated the stale `"working tool"` comment.
+- Fixed a duplicate `Resource_kh30` sub-resource ID in `data/key_hints.tres` that caused `status` to overwrite seated `Get up`, and added `[I]` (`Inventory & pack`) and `[M]` (`Strata atlas`) to the on-foot hint list.
+
+> *Приведена в порядок панель подсказок [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) (тёплая бумага + латунь, шрифт `SpecialElite` на заголовках, убран устаревший комментарий «working tool») и исправлен [`data/key_hints.tres`](data/key_hints.tres) (устранён дубль ID `Resource_kh30`, добавлены `[I]` инвентарь и `[M]` карта страт).*
+
+## 2026-12-30 - Compact Blackrock Ink Action Feed (`EventFeed`)
+
+Added a quiet bottom-left torn-ink event feed ([`EventFeed`](ui/hud/event_feed/event_feed.gd) `+ .uid`, [`event_feed.tscn`](ui/hud/event_feed/event_feed.tscn), registered in [`WORLD_UI_SCENES`](world/world.gd)) that observes live `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals (`0.00 ms` idle, zero new autoloads, max `3` stacked strips fading after `2.65 s`): vending buys, pack pickups (`+1 PACK`), Eye Credit charges/credits (`EYE -4`), consumed provisions (`+12H FOOD` / `+35 STAM`), and overweight refusals (`OVERWEIGHT`) now appear crisply on screen instead of console-only logs.
+
+> *Добавлен компактный нижне-левый инк-фид событий ([`EventFeed`](ui/hud/event_feed/event_feed.gd)): покупки в вендинге, подбор предметов (`+1 PACK`), списания `EYE`, съеденные снэки из колеса/инвентаря (`+12H FOOD`) и отказ по перевесу (`OVERWEIGHT`) теперь наглядно всплывают до 3 строк тушью и латунью.*
+
+## 2026-12-30 - A faster launch behind a curtain (`fast-start`)
+
+The city round the player stands after 19 s instead of 37 here, without a graphics card. Two thirds of it is one line in `project.godot`: loading
+had one thread out of four and stood in line behind the shader pipelines. The rest is `Arrival`: the name of the game and a line, the 3D
+picture off behind it, so that the blocks are put up in two seconds and not in eight. Building the coarser meshes takes 0.65 s and stays as it is.
+
+> *Запуск вдвое быстрее, и вместо серого окна видно название игры и полоску. Город открывается сразу целым.*
+
+## 2026-12-30 - Elastic Two-Tier Quick Gear & Provisions Wheel (`QuickWheel` on Hold `[Tab]`)
+
+Added a two-tier elastic fisheye radial selector on `[Tab]` in ADT's Blackrock torn India-ink, warm aged paper, and brushed brass visual language (`docs/visual_language.md` §10):
+- Extended [`InputSystems`](core/input/input_systems.gd) with real-clock wall-time `draw_holster_held(duration)` / `draw_holster_released(duration)` signals (immune to slow-motion time scaling) plus `trigger_switch_shoulder()`, and gated [`player.gd`](player/player.gd) so a quick tap `[Tab]` (`< 0.17 s`) keeps instant draw/holster cycling while holding `[Tab]` opens the wheel and commits on release.
+- Added [`QuickWheel`](ui/quick_wheel/quick_wheel.gd) (`+ .uid`, [`quick_wheel.tscn`](ui/quick_wheel/quick_wheel.tscn), registered in [`WORLD_UI_SCENES`](world/world.gd) and [`data/key_hints.tres`](data/key_hints.tres)): organic `hud_ink_blot.gdshader` torn-ink backdrop, `48`-tick watchmaker compass dial that opens outward around active sub-actions, spring-damped fisheye sector expansion (warm aged paper inversion + brushed brass rim + procedural vector icons), dynamic center hub live readout (`5 / 8 · 80 RES`, `+12H FOOD`, `EYE CREDIT`), and Tier-2 outer curved sub-action pills with warm amber-brass halo glow (`HANDS` `HOLSTER/PEACE/COMBAT`, body/pocket firearms `DRAW/RELOAD/HOLSTER`, live packed `RATIONS` & `DRINKS` consumed directly on release, `STANCE` `PEACE/COMBAT/SHOULDER`, `IRIS ID` `PACK [I]/ATLAS [M]`). Applies smooth `0.25×` slow-motion over the live street (guaranteed `1.0` restore on commit, `[Esc]` cancel, death, or menu transition) and unfurls the hero's temple Votive via `InputSystems.register_ui_overlay()`. Verified in Godot 4.8 `Forward+` (`QUICK_WHEEL_TEST=PASS`, `0` errors, `313` scripts / `0` orphans, `86/86` sounds).
+
+> *Добавлено двухуровневое эластичное радиальное колесо снаряжения и провизии по удержанию `[Tab]` ([`QuickWheel`](ui/quick_wheel/quick_wheel.gd)) в стилистике Blackrock (рваная индийская тушь, тёплая бумага, латунь и 48-делений часовая шкала). Короткий тап `[Tab]` сохраняет мгновенное достать/убрать, а удержание плавно замедляет время (`0.25×`), раскрывает Вотив на виске и открывает фишай-кольцо: Tier 1 раздувает наведённый сектор с живой сводкой в центре (`5 / 8`, `+12H FOOD`, `EYE`), а увод мыши дальше в Tier 2 раскрывает внешние пилюли поддействий с янтарно-латунным ореолом (`DRAW / RELOAD / HOLSTER`, реальные снэки/напитки из рюкзака, стойка/плечо камеры, `PACK [I] / ATLAS [M]`).*
+
+## 2026-12-31 — Ordinata glass (Codex, coachwork)
+
+Render the inside faces of the preview glass first. The backlight can no longer
+draw over the windscreen. Check both priorities on the fixed shell and the doors.
+
+> *Убраны тёмные полосы на лобовом стекле купе. Их давало заднее стекло при наложении двух слоёв.*
+
+## 2026-12-31 — pipilazio ordinata PO-23 (Codex, coachwork)
+
+Open `tools/ordinata/ordinata_preview.tscn` with F6 for a walk around the two-seat hover on the Belt.
+The GLB keeps both rising doors, linked steps and rotors. The preview has no slot access.
+Compare the export in Blender and capture twelve views in Godot, including the open threshold.
+Normal play still uses Blackrock.
+
+> *В сцене F6 купе стоит на причале. Можно обойти кузов и открыть обе двери по очереди. Сохранения отключены.*
+
+## 2026-12-30 - Less to do for a weak machine (`weak-machine`)
+
+After the first measurement on a laptop (about 3 FPS). Scripts were nine tenths of what the processor does without drawing: people now decide,
+walk and move their limbs as often as somebody can see it, the crowd without bodies is asked in turns, lifts and seats look less often. A tick
+costs 5.1 ms instead of 7.7 at the start, a third less in most places. On integrated graphics the 3D picture is drawn smaller (VIDEO > RENDER SCALE), and a slow frame has to
+catch up with four ticks at most. `frame_cost_cli.gd` says where the time goes: ticks, scripts, drawing, GPU. Not measured on the laptop yet.
+
+> *Слабой машине стало меньше работы: шаг игры на треть дешевле, на встроенной графике картинка рисуется меньше и растягивается.
+> На ноутбуке ещё не мерили.*
+
+## 2026-12-30 — pipilazio ordinata PO-22 (Codex, coachwork)
+
+The driver plants the rear boot, loads the left step and a sliding grab handle,
+then clears the sill. Rework the exit, knee arcs, thumb opposition and yoke sleeves.
+Move each front trunnion 16 mm outboard. The swept clearance to its liner is now
+20.0 mm. Test the dressed player with a chest pouch and record a rigid backpack
+as a failed fit against the backrest. Check 342 more poses between frames at
+the handholds. Register the standalone Godot probe in the CLI entry point list.
+The Blender audit can replay static collision
+from Dry Dock, Open Bay and Maruyama South. Blackrock remains the playable car.
+
+> *Водитель опирается на поручень. Кисти и пальцы проверяются наравне с остальной
+> моделью. Жёсткий рюкзак упирается в кресло. Перед посадкой его нужно снять.*
 ## 2026-12-30 - First measurement on the low-end target (`docs/low-end-startup-cost`)
 
 Measured on an i3-7020U (2c/4t, 2.3 GHz) + Intel HD 620 under Godot 4.8: ~1 min to a playable world, ~3 FPS in game; CPU-bound.

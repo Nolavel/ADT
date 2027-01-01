@@ -7,6 +7,10 @@
 # standing. IN THE AIR it keeps the height it was left at, turns on the spot if need be
 # and banks. Climbing takes it off; brought down again it settles by itself.
 #
+# WEIGHT, in the air: the nose goes round first and the body slides after it (air_grip),
+# the slower it is the quicker it turns, quicker still on the brakes, and it leans as far
+# as the bend it is in asks for. Left alone these are off, and it goes where it points.
+#
 # Give it a CharacterBody3D in MOTION_MODE_FLOATING and call steer() instead of
 # move_and_slide().
 # =============================================================================
@@ -54,6 +58,20 @@ var air_turn: float = 1.5
 var climb_speed: float = 14.0
 var bank: float = 0.32
 var nose: float = 0.10
+## How much of the brakes there is when nobody touches anything.
+var air_coast: float = 0.35
+## Radians a second at a standstill, 0: the same as at speed.
+var air_turn_slow: float = 0.0
+## How quickly a turn is taken up, radians a second squared.
+var air_turn_ease: float = INF
+## What the brakes make of a turn.
+var brake_turn: float = 1.0
+## How fast a slide to the side is caught, 1/s. INF: there is none. That share of it is speed again.
+var air_grip: float = INF
+var catches: float = 0.0
+## The bend that takes all of `bank`, m/s² to the side.
+var bank_at: float = 24.0
+var lean_rate: float = LEAN_RATE
 ## Nothing climbs higher than that, world Y.
 var ceiling: float = WorldSystems.GAMEPLAY_HEIGHT
 ## Along the nose, negative in reverse.
@@ -62,6 +80,9 @@ var speed: float = 0.0
 var ground_below: float = INF
 
 var _steer: float = 0.0
+## Radians a second to the right, and metres a second it slides that way.
+var _yaw_rate: float = 0.0
+var _side: float = 0.0
 var _up: Vector3 = Vector3.UP
 var _excluded: Array[RID] = []
 ## For something people walk in and out of: its walls do not feel them, or somebody in
@@ -77,35 +98,74 @@ func _init(driven: CharacterBody3D, not_ground: Array[RID] = []) -> void:
 	_excluded.append(driven.get_rid())
 
 
-## All of them from -1 to 1: forward, right and up are positive.
-func steer(throttle: float, turn: float, climb: float, delta: float) -> void:
+## Inputs from -1 to 1. Optional horizontal airspeed setpoint in m/s, zero for manual.
+func steer(throttle: float, turn: float, climb: float, delta: float, hold := 0.0) -> void:
 	is_flying = is_flying or climb > 0.0
 	if is_flying:
-		_fly(throttle, turn, climb if body.global_position.y < ceiling else minf(climb, 0.0), delta)
+		_fly(throttle, turn, climb if body.global_position.y < ceiling else minf(climb, 0.0), delta, hold)
 	else:
 		_glide(throttle, turn, delta)
 
 
-func _fly(throttle: float, turn: float, climb: float, delta: float) -> void:
-	turn_body(turn * air_turn * delta)
+func _fly(throttle: float, turn: float, climb: float, delta: float, hold: float) -> void:
+	var pace := Vector2(speed, _side).length() if hold > 0.0 else 0.0
+	_turn_in_the_air(throttle, turn, delta)
 	var forward := get_forward()
-	if is_zero_approx(throttle):
-		speed = move_toward(speed, 0.0, air_braking * 0.35 * delta)
+	var right := forward.cross(Vector3.UP)
+	if hold > 0.0:
+		# Preserve the slide, but do not let the turn's lateral recovery add speed
+		# on top of the governor. The vertical channel remains independent.
+		var rate := air_braking * air_coast if pace > hold else air_acceleration
+		pace = move_toward(pace, hold, rate * delta)
+		_side = clampf(_side, -pace, pace)
+		speed = sqrt(maxf(0.0, pace * pace - _side * _side))
+	elif is_zero_approx(throttle):
+		speed = move_toward(speed, 0.0, air_braking * air_coast * delta)
 	else:
 		var rate := air_acceleration if throttle * speed >= 0.0 else air_braking
 		speed = move_toward(speed, throttle * (air_speed if throttle > 0.0 else minf(air_speed, 10.0)), rate * absf(throttle) * delta)
 	var rise := move_toward(body.velocity.y, climb * climb_speed, climb_speed * 2.5 * delta)
-	body.velocity = forward * speed + Vector3.UP * rise
+	body.velocity = forward * speed + right * _side + Vector3.UP * rise
 	body.move_and_slide()
 	meet_what_is_in_the_way()
 
 	_feel_ground()
-	var right := forward.cross(Vector3.UP)
-	lean((Vector3.UP + right * turn * bank * clampf(speed / air_speed * 2.0, 0.25, 1.0)
-			+ forward * nose * throttle).normalized(), delta)
+	lean((Vector3.UP + right * _get_bank(turn) + forward * nose * throttle).normalized(), delta)
 	if climb <= 0.0 and ground_below < TOUCH_DOWN:
 		is_flying = false
 		speed = minf(speed, top_speed)
+		_side = 0.0
+		_yaw_rate = 0.0
+
+
+## The nose goes round, and the body keeps its way until the air catches it.
+func _turn_in_the_air(throttle: float, turn: float, delta: float) -> void:
+	var slow := air_turn if is_zero_approx(air_turn_slow) else air_turn_slow
+	var wanted := turn * lerpf(slow, air_turn, smoothstep(0.0, 0.6, absf(speed) / air_speed))
+	if throttle * speed < 0.0:
+		wanted *= brake_turn
+	_yaw_rate = move_toward(_yaw_rate, wanted, air_turn_ease * delta) if is_finite(air_turn_ease) else wanted
+	var angle := _yaw_rate * delta
+	turn_body(angle)
+	if not is_finite(air_grip):
+		return
+	var ahead := speed * cos(angle) + _side * sin(angle)
+	var aside := _side * cos(angle) - speed * sin(angle)
+	var caught := aside * (1.0 - exp(-air_grip * delta))
+	_side = aside - caught
+	speed = ahead + absf(caught) * catches * signf(ahead)
+	var most := maxf(air_speed, absf(ahead))
+	speed = clampf(speed, -most, most)
+
+
+## How far it leans to the right, as a part of straight up.
+func _get_bank(turn: float) -> float:
+	if not is_finite(air_grip):
+		return turn * bank * clampf(speed / air_speed * 2.0, 0.25, 1.0)
+	## Slowly, or on the spot, it leans a little all the same: one is to see what it is about to do.
+	var asked := clampf(_yaw_rate * speed / bank_at, -1.0, 1.0)
+	var shown := turn * 0.22
+	return tan((asked if absf(asked) > absf(shown) else shown) * bank)
 
 
 ## Close over a floor.
@@ -143,7 +203,7 @@ func get_forward() -> Vector3:
 ## Eases the body towards standing square on `up`.
 func lean(up: Vector3, delta: float) -> void:
 	## Not slerp(): between two directions that all but agree it finds no axis to turn about.
-	_up = _up.lerp(up, Smoothing.damp_factor(LEAN_RATE, delta)).normalized()
+	_up = _up.lerp(up, Smoothing.damp_factor(lean_rate, delta)).normalized()
 	## Uphill or downhill, but not aside: projected onto the slope the nose would
 	## creep round a little every tick.
 	var forward := get_forward()
@@ -244,7 +304,10 @@ func _forget_whoever_is_clear() -> void:
 ## Head on a wall stops it. At an angle it scrapes along, slower, and the nose is
 ## turned the way the wall runs.
 func _scrape(way: Vector3, normal: Vector3) -> void:
-	var into := -Vector3(normal.x, 0.0, normal.z).normalized().dot(way)
+	var wall := Vector3(normal.x, 0.0, normal.z).normalized()
+	if get_forward().cross(Vector3.UP).dot(wall) * _side < 0.0:
+		_side *= 0.3
+	var into := -wall.dot(way)
 	if into <= 0.0:
 		return
 	if into > HEAD_ON:

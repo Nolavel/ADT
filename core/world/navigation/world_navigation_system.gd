@@ -89,6 +89,8 @@ var _queue: Array[Vector2i] = []
 var _center: Vector2i = Vector2i.MAX
 ## Place in WorldSystems.DECK_LEVELS of what the ring is baked for.
 var _level: int = 0
+## And how high that deck lies: those of the Glare hang at several heights, one is baked at a time.
+var _height: float = WorldSystems.DECK_LEVEL
 ## One bake at a time: the target machine has two cores and is loading blocks on
 ## the other one.
 var _is_baking: bool = false
@@ -115,8 +117,10 @@ func _process(_delta: float) -> void:
 		anchor = PlayerState.current_hover
 	var center := _chunk_at(anchor.global_position)
 	var level := WorldSystems.get_stratum_by_height(anchor.global_position.y) as int
-	if level != _level:
+	var height := WorldSystems.get_deck_height(anchor.global_position.y) if level == WorldSystems.Stratum.GLARE else WorldSystems.DECK_LEVELS[level]
+	if level != _level or height != _height:
 		_level = level
+		_height = height
 		for chunk: Vector2i in _regions.keys():
 			_regions[chunk].queue_free()
 		_regions.clear()
@@ -172,17 +176,17 @@ func _start_bake(chunk: Vector2i) -> void:
 		source.add_faces(decks, Transform3D.IDENTITY)
 	elif _level > 0:
 		## Nothing but air.
-		_on_chunk_baked(chunk, _level, navigation_mesh)
+		_on_chunk_baked(chunk, _height, navigation_mesh)
 		return
 	source.merge(_obstacles)
 	NavigationServer3D.bake_from_source_geometry_data_async(
-		navigation_mesh, source, _on_chunk_baked.bind(chunk, _level, navigation_mesh)
+		navigation_mesh, source, _on_chunk_baked.bind(chunk, _height, navigation_mesh)
 	)
 
 
-func _on_chunk_baked(chunk: Vector2i, level: int, navigation_mesh: NavigationMesh) -> void:
+func _on_chunk_baked(chunk: Vector2i, height: float, navigation_mesh: NavigationMesh) -> void:
 	_is_baking = false
-	if level != _level or _ring_distance(chunk) > RING_CHUNKS + 1:
+	if height != _height or _ring_distance(chunk) > RING_CHUNKS + 1:
 		return
 	var region := NavigationRegion3D.new()
 	region.navigation_mesh = navigation_mesh
@@ -221,7 +225,7 @@ func _make_navigation_mesh(area: Rect2) -> NavigationMesh:
 	var bottom := WorldSystems.SEA_LEVEL - 1.0
 	var top := TOP_Y
 	if _level > 0:
-		bottom = WorldSystems.DECK_LEVELS[_level] - 3.0
+		bottom = _height - 3.0
 		top = bottom + 12.0
 	navigation_mesh.filter_baking_aabb = AABB(
 		Vector3(area.position.x, bottom, area.position.y),
@@ -337,7 +341,8 @@ func _deck_faces(area: Rect2) -> PackedVector3Array:
 			_add_floor(faces, plates.places[i] * Vector3(-size.x, 0.0, -size.y), plates.places[i] * Vector3(size.x, 0.0, -size.y),
 					plates.places[i] * Vector3(size.x, 0.0, size.y), plates.places[i] * Vector3(-size.x, 0.0, size.y))
 	for way in WayMap.WAYS:
-		if way.kind != WayLine.Kind.DECK or WorldSystems.find_deck_level(way.points[0].y) != _level:
+		if way.kind != WayLine.Kind.DECK or WorldSystems.find_deck_level(way.points[0].y) != _level \
+				or _level > 0 and absf(way.points[0].y - _height) > 2.0:
 			continue
 		var along := way.find(Vector3(middle.x, 0.0, middle.y))
 		var near := way.get_point(along)

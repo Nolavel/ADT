@@ -13,6 +13,8 @@ uniform float deck_world_y = 1000.0;
 uniform vec4 base_color : source_color = vec4(0.26, 0.34, 0.39, 1.0);
 uniform vec4 highlight_color : source_color = vec4(0.46, 0.56, 0.62, 1.0);
 uniform float opacity = 0.62;
+/// What is left of it between the clouds: there one sees through.
+uniform float thinnest = 0.80;
 uniform float cloud_scale = 0.00055;
 uniform vec2 drift_speed = vec2(0.004, 0.0025);
 uniform float soft_depth_fade = 65.0;
@@ -78,7 +80,10 @@ void fragment() {
 	float radial = length(v_world_pos.xz);
 	float edge_fade = 1.0 - smoothstep(outer_fade_start, outer_fade_end, radial);
 
-	float alpha = opacity * (0.20 + 0.80 * shelf) * contact_fade * cam_fade * edge_fade;
+	// Straight down one sees through it, towards the horizon it closes.
+	float slant = abs(normalize(v_world_pos - CAMERA_POSITION_WORLD).y);
+	float closed = (1.0 - smoothstep(0.22, 0.44, slant)) * step(thinnest, 0.5);
+	float alpha = mix(opacity * mix(thinnest, 1.0, shelf), 0.92, closed) * contact_fade * cam_fade * edge_fade;
 
 	ALBEDO = col;
 	ALPHA = clamp(alpha, 0.0, 0.92);

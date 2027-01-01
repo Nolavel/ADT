@@ -13,15 +13,15 @@
 class_name StrataFogDecks
 extends Node3D
 
-@export var lower_base_day: Color = Color(0.26, 0.34, 0.39, 1.0)
-@export var lower_highlight_day: Color = Color(0.46, 0.56, 0.62, 1.0)
-@export var lower_base_night: Color = Color(0.05, 0.08, 0.12, 1.0)
-@export var lower_highlight_night: Color = Color(0.12, 0.18, 0.24, 1.0)
+@export var lower_base_day: Color = Color(0.33, 0.29, 0.23, 1.0)
+@export var lower_highlight_day: Color = Color(0.54, 0.48, 0.385, 1.0)
+@export var lower_base_night: Color = Color(0.10, 0.068, 0.042, 1.0)
+@export var lower_highlight_night: Color = Color(0.26, 0.165, 0.088, 1.0)
 
-@export var upper_base_day: Color = Color(0.54, 0.56, 0.58, 1.0)
-@export var upper_highlight_day: Color = Color(0.84, 0.80, 0.72, 1.0)
-@export var upper_base_night: Color = Color(0.10, 0.10, 0.16, 1.0)
-@export var upper_highlight_night: Color = Color(0.22, 0.21, 0.28, 1.0)
+@export var upper_base_day: Color = Color(0.78, 0.83, 0.89, 1.0)
+@export var upper_highlight_day: Color = Color(0.97, 0.98, 1.0, 1.0)
+@export var upper_base_night: Color = Color(0.13, 0.16, 0.25, 1.0)
+@export var upper_highlight_night: Color = Color(0.34, 0.39, 0.52, 1.0)
 
 @export var dusk_tint: Color = Color(0.88, 0.52, 0.38, 1.0)
 

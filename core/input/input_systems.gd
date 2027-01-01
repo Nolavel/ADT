@@ -53,13 +53,16 @@ signal perception_debug_toggled()
 signal debug_save_pressed()
 signal debug_load_pressed()
 
-## --- Draw / holster (H5, docs/scope_horizon.md) ---
+## --- Draw / holster & Quick Wheel (Tab) ---
 ## Its own action rather than a side effect of toggle_stance: hanging the
 ## draw off the stance key would mean entering COMBAT auto-draws, and raised
-## fists are already a statement on their own. Relayed unconditionally like
-## every other action here — EquipmentComponent decides whether there is
-## anything to draw.
+## fists are already a statement on their own. Relayed unconditionally with
+## three edges (pressed / held / released, real unscaled seconds) just like
+## interact: player.gd treats a quick tap as instant draw/holster, while
+## QuickWheel opens on hold and commits on release.
 signal draw_holster_pressed()
+signal draw_holster_held(duration: float)
+signal draw_holster_released(duration: float)
 
 ## --- Weapon reload (H6, docs/scope_horizon.md) ---
 ## The action has been bound to R since the input map was written and had no
@@ -68,6 +71,9 @@ signal draw_holster_pressed()
 ## anything is drawn, whether it feeds from a magazine, and whether that
 ## magazine has room.
 signal weapon_reload_pressed()
+
+## --- Votive temple light toggle ([B] / QuickWheel) ---
+signal votive_light_toggled()
 
 ## --- Key hints HUD toggle (H2, docs/scope_horizon.md) ---
 signal key_hints_enabled_changed(enabled: bool)
@@ -125,6 +131,11 @@ const RUN_TRIGGER_TIME: float = 0.5
 
 var _secondary_click_duration: float = 0.0
 var _secondary_click_active: bool = false
+
+## Real-clock hold timer for Tab (draw_holster) so slow-motion while QuickWheel
+## is open never distorts hold duration or release detection.
+var _draw_holster_active: bool = false
+var _draw_holster_start_usec: int = 0
 
 # --- Mouse Look ---
 ## Sensitivity baked in here so consumers get camera-ready deltas.
@@ -213,6 +224,12 @@ var _edge_frames: Dictionary = {}
 ## whole of wiring it up. Wheel actions are not in this list: they arrive as
 ## mouse events and are latched in _handle_mouse_button_event().
 const POLLED_EDGE_ACTIONS: Array[StringName] = [
+	&"sprint",
+	&"move_backward",
+	&"hover_lamps",
+	&"hover_hazards",
+	&"hover_wiper",
+	&"hover_horn",
 	&"jump",
 	&"toggle_view",
 	&"lock_on",
@@ -222,6 +239,8 @@ const POLLED_EDGE_ACTIONS: Array[StringName] = [
 
 
 func _input(event: InputEvent) -> void:
+	if _draw_holster_active and event.is_action_released("draw_holster"):
+		_end_draw_holster()
 	if event is InputEventMouseMotion:
 		if PlayerState.mode != PlayerState.Mode.MENU and not has_ui_overlay():
 			_mouse_look_delta += event.relative * MOUSE_SENSITIVITY
@@ -268,11 +287,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_load"):
 		debug_load_pressed.emit()
 
-	# --- Draw / holster and reload — see their signals' own comments ---
+	# --- Draw / holster & Quick Wheel (Tab): real-clock hold relay ---
 	if event.is_action_pressed("draw_holster"):
-		draw_holster_pressed.emit()
+		_begin_draw_holster()
+	if event.is_action_released("draw_holster"):
+		_end_draw_holster()
 	if event.is_action_pressed("weapon_reload"):
 		weapon_reload_pressed.emit()
+	if event.is_action_pressed("toggle_votive_light"):
+		votive_light_toggled.emit()
 
 	# --- Key hints HUD switch — see key_hints_enabled's own comment ---
 	if event.is_action_pressed("toggle_key_hints"):
@@ -298,6 +321,10 @@ func _handle_mouse_button_event(event: InputEvent) -> void:
 		lodging_hours_increase_pressed.emit()
 	if event.is_action_pressed("lodging_hours_down"):
 		lodging_hours_decrease_pressed.emit()
+
+
+func _process(_delta: float) -> void:
+	_tick_draw_holster()
 
 
 func _physics_process(delta: float) -> void:
@@ -514,6 +541,51 @@ func _tick_secondary_click(delta: float) -> void:
 
 
 ## ============================================
+## DRAW / HOLSTER & QUICK WHEEL (Tab)
+## ============================================
+## Measured in real unscaled wall-clock seconds so slow-motion while the wheel
+## is open never distorts hold duration.
+func _begin_draw_holster() -> void:
+	if _draw_holster_active:
+		return
+	_draw_holster_active = true
+	_draw_holster_start_usec = Time.get_ticks_usec()
+	draw_holster_pressed.emit()
+
+
+func _end_draw_holster() -> void:
+	if not _draw_holster_active:
+		return
+	var duration: float = float(Time.get_ticks_usec() - _draw_holster_start_usec) * 1e-6
+	_draw_holster_active = false
+	_draw_holster_start_usec = 0
+	draw_holster_released.emit(duration)
+
+
+func _tick_draw_holster() -> void:
+	if not _draw_holster_active:
+		return
+	if not Input.is_action_pressed("draw_holster"):
+		_end_draw_holster()
+		return
+	var duration: float = float(Time.get_ticks_usec() - _draw_holster_start_usec) * 1e-6
+	draw_holster_held.emit(duration)
+
+
+## Latches a single shoulder-switch edge programmatically (used by QuickWheel's
+## STANCE -> SHOULDER outer action so camera shoulder flip stays single-sourced).
+func trigger_switch_shoulder() -> void:
+	_latch_edge(&"switch_shoulder")
+
+
+## Held state for classic GTA-style Look Behind ([C]).
+func is_look_behind_pressed() -> bool:
+	if PlayerState.mode == PlayerState.Mode.MENU or has_ui_overlay():
+		return false
+	return Input.is_action_pressed("look_behind")
+
+
+## ============================================
 ## TABS KEY — retired 2026-08-26. The action, its tap/hold timer and the
 ## tabs_key_tapped/tabs_key_held signals are gone: Tab now carries
 ## draw_holster (see input_map.md). Nothing ever subscribed to either
@@ -630,6 +702,18 @@ func is_aim_pressed() -> bool:
 ## --- Stance ---
 func is_stance_toggle_just_pressed() -> bool:
 	return _has_edge(&"toggle_stance")
+
+
+func is_gear_toggle_pressed(action: StringName) -> bool:
+	return _has_edge(action)
+
+
+func is_horn_held() -> bool:
+	return Input.is_action_pressed(&"hover_horn") or _has_edge(&"hover_horn")
+
+
+func is_brake_pressed() -> bool:
+	return Input.is_action_pressed(&"move_backward") or _has_edge(&"move_backward")
 
 
 ## Hover's vertical axis: +1 up (hover_up), -1 down (hover_down).

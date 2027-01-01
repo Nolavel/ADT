@@ -22,6 +22,15 @@ class_name Fares
 @export var meal: int = 3
 @export var meal_high: int = 6
 @export var meal_glare: int = 12
+## Out of a wall in the Manifold: a cup, an hour in a bed, a bath, a quarter of an hour of heat.
+@export var cup: int = 2
+@export var bed_hour: int = 3
+@export var bath: int = 4
+@export var heat: int = 2
+## In a hall of the Glare: at a table, at the counter, in an armchair.
+@export var dinner: int = 18
+@export var cup_glare: int = 8
+@export var quiet_hour: int = 12
 ## A night, however long. What is not there is owed: nobody is turned away.
 @export var bed: int = 10
 
@@ -33,7 +42,6 @@ class_name Fares
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
 
-@export_group("Wages")
-## The driver of a bus gets this for every passenger, of a train for every stop.
-@export var bus_driver: int = 1
-@export var train_driver: int = 2
+@export_group("Other people's wages, in credit")
+## What somebody of the Manifold has on the eye after a shift.
+@export var shift_pay: Vector2i = Vector2i(18, 30)

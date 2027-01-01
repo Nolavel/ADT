@@ -83,6 +83,23 @@ func find_way_back(citizen: Citizen, now: float) -> void:
 		_go_home(citizen, _doors[best])
 
 
+## Into some door that is not round the corner, or else into the nearest.
+func send_home(citizen: Citizen, at_least: float) -> void:
+	var here := citizen.get_position(crowd.get_now())
+	var far: Array[Transform3D] = []
+	for i in _find_near():
+		if _doors[i].origin.distance_to(here) > at_least:
+			far.append(_doors[i])
+	for tries in 4:
+		if far.is_empty():
+			break
+		var door: Transform3D = far.pop_at(crowd.random.randi() % far.size())
+		if not crowd.find_way(here, door * Vector3(0.0, 0.0, OUTSIDE), LONGEST_WAY).is_empty():
+			_go_home(citizen, door)
+			return
+	find_way_back(citizen, crowd.get_now())
+
+
 func is_on_ground() -> bool:
 	return true
 

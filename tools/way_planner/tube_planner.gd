@@ -76,6 +76,7 @@ var _ground: GroundHeight
 var _checker: WayChecker
 var _bore: Array[Transform3D] = []
 var _towers: Array[Rect2] = []
+var _growth := load(TowerGrowth.PATH) as TowerGrowth
 var _query := PhysicsShapeQueryParameters3D.new()
 var _ball := SphereShape3D.new()
 ## The towers near a cell of the map: farther ones do not matter to it.
@@ -193,15 +194,22 @@ func _init(world: Node3D, layout: CityLayout, level: int) -> void:
 
 ## What it measures up there. Over the ground and the ice it is all of it.
 func _add_tower(layout: CityLayout, tower: Dictionary) -> void:
-	const REACHES: float = 30.0
+	## In the Glare from the lowest horseshoe to the line over the highest.
+	var reaches := Vector2(-70.0, 130.0) if _level == 2 else Vector2(-30.0, 30.0)
 	var size: Vector2 = tower["footprint"]
 	var at: Vector3 = tower["position"]
 	if _level > 0:
 		var widest := Vector2.ZERO
 		for part: Dictionary in layout._build_mass_parts(Vector3(size.x, tower["height"], size.y), tower["foundation"]):
 			var half: Vector3 = (part["size"] as Vector3) * 0.5
-			if absf(at.y + (part["pos"] as Vector3).y - _deck) < half.y + REACHES:
+			var up := at.y + (part["pos"] as Vector3).y - _deck
+			if up - half.y < reaches.y and up + half.y > reaches.x:
 				widest = widest.max(Vector2(half.x, half.z) * 2.0)
+		## What has gone on over its old roof.
+		var id: String = tower["id"]
+		var walls := Horseshoe.get_walls(id) if Horseshoe.binds(id) else _growth.walls.get(id, 0.0) as float
+		if walls > _deck + reaches.x and at.y + float(tower["height"]) < _deck + reaches.y:
+			widest = widest.max(size * TowerGrowth.UPPER + Vector2.ONE * TowerGrowth.REACH * 2.0)
 		if widest == Vector2.ZERO:
 			return
 		size = widest
@@ -210,16 +218,16 @@ func _add_tower(layout: CityLayout, tower: Dictionary) -> void:
 
 ## Every few metres of those near this level.
 func _remember_flights() -> void:
-	const NEAR: float = 45.0
+	var near := 150.0 if _level == 2 else 45.0
 	var network := ArteryTraffic.NETWORK
 	for flight in network.flights.size():
 		for second in network.lengths[flight] - 1:
-			if absf(network.points[network.flights[flight] + second].y - _deck) > NEAR + 40.0:
+			if absf(network.points[network.flights[flight] + second].y - _deck) > near + 40.0:
 				continue
 			for part in 20:
 				var at := network.get_point(flight, second + part / 20.0)
 				var cell := Vector3i((at / 8.0).floor())
-				if absf(at.y - _deck) > NEAR:
+				if absf(at.y - _deck) > near:
 					continue
 				if not _flown.has(cell):
 					_flown[cell] = PackedVector3Array()
@@ -730,7 +738,9 @@ func _lead(line: PackedVector3Array, to: Vector3) -> bool:
 	for by in _swing(from, _get_towers_between(from, to), to):
 		var at := Vector2(by.x, by.z)
 		var part := clampf(from.distance_to(Vector3(at.x, from.y, at.y)) / maxf(from.distance_to(to), 1.0), 0.0, 1.0)
-		var place := _settle(Vector3(at.x, maxf(lerpf(from.y, to.y, part), _get_floor(at) + HIGH) + by.y, at.y))
+		## In the Glare the floor itself climbs from one horseshoe to the next.
+		var high := _get_floor(at) + HIGH if _level == 2 else maxf(lerpf(from.y, to.y, part), _get_floor(at) + HIGH)
+		var place := _settle(Vector3(at.x, high + by.y, at.y))
 		if not _is_closed_in(place):
 			line.append_array(_find_way(line[-1], place).slice(1))
 	var last := _find_way(line[-1], to)
@@ -845,6 +855,7 @@ func _find_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 						came[there] = here
 						_push(heap, [sum + Vector3(goal - there).length() + absi(goal.y - there.y) * CLIMBS, there])
 	if not came.has(goal):
+		print("[TubePlanner] gave up after %d cells from %s to %s" % [tried, from.round(), to.round()])
 		return PackedVector3Array()
 	var way := PackedVector3Array([to])
 	var at := goal
@@ -919,13 +930,20 @@ func _is_in_the_bore(point: Vector3, before: float = 4.0) -> bool:
 
 ## What one stands on there: the ground, or over the ice and the clouds the level of the decks.
 func _get_floor(at: Vector2) -> float:
-	return maxf(_ground.at(at), _deck) if _level == 0 else _deck
+	if _level < 2:
+		return maxf(_ground.at(at), _deck) if _level == 0 else _deck
+	## Between two horseshoes it climbs from one to the other.
+	const NEAR_IT: Vector2 = Vector2(150.0, 330.0)
+	var height := _deck
+	for shoe in Horseshoe.SHOES:
+		height = lerpf(height, shoe["level"], smoothstep(NEAR_IT.y, NEAR_IT.x, at.distance_to(shoe["middle"])))
+	return height
 
 
 ## Over the clouds there is none, but no tube goes far below the decks.
 func _get_ground(at: Vector2) -> float:
 	const BELOW: float = 26.0
-	return maxf(_ground.at(at), WorldSystems.SEA_LEVEL) if _level == 0 else _deck - BELOW
+	return maxf(_ground.at(at), WorldSystems.SEA_LEVEL) if _level == 0 else _get_floor(at) - BELOW
 
 
 ## Metres to the nearest tower, as far as that matters.
@@ -1125,6 +1143,9 @@ func _find_wall(top: Vector3) -> Vector3:
 
 func _is_free_below(top: Vector3) -> bool:
 	const ENGINE: float = 1.4
+	for down: float in [2.0, 4.0]:
+		if _is_near(_flown, top + Vector3.DOWN * down, 2.6 + ENGINE):
+			return false
 	for down: float in [4.0, 6.0]:
 		var at := top + Vector3.DOWN * down
 		_ball.radius = ENGINE

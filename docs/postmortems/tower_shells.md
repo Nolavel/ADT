@@ -17,7 +17,7 @@ roof collision and the Manifold clearance fix. The first layout cleared all
 including duplicates across streaming states. Main-wall trim now projects
 at most 18 cm. That alone still left 48 findings. Each mesh reports only its
 first collision, and both the narrower upper wall and technical floors have
-walks. Break the trim at both local elevations in every LOD. Re-run `godot --headless --script res://tools/way_planner/check_ways_cli.gd`
+walks. Break the trim at both local elevations in every LOD. Re-run `godot --script res://tools/way_planner/check_ways_cli.gd`
 after any change in relief, even if the wall colliders stayed put.
 
 | Camera → target in metres | Hour | Draw calls before → after | Primitives before → after |

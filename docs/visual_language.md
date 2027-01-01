@@ -183,6 +183,8 @@ Current events, and the character each pool is written to:
 | `npc_inspects` | Somebody is asked for a ticket |
 | `npc_lets_go` | And has one |
 | `npc_throws_off` | And has none |
+| `npc_fights` | Somebody comes at the one who struck them, or at a mark |
+| `npc_robs` | And has what that one carried |
 | `player_takes` | Brass out of somebody else's pocket |
 | `player_finds_nothing` | An empty pocket |
 | `player_hungry` | The stomach, once, when it has been too long |
@@ -313,10 +315,15 @@ rules:**
     depth parallax, left `BlackRock` title on soft ink wash + single-line Slot 0 status
     (no card), right 6-chamber ink-brass `RevolverMenu` with direct chamber clicks routing
     through the hammer strike recoil + brass flash.
-  - **Inventory & Pockets (`ui/inventory/`):** live-street (no pause freeze) double-wash
-    torn-ink `ON PERSON` sheet right of the hero (`[I]`), shared column grid (`ON BODY` +
-    `PACK AND CREDIT`), brass weight hairline, `EYE` credit + `TOKENS`, and direct click
-    `DRAW` / `HOLSTER`; closes cleanly on `[I]` or `[Esc]` via `InputSystems.register_ui_overlay()`.
+  - **Inventory & Pockets (`ui/inventory/`) — hybrid 3D diegetic (accepted 2026-12-31):**
+    live street, no pause, no 2D table. `[I]` unfurls a curved translucent 3D glass `VOTIVE //
+    IRIS LEDGER` out of the hero's right-temple capsule via an optical fan (digital only: `EYE`,
+    pack load, free pockets, `HEALTH` / `FOOD` / `REST`, stratum), and below it a physical 3D
+    array of the real items (`held_mesh` or the `VendingMachine` miniatures) with hairline brass
+    ticks and only `xN` pips. The focused item lifts forward into a brass corner bracket with ONE
+    3D callout (`[LMB]` `EAT`/`DRINK`/`DRAW`/`HOLSTER`, `[R]`/`[RMB]` physical `DROP`); mouse
+    hover or `WASD`/arrows. Ambient HUD is quieted while open; `0.00 ms` when closed; closes on
+    `[I]` / `[Esc]` via `InputSystems.register_ui_overlay()`.
   - **Strata Map Atlas (`ui/strata_map/`):** centered wide double-wash torn-ink `STRATA ATLAS`
     over the live street (`[M]`, no pause freeze), 3 borderless `BlackRock` stratum tabs
     (`DOGGERLAND · MANIFOLD · GLARE`), clickable `0–4000 m` vertical altitude rail, real
@@ -338,16 +345,28 @@ rules:**
   reticle uses warm paper/brass with subtle dark ink under-stroke (zero cyan); `PlayerHUD`
   fires a dry-brush bristle splatter (`impact_pulse`) + damped recoil on injury; Toss and
   Revolver triggers fire a directional kick + brass burst.
-- **Overlay & input ownership:** live-street overlays (`InventorySheet`, `StrataMapAtlas`,
-  `DeathScreen`) **never** touch `Input.mouse_mode` directly — they register via
-  `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole owner of cursor
-  capture and `[Esc]` routing.
+- **Overlay & input ownership:** live-street overlays (`InventorySheet`, `QuickWheel`,
+  `StrataMapAtlas`, `DeathScreen`) **never** touch `Input.mouse_mode` directly — they
+  register via `InputSystems.register_ui_overlay()` so `InputSystems` stays the sole
+  owner of cursor capture and `[Esc]` routing.
+- **Elastic two-tier quick wheel (`ui/quick_wheel/quick_wheel.gd`):** quick tap `[Tab]`
+  (`< 0.17 s`) keeps instant draw/holster; holding `[Tab]` opens a torn-ink watchmaker
+  radial wheel over `0.25×` slow-mo (real-clock unscaled springs, `1.0` restored on
+  commit/`[Esc]`/death/menu) with a `48`-tick compass dial, elastic fisheye Tier-1
+  expansion (warm aged paper inversion + brass rim + procedural vector icons + live
+  center-hub readout), and Tier-2 outer curved sub-action pills with warm amber-brass
+  halo glow (`DRAW/RELOAD/HOLSTER`, packed `RATIONS`/`DRINKS` eaten directly on release,
+  `HANDS`, `STANCE/SHOULDER`, `IRIS ID`).
+- **Action event feed (`ui/hud/event_feed/event_feed.gd`):** up to `3` quiet bottom-left
+  torn-ink strips (`hud_ink_blot.gdshader`, `3 px` brass/brick accent bar, `2.65 s` hold)
+  driven purely by `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals
+  (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent
   GPU hologram (`vfx/shaders/votive_screen.gdshader` + 16-channel `votive_atlas.png`)
   using shared materials + `instance uniform`s (`0` `SubViewport`s); ~54% crowd living
-  rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]` opens, instant
+  rhythm, player screen collapsed at rest and deployed when `[I]`/`[M]`/`[Tab]` wheel opens, instant
   crimson Slot 15 3-flash countdown on `TRANSMITTING`.
 - **Diegetic vending & world shelves (`world/ways/vending_machine.gd`):** never open a
   duplicate menu listing items already visible inside a physical showcase. Turning the

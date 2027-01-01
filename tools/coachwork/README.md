@@ -182,18 +182,144 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-21 two-seat coupe
+## pipilazio ordinata PO-26 in Godot
+
+**Open `res://tools/ordinata/ordinata_preview.tscn` and press F6** in Godot 4.8.
+You start on the connecting walk at the Belt 14 berth. Walk around with the normal
+on-foot controls. Stand beside a door to raise it and unfold its tread. At the
+open left door hold F. Let the yoke extend and the doors close. Hold Space to
+lift clear of the deck before flying away. W adds thrust, S brakes then reverses,
+A and D steer. Mouse looks around, V switches between chase and cockpit and
+holding C looks behind in chase view. Release Space to hold altitude. The blue
+instrument shows km/h, horizon and metres above the world datum. The amber
+instrument shows nozzle direction and pan travel. Stop over a clear deck, descend with
+Ctrl, wait for the pan and hold F to get out. Leave room on the left.
+F8 stops the scene. F5 runs the usual game with Blackrock.
+
+Once both leaves are shut, use the five pilot commands in `input_map.md`.
+The lock and HOLD show captured horizontal km/h. The same number lights up
+between the duct indicators. In forward flight at least 1 m/s, tap Shift even
+with W held. Release W, press it again to pass, then release to coast back.
+Shift, S, a collision, touchdown or loss of control drops the target.
+
+J turns the selector below the horizon through AUTO, LOW, HI and OFF.
+AUTO+ means the low beam is active. The car checks city lights, fog and
+overhead cover four times a second. One spotlight covers the two lamps.
+N flashes the front lower lamps and the ends of the rear ribbon together.
+The centre still shows braking with hazards or blackout selected.
+U cycles AUTO, INT, RUN and OFF. Dense stratum mist wets the windscreen.
+The automatic wiper responds to that film. The linked blade finishes its
+return stroke when turned off. There is no rain simulation in this test.
+Y holds the two-diaphragm horn. The city mixes it at the nose of the vehicle.
+
+The preview inherits the real world, finds the pad in WayMap, puts the origin
+300 mm above the deck and starts the normal player facing the nose. It substitutes
+a save system that refuses reads and writes to game slots. Only this scene loads
+the coupe. One guarded pan retracts 304 mm in 0.54 s. Its linked blades
+keep their length. One pin slides along each slot. The lid and four overlapping
+shields nest up against the belly. The four 240 × 468 mm rubber patches on the pan
+are the only contacts. The motors carry no load. All sixteen corners must be level
+within a common 2 mm band, with the deployment volume clear of obstacles. The car
+holds its position while the mechanism moves. Releasing lift mid-stroke over a
+clear deck returns the pan to the ground. There is no independent suspension.
+A local depth-tested shadow and lamp spill fade with retraction.
+
+HoverDrive still moves the car. The rig uses the measured change in world velocity,
+a speed-dependent drag term and a lift bias. It removes the body bank once and
+damps the response. A longitudinal push aims exhaust aft. Braking reverses it.
+The lateral load is common to both pairs. Turn rate and angular acceleration
+bias the pairs in opposite directions. The exhaust roots follow all four rims.
+A short volume under each outlet follows rotor load while hovering. Four
+world-space strips join these outlets at speed, including during a slide.
+The visual rig does not feed forces back into HoverDrive.
+
+The exit needs a floor and capsule room all the way across the left tread.
+
+The hull and engine collision shapes are approximate. The moving leaves and
+treads are visual. Only the pilot can board. The city supplies Sitting and
+SitPose with hand targets on the moving yoke. The custom PO-22 pilot take,
+pack test and iris sequence stay in Blender. No taxi charge in this scene.
+
+From the project root, after import, run the check with or without images.
+
+```sh
+godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent
+OUT="$PWD/../PO26" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
+```
+
+Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
+at spawn and on each side, one open leaf at a time, travel and stowage, three
+glass surfaces, level ducts, pan contacts, impeller pivots and the save replacement.
+The first command also tests a short ledge, a blocked bay, pilot boarding, mid-stroke
+pins and shields, cancelled lift, takeoff, landing, a blocked step, exit timing and
+the nozzle axes in acceleration, braking and both turns. It also checks lighting
+under a test roof, manual modes, hazard phase, horn tap, wiper parking, four jets,
+speed capture, brake release and contact with a temporary wall. The second command needs a display.
+Use a fresh output directory
+for each revision. Player uses the game camera. Front, Rear, Side, Roof, Nose,
+Quarter, Right, FenderL, FenderR, Gear, Profile, Open and Entry use fixed cameras relative
+to the vehicle. Noon, Dusk and Tail revisit the front and rear with
+the city's lighting override. Compare the roof above both hinges, the hood
+reflections across the headlights, the window into the rear haunch, the intake lip,
+deck slots and tail stripe. Traffic, lighting and film grain can change between runs.
+Review these views by eye. The script does not judge image quality.
+
+### Rebuild the GLB
+
+Use the PO-22 build below through `flight.py` to create the input. Run Blender 4.3.2
+in background mode. The exporter works on a disposable scene and never saves the study.
+
+```sh
+blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/ordinata.py
+blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordinata_export.py
+godot --headless --import
+```
+
+The export has 108,684 triangles in 37 pieces before engine LODs. The two live
+instrument faces are separate runtime quads. The export groups fixed parts,
+keeps moving pivots and transfers the original panel normals. Vertex RGB
+carries the swatch. Alpha stores a finish code for the shared body shader.
+Inserts, bolsters, grips, worn metal, switches and rubber have separate responses.
+Local coordinates keep grain and weave attached to each moving piece.
+The inner links and intermediate guards drop from view beyond 38 m.
+The windscreen and backlight share one surface and each leaf has its own glass.
+Sort the inward faces before the outward faces on all three. Sorting by object
+centre alone can lay two dark bars over the windscreen where the camera sees
+through the backlight. Check Nose, Front, Rear and the underside of the lifted leaf.
+The sky and low deck reflection follow the view and city light level. The liner,
+webs and pipes get a grazing return, the cabin gets cool window fill and warm
+instrument spill. These are local material approximations. No extra lights or
+per-car reflection capture are required.
+
+The Blender check reads the exported buffers. It measures from source vertices
+to the reduced painted or glazed surface in the closed pose and samples both
+hinge beds at 2 mm intervals. The front wing check compares painted vertices
+by both apertures to interpolated normals from the uncut skin, with a one-degree
+limit. Keep the actual return walls distinct. This catches a lost curve or a bracket showing
+through the roof before import. It does not cover all triangle interiors, engine LODs,
+or fit against reference photos. Inspect the roof and front intakes again in F6.
+The cassette check samples 33 positions against the shell, cabin and folded
+treads, and checks the nested guards and links. It exempts the bearing pins
+at their guides and the shared axle between crossing links. These are discrete
+checks. They do not certify continuous clearance or structural strength.
+The duct test samples 18 cant angles and nine pitch angles per assembly
+against the fixed coach. In the fork's rotating frame it checks the carrier
+arms, excluding the two journal zones. Thin hoops retain a circular centreline
+during export. Check the intermediate angles as well as the end stops.
+
+## pipilazio ordinata PO-22 two-seat coupe
 
 Build the parked take with Blender 4.3.2 from the project root. Use an output
 directory outside Godot's import tree. The first two commands create the same
 `Press.blend` as PO-20 and can be skipped if you already have it.
 
 ```sh
-export OUT="$PWD/../PO21"
+export OUT="$PWD/../PO22"
 VIEWS="" blender -b --python-exit-code 1 -P tools/coachwork/form.py
 blender -b "$OUT/PO16.blend" --python-exit-code 1 -P tools/coachwork/apertures.py
 DRIVER=1 blender -b "$OUT/Press.blend" --python-exit-code 1 -P tools/coachwork/flight.py
-blender -b "$OUT/PO21.blend" --python-exit-code 1 -P tools/coachwork/check_driver.py
+godot --headless --script "$PWD/tools/coachwork/dock_probe.gd"
+blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_driver.py
 ```
 
 `driver_skin.py` reads the current `man_hood` near mesh, UVs, skin weights,
@@ -208,35 +334,72 @@ from `docs/CREDITS.md`. No external resources are needed for playback.
 `Reference holdall` hierarchy to inspect the lining, tie-downs and scuff strips.
 The four wheelhouses gain fixed ribs, guards and paired return lines. The lift
 units stay at the parked angle. The heavier tread spars fold below the recessed
-floor. For this flat-dock trial the parked origin is 300 mm above the deck,
+floor. For this parked trial the parked origin is 300 mm above the deck,
 120 mm below the Blackrock ride height. The car is stationary during the take.
 Hide a `Trunnion` hierarchy to inspect its fixed liner. The guards follow the
 bore, 34 mm below the bearing axis. The bay check encloses the duct and fork
 in a sphere about the trunnion, measures its distance to the fixed trim and
 rejects trim that intersects the body shell.
 
-`driver_pose.py` solves limbs at their bind lengths against ankle and hand targets.
-`boarding.py` bakes the pose and retimes the left leaf, pawl and step. The right
-door stays shut. At 24 fps, check the reader at frame 8, step at 61, right leg in at
-83, seat at 123 and grip from 142 to 284. The yoke retracts 179 mm for knee room.
-Watch roll and pitch at 199 and 218. The inside release at 241 requires no scan.
-The leaf clears at 276. The driver steps down, turns away and is clear at 425.
-Use the Bench, Hands and Inboard cameras or scrub the armature action.
+The front trunnions sit 16 mm farther out on each side. The minimum distance
+from the rotating envelope to the fixed bay trim is 20.00 mm in front and
+39.42 mm at the rear. This bound covers rotation about the modelled axes.
+It does not measure structural deflection or the clearances inside a bearing.
 
-`check_driver.py` evaluates all 425 integer frames. It tests the clothed mesh
-against rigid assemblies, records soft seat contact and separates hand contact
-with the yoke and footwear contact with supports. It checks the gaze trial, door
-angles, stationary waiting capsule, step sweep, boot height over the threshold,
-wrist attachment and sampled views of the main display and left gauges. Distances
-are sampled from skinned vertices. They are specific to this outfit and pose.
-The clearance buck in the older PO-20 checks uses a different measurement.
+`driver_pose.py` solves the limbs at bind length. `boarding.py` bakes a 24 fps
+take with the left leaf, step, catch, sliding handrail and retracting yoke.
+Use the Transfer, Support, Grip detail and Inboard cameras to inspect the motion.
 
-This is a Blender motion study. No runtime swap, payment change, flight model,
-cloth simulation or finger pressure simulation. Before wiring it to HoverCar,
-test an actual dock and both exits, including blocked routes, a passenger and
-different equipment. Keep the door open until the moving body clears it.
-Resolve a free landing point outside the door sweep. Never copy Blackrock's
-1.55 m exit distance. Keep the existing driver transaction and seat ownership.
+| Frame | Contact to inspect |
+|---|---|
+| 8, 42 | Eye read, then clear door |
+| 47–61 | Right heel lifts, weight moves to the left boot and hand |
+| 61–98 | Wrist stays on the deployed rail as the right knee clears the sill |
+| 123 | Cushion takes the load |
+| 142–284 | Both hands follow the grips through roll and pitch at 199 and 218 |
+| 241, 276 | Inside release without a scan, then clear door |
+| 331–368 | Left hand steadies the driver while the right boot returns to the pier |
+| 425 | Driver outside the leaf sweep, catch closed |
+
+`check_driver.py` tests the reopened skin on all 425 integer frames. A wrist
+target alone cannot catch fingertips inside the handle. All palm and finger
+triangles count against the rail and yoke, including during grasp and release.
+The six contact transitions also get 342 intermediate poses at 96 Hz.
+Only seat padding, sole supports and the two soft pouch interfaces have contact
+exceptions. A rigid 320 × 140 × 400 mm pack behind the upper chest strikes the
+backrest and pan. It is a negative control. The take shows the front pouch
+throughout. There is no simulated stowing action, pressure or cloth dynamics.
+
+### Replaying the pier tests
+
+Use a warmed Godot 4.8 project and run `dock_probe.gd` before the Blender
+check. Inspect the log for errors and the three stop names. The probe exports
+nearby static FLOOR and WALL shapes in the local berth frame to
+`$OUT/landings.json`. Without this file only the coupe tests run.
+
+The car faces back along the route so the left door opens onto the pier. Use
+the 4.40 m bus centreline, with the coupe origin 300 mm above the ray hit.
+The stage depicts the edge of Dry Dock. The same take is tested against each
+captured berth. The first slot at Maruyama South also brings a post into the
+test. Open Bay's floor sits 10 mm below its nominal stop origin.
+
+| Local fixture | Slot along dock (m) | Measured world floor (m) |
+|---|---:|---:|
+| B1 Dry Dock 7 | +0.95 | 113.165 |
+| B2 Open Bay 3 | +0.95 | 82.490 |
+| B3 Maruyama South 3 | −3.70 | 1547.500 |
+
+`landing.py` checks the motion against each berth with the gate collider disabled
+and casts down from every sole vertex within 12 mm of the deck. On the two
+raised docks a replay with the closed barrier must detect interference on
+entry and exit. Results apply to this alignment, outfit and left-side take.
+These are bus berths. The probe grants no access to them in gameplay.
+
+Before integration, test a passenger, moving obstacles, variable parking
+transforms and a way to stow a pack in the luggage well. The runtime needs a
+free landing outside the sweep and must hold the door while the player is in
+the aperture. Keep Blackrock's seat ownership, payment and exit distances
+separate. No changes to the live vehicle, player or transit logic.
 
 ## pipilazio ordinata PO-20 coupe study (archived 2+2 layout)
 

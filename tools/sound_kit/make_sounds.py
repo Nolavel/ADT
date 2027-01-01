@@ -326,6 +326,15 @@ def make_boiler() -> np.ndarray:
     return held(0.8 * unit(drum) + 0.55 * fire + 0.5 * unit(scatter(seconds, knocks, 6, 422, 9.0, (0.45, 0.75))), 5.0)
 
 
+def make_fire() -> np.ndarray:
+    """A fire in a barrel: it breathes in at the holes, and what is damp in it goes off."""
+    seconds = 16.0
+    draught = noise(seconds, [(40, -8), (110, 0), (300, -6), (900, -18), (3000, -34)], 433) * swell(seconds, [5, 9, 21], 3.0, 434)
+    small = [shape_once(burst(0.018 + 0.006 * i, 0.0006, [(500, -14), (1800, 0), (5000, -3), (11000, -12)], 435 + i), [(300, -20), (2000, 0), (9000, -6)]) for i in range(8)]
+    big = [burst(0.07 + 0.02 * i, 0.001, [(200, -8), (700, 0), (2600, -4), (8000, -16)], 445 + i) for i in range(4)]
+    return held(0.55 * unit(draught) + 0.55 * unit(scatter(seconds, small, 120, 450, 12.0, (0.7, 1.4))) + 0.55 * unit(scatter(seconds, big, 15, 451, 9.0, (0.7, 1.3))), 5.0)
+
+
 def make_steam() -> np.ndarray:
     """A valve that leaks all the time and lets go three times a round."""
     seconds = 19.0
@@ -607,7 +616,26 @@ def record(pack: str, name: str, curve: Curve = [(40, 0), (16000, 0)], speed: fl
     return shape_once(stretch(trim(take(pack, name)), speed), curve)
 
 
+def make_horn() -> np.ndarray:
+    """Two driven diaphragms. Integer cycles of the reeds and their slow flutter."""
+    t = np.arange(count(2.0)) / SR
+    out = np.zeros_like(t)
+    for f, flutter in [(172.5, 6.5), (216.0, 8.0)]:
+        phase = 2 * np.pi * f * t + 0.067 * np.sin(2 * np.pi * flutter * t)
+        reed = np.tanh(2.7 * np.sin(phase) + 0.65 * np.sin(2 * phase + 0.4))
+        out += reed + 0.62 * np.sin(phase * 2) + 0.26 * np.sin(phase * 4 + 0.57)
+    return shape(out, [(60, -30), (156, -4), (380, 1), (860, 0), (1550, -6), (3700, -24), (10000, -50)])
+
+
+def make_horn_release() -> np.ndarray:
+    t = np.arange(count(0.32)) / SR
+    clack = burst(0.32, 0.002, [(90, -32), (580, -4), (1620, 1), (4600, -16), (12000, -39)], 261, 65)
+    ring = sum(np.sin(2 * np.pi * (f - 16 * t) * t) for f in (341, 427, 851, 1304))
+    return clack * 0.55 + ring * np.exp(-21 * t) * (1 - np.exp(-700 * t))
+
+
 LOOPS = {
+    "ride/horn": make_horn,
     "ride/car": make_car, "ride/bus": make_bus, "ride/metro": make_metro, "ride/drone": make_drone,
     "ride/wail": make_wail,
     "ride/artery": make_artery, "inside/metro": make_inside_metro, "inside/bus": make_inside_bus,
@@ -615,11 +643,12 @@ LOOPS = {
     "people/stall": make_stall, "city/station": make_station, "city/pump": make_pump, "city/vent": make_vent, "city/low": make_bed_low,
     "city/mid": make_bed_mid, "city/high": make_bed_high, "city/wind": make_wind,
     "place/stream": make_stream, "place/river": make_river, "place/fall": make_waterfall, "place/pool": make_pool,
-    "place/boiler": make_boiler, "place/steam": make_steam, "place/drip": make_drip, "place/nets": make_nets,
+    "place/boiler": make_boiler, "place/fire": make_fire, "place/steam": make_steam, "place/drip": make_drip, "place/nets": make_nets,
     "place/gates": make_gates, "place/slit": make_slit, "place/glasshouse": make_glasshouse, "place/canvas": make_canvas,
     "place/neon": make_neon, "place/rest": make_rest, "place/teahouse": make_teahouse,
 }
 ONCE = {
+    "ride/horn_release": make_horn_release,
     **{"city/ice_%d" % i: (lambda i=i: make_ice(i)) for i in range(6)},
     **{"city/steel_%d" % i: (lambda i=i: make_steel(i)) for i in range(5)},
     **{"city/siren_%d" % i: (lambda i=i: make_siren(i)) for i in range(2)},

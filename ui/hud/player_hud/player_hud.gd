@@ -100,6 +100,7 @@ func _exit_tree() -> void:
 func _apply_typography() -> void:
 	UiTheme.apply_label_style(_weapon_flash, UiTheme.font_display(), 15, BRASS)
 	UiTheme.apply_label_style(_hover_speed, UiTheme.font_numeral(), 28, BONE)
+	_hover_trim.draw.connect(_draw_hold_lock)
 	UiTheme.apply_label_style(_hover_trim, UiTheme.font_mono(), 13, BRASS)
 	UiTheme.apply_label_style(_hover_meta, UiTheme.font_mono(), 12, Color(BONE.r, BONE.g, BONE.b, 0.72))
 
@@ -299,14 +300,20 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 	if persp != null:
 		persp.set_shader_parameter(&"alpha", _current_ads_alpha)
 
-	if GameSettings.hud_mode == GameSettings.HudMode.CORNER or _player == null:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	# The outside anchor falls behind the eye in a low cockpit. Keeping its
+	# last screen position would cover the landing indicators after a V cut.
+	var cockpit := in_hover and cam != null and cam.has_method(&"in_fitted_cockpit") \
+			and bool(cam.call(&"in_fitted_cockpit"))
+	if cockpit or GameSettings.hud_mode == GameSettings.HudMode.CORNER or _player == null:
+		if cockpit:
+			_card_pos_initialized = false
 		_display.position = margin + _impact_jolt
 		if persp != null:
 			persp.set_shader_parameter(&"rot_y_deg", 0.0)
 			persp.set_shader_parameter(&"rot_x_deg", 0.0)
 		return
 
-	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		_display.position = margin + _impact_jolt
 		return
@@ -315,8 +322,10 @@ func _update_perspective_placement(delta: float, in_hover: bool) -> void:
 	var place_on_left: bool = true
 	if in_hover and is_instance_valid(PlayerState.current_hover):
 		var hover_node: Node3D = PlayerState.current_hover
-		anchor_world = hover_node.global_position + Vector3.UP * 1.1 + cam.global_basis.x * 1.9
-		place_on_left = false
+		# The expanded pilot controls occupy the right margin in chase view.
+		place_on_left = InputSystems.key_hints_enabled and hover_node.has_method(&"get_pilot_hints")
+		var lateral := -1.9 if place_on_left else 1.9
+		anchor_world = hover_node.global_position + Vector3.UP * 1.1 + cam.global_basis.x * lateral
 	else:
 		var shoulder_right: bool = _is_camera_shoulder_right(cam)
 		place_on_left = shoulder_right
@@ -362,12 +371,31 @@ func _update_hover_telemetry() -> void:
 	var hover := PlayerState.current_hover as HoverBase
 	if hover == null:
 		return
-	var kmh: int = roundi(hover.velocity.length() * 3.6)
+	var kmh: int = roundi(hover.indicated_speed() * 3.6)
 	var alt: int = roundi(hover.global_position.y)
 	var trim_y: int = roundi(hover.velocity.y)
 	_hover_speed.text = "%d" % kmh
-	_hover_trim.text = "KM/H  %+d" % trim_y
-	_hover_meta.text = "ALT %+dm" % alt
+	var trim := "KM/H  %+d" % trim_y
+	if hover.cruise_speed > 0.0:
+		trim += "     HOLD %d" % roundi(hover.cruise_speed * 3.6)
+	_hover_trim.text = trim
+	var meta := "ALT %+dm" % alt
+	if not hover.equipment_readout.is_empty():
+		meta += "   " + hover.equipment_readout
+	_hover_meta.text = meta
+
+
+func _draw_hold_lock() -> void:
+	var text := _hover_trim.text
+	var marker := text.find("HOLD")
+	if marker < 0:
+		return
+	var size := _hover_trim.get_theme_font_size(&"font_size")
+	var font := _hover_trim.get_theme_font(&"font")
+	var offset := font.get_string_size(text.left(marker), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var centre := Vector2(offset - 10.0, _hover_trim.size.y * 0.5)
+	_hover_trim.draw_arc(centre - Vector2(0, 1), 3.0, PI, TAU, 12, BRASS, 1.5, true)
+	_hover_trim.draw_rect(Rect2(centre - Vector2(4, 1), Vector2(8, 6)), BRASS)
 
 
 func _is_camera_shoulder_right(cam: Camera3D) -> bool:

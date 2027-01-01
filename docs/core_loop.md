@@ -76,6 +76,10 @@ The narrow verb set is a property of the character, not a poverty of design.
 Sid is street-level, bottom rung; violence and improvised force are his
 entire language. Widening that list means rewriting the character.
 
+**He is not in the city legally, and he has no honest income** (Stan, 2027-01-01). The one thing he is good
+for here is hurting people. Never give him a job, a wage or a shift: every way to money that the game adds
+goes through somebody it is taken from.
+
 ---
 
 ## 2. The core statement
@@ -187,11 +191,11 @@ It is written down here so it does not get flattened by accident.
 
 | Stage | Built | Missing |
 |---|---|---|
-| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens (`docs/architecture/money.md`) | Food one carries, another place to sleep |
+| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Food one carries, another place to sleep |
 | MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro, lifts, a bus and cars one walks into, sits in and drives, with other people in them; world streaming; day and night; a price for every ride | — |
 | OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
-| ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit; the pocket of whoever is down; the carbine | Forced entry |
+| ACT | Punch in COMBAT, aimed by the camera; `HealthComponent` shared by player and NPC: condition bands, bleeding and fracture as flags, drain on game-clock minutes, `died()`; terminal DOWN phase on NPCs at zero; pick up and carry; inventory with stacks and a weight limit; the pocket of whoever is down; the carbine; people who hit back (`NPC_REACTIONS.md` §4b) | Forced entry |
 | WHAT BECAME KNOWN | `IncidentRegistry` with stable actor ids instead of node references; drone goes ALERT on a fact within radius, OBSERVE a rung below, addressed spotlight | Witnesses — NPCs report nothing; cameras; a durable wanted record |
 | ADAPT | Sleep in `LodgingRoom`: advance the clock → notify `LodgingSystem` → write the save | Nothing to recalculate against: ALERT expires on a timer, consequences do not accumulate |
 

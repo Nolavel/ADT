@@ -80,6 +80,10 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
+	ShopCounters,                # ← which shop fronts of the Manifold sell something; before the signs that name them
+	NeonSigns,                   # ← what the walls of the Manifold say, and to whom; four MultiMeshes
+	RoofSmoke,                   # ← what the towers below the smog burn, one MultiMesh
+	BreathSystem,                # ← in the cold one sees everybody breathe, one MultiMesh
 	BrpdRadio,                   # ← what the police know, on the air as it happens
 	SoundscapeSystem,            # ← what all of the above sounds like from here; after them, it asks them
 ]
@@ -101,13 +105,16 @@ var WORLD_UI_SCENES: Array[PackedScene] = [
 	## before every widget below it — its SCREEN_TEXTURE holds the 3D world and
 	## nothing else, and the HUD stays crisp on top of the grain.
 	preload("res://vfx/grain_effect/grain_effect.tscn"),
+	preload("res://ui/hud/damage_vignette/damage_vignette.tscn"),
 	#preload("res://ui/debug/stream_debug_panel.tscn"),
 	preload("res://ui/debug/perception_debug_panel.tscn"),
 	preload("res://ui/hud/aim_reticle/aim_reticle.tscn"),
 	preload("res://ui/hud/player_hud/player_hud.tscn"),
 	preload("res://ui/inventory/inventory_sheet.tscn"),
+	preload("res://ui/quick_wheel/quick_wheel.tscn"),
 	preload("res://ui/strata_map/strata_map_atlas.tscn"),
 	preload("res://ui/hud/subtitles/subtitles.tscn"),
+	preload("res://ui/hud/event_feed/event_feed.tscn"),
 	preload("res://ui/hud/autosave_seal/autosave_seal.tscn"),
 	preload("res://ui/death_screen/death_screen.tscn"),
 ]
@@ -128,6 +135,10 @@ var _systems: Array[Node] = []
 
 
 func _ready() -> void:
+	if Arrival.is_wanted(get_tree()):
+		add_child(Arrival.new())
+		## It has to be on the screen before the systems take the main thread for themselves.
+		await get_tree().process_frame
 	await get_tree().process_frame
 	_init_world()
 
@@ -208,7 +219,7 @@ func _init_world() -> void:
 	# initialize() — то есть ДО первого тика физики после спавна игрока.
 	StreamingSystems.initialize(stream_container, player)
 
-	print("[World] ✅ Initialized")
+	print("[World] ✅ Initialized %.1f s after the start" % (Time.get_ticks_msec() / 1000.0))
 
 
 func _load_world_data() -> WorldData:

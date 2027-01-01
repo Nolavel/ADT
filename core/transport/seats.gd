@@ -25,10 +25,16 @@ var other_side: Vector3 = Vector3.INF
 var reach: float = 0.75
 ## Nobody gets up while whatever drives them says so: too fast, or in the air.
 var is_locked: bool = false
+## What the prompt says before one of them. Empty: a seat like any other.
+var caption: String = ""
 ## People lean with the seat: in a car, not on a bench.
 var leans: bool = false
 ## The view from outside for whoever has the controls: how far behind and above.
 var outside: Vector2 = Vector2(9.0, 2.2)
+## Positive for a driver who starts outside, with this vertical FOV in degrees.
+var chase_fov: float = 0.0
+## Local eye point in a fitted cockpit. Ordinary seats keep the level camera.
+var cockpit_eyes: Vector3 = Vector3.INF
 ## 0 to 1 of what it can do, for the view.
 var pace: float = 0.0
 ## Where whoever drives has their hands, left and right, from the seat. Empty on a bench.
@@ -72,6 +78,11 @@ func get_place(place: int) -> Transform3D:
 func get_front(place: int) -> Vector3:
 	var at := places[place]
 	return global_transform * (at * beside - Vector3.UP * height)
+
+
+## A powered exit can hold the occupant here and call stand() once the path opens.
+func prepare_to_leave() -> bool:
+	return true
 
 
 ## Where to get up to: beside the seat, or on its other side when a wall is there.

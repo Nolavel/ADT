@@ -34,7 +34,9 @@ camera 2 mm against the walls at any frame rate.
   sits where, `has_controls` for a driver's seat. `taken` and `left` tell whoever cares.
 - `Sitting.of(body).sit(seats, place)` / `.stand()` is the only way onto a seat and off
   it, for the player and for people. It keeps the body on the seat every tick. The body
-  implements `set_seated(bool)` and keeps still.
+  implements `set_seated(bool)` and keeps still. Once unlocked, `Seats.prepare_to_leave()`
+  accepts a stand request immediately by default. The coupe raises the door and levels
+  the step first, then calls `stand()` again if the path is still clear.
 - The movements (sitting down, sitting, driving, getting up) are clips; `SitPose` fits them to
   the seat there is: hips to its height, feet to the floor, hands to `Seats.hands`. A wheel or a yoke
   gives them by `Seats.hold_wheel()` and takes the hands round with it.
@@ -213,8 +215,24 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   over and under the decks, M1 runs 9.5 m above. The Manifold `Y 1547.5`, at the bridges of the
   shafts: a ring
   through the core, a square beside every station of M3, bus B3 from one to the other. The Glare
-  `Y 2697.5`, clear of the second clouds: a crown round Maruyama, a terrace at the head of every
+  `Y 2697.5`, clear of the second clouds: a horseshoe round Maruyama, a terrace at the head of every
   shaft, and no bus. Above the clouds engines carry the decks.
+- **The forest** (`TowerGrowth`, `data/city/growth.tres`) says which towers go on over their old roof, how high and in what shape. `TowerShell` builds that
+  (`GrowthShape`) into the one mesh and the one body of a tower; `CityLayout` and `gbx_size` know nothing of it, `beacon_offset` and the meta `grown` do.
+  **Plan it last**, after decks, tubes and arteries: `godot --headless --script res://tools/way_planner/plan_growth_cli.gd` (half a minute). It keeps off
+  everything they have laid, out of what a horseshoe embraces and off the head of Maruyama. The rounds of the BRPD are not in it: they
+  keep farther out than 960 m in the Glare.
+- **A horseshoe** (`Horseshoe`, `docs/glare_plan.md`) binds towers of the Glare that stand on an arc. There are five (`Horseshoe.SHOES`): the crown
+  round Maruyama and four arcs. `DeckPlanner._add_horseshoe()` leads its way along their inner walls and leaves the widest gap open, there one flies in; round
+  a bound tower the walk is 9 m wide. A deck of the Glare that is 16 m wide or more has a hull (`HullBuilder`): two keels with windows, a strip
+  of glass between them, seats, a point beyond either end. **Another one is an entry in `SHOES`, a line
+  in `WayMap.WAYS` and a stop in `TubeLines`; then plan decks, growth, the tubes of the Glare (`-- 2`) and growth again.** Each hangs at its own
+  height: put a new one into `WorldSystems.HANGING_DECKS`, or nobody finds their way there. The navmesh is baked for one of these heights at a time. An entry with `is_ring` is
+  closed. What stands on them is planned with the decks (`DeckPlanner._plan_dress()`) into `data/ways/horseshoes.tres` and put up by `HorseshoeBuilder`; `ShopCrowd`
+  sends people to its halls and balconies.
+- **Bound towers wear the dress of the Glare** (`world/city_lights/tower_shell.gd`): piers, terraces, small towers on the corners, steps and
+  a mast over the old roof (`SHOES` says how high the walls go; whoever ended below the deck gets plain walls up to it, `TowerGrowth.Shape.BOUND`). It is part of the one mesh a tower has, and keeps off the mouths
+  hovers come out of (`MOUTHS`: look at them again after the arteries have been planned anew).
 - **How one gets up**: the shaft at Maruyama stops at all three, the shafts at the
   fingers come up beside M3 and at the terraces. Or by car.
 - **`WayLine`** is a line people walk, as data. `Kind.PATH`: nothing is built, the ground is as it
@@ -274,10 +292,15 @@ flight from every other, but for SOUTH, which has the ring and its finger to its
   there and at everything solid. It follows every flight on the arteries, and finds a deck nothing leads to and a railing across a
   passage. In a quarter one gets to every yard and every roof, and whoever is meant to stand somewhere
   has a floor there. CI runs it. Asking the physics alone is not enough: an arch may be a mesh people walk
-  through.
+  through. **Never with `--headless`**: the dummy driver forgets where the copies in a MultiMesh are, and the check
+  passed over all of them until 2026-12-31. It stops with an error now.
+- **The walls of the Manifold** (`NeonSigns`, `docs/manifold_plan.md`) are hung when the towers stand, from the seed of each tower: signs and
+  boards in three MultiMeshes, their glow in a fourth, shop fronts and growth (`WallGrowth`) by cell. A colour is a trade (`NeonSigns.Trade`), the
+  words are drawn by `tools/sign_kit/make_signs.py` in the same order. Boards near the player show their need (`NeedsComponent`) or the change
+  of the shift. All of it is picture without a body, flat enough at eye level to walk along. Nothing hangs before a door or a mouth of the lanes.
 - **`WaySystem`** builds it (`WayBuilder`, `DeckBuilder`, `QuarterBuilder`): a mesh and a shape for every 240 m, the
   railings as MultiMeshes that are drawn up close. By night the edges glow
-  (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights to the
+  (`edge_light.gdshader`), and from afar that line is the city. `LampLights` lends 20 lights (`WaySystem.add_light()` for whoever else shines on a deck, in a colour of its own) to the
   nearest of 1860 lamps. Those of a quarter burn by day as well: the sun does not get there.
 - `WaySystem` stands before everyone who asks `GroundHeight` for anything, because
   `GroundGrading` cuts the terrain in its `_ready()`, and `GroundPicture` shows that grid.
@@ -340,9 +363,34 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
 ## Flying by hand
 
 - **`HoverDrive`** flies a `CharacterBody3D`, the bus and `HoverCar` alike. Near a floor it hangs a
-  hand over it and is steered like something that rolls. Climbing (Space, C to sink) takes it off,
+  hand over it and is steered like something that rolls. Climbing (Space, Ctrl to sink) takes it off,
   and it keeps the height it was left at. Over the edge of a deck it flies, it does not fall.
-- **Boardable vehicle art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
+- **`HoverCar` has weight in the air, the bus has not** (`air_grip`, `air_turn_slow`, `air_turn_ease`,
+  `brake_turn`, `bank_at` of `HoverDrive`; off by default). The nose goes round first and the body slides
+  after it, some 18 degrees at 50 m/s. It turns quicker when slow and quicker still on the brakes, and
+  leans by the bend it is in, to 45 degrees. 17 m/s² forward, 30 on the brakes: 0 to 50 m/s in 2.9 s, back
+  in 1.6 s and 41 m, 90 degrees at 50 m/s in 1.3 s. Near a floor nothing of this holds, it rolls as before.
+- **The view from outside takes part**: it falls back by a quarter at full pace, comes round after the
+  car and leans by a quarter of its lean; from the seat by a little under half
+  (`SeatedCameraComponent.leans_with`).
+- **`HoverTrail`** is the light behind its two engines from 14 m/s on. It lies where they were, so it shows
+  the slide. One for the car somebody flies, made the first time they do.
+- **Ordinata** uses the same drive in `tools/ordinata/ordinata_preview.tscn` only.
+  Hold F at the raised left door. The yoke follows steering and climb. A stopped vehicle
+  checks the space beneath the belly and probes the four corners of each rubber
+  pad before lowering a single rigid pan. The drive waits until the pan has folded.
+  Three floor and capsule checks protect the path from the step to the exit.
+  The coupe reads velocity change and turn rate after HoverDrive moves. It tilts
+  the ducts and updates four exhaust origins and the amber instrument locally.
+  The optional HoverDrive setpoint controls horizontal pace after the turn has
+  redistributed forward and lateral speed. Lift stays independent. Zero retains
+  manual control on every other vehicle. A second W press temporarily overrides
+  the setting. Steering, banking and camera changes leave it intact.
+  The preview passes city lighting to the coupe. It samples overhead cover and the
+  stratum fog bands on the vehicle itself. Its windshield collects condensation
+  in the bands. Only that pane shares sweep coordinates with the external blade.
+  See `tools/coachwork/README.md`.
+- **Blackrock art** lives in `tools/coachwork/Blackrock.blend`. HoverCar selects the near,
   cruise and horizon meshes of `assets/vehicles/blackrock.glb` at 32 and 110 m with a 2 m band.
   See `tools/coachwork/README.md` for export, materials, budgets and tests.
 - **`HoverCar`** is the car one gets into: the taxi at the spawn, those on the landing pads. At rest,

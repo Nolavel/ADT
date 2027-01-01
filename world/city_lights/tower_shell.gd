@@ -2,6 +2,9 @@
 # tower_shell.gd — one opaque skin shared by both streaming states of a tower.
 # The baked mesh owns the cut-throughs. Only add relief in the setbacks and on
 # the blind strips at the corners. Keep the planned flight openings intact.
+#
+# Towers that have gone on over their old roof (TowerGrowth) carry a GrowthShape there.
+# Towers a horseshoe binds wear the dress of the Glare over that: piers up every side, terraces, small towers on their corners, steps and a mast on top.
 # =============================================================================
 extends RefCounted
 
@@ -10,6 +13,18 @@ const OXIDE: int = 8
 const SCREEN: int = 9
 const GLASS: int = 10
 const TRANSFER: int = 11
+## Wall with windows, and plain wall.
+const WALL: int = 1
+const PLAIN: int = 0
+const MAST: float = 46.0
+## The dress begins that far under the deck.
+const DRESS_BEGINS: float = 330.0
+## Hovers come out of a wall there: which way it looks, metres to the right of its middle, world Y.
+const MOUTHS: Dictionary[String, Vector3] = {
+	"cty_001": Vector3(1.0, 10.3, 2804.0), "cty_002": Vector3(3.0, 3.7, 2786.0), "cty_005": Vector3(1.0, 10.7, 2802.0),
+}
+
+var growth: TowerGrowth = load(TowerGrowth.PATH) as TowerGrowth if ResourceLoader.exists(TowerGrowth.PATH) else TowerGrowth.new()
 
 var _points: PackedVector3Array
 var _normals: PackedVector3Array
@@ -19,6 +34,8 @@ var _colors: PackedColorArray
 var _indices: PackedInt32Array
 var _cache: Dictionary[String, ArrayMesh] = {}
 var _crowns: Dictionary[String, Array] = {}
+## Of the tower at hand, or null.
+var _grown: GrowthShape = null
 var _walks: Array[float] = []
 var _unit: Array = BoxMesh.new().get_mesh_arrays()
 
@@ -36,11 +53,18 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 	var key := "%s/%d" % [tower.scene_file_path, family]
 	var size: Vector3 = tower.get_meta(&"gbx_size")
 	_walks.clear()
-	for level: float in [WorldSystems.MANIFOLD_LEVEL, WorldSystems.GLARE_LEVEL]:
+	## Whom a horseshoe binds has its deck round what has grown over the old roof.
+	var high := maxf(size.y, Horseshoe.get_walls(id) - base_y) if Horseshoe.binds(id) else size.y
+	for level: float in [WorldSystems.MANIFOLD_LEVEL, Horseshoe.get_level(id)]:
 		var local_y := level - base_y
-		if local_y > 0.0 and local_y < size.y:
+		if local_y > 0.0 and local_y < high:
 			_walks.append(local_y)
 			key += "/%.4f" % local_y
+	var is_dressed := Horseshoe.binds(id)
+	var has_grown := growth.has(id)
+	if is_dressed or has_grown:
+		key += "/" + id
+	_grown = null
 	if not _cache.has(key):
 		var band := body.get_node("Col_TechBand") as CollisionShape3D
 		var spire := body.get_node_or_null("Col_CrownSpire") as CollisionShape3D
@@ -52,9 +76,14 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 		var foot := 0.0
 		if deck != null:
 			foot = deck.position.y + (deck.shape as BoxShape3D).size.y * 0.5
+		var over := Horseshoe.get_level(id) - base_y
+		if is_dressed and roof < over - 40.0:
+			_grown = GrowthShape.new(id, TowerGrowth.Shape.BOUND, size.x * TowerGrowth.UPPER, roof, Horseshoe.get_walls(id) - base_y, over)
+		elif has_grown:
+			_grown = GrowthShape.new(id, growth.shapes[id], size.x * TowerGrowth.UPPER, roof, growth.walls[id] - base_y, over)
 		_crowns[key] = []
 		_cache[key] = _skin(front.mesh, size, band.position.y - half,
-				band.position.y + half, roof, family, foot, _crowns[key])
+				band.position.y + half, roof, family, foot, _crowns[key], id if is_dressed else "", base_y)
 	# Hovers can reach the roofs. The big fins stay solid even in the
 	# cheapest LOD, using the tower's existing body and shared shapes.
 	for solid: Dictionary in _crowns[key]:
@@ -63,10 +92,15 @@ func fit(tower: Node3D, id: String, base_y: float) -> void:
 		body.shape_owner_add_shape(owner_id, solid.shape)
 	front.mesh = _cache[key]
 	front.set_meta(&"fitted_skin", true)
+	if _grown != null:
+		tower.set_meta(&"beacon_offset", Vector3.UP * (_grown.tip - size.y))
+		tower.set_meta(&"grown", _grown.boxes.filter(func(box: GrowthShape.Box) -> bool: return box.is_solid and box.finish == WALL))
+	if is_dressed:
+		tower.set_meta(&"beacon_offset", Vector3.UP * (Horseshoe.get_roof(id) + MAST - base_y - size.y))
 
 
 func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
-		family: int, foot: float, crown: Array) -> ArrayMesh:
+		family: int, foot: float, crown: Array, dressed: String, base_y: float) -> ArrayMesh:
 	var arrays := source.surface_get_arrays(0)
 	_points = arrays[Mesh.ARRAY_VERTEX]
 	_normals = arrays[Mesh.ARRAY_NORMAL]
@@ -86,7 +120,7 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 	var landmark := family == 3
 	# Different roof lines against the fog. The centreline of the beacon
 	# remains clear. Caps are inside the width and height of this tower.
-	if top > 0.0:
+	if top > 0.0 and dressed == "" and _grown == null:
 		var count := family + 1
 		for i: int in count:
 			var t := float(i) / count
@@ -109,7 +143,22 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 				_fin(crown, Vector3(width * 0.26, step_height * 0.42, width * 0.21),
 						turn * Vector3(width * 0.18, roof + step_height * 1.21, -width * 0.22),
 						STEEL, turn)
+	var walls := width * 0.78
+	if dressed != "":
+		_dress(crown, dressed, walls, roof, base_y)
+	if _grown != null:
+		for box in _grown.boxes:
+			if box.is_solid:
+				_fin(crown, box.size, box.at, box.finish, Basis.IDENTITY)
+			elif not box.is_trim:
+				_box(box.size, box.at, box.finish)
 	var skyline := _indices.duplicate()
+	if _grown != null:
+		for box in _grown.boxes:
+			if box.is_trim:
+				_box(box.size, box.at, box.finish)
+	if dressed != "":
+		_trim(dressed, walls, Horseshoe.get_walls(dressed) - base_y, base_y)
 	# Transfer floors. Opposing uprights carry the upper mass through the
 	# machinery storeys. The centre is left open for the dark louvre bank.
 	for q: int in 4:
@@ -163,6 +212,77 @@ func _skin(source: Mesh, size: Vector3, low: float, high: float, roof: float,
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {0.42: middle, 1.8: skyline})
 	return mesh
+
+
+## Heights of the terraces, from the deck up. They keep off the mouths hovers come out of.
+func _get_terraces(id: String, top: float, base_y: float) -> PackedFloat32Array:
+	const EVERY: float = 94.0
+	const CLEAR: float = 17.0
+	var heights := PackedFloat32Array([Horseshoe.get_level(id) - base_y - 150.0])
+	var count := maxi(roundi((top - Horseshoe.get_level(id) + base_y) / EVERY), 1)
+	for i in range(1, count + 1):
+		var at := lerpf(Horseshoe.get_level(id) - base_y, top, float(i) / count)
+		if MOUTHS.has(id) and i < count and absf(at + base_y - MOUTHS[id].z) < CLEAR:
+			at = MOUTHS[id].z - base_y + CLEAR
+		heights.append(at)
+	return heights
+
+
+## What makes the outline of a dressed tower: corners, terraces, and what goes on over the old roof.
+func _dress(crown: Array, id: String, walls: float, roof: float, base_y: float) -> void:
+	const CORNER: float = 4.6
+	const OUT: float = 4.4
+	var from := Horseshoe.get_level(id) - base_y - DRESS_BEGINS
+	var top := Horseshoe.get_walls(id) - base_y
+	if top > roof + 1.0 and _grown == null:
+		_fin(crown, Vector3(walls, top - roof, walls), Vector3(0.0, (roof + top) * 0.5, 0.0), WALL, Basis.IDENTITY)
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			## Solid, so that whoever plans a tube or flies there keeps off them. Free where people walk.
+			var deck := Horseshoe.get_level(id) - base_y
+			for span: Vector2 in [Vector2(from, deck - 1.5), Vector2(deck + 5.0, top + 7.0)]:
+				_fin(crown, Vector3(CORNER, span.y - span.x, CORNER), Vector3(x * walls, (span.x + span.y) * 0.5, z * walls), PLAIN, Basis.IDENTITY)
+	for height in _get_terraces(id, top, base_y):
+		_fin(crown, Vector3(walls + OUT * 2.0, 2.0, walls + OUT * 2.0), Vector3(0.0, height - 1.0, 0.0), PLAIN, Basis.IDENTITY)
+	var at := top
+	for step in Horseshoe.STEPS:
+		var wide := walls * step.x
+		_fin(crown, Vector3(wide, step.y, wide), Vector3(0.0, at + step.y * 0.5, 0.0), WALL if step.x > 0.4 else PLAIN, Basis.IDENTITY)
+		for x: float in [-0.5, 0.5]:
+			for z: float in [-0.5, 0.5]:
+				_emit_box(Vector3(wide * 0.13, step.y + 5.0, wide * 0.13), Vector3(x * wide, at + (step.y + 5.0) * 0.5, z * wide), PLAIN, Basis.IDENTITY)
+		at += step.y
+		_emit_box(Vector3(wide + 3.0, 1.4, wide + 3.0), Vector3(0.0, at - 0.7, 0.0), PLAIN, Basis.IDENTITY)
+	_fin(crown, Vector3(3.2, MAST * 0.4, 3.2), Vector3(0.0, at + MAST * 0.2, 0.0), PLAIN, Basis.IDENTITY)
+	_emit_box(Vector3(1.0, MAST, 1.0), Vector3(0.0, at + MAST * 0.5, 0.0), PLAIN, Basis.IDENTITY)
+
+
+## What is only seen from nearer: piers between the windows, parapets, small towers on the corners.
+func _trim(id: String, walls: float, top: float, base_y: float) -> void:
+	const PIER := Vector2(2.2, 1.5)
+	const OUT: float = 4.4
+	var from := Horseshoe.get_level(id) - base_y - DRESS_BEGINS
+	var mouth: Vector3 = MOUTHS.get(id, Vector3(-1.0, 0.0, 0.0))
+	for q: int in 4:
+		var turn := Basis(Vector3.UP, q * PI * 0.5)
+		for x: float in [-0.3, -0.1, 0.1, 0.3]:
+			var out := turn * Vector3(x * walls, 0.0, walls * 0.5 + PIER.y * 0.4)
+			var spans: Array[Vector2] = [Vector2(from, top + 3.0)]
+			if roundi(mouth.x) == q and absf(x * walls - mouth.y) < 10.0:
+				spans = [Vector2(from, mouth.z - base_y - 11.0), Vector2(mouth.z - base_y + 11.0, top + 3.0)]
+			for span in spans:
+				_box(Vector3(PIER.x, span.y - span.x, PIER.y), out + Vector3.UP * (span.x + span.y) * 0.5, PLAIN, turn)
+		for height in _get_terraces(id, top, base_y):
+			_emit_box(Vector3(walls + OUT * 2.0, 1.2, 0.4), turn * Vector3(0.0, height + 0.6, walls * 0.5 + OUT - 0.2), PLAIN, turn)
+	for height in _get_terraces(id, top, base_y):
+		if height + base_y < Horseshoe.get_level(id):
+			continue
+		for x: float in [-0.5, 0.5]:
+			for z: float in [-0.5, 0.5]:
+				var at := Vector3(x * walls, height, z * walls)
+				_emit_box(Vector3(7.4, 40.0, 7.4), at + Vector3.UP * -5.0, PLAIN, Basis.IDENTITY)
+				_emit_box(Vector3(5.0, 7.0, 5.0), at + Vector3.UP * 18.5, PLAIN, Basis.IDENTITY)
+				_emit_box(Vector3(1.0, 12.0, 1.0), at + Vector3.UP * 28.0, PLAIN, Basis.IDENTITY)
 
 
 func _fin(crown: Array, size: Vector3, at: Vector3, finish: int, turn: Basis) -> void:
@@ -222,8 +342,6 @@ func _emit_box(size: Vector3, at: Vector3, finish: int, basis: Basis) -> void:
 func make_occluder(parent: Node3D) -> OccluderInstance3D:
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var unit: PackedVector3Array = _unit[Mesh.ARRAY_VERTEX]
-	var order: PackedInt32Array = _unit[Mesh.ARRAY_INDEX]
 	for tower: Node in parent.get_children():
 		if tower.get_meta(&"gbx_kind", "") != "silhouette":
 			continue
@@ -236,15 +354,9 @@ func make_occluder(parent: Node3D) -> OccluderInstance3D:
 				continue
 			if not (shape.name.begins_with("Col_MainMass") or shape.name.begins_with("Col_UpperMass")):
 				continue
-			var size := (shape.shape as BoxShape3D).size - Vector3.ONE * 0.8
-			if minf(size.x, minf(size.y, size.z)) < 2.0:
-				continue
-			var first := vertices.size()
-			var relative := parent.global_transform.affine_inverse() * shape.global_transform
-			for point in unit:
-				vertices.append(relative * (point * size))
-			for i in order:
-				indices.append(first + i)
+			_hide_behind(vertices, indices, parent.global_transform.affine_inverse() * shape.global_transform, (shape.shape as BoxShape3D).size)
+		for box: GrowthShape.Box in tower.get_meta(&"grown", []):
+			_hide_behind(vertices, indices, parent.global_transform.affine_inverse() * (tower as Node3D).global_transform * Transform3D(Basis.IDENTITY, box.at), box.size)
 	if indices.is_empty():
 		return null
 	var solid := ArrayOccluder3D.new()
@@ -254,3 +366,14 @@ func make_occluder(parent: Node3D) -> OccluderInstance3D:
 	instance.occluder = solid
 	parent.add_child(instance)
 	return instance
+
+
+func _hide_behind(vertices: PackedVector3Array, indices: PackedInt32Array, at: Transform3D, box: Vector3) -> void:
+	var size := box - Vector3.ONE * 0.8
+	if minf(size.x, minf(size.y, size.z)) < 2.0:
+		return
+	var first := vertices.size()
+	for point: Vector3 in _unit[Mesh.ARRAY_VERTEX]:
+		vertices.append(at * (point * size))
+	for i: int in _unit[Mesh.ARRAY_INDEX]:
+		indices.append(first + i)

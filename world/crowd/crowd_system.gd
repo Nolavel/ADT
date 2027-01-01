@@ -52,10 +52,14 @@ const MANNERS_LAST: float = 2.5
 const RIDE_RANGE: float = 230.0
 const SLEEP_RANGE: float = 110.0
 const WAKE_RANGE: float = 95.0
+## From there on they move in every second and in every third tick, metres.
+const STRIDES: Vector2 = Vector2(25.0, 50.0)
 ## Where bodies wait. Nothing is there.
 const TALK_RANGE: float = 32.0
 const TALKERS_AT_ONCE: int = 60
 const POOL: Vector3 = Vector3(0.0, -900.0, 0.0)
+## Of the people without a body one in so many is asked in a tick.
+const PEOPLE_TICKS: int = 4
 ## Farther than this nobody sees whether somebody is there or not.
 const OUT_OF_SIGHT: float = 150.0
 ## One in so many newcomers is somebody who remembers the player, if there is one, and
@@ -83,6 +87,8 @@ var _platforms: Array[PlatformCrowd] = []
 var _rides: Dictionary[Carriage, Ride] = {}
 var _wayside: Wayside
 var _people: Array[Citizen] = []
+## Those of them who have a body at the moment.
+var _embodied: Array[Citizen] = []
 var _spare: Array[NPCBase] = []
 ## People the level has put somewhere by hand.
 var _placed: Array[NPCBase] = []
@@ -148,11 +154,19 @@ func _physics_process(delta: float) -> void:
 	var tick := Engine.get_physics_frames()
 	if _bodies.size() < BODIES:
 		_make_body()
-	for i in _venues.size():
-		if (tick + i) % VENUE_TICKS == 0:
-			_venues[i].look_after(_now)
-	for citizen in _people:
+	## By number and not one after the other: whoever is looked after may add to the list or leave it.
+	var i := posmod(-tick, VENUE_TICKS)
+	while i < _venues.size():
+		_venues[i].look_after(_now)
+		i += VENUE_TICKS
+	for citizen: Citizen in _embodied.duplicate():
 		citizen.tick(_now)
+	i = tick % PEOPLE_TICKS
+	while i < _people.size():
+		var citizen := _people[i]
+		if citizen.body == null and _now >= citizen.idle_until:
+			citizen.tick(_now)
+		i += PEOPLE_TICKS
 	if tick % LEND_TICKS == 0:
 		_lend_bodies()
 	if tick % MANNERS_TICKS == 1:
@@ -177,9 +191,13 @@ func _open_ways(ways: WaySystem) -> void:
 			var promenade := Promenade.new(self, way)
 			_promenades.append(promenade)
 			_venues.append(promenade)
+	if ResourceLoader.exists(HorseshoePlan.PATH):
+		open_shops(HorseshoeBuilder.new(load(HorseshoePlan.PATH) as HorseshoePlan).get_fronts())
 	for airway in WayMap.AIRWAYS:
 		for dock in ways.get_docks(airway):
 			_venues.append(StopCrowd.new(self, dock, get_promenade(dock.global_position)))
+	for hall in ways.get_halls():
+		_venues.append(HallCrowd.new(self, hall))
 	for stall in ways.get_stalls():
 		_venues.append(StallCrowd.new(self, stall, get_promenade(stall.global_position)))
 	## Where one way ends beside another, people go on along that.
@@ -194,6 +212,18 @@ func _open_ways(ways: WaySystem) -> void:
 				_join(other, promenade, at)
 	doors = DoorsCrowd.new(self)
 	_venues.append(doors)
+
+
+## Shop fronts along a deck, their feet, +Z out of the wall.
+func open_shops(shops: Array[Transform3D]) -> void:
+	_venues.append(ShopCrowd.new(self, shops))
+
+
+## Shop fronts with a green sign. Every so many of them is a pay box.
+func open_works(fronts: Array[Transform3D], counters: ShopCounters) -> void:
+	for i in range(0, fronts.size(), ShiftCrowd.PAYS_ONE_IN):
+		counters.add_pay_box(fronts[i])
+	_venues.append(ShiftCrowd.new(self, fronts, counters))
 
 
 func _join(from: Promenade, to: Promenade, at: Vector3) -> void:
@@ -333,7 +363,7 @@ func send_along(citizen: Citizen, points: PackedVector3Array) -> void:
 			to += Vector3(random.randf_range(-0.35, 0.35), 0.0, random.randf_range(-0.35, 0.35))
 		var level := WorldSystems.find_deck_level(to.y)
 		if level >= 0:
-			to.y = WorldSystems.DECK_LEVELS[level]
+			to.y = WorldSystems.get_deck_height(to.y)
 			citizen.go(to)
 		else:
 			var steps := maxi(ceili(before.distance_to(to) / STEP_ON_GROUND), 1)
@@ -473,7 +503,7 @@ func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
 	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
 		citizen = _known.pop_front()
-		if not _is_named(citizen.actor_id):
+		if not _is_named(citizen.actor_id) or not mix.who.has(citizen.archetype):
 			citizen = null
 	if citizen == null:
 		citizen = Citizen.new(mix.pick(random), random.randi())
@@ -546,6 +576,7 @@ func _get_out(body: NPCBase) -> void:
 
 
 func _take_back(citizen: Citizen) -> void:
+	_embodied.erase(citizen)
 	_put_away(citizen.give_body_back(_now))
 
 
@@ -586,6 +617,7 @@ func _lend_bodies() -> void:
 		var body: NPCBase = _spare.pop_back()
 		_get_out(body)
 		(wanting[i][1] as Citizen).take_body(body, _now)
+		_embodied.append(wanting[i][1])
 
 
 ## Whoever was placed by hand does nothing while the player is far away, unless they
@@ -596,12 +628,14 @@ func _let_the_placed_sleep() -> void:
 				or (body.get_node(^"IdleNPCController") as IdleNPCController).is_reacting()
 		if is_wanted == body.is_asleep():
 			body.set_asleep(not is_wanted)
+		if is_wanted:
+			body.set_stride(3 if is_far(body.global_position, STRIDES.y) else 2 if is_far(body.global_position, STRIDES.x) else 1)
 
 
 ## People with a body keep behind whoever walks in front of them, pass on the right
 ## and go round whoever stands about. In a crush manners end and they squeeze past.
 func _mind_each_other(seconds: float) -> void:
-	var about: Array[Citizen] = _people.filter(func(citizen: Citizen) -> bool: return citizen.body != null)
+	var about: Array[Citizen] = _embodied.duplicate()
 	for citizen in about:
 		citizen.haste = 1.0
 		citizen.sidestep = Vector3.ZERO

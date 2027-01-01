@@ -10,6 +10,8 @@
 extends Node
 class_name SeatComponent
 
+## All the seats of the city are asked, so not every tick.
+const LOOK_TICKS: int = 4
 const HOLD_TIME: float = 0.28
 ## The prompt pins directly onto the seat / steering yoke.
 const PROMPT_UP: float = 0.24
@@ -46,7 +48,8 @@ func _physics_process(_delta: float) -> void:
 	if _has_key_to_get_up:
 		_has_key_to_get_up = false
 		InputSystems.release_interact(self)
-	_look_for_a_seat()
+	if Engine.get_physics_frames() % LOOK_TICKS == 0:
+		_look_for_a_seat()
 
 
 # -- The interact key, see InputSystems -----------------------------------
@@ -133,7 +136,9 @@ func _seat_caption(seats: Seats) -> String:
 		return "TAXI" if (owner_node as HoverCar).is_taxi else "HOVER"
 	if owner_node is HoverBus:
 		return "BUS"
-	return "SEAT"
+	if seats.has_controls and owner_node is HoverBase:
+		return "HOVER"
+	return "SEAT" if seats.caption.is_empty() else seats.caption
 
 
 func _can_sit() -> bool:

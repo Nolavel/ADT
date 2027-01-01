@@ -50,6 +50,9 @@ const DECK_LEVEL: float = 82.5
 const MANIFOLD_LEVEL: float = 1547.5
 const GLARE_LEVEL: float = 2697.5
 const DECK_LEVELS: Array[float] = [DECK_LEVEL, MANIFOLD_LEVEL, GLARE_LEVEL]
+## Horseshoes of the Glare hang at heights of their own (Horseshoe). Whoever stands on one is on the
+## level of the Glare as well.
+const HANGING_DECKS: Array[float] = [2669.5, 2727.5, 2741.5, 2793.5]
 
 ## Side length of the centered Aogashima island terrain mesh.
 const ISLAND_EXTENT_M: float = 3500.0
@@ -110,7 +113,16 @@ func find_deck_level(height: float) -> int:
 	for i in DECK_LEVELS.size():
 		if absf(height - DECK_LEVELS[i]) < 2.0:
 			return i
-	return -1
+	return Stratum.GLARE if absf(height - get_deck_height(height)) < 2.0 else -1
+
+
+## How high the deck lies that is nearest to that height.
+func get_deck_height(height: float) -> float:
+	var nearest := DECK_LEVELS[0]
+	for deck: float in DECK_LEVELS + HANGING_DECKS:
+		if absf(deck - height) < absf(nearest - height):
+			nearest = deck
+	return nearest
 
 
 ## Raw stratum lookup without hysteresis — use for static placement or teleports.

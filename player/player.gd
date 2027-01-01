@@ -252,6 +252,7 @@ var wants_to_run: bool = false  # the player wants to run (even if they can't)
 var _is_punching: bool = false
 ## Somebody else's push, see be_shoved().
 var _shove: Vector3 = Vector3.ZERO
+const STRUCK_BACK: float = 2.4
 var _punch_timer: float = 0.0
 var _punch_hit_resolved: bool = false
 ## Same role as _reload_gesture_seen, for the punch one-shot.
@@ -398,6 +399,7 @@ func _ready() -> void:
 	_votive.set_auto_cycle(false)
 	_votive.set_screen_deployed(false, true)
 	InputSystems.ui_overlay_changed.connect(_on_ui_overlay_changed_for_votive)
+	InputSystems.votive_light_toggled.connect(_on_votive_light_toggled)
 	if navigation_component:
 		navigation_component.path_updated.connect(_on_path_updated)
 		navigation_component.destination_reached.connect(_on_destination_reached)
@@ -428,7 +430,7 @@ func _ready() -> void:
 	## No loop and no guard flag: set_stance() returns early on an unchanged
 	## value and holster() returns early with empty hands, so
 	## PEACE -> holster -> set_stance(PEACE) dies on the second hop.
-	InputSystems.draw_holster_pressed.connect(_on_draw_holster_pressed)
+	InputSystems.draw_holster_released.connect(_on_draw_holster_released)
 	InputSystems.weapon_reload_pressed.connect(_on_weapon_reload_pressed)
 	PlayerState.stance_changed.connect(_on_stance_changed_for_equipment)
 	if _equipment:
@@ -934,6 +936,16 @@ func _on_destination_reached() -> void:
 ## lets the player make it; a hierarchy in code would only have to be
 ## renegotiated with every third item. A real selection UI is still H6+'s
 ## problem, but this key is no longer lying about being one.
+## Quick tap on [Tab] (< QuickWheel.HOLD_OPEN_TIME) keeps instant draw/holster
+## cycling; longer holds belong to QuickWheel, which commits on the same release.
+func _on_draw_holster_released(duration: float) -> void:
+	if duration >= QuickWheel.HOLD_OPEN_TIME:
+		return
+	if InputSystems.has_ui_overlay():
+		return
+	_on_draw_holster_pressed()
+
+
 func _on_draw_holster_pressed() -> void:
 	if _equipment == null or PlayerState.mode != PlayerState.Mode.ON_FOOT:
 		return
@@ -1102,6 +1114,28 @@ func be_shoved(push: Vector3, damage: float) -> void:
 		_health.apply_damage(damage)
 
 
+## A fist (Brawl). It pushes, and a swing that has not landed yet comes to nothing.
+func be_struck(from_position: Vector3, damage: float) -> void:
+	if _is_dead:
+		return
+	var away := global_position - from_position
+	away.y = 0.0
+	be_shoved(away.normalized() * STRUCK_BACK, damage)
+	SoundSystems.play_at(&"npc_hit", global_position + Vector3.UP * 1.3)
+	if _is_punching:
+		_punch_hit_resolved = true
+	elif not _animation_component.is_gesture_active():
+		_animation_component.play_gesture(PlayerAnimationComponent.Gesture.REEL)
+
+
+## Somebody stronger goes through his pockets for once.
+func lose_tokens() -> int:
+	var lost := 0
+	while _inventory.take(FareGates.TOKEN) != null:
+		lost += 1
+	return lost
+
+
 ## SearchComponent has been through a pocket.
 func finish_search(position: Vector3, found: int) -> void:
 	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
@@ -1133,6 +1167,22 @@ func _on_died() -> void:
 	_try_spawn_comic_effect(&"player_death")
 
 
+## A saved game has been loaded: on one's feet at `place`, whatever one was in or had died of.
+func wake_at(place: Vector3, yaw: float) -> void:
+	Sitting.of(self).fall_off()
+	_is_dead = false
+	_animation_component.revive()
+	if _votive != null:
+		_votive.go_idle()
+	teleport_to(place)
+	rotation.y = yaw
+	set_movement_enabled(true)
+
+
+func is_dead() -> bool:
+	return _is_dead
+
+
 func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	if _votive == null:
 		return
@@ -1142,6 +1192,15 @@ func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	if _votive.get_state() == VotiveProjector.State.DARK:
 		_votive.go_idle()
 	_votive.set_screen_deployed(has_overlay)
+
+
+func _on_votive_light_toggled() -> void:
+	if _votive == null or _is_dead or PlayerState.mode == PlayerState.Mode.MENU:
+		return
+	if InputSystems.has_ui_overlay():
+		return
+	_votive.toggle_lamp()
+	SoundSystems.play(&"menu_tick")
 
 
 ## Comic layer handlers. Each is one edge; none of them reads a state per
@@ -1198,11 +1257,11 @@ func _on_health_band_changed(band: HealthComponent.Band) -> void:
 	stamina_manager.set_sprint_blocked(is_critical)
 
 
-## Hunger and want of sleep lower the same ceiling, and the body says it once.
+## Hunger, want of sleep and cold lower the same ceiling, and the body says it once.
 func _on_need_band_changed(need: NeedsComponent.Need, band: NeedsComponent.Band) -> void:
 	_on_health_band_changed(_health.get_band())
 	if band != NeedsComponent.Band.FINE:
-		_try_spawn_comic_effect(&"player_hungry" if need == NeedsComponent.Need.FOOD else &"player_tired")
+		_try_spawn_comic_effect([&"player_hungry", &"player_tired", &"player_cold"][need])
 
 
 ## A night is what heals. An open wound or a broken bone lets it get only so far.
@@ -1896,7 +1955,14 @@ func _check_fall_damage() -> void:
 	var on_floor: bool = is_on_floor()
 	if on_floor:
 		if not _was_on_floor and _air_time >= fall_damage_min_air_time:
-			_apply_fall_damage(-_pre_move_vertical_speed)
+			var impact_speed: float = -_pre_move_vertical_speed
+			if impact_speed >= 3.2:
+				var cam := get_viewport().get_camera_3d()
+				if cam != null and cam.has_method(&"add_landing_impact"):
+					cam.call(&"add_landing_impact", impact_speed)
+				if impact_speed < fall_damage_min_speed:
+					SoundSystems.play_at(&"step_stone", global_position)
+			_apply_fall_damage(impact_speed)
 		_air_time = 0.0
 	else:
 		_air_time += get_physics_process_delta_time()
@@ -1913,6 +1979,7 @@ func _apply_fall_damage(impact_speed: float) -> void:
 	if impact_speed < fall_damage_min_speed:
 		return
 
+	SoundSystems.play_at(&"fall", global_position)
 	var ratio: float = clampf(
 		(impact_speed - fall_damage_min_speed)
 				/ (fall_damage_lethal_speed - fall_damage_min_speed),
@@ -1920,6 +1987,8 @@ func _apply_fall_damage(impact_speed: float) -> void:
 	)
 	var damage: float = ratio * ratio * _health.max_health
 	var taken: float = _health.apply_damage(damage)
+	if taken >= 6.0:
+		speed *= 0.25
 	if taken >= fall_fracture_damage:
 		_health.add_condition(HealthComponent.Condition.FRACTURE)
 

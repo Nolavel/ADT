@@ -11,7 +11,7 @@ godot --headless --path . -s tools/street_kit/dump.gd                       # he
 blender -b -P tools/street_kit/bake.py -- piece=bimini_line samples=56      # three levels of detail, light in every corner
 godot --headless --script res://tools/street_kit/pack_cli.gd -- bimini_line # -> assets/streets/bimini_line.res
 godot --headless --script res://tools/way_planner/plan_ways_cli.gd -- quarters
-godot --headless --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
+godot --script res://tools/way_planner/check_ways_cli.gd         # does anything stand in the way?
 ```
 
 `samples=56` takes about 15 minutes on four cores. Less will do where less has changed:
@@ -45,6 +45,8 @@ godot --headless --script res://tools/way_planner/check_ways_cli.gd         # do
 - `link_fit.py`, `links.py`: the three ways from the belt into the caldera, `piece=link_n1` to `n5` (river), `w1` to `w4` (slit), `s1` to `s4`
   (stair), one to four minutes each. The first writes `link_line.json`. `Part.add` turns a thing by its volume: a skin seen from one side goes
   through `sheet()`, a block that sticks in its neighbours through `boulder()` (`belt_more.py`).
+- `chutes.py`: `piece=chutes`, four minutes at `samples=12`. The first gap at the feet of the towers (`docs/tower_feet_plan.md`), all of it said in a frame of its
+  own, X along the street. An arcade has to be 3 m deep: a customer has no room behind the columns of a shallower one.
 - `make_grain.py`: the two pictures the shader reads instead of working out noise (`assets/textures/streets/`).
 
 **What repeats has to be drawn once.** A part thinner than 0.07 m is not there from 28 m on, thinner than 0.26 m not from 90 m on

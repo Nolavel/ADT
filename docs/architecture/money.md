@@ -19,13 +19,14 @@ There are two kinds, and the difference is who remembers. What things cost is in
 ## Tokens
 
 - An item in the inventory like any other, `token`. Nobody writes them down.
+- **Small change of the bottom** (Stan, 2027-01-01). The eye is the money of this city (`docs/core_loop.md` §4); tokens belong to those the city does not count. Above
+  `STRATUM_DOGGERLAND_TOP` nobody takes them and nobody has any on them (`NPCBase.empty_pocket()`). To spend them up there one feeds an `ExchangeMachine`, and it reads the eye.
 - **They come out of pockets.** `SearchComponent`: hold F beside somebody who is down. They get
   up again after some three seconds unless they are dead. How much there is depends on who it is
   (`NPCArchetypeData.pocket`), a pocket is emptied once, and it goes with the person, not with
   the body lent to them. Taking something is `Incident.Kind.THEFT`: nobody hears it, but whoever
   sees it has seen it.
-- **Above the clouds nobody takes them.** An `ExchangeMachine` before the gates makes credit of
-  them, and reads the eye for it.
+- An `ExchangeMachine` stands before the gates of M1 and M2 and makes 3 credit of each.
 
 ## One chooses by where one goes, not in a menu
 
@@ -36,14 +37,22 @@ There are two kinds, and the difference is who remembers. What things cost is in
 | Bus | 2, the front door | 1, the box at the rear door | The rear door, nobody looks |
 | Tube, lift between the strata | 6, 12 | no | no |
 | Car | 4, then 1 for every 500 m | no | no |
-| A bowl at a stall | 3, in the Manifold 6, in the Glare 12 | 1, below the clouds | With the cook on the floor one helps oneself: a theft, if anybody sees it |
+| A bowl at a stall | 3, in the Manifold 6, in the Glare 12 | 1, in Doggerland | With the cook on the floor one helps oneself: a theft, if anybody sees it |
 | A bed | 10 | no | One sleeps and owes it |
+| Out of a wall in the Manifold | tea 2, heat 2, an hour in a bed 3, a bath 4, a bowl 6 | no | no |
+| In a hall of the Glare | a cup 8, a quiet hour 12, dinner 18 | no | One is let up from the seat again |
 
 While something is owed nothing that reads eyes lets one pass, until there is enough for the
 debt and the price. Then it takes both.
 
-**Earned honestly**: at the wheel of a bus, 1 for every passenger. At the lever of a train, 2 for
-every stop.
+**Nobody pays him.** He is not in the city legally and has no work in it. What he can do is hurt people
+(`docs/core_loop.md` §1), and money comes to him out of somebody's pocket. No wages, no shifts, no fares for whoever drives.
+
+**Others are paid, on the eye** (`ShiftCrowd`). Under the green signs of the Manifold people work. At 6, 14 and 22 o'clock the shift ends: they come out of the
+doors, stand in line at a pay box, it reads the eye, says `+24` (`Fares.shift_pay`), and they walk home. Nothing of it is in a pocket.
+
+**So Sid earns below.** Whoever has tokens is in Doggerland, and at a stall at night one sees who: they have just paid there. He is not the only one who looks.
+Between 19 and 5 o'clock a thug may lean among those who eat and go after somebody who walks off alone (`StallCrowd`, `NPC_REACTIONS.md` §4b). What he took is on him.
 
 ## Contracts
 
@@ -71,6 +80,7 @@ every stop.
 
 ## Not decided
 
+What there is to take from somebody above Doggerland: their money is on the eye, and that stays where it is.
 Whether the city keeps where and when it read one.
 Whether credit is cut off for somebody it is looking for. The quick money that is paid for in
 dependence.

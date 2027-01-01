@@ -54,6 +54,8 @@ ALLOWED_ORPHANS = {
     "tools/tower_study/check.gd",                        # runtime hub placement and collision checks
     "tools/weta_tower/bake_weta_ice_164.gd",             # bakes Weta ice_164 silhouette and content scenes
     "tools/coachwork/check.gd",                          # CLI checks for hinges, grip and LOD transitions
+    "tools/ordinata/check_ordinata.gd",                 # F6 coupe walkaround and repeatable camera views
+    "tools/coachwork/dock_probe.gd",                     # exports static pier contacts from a headless run
     "tools/city_generator/generate_city_cli.gd",          # the CLI half of generate_city
     "tools/render_probe/frame_cost_cli.gd",               # what a frame costs, by system
     "tools/street_kit/dump.gd",                           # heights, towers and people for the streets

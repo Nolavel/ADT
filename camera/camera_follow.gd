@@ -52,6 +52,10 @@ var _shake: CameraShakeComponent
 func get_on_foot_component() -> OnFootCameraComponent:
 	return _on_foot
 
+
+func in_fitted_cockpit() -> bool:
+	return _seated != null and _active_component == _seated and _seated.in_fitted_cockpit()
+
 # === MENU / переход между состояниями (только GAME <-> MENU_PAUSE) ===
 enum CameraState { GAME, MENU_PAUSE }
 var current_state: CameraState = CameraState.GAME
@@ -67,6 +71,14 @@ var state_duration: float = 0.6
 var _carriage: Carriage = null
 ## The camera as the last tick left it, without shake.
 var _in_tick: Transform3D
+
+# --- Additive CameraJuice (recoil kick, damage roll, landing dip) ---
+var _recoil_pitch_deg: float = 0.0
+var _damage_roll_deg: float = 0.0
+var _land_dip_y: float = 0.0
+var _land_dip_vel: float = 0.0
+var _last_hp: float = -1.0
+var _last_mag_rounds: Dictionary = {}
 
 
 func _ready() -> void:
@@ -185,10 +197,26 @@ func _draw_in_carriage(in_tick: Transform3D) -> void:
 ## и не может оставить смещение, если вдруг перестанет вызываться.
 func _apply_shake_on_top(delta: float) -> void:
 	_shake.update(delta)
-	if not _shake.is_active():
-		return
-	global_position += _shake.get_offset()
-	global_rotation += _shake.get_rotation_offset()
+	if _shake.is_active():
+		global_position += _shake.get_offset()
+		global_rotation += _shake.get_rotation_offset()
+
+	# Damped additive recoil kick, damage roll, and vertical landing dip.
+	var dt: float = minf(delta, 1.0 / 30.0)
+	_recoil_pitch_deg = lerpf(_recoil_pitch_deg, 0.0, Smoothing.damp_factor(14.0, dt))
+	_damage_roll_deg = lerpf(_damage_roll_deg, 0.0, Smoothing.damp_factor(11.0, dt))
+	if absf(_land_dip_y) > 0.0005 or absf(_land_dip_vel) > 0.001:
+		var acc: float = -_land_dip_y * 190.0 - _land_dip_vel * 22.0
+		_land_dip_vel += acc * dt
+		_land_dip_y += _land_dip_vel * dt
+	else:
+		_land_dip_y = 0.0
+		_land_dip_vel = 0.0
+
+	if absf(_land_dip_y) > 0.0005:
+		global_position.y += _land_dip_y
+	if absf(_recoil_pitch_deg) > 0.01 or absf(_damage_roll_deg) > 0.01:
+		global_rotation += Vector3(deg_to_rad(_recoil_pitch_deg), 0.0, deg_to_rad(_damage_roll_deg))
 
 
 # ============================================
@@ -313,6 +341,17 @@ func add_impulse_shake(strength: float = 1.0) -> void:
 	_shake.add_impulse(strength)
 
 
+func add_landing_impact(impact_speed: float) -> void:
+	if shake_enabled_in_game_only and current_state != CameraState.GAME:
+		return
+	var norm: float = clampf((impact_speed - 3.0) / 11.0, 0.0, 1.0)
+	if norm <= 0.02:
+		return
+	_land_dip_vel -= lerpf(0.85, 2.8, norm)
+	if norm >= 0.35:
+		_shake.add_impulse(lerpf(0.18, 0.72, norm))
+
+
 # ============================================
 # ПУБЛИЧНОЕ API
 # ============================================
@@ -323,4 +362,36 @@ func set_target_reference(p: Node3D) -> void:
 		_on_foot.setup()
 	_seated.target = p
 	_flying.target = p
+	_bind_target_juice(p)
 	print("✅ SystemCamera: target назначен")
+
+
+func _bind_target_juice(p: Node3D) -> void:
+	if p == null:
+		return
+	var health := p.get_node_or_null(^"HealthComponent") as HealthComponent
+	if health != null:
+		_last_hp = health.current_health
+		if not health.health_changed.is_connected(_on_target_health_changed):
+			health.health_changed.connect(_on_target_health_changed)
+	var weapon := p.get_node_or_null(^"WeaponComponent") as WeaponComponent
+	if weapon != null and not weapon.ammo_changed.is_connected(_on_target_ammo_changed):
+		weapon.ammo_changed.connect(_on_target_ammo_changed)
+
+
+func _on_target_health_changed(current: float, _maximum: float) -> void:
+	if _last_hp >= 0.0 and current < _last_hp:
+		var lost: float = _last_hp - current
+		var strength: float = clampf(lost / 28.0, 0.32, 0.95)
+		add_impulse_shake(strength)
+		_damage_roll_deg = (-1.0 if randf() < 0.5 else 1.0) * lerpf(1.4, 3.6, strength)
+	_last_hp = current
+
+
+func _on_target_ammo_changed(item_id: StringName, rounds: int, _capacity: int, _reserve: int) -> void:
+	var prev: int = int(_last_mag_rounds.get(item_id, rounds))
+	_last_mag_rounds[item_id] = rounds
+	if rounds < prev:
+		# Crisp upward recoil kick + subtle micro-shake on every shot.
+		_recoil_pitch_deg = minf(_recoil_pitch_deg + 2.1, 4.8)
+		add_impulse_shake(0.26)

@@ -32,8 +32,12 @@ enum View { EYES, ACROSS, OUTSIDE }
 
 @export_group("Outside")
 ## How fast the view swings round after the vehicle.
-@export var outside_turn_rate: float = 4.5
-@export var outside_fov_kick: float = 12.0
+@export var outside_turn_rate: float = 3.6
+@export var outside_fov_kick: float = 16.0
+## At full pace it falls back by this part of its distance.
+@export var outside_falls_back: float = 0.28
+## How much of the lean of what one drives the view takes part in, from outside and from the seat.
+@export var leans_with: Vector2 = Vector2(0.24, 0.45)
 
 @export_group("Going over")
 @export var blend_time: float = 0.55
@@ -57,9 +61,12 @@ var _fov_before: float = 0.0
 
 
 func enter() -> void:
-	if _view != View.EYES:
-		_view = _get_other_view(Sitting.of(target))
-	_heading = _get_heading(Sitting.of(target))
+	var sitting := Sitting.of(target)
+	if sitting.seats.chase_fov > 0.0 and sitting.is_on_the_way():
+		_view = View.OUTSIDE
+	elif _view != View.EYES:
+		_view = _get_other_view(sitting)
+	_heading = _get_heading(sitting)
 	_yaw = 0.0
 	_pitch = 0.0
 	_fov_before = camera.fov
@@ -70,6 +77,13 @@ func exit() -> void:
 	_show_votive(true)
 	camera.fov = _fov_before
 	on_foot.look_along(camera.global_rotation.y)
+
+
+func in_fitted_cockpit() -> bool:
+	if _view != View.EYES or not is_instance_valid(target):
+		return false
+	var seats := Sitting.of(target).seats
+	return is_instance_valid(seats) and seats.cockpit_eyes.is_finite()
 
 
 func update(delta: float) -> void:
@@ -104,6 +118,8 @@ func update(delta: float) -> void:
 	var view := seat.affine_inverse() * _get_outside(sitting) if is_outside else _get_view()
 	camera.global_transform = seat * _from.interpolate_with(view, part)
 	var fov := across_fov if is_across else eyes_fov
+	if is_outside and sitting.seats.chase_fov > 0.0:
+		fov = sitting.seats.chase_fov
 	camera.fov = lerpf(camera.fov, fov + outside_fov_kick * sitting.seats.pace, part)
 	camera.h_offset = lerpf(camera.h_offset, 0.0, part)
 	camera.v_offset = lerpf(camera.v_offset, 0.0, part)
@@ -115,10 +131,24 @@ func _show_votive(is_shown: bool) -> void:
 	(target.get_node(^"Rig") as PersonRig).votive.visible = is_shown
 
 
+## Radians to the left what one drives leans just now, nobody else's lean.
+func _get_lean() -> float:
+	var seats := Sitting.of(target).seats
+	var vehicle := seats.get_parent() as Node3D
+	return asin(clampf(vehicle.global_basis.x.y, -1.0, 1.0)) if seats.has_controls and vehicle != null else 0.0
+
+
 ## The camera in the seat's space, -Z along the look of whoever sits.
 func _get_view() -> Transform3D:
 	if _view == View.EYES:
-		return Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
+		var roll := Basis(Vector3.BACK, _get_lean() * leans_with.y)
+		var sitting := Sitting.of(target)
+		if sitting.seats.cockpit_eyes.is_finite():
+			# Keep the eye on the pilot's side of the canopy at full bank.
+			var cockpit := _get_seat(sitting).affine_inverse() * sitting.seats.get_place(sitting.place)
+			var look := Basis.from_euler(Vector3(_pitch - 0.235, _yaw, 0.0))
+			return Transform3D(roll * look, cockpit * sitting.seats.cockpit_eyes)
+		return Transform3D(roll * Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), eyes)
 	var face := Vector3(0.0, across_height, -0.1)
 	var at := face + _get_way_across(_side) * _get_room_across(_side)
 	return Transform3D(Basis.looking_at(face - at, Vector3.UP), at)
@@ -136,20 +166,22 @@ func _get_heading(sitting: Sitting) -> float:
 func _get_outside(sitting: Sitting) -> Transform3D:
 	var seats := sitting.seats
 	var pivot := seats.global_position + Vector3.UP * seats.outside.y
-	var back := Basis.from_euler(Vector3(-0.10 + _pitch, _heading + _yaw, 0.0)) * Vector3.BACK
+	var behind_yaw: float = PI if InputSystems.is_look_behind_pressed() else 0.0
+	var back := Basis.from_euler(Vector3(-0.10 + _pitch, _heading + _yaw + behind_yaw, 0.0)) * Vector3.BACK
 	var query := PhysicsShapeQueryParameters3D.new()
 	var probe := SphereShape3D.new()
 	probe.radius = 0.3
 	query.shape = probe
 	query.collision_mask = CollisionLayers.CAMERA_OCCLUSION
 	query.transform = Transform3D(Basis.IDENTITY, pivot)
-	query.motion = back * seats.outside.x
+	var away := seats.outside.x * (1.0 + outside_falls_back * seats.pace)
+	query.motion = back * away
 	var vehicle := seats.get_parent() as CollisionObject3D
 	if vehicle != null:
 		query.exclude = [vehicle.get_rid()]
 	var room: float = camera.get_world_3d().direct_space_state.cast_motion(query)[0]
-	var at := pivot + back * maxf(seats.outside.x * room, 1.0)
-	return Transform3D(Basis.looking_at(pivot - at, Vector3.UP), at)
+	var at := pivot + back * maxf(away * room, 1.0)
+	return Transform3D(Basis.looking_at(pivot - at, Vector3.UP) * Basis(Vector3.BACK, _get_lean() * leans_with.x), at)
 
 
 ## Nobody has touched the mouse for a while and it goes: look ahead again.
@@ -182,7 +214,8 @@ func _get_room_across(side: float) -> float:
 func _start_from_here() -> void:
 	var sitting := Sitting.of(target)
 	_from = _get_seat(sitting).affine_inverse() * camera.global_transform
-	_left = 1.0
+	# A continuous dolly into a closed cockpit would pass through the roof.
+	_left = 0.0 if sitting.seats.cockpit_eyes.is_finite() else 1.0
 
 
 ## Without the lean of a sloping floor.

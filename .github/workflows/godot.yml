@@ -121,15 +121,6 @@ jobs:
             exit 1
           fi
 
-      # An arch or a sign may be a mesh with nothing solid behind it: people walk
-      # through it and no question to the physics finds it. Gated on the good
-      # line, since a script that fails to parse prints neither.
-      - name: Nothing stands where one walks or flies
-        run: |
-          set -o pipefail
-          timeout 300 godot --headless --script res://tools/way_planner/check_ways_cli.gd 2>&1 | tee godot-ways.log
-          grep -q 'nothing stands in the way' godot-ways.log
-
       # Warnings do not fail the run — two are long-standing on main
       # (NavigationRegion3D absent, non-equal opposite anchors). Surfacing
       # them makes a NEW one visible without turning the known pair into a
@@ -242,6 +233,19 @@ jobs:
             echo "::error title=Warning flood while drawing::One warning repeats ${worst} times."
             exit 1
           fi
+
+      # An arch or a sign may be a mesh with nothing solid behind it: people walk
+      # through it and no question to the physics finds it. Gated on the good
+      # line, since a script that fails to parse prints neither. Here and not in
+      # the job above: with the dummy driver a MultiMesh forgets where its copies
+      # are, and until 2026-12-31 this check passed over every one of them.
+      - name: Nothing stands where one walks or flies
+        run: |
+          set -o pipefail
+          timeout 720 xvfb-run -a godot --rendering-driver opengl3 --rendering-method gl_compatibility \
+            --audio-driver Dummy --resolution 320x200 \
+            --script res://tools/way_planner/check_ways_cli.gd 2>&1 | tee godot-ways.log
+          grep -q 'nothing stands in the way' godot-ways.log
 
       # The last frame is uploaded on every run, not only on failure: the
       # point is that a human can look at what the build looks like without

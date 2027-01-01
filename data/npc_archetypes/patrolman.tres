@@ -31,3 +31,5 @@ looks = Array[ExtResource("2_look")]([ExtResource("man_beret"), ExtResource("wom
 looks_of_machines = Array[ExtResource("2_look")]([ExtResource("man_visor"), ExtResource("man_mask")])
 dyes = Array[ExtResource("3_dye")]([SubResource("dye_1")])
 manner = ExtResource("4_manner")
+fights_back = 1.0
+blow = 12.0

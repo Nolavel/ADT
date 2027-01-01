@@ -52,9 +52,18 @@
 extends ActorBase
 class_name NPCBase
 
+## What a raised guard holds, in damage: a fist, not a shot. And how long one reels, seconds.
+const GUARD_HOLDS: float = 30.0
+const REELS: float = 0.28
+## Of a blow taken on the guard so much goes through.
+const GOES_THROUGH: float = 0.5
+
 ## Clearance above BodyMetrics' head-top landmark for ActorInfoLabel — an
 ## interface offset, not a body measurement, so it lives here rather than as
 ## another BodyMetrics ratio.
+## After so many ticks in one place one just stands, and then looks what is underfoot only this often.
+const STANDS_TICKS: int = 6
+const LOOKS_DOWN_TICKS: int = 12
 const ACTOR_INFO_LABEL_CLEARANCE: float = 0.25
 ## Additional clearance stacking DebugActionLabel above ActorInfoLabel's own
 ## position, not another independent offset from head-top — keeps the two
@@ -66,6 +75,10 @@ const DEBUG_ACTION_LABEL_CLEARANCE: float = 0.35
 ## will vary. Landmark heights come from BodyMetrics ratios.
 @export var body_height: float = 1.8
 @export var walk_speed: float = 3.0
+## Panic flee and patrol-dispatch run speed (m/s). Lets fleeing NPCs genuinely
+## clear flee_far_distance (80 m) inside flee_duration (20 s) and trigger
+## NPCAnimationComponent's RUN gait clips.
+@export var run_speed: float = 5.4
 
 @export_group("Turning")
 ## How fast this body turns to face its movement direction or a facing
@@ -117,6 +130,9 @@ const DEBUG_ACTION_LABEL_CLEARANCE: float = 0.35
 ## Movement intent for this frame, written by whatever controller drives
 ## this NPC. direction is expected normalised and horizontal (Y ignored);
 ## speed_ratio is 0..1, a fraction of walk_speed.
+var _stood_at: Vector3 = Vector3.INF
+var _stood_for: int = 0
+var _stride: int = 1
 var _move_direction: Vector3 = Vector3.ZERO
 var _move_speed_ratio: float = 0.0
 ## True while movement direction should also drive body rotation — the
@@ -144,6 +160,9 @@ enum KnockdownPhase { FALLING, LYING, GETTING_UP, DOWN }
 ## all (see is_knocked_down()).
 var _knocked_down: bool = false
 ## Which of the three phases is currently playing — see KnockdownPhase.
+var _struck_by: NPCBase = null
+var _has_guard: bool = false
+var _reels: float = 0.0
 var _knockdown_phase: KnockdownPhase = KnockdownPhase.FALLING
 ## Seconds spent in the CURRENT phase — reset to 0 on every phase change,
 ## compared against that phase's own exported duration.
@@ -226,8 +245,10 @@ var _is_seated: bool = false
 var _turning: float = 0.0
 ## Which of all who have this role they are: by it goes what they wear and how they move.
 var _who: int = -1
-## walk_speed as the scene has it, before any archetype.
+## walk_speed / run_speed as the scene has them, before any archetype.
 var _own_walk_speed: float = 0.0
+var _own_run_speed: float = 0.0
+var _move_running: bool = false
 
 ## Tokens on them. -1 until somebody looks.
 var _pocket: int = -1
@@ -236,6 +257,7 @@ var _pocket: int = -1
 func _ready() -> void:
 	super._ready()
 	_own_walk_speed = walk_speed
+	_own_run_speed = run_speed
 	add_to_group("lockable")
 	add_to_group(Carriage.PASSENGERS)
 	collision_mask = CollisionLayers.ON_FOOT
@@ -280,6 +302,9 @@ func become(role: NPCArchetypeData, who: int, id: StringName, health: float, poc
 	actor_id = id
 	_who = who
 	_apply_archetype()
+	_struck_by = null
+	_has_guard = false
+	_reels = 0.0
 	_knocked_down = false
 	_knockdown_phase = KnockdownPhase.FALLING
 	_knockdown_phase_timer = 0.0
@@ -316,11 +341,16 @@ func get_pocket() -> int:
 	return _pocket
 
 
-## What they carried, the first time.
+func put_in_pocket(tokens: int) -> void:
+	_pocket = maxi(_pocket, 0) + tokens
+
+
+## What they carried, the first time. Above Doggerland nobody takes tokens, so nobody has any.
 func empty_pocket() -> int:
 	var found := _pocket
 	if found < 0:
-		found = randi_range(archetype.pocket.x, archetype.pocket.y) if archetype else 0
+		var has_any := archetype != null and global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP
+		found = randi_range(archetype.pocket.x, archetype.pocket.y) if has_any else 0
 	_pocket = 0
 	return found
 
@@ -361,19 +391,49 @@ func is_seated() -> bool:
 	return _is_seated
 
 
+## Whoever has stood in one place for a moment is still standing there: that needs no look at the world round
+## them every tick. Not on board of anything, where the floor goes away with them.
+func _just_stands() -> bool:
+	if not velocity.is_zero_approx() or not is_on_floor() or not global_position.is_equal_approx(_stood_at) \
+			or Carriage.carrying(self) != null:
+		_stood_at = global_position
+		_stood_for = 0
+		return false
+	_stood_for += 1
+	return _stood_for > STANDS_TICKS and (_stood_for + get_instance_id()) % LOOKS_DOWN_TICKS != 0
+
+
+## Far from the player nobody sees whether somebody takes one step or two halves of it: they move only in
+## every so many ticks, that much farther.
+func set_stride(ticks: int) -> void:
+	if ticks == _stride:
+		return
+	_stride = ticks
+	if _animation:
+		_animation.set_by_hand(ticks > 1)
+
+
 func _physics_process(delta: float) -> void:
+	var stride := 1 if Carriage.carrying(self) != null else _stride
+	if (Engine.get_physics_frames() + get_index()) % stride != 0:
+		return
+	delta *= stride
+	_reels = maxf(_reels - delta, 0.0)
 	if _knocked_down:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	else:
-		velocity.x = _move_direction.x * walk_speed * _move_speed_ratio
-		velocity.z = _move_direction.z * walk_speed * _move_speed_ratio
+		var base_speed: float = run_speed if _move_running else walk_speed
+		velocity.x = _move_direction.x * base_speed * _move_speed_ratio
+		velocity.z = _move_direction.z * base_speed * _move_speed_ratio
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	if _is_seated:
 		velocity = Vector3.ZERO
-	else:
+	elif not _just_stands():
+		velocity *= stride
 		_legs.move_and_slide()
+		velocity /= stride
 	if _knocked_down:
 		_update_knockdown(delta)
 	elif not _is_seated:
@@ -383,6 +443,8 @@ func _physics_process(delta: float) -> void:
 	if _animation:
 		_animation.update_animation_blend(delta)
 		_animation.update_head_look(delta)
+		if _stride > 1:
+			_animation.advance(delta)
 	if _votive:
 		_votive.update_projection(delta)
 	if _debug_action_label:
@@ -397,11 +459,13 @@ func _physics_process(delta: float) -> void:
 ## face_direction defaults to true (the only behaviour before the two-phase
 ## flee backpedal existed) — pass false to keep moving in `direction` while
 ## letting a facing target (set_facing_target()) drive rotation instead, see
-## _face_move_direction()'s own comment.
-func set_move_intent(direction: Vector3, speed_ratio: float, face_direction: bool = true) -> void:
+## _face_move_direction()'s own comment. Pass running=true to use run_speed
+## (flee sprint / patrol dispatch) instead of walk_speed.
+func set_move_intent(direction: Vector3, speed_ratio: float, face_direction: bool = true, running: bool = false) -> void:
 	_move_direction = direction
 	_move_speed_ratio = clampf(speed_ratio, 0.0, 1.0)
 	_move_faces_direction = face_direction
+	_move_running = running
 
 
 ## Read by NPCAnimationComponent to drive the idle<->walk blend — the same
@@ -433,12 +497,16 @@ func get_shot_target_point() -> Vector3:
 ## controller deciding either — see is_knocked_down(). Reaching zero health
 ## is handled by _update_knockdown(), which locks the body into the
 ## terminal DOWN phase instead of ever letting it get back up.
-func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
+##
+## `by` is who did it when it was not the player. Somebody on guard takes one blow standing.
+func take_hit(from_position: Vector3, damage: float = 25.0, by: NPCBase = null) -> void:
 	ensure_actor_id()
+	_struck_by = by
 	if _is_seated:
 		Sitting.of(self).fall_off()
+	var is_held := _has_guard and not _knocked_down and damage <= GUARD_HOLDS
 	if _health:
-		_health.apply_damage(damage)
+		_health.apply_damage(damage * GOES_THROUGH if is_held else damage)
 
 	if _knocked_down:
 		# A hit landing on a body already down. It still damages (above) and
@@ -447,17 +515,52 @@ func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
 		# one hit from ever producing both npc_hit and npc_knockdown.
 		_try_spawn_comic_effect(&"npc_hit")
 		return
+	if is_held and not _is_health_depleted():
+		_has_guard = false
+		_reels = REELS
+		if _animation:
+			_animation.play_flinch()
+		_try_spawn_comic_effect(&"npc_hit")
+		return
+	_has_guard = false
 	_knocked_down = true
 	_knockdown_phase = KnockdownPhase.FALLING
 	_knockdown_phase_timer = 0.0
 	_update_actor_info_label()
 	_move_direction = Vector3.ZERO
 	_move_speed_ratio = 0.0
+	_move_running = false
 	clear_look_target()
 	clear_facing_target()
 	if _animation:
 		_animation.play_knockdown()
 	_try_spawn_comic_effect(&"npc_knockdown")
+
+
+## Who knocked them down last, or null for the player.
+func get_attacker() -> NPCBase:
+	return _struck_by if is_instance_valid(_struck_by) else null
+
+
+## Fists up, see Brawl.
+func set_guard(is_up: bool) -> void:
+	_has_guard = is_up
+	if _animation:
+		_animation.set_fighting(is_up)
+
+
+func has_guard() -> bool:
+	return _has_guard
+
+
+func is_flinching() -> bool:
+	return _reels > 0.0
+
+
+func swing() -> void:
+	if _animation:
+		_animation.play_blow()
+	SoundSystems.play_at(&"swing", global_position + Vector3.UP * 1.4)
 
 
 ## Read by the controller (idle_npc_controller.gd's _decide()) to stop
@@ -720,6 +823,7 @@ func _apply_archetype() -> void:
 	rig.wear(archetype.get_look(get_who(), nature), archetype.get_dye(get_who()))
 
 	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
+	run_speed = _own_run_speed * archetype.walk_speed_multiplier
 	if _animation:
 		_animation.set_manner(archetype.manner, get_who())
 		_animation.set_posture(get_own_posture())

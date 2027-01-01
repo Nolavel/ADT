@@ -213,11 +213,31 @@ one is how this file drifted four times.
   Each coupe door carries its own bonded glass and inner panel. The roof beams,
   aperture rails, iris heads and striker plates stay on the body. A trial
   eye alignment animates the coupe catch and step without reading an account.
-  The coupe has two seats and a luggage well behind them. The PO-21 parked
-  study uses the dressed player, a retracting yoke and a lowered boarding
-  height. Keep Blackrock's four-seat layout and exit offsets separate.
+  The coupe has two seats and a luggage well behind them. The PO-22 study
+  uses a sliding handhold, a dressed driver with a front pouch and a retracting
+  yoke. A rigid pack on the back conflicts with the seat. The optional Godot
+  probe captures static berth collisions for replay in Blender. The grip tests
+  include quarter frames during approach and release. Keep Blackrock's
+  four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
-  The coupe remains an offline Blender study. HoverCar swaps whole Blender assemblies together
+  `tools/ordinata/ordinata_preview.tscn` is the F6 flight test on a Belt pad in the live city.
+  Keep the coupe out of normal startup, taxi assignment and save slots. Only its left
+  seat accepts a pilot through the shared Seats, Sitting, HoverDrive and camera path.
+  Seal both leaves and retract the treads and belly pan before flight. The pan moves
+  as one piece. Check its swept volume and all four contact pads on a level deck.
+  The ducts follow acceleration and turn rate in the banked hull frame. Level them
+  when parked. Check the driver's path before exit.
+  Only the sealed pilot seat accepts equipment commands. Keep the cruise setpoint
+  horizontal through bank and climb. Brake, collision and touchdown must disarm it.
+  Attach jet roots to all four moving outlets. Running lights, brake and hazards
+  share the lenses but the centre stop strip remains independent. Keep preview
+  hints off Blackrock and use the city sound bank for the horn.
+  Keep duct rings circular at export and check clearance through the tilt range.
+  The dressed driver take and iris sequence stay in Blender. The capture script keeps
+  the player's camera and UI for the first view and uses a separate camera for cuts.
+  Keep low side views of the pan inside the berth railing.
+  The backlight and windscreen share one surface. Draw the inward faces before the
+  outward faces on all three glazed parts. HoverCar swaps whole Blender assemblies together
   (`tools/coachwork/README.md`).
 - **One tower, one outline.** Ring 0 fits one opaque shell shared by both streaming
   states. Keep flight portals open in the mesh, physics and occluder. Main-wall trim

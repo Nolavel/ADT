@@ -30,7 +30,7 @@ class_name PlayerAnimationComponent
 
 ## What the hands can be asked to do, one at a time.
 enum Gesture {
-	DRAW_CHEST, DRAW_THIGH, DRAW_SHOULDER, STOW, STOW_SHOULDER, SHOOT, RELOAD, TAKE_GROUND, TAKE_BODY,
+	DRAW_CHEST, DRAW_THIGH, DRAW_SHOULDER, STOW, STOW_SHOULDER, SHOOT, RELOAD, TAKE_GROUND, TAKE_BODY, REEL,
 }
 
 ## Which movement, from which part of it to which, how many seconds that takes, and
@@ -46,6 +46,7 @@ const GESTURES: Dictionary[Gesture, Array] = {
 	Gesture.RELOAD: [&"all/rifle_reload", 0.0, 1.0, 1.88, false],
 	Gesture.TAKE_GROUND: [&"all/pick_up", 0.05, 0.72, 0.95, true],
 	Gesture.TAKE_BODY: [&"all/interact", 0.15, 0.85, 1.0, false],
+	Gesture.REEL: [&"all/hit_chest", 0.0, 1.0, 0.4, false],
 }
 ## One after the other, as the blows go.
 const PUNCHES: Array[Array] = [[&"all/punch_cross", 0.12, 0.8, 0.71], [&"all/punch_jab", 0.1, 0.8, 0.71]]
@@ -165,7 +166,7 @@ var _state: StringName = &""
 ## What the body does while something else has hold of it, or nothing.
 var _carried_as: StringName = &""
 
-## Latches true the moment play_death() fires: there is no way back.
+## Latches true the moment play_death() fires. Only a load takes it back (revive()).
 var _is_dead: bool = false
 
 var _head_lookat: LookAtModifier3D
@@ -378,16 +379,21 @@ func set_weapon_locomotion(carrying: bool) -> void:
 	_carry_target = 1.0 if carrying else 0.0
 
 
-## Something carries the player and says how: "flying", "landing", "tumbling" or
+## Something has hold of the player and says how: "flying", "landing", "tumbling",
 ## "scrambling_up". Nothing gives the body back to its own feet.
 func carry_as(state: StringName) -> void:
 	_carried_as = state
 	_update_state()
 
 
-## One-way: the last frame of the fall holds. Idempotent.
+## The last frame of the fall holds. Idempotent.
 func play_death() -> void:
 	_is_dead = true
+	_update_state()
+
+
+func revive() -> void:
+	_is_dead = false
 	_update_state()
 
 
