@@ -43,7 +43,7 @@ const COL_M1 := Color(0.89, 0.68, 0.27, 0.96)
 const COL_M2 := Color(0.85, 0.39, 0.24, 0.96)
 const COL_M3 := Color(0.50, 0.78, 0.79, 0.94)
 const COL_SHAFT := Color(0.92, 0.47, 0.26, 0.96)
-const COL_POI_FOOD := Color(0.95, 0.72, 0.30, 0.96)
+const COL_POI_FOOD := Color(0.62, 0.80, 0.44, 0.96)
 const COL_POI_BED := Color(0.76, 0.68, 0.92, 0.96)
 const COL_POI_MED := Color(0.90, 0.34, 0.28, 0.98)
 const COL_POI_SPECIAL := Color(0.96, 0.88, 0.68, 0.98)
@@ -511,52 +511,70 @@ func _draw_landmarks() -> void:
 
 func _draw_pois() -> void:
 	var clip := Rect2(Vector2(-24.0, -24.0), size + Vector2(48.0, 48.0))
-	for poi: Dictionary in pois:
-		if int(poi.get("stratum", -1)) != stratum_level:
-			continue
-		var xz: Vector2 = poi["xz"] as Vector2
-		var at: Vector2 = _world_to_screen(xz)
-		if not clip.has_point(at):
-			continue
-		var kind: int = int(poi.get("kind", PoiKind.FOOD))
-		var label: String = String(poi.get("label", ""))
-		match kind:
-			PoiKind.FOOD:
-				draw_circle(at, 4.6, COL_SOOT)
-				draw_circle(at, 3.1, COL_POI_FOOD)
-				if _zoom >= 1.45:
-					_draw_label_avoiding(label, at, 10, COL_POI_FOOD, 8.0)
-			PoiKind.BED:
-				var outer := Rect2(at - Vector2(4.8, 4.8), Vector2(9.6, 9.6))
-				var inner := Rect2(at - Vector2(3.2, 3.2), Vector2(6.4, 6.4))
-				draw_rect(outer, COL_SOOT, true)
-				draw_rect(inner, COL_POI_BED, true)
-				_taken_labels.append(Rect2(at - Vector2(6.0, 6.0), Vector2(12.0, 12.0)))
-				if _zoom >= 1.15 or stratum_level != 1:
-					_draw_label_avoiding(label, at, 10, COL_POI_BED, 8.0)
-			PoiKind.MED:
-				draw_circle(at, 5.4, COL_SOOT)
-				draw_line(at + Vector2(-3.6, 0.0), at + Vector2(3.6, 0.0), COL_POI_MED, 2.2, true)
-				draw_line(at + Vector2(0.0, -3.6), at + Vector2(0.0, 3.6), COL_POI_MED, 2.2, true)
-				_taken_labels.append(Rect2(at - Vector2(6.5, 6.5), Vector2(13.0, 13.0)))
-				if _zoom >= 1.15 or stratum_level != 1:
-					_draw_label_avoiding(label, at, 10, COL_POI_MED, 9.0)
-			PoiKind.SPECIAL:
-				var ro: float = 6.2
-				var ri: float = 4.4
-				var outer_d := PackedVector2Array([
-					at + Vector2(0.0, -ro), at + Vector2(ro, 0.0),
-					at + Vector2(0.0, ro), at + Vector2(-ro, 0.0),
-				])
-				var inner_d := PackedVector2Array([
-					at + Vector2(0.0, -ri), at + Vector2(ri, 0.0),
-					at + Vector2(0.0, ri), at + Vector2(-ri, 0.0),
-				])
-				draw_colored_polygon(outer_d, COL_SOOT)
-				draw_colored_polygon(inner_d, COL_POI_SPECIAL)
-				draw_circle(at, 1.5, COL_SOOT)
-				_taken_labels.append(Rect2(at - Vector2(7.5, 7.5), Vector2(15.0, 15.0)))
-				_draw_label_avoiding(label, at, 11, COL_POI_SPECIAL, 10.0)
+	var placed_px: Array[Vector2] = []
+	var min_sep_sq: float = 12.0 * 12.0
+	var priority_order: Array[int] = [PoiKind.SPECIAL, PoiKind.MED, PoiKind.BED, PoiKind.FOOD]
+
+	for target_kind: int in priority_order:
+		for poi: Dictionary in pois:
+			if int(poi.get("stratum", -1)) != stratum_level:
+				continue
+			var kind: int = int(poi.get("kind", PoiKind.FOOD))
+			if kind != target_kind:
+				continue
+			var xz: Vector2 = poi["xz"] as Vector2
+			var at: Vector2 = _world_to_screen(xz)
+			if not clip.has_point(at):
+				continue
+
+			# Screen-space declutter: high-priority POIs claim space first; zooming in reveals denser neighbors.
+			var crowded: bool = false
+			for prev: Vector2 in placed_px:
+				if prev.distance_squared_to(at) < min_sep_sq:
+					crowded = true
+					break
+			if crowded:
+				continue
+			placed_px.append(at)
+
+			var label: String = String(poi.get("label", ""))
+			match kind:
+				PoiKind.FOOD:
+					draw_circle(at, 4.4, COL_SOOT)
+					draw_circle(at, 2.9, COL_POI_FOOD)
+					if label == "DINING HALL" and _zoom >= 1.15:
+						_draw_label_avoiding(label, at, 10, COL_POI_FOOD, 8.0)
+				PoiKind.BED:
+					var outer := Rect2(at - Vector2(4.8, 4.8), Vector2(9.6, 9.6))
+					var inner := Rect2(at - Vector2(3.2, 3.2), Vector2(6.4, 6.4))
+					draw_rect(outer, COL_SOOT, true)
+					draw_rect(inner, COL_POI_BED, true)
+					_taken_labels.append(Rect2(at - Vector2(6.0, 6.0), Vector2(12.0, 12.0)))
+					if stratum_level == 0 or (stratum_level == 2 and _zoom >= 1.15):
+						_draw_label_avoiding(label, at, 10, COL_POI_BED, 8.0)
+				PoiKind.MED:
+					draw_circle(at, 5.4, COL_SOOT)
+					draw_line(at + Vector2(-3.6, 0.0), at + Vector2(3.6, 0.0), COL_POI_MED, 2.2, true)
+					draw_line(at + Vector2(0.0, -3.6), at + Vector2(0.0, 3.6), COL_POI_MED, 2.2, true)
+					_taken_labels.append(Rect2(at - Vector2(6.5, 6.5), Vector2(13.0, 13.0)))
+					if stratum_level == 0:
+						_draw_label_avoiding(label, at, 10, COL_POI_MED, 9.0)
+				PoiKind.SPECIAL:
+					var ro: float = 6.2
+					var ri: float = 4.4
+					var outer_d := PackedVector2Array([
+						at + Vector2(0.0, -ro), at + Vector2(ro, 0.0),
+						at + Vector2(0.0, ro), at + Vector2(-ro, 0.0),
+					])
+					var inner_d := PackedVector2Array([
+						at + Vector2(0.0, -ri), at + Vector2(ri, 0.0),
+						at + Vector2(0.0, ri), at + Vector2(-ri, 0.0),
+					])
+					draw_colored_polygon(outer_d, COL_SOOT)
+					draw_colored_polygon(inner_d, COL_POI_SPECIAL)
+					draw_circle(at, 1.5, COL_SOOT)
+					_taken_labels.append(Rect2(at - Vector2(7.5, 7.5), Vector2(15.0, 15.0)))
+					_draw_label_avoiding(label, at, 11, COL_POI_SPECIAL, 10.0)
 
 
 func _draw_waypoint() -> void:

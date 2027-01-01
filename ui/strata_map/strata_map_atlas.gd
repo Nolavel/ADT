@@ -23,8 +23,9 @@ const COL_BRICK := Color(0.90, 0.30, 0.22, 0.98)
 
 const STRATUM_SAMPLE_Y: Array[float] = [100.0, 1550.0, 2700.0]
 const WAYPOINT_ARRIVAL_M: float = 18.0
-const MANIFOLD_CLUSTER_M: float = 55.0
-const VEIL_CLUSTER_M: float = 30.0
+const STALL_CLUSTER_M: float = 160.0
+const MANIFOLD_CLUSTER_M: float = 220.0
+const VEIL_CLUSTER_M: float = 100.0
 
 @export var ink_in_time: float = 0.24
 @export var text_in_time: float = 0.16
@@ -133,8 +134,8 @@ func _collect_ink_mats() -> void:
 
 func _apply_typography() -> void:
 	UiTheme.apply_label_style(_title_lbl, UiTheme.font_display(), 26, COL_PAPER)
-	UiTheme.apply_label_style(_meta_lbl, UiTheme.font_body_bold(), 14, COL_BRASS)
-	UiTheme.apply_label_style(_hint_lbl, UiTheme.font_mono(), 12, COL_HINT)
+	UiTheme.apply_label_style(_meta_lbl, UiTheme.font_body_bold(), 15, COL_BRASS)
+	UiTheme.apply_label_style(_hint_lbl, UiTheme.font_mono(), 13, COL_HINT)
 	for btn: Button in _tab_buttons:
 		btn.flat = true
 		btn.focus_mode = Control.FOCUS_NONE
@@ -142,7 +143,7 @@ func _apply_typography() -> void:
 		var disp: Font = UiTheme.font_display()
 		if disp != null:
 			btn.add_theme_font_override(&"font", disp)
-		btn.add_theme_font_size_override(&"font_size", 17)
+		btn.add_theme_font_size_override(&"font_size", 18)
 
 
 func _build_legend() -> void:
@@ -151,19 +152,19 @@ func _build_legend() -> void:
 	for ch: Node in _legend_row.get_children():
 		ch.queue_free()
 	var items: Array[Dictionary] = [
-		{"col": StrataMapCanvas.COL_M1, "size": Vector2(12, 3), "text": "M1"},
-		{"col": StrataMapCanvas.COL_M2, "size": Vector2(12, 3), "text": "M2"},
-		{"col": StrataMapCanvas.COL_M3, "size": Vector2(12, 3), "text": "M3"},
-		{"col": StrataMapCanvas.COL_SHAFT, "size": Vector2(7, 7), "text": "LIFT"},
-		{"col": StrataMapCanvas.COL_POI_FOOD, "size": Vector2(7, 7), "text": "FOOD"},
-		{"col": StrataMapCanvas.COL_POI_BED, "size": Vector2(7, 7), "text": "BED"},
-		{"col": StrataMapCanvas.COL_POI_MED, "size": Vector2(7, 7), "text": "MED"},
-		{"col": StrataMapCanvas.COL_POI_SPECIAL, "size": Vector2(7, 7), "text": "SPECIAL"},
-		{"col": StrataMapCanvas.COL_PIN, "size": Vector2(7, 7), "text": "PIN"},
+		{"col": StrataMapCanvas.COL_M1, "size": Vector2(14, 3), "text": "M1"},
+		{"col": StrataMapCanvas.COL_M2, "size": Vector2(14, 3), "text": "M2"},
+		{"col": StrataMapCanvas.COL_M3, "size": Vector2(14, 3), "text": "M3"},
+		{"col": StrataMapCanvas.COL_SHAFT, "size": Vector2(8, 8), "text": "LIFT"},
+		{"col": StrataMapCanvas.COL_POI_FOOD, "size": Vector2(8, 8), "text": "FOOD"},
+		{"col": StrataMapCanvas.COL_POI_BED, "size": Vector2(8, 8), "text": "BED"},
+		{"col": StrataMapCanvas.COL_POI_MED, "size": Vector2(8, 8), "text": "MED"},
+		{"col": StrataMapCanvas.COL_POI_SPECIAL, "size": Vector2(8, 8), "text": "SPECIAL"},
+		{"col": StrataMapCanvas.COL_PIN, "size": Vector2(8, 8), "text": "PIN"},
 	]
 	for it: Dictionary in items:
 		var pair := HBoxContainer.new()
-		pair.add_theme_constant_override(&"separation", 5)
+		pair.add_theme_constant_override(&"separation", 6)
 		pair.alignment = BoxContainer.ALIGNMENT_CENTER
 		var swatch := ColorRect.new()
 		swatch.custom_minimum_size = it["size"]
@@ -172,7 +173,7 @@ func _build_legend() -> void:
 		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var lbl := Label.new()
 		lbl.text = String(it["text"])
-		UiTheme.apply_label_style(lbl, UiTheme.font_mono(), 11, COL_PAPER)
+		UiTheme.apply_label_style(lbl, UiTheme.font_mono(), 12, COL_PAPER)
 		pair.add_child(swatch)
 		pair.add_child(lbl)
 		_legend_row.add_child(pair)
@@ -515,20 +516,24 @@ func _refresh_pois() -> void:
 	var result: Array[Dictionary] = []
 	var cluster_seen: Dictionary = {}
 
-	# 1. Doggerland street food stalls from WaySystem
+	# 1. Doggerland street food stalls from WaySystem (clustered so ring stays crisp)
 	if _way_system != null:
 		for stall: Stall in _way_system.get_stalls():
 			if stall == null or not is_instance_valid(stall):
 				continue
 			var pos: Vector3 = stall.global_position
-			result.append({
-				"kind": StrataMapCanvas.PoiKind.FOOD,
-				"stratum": _stratum_for_y(pos.y),
-				"xz": Vector2(pos.x, pos.z),
-				"label": "STALL",
-			})
+			var st: int = _stratum_for_y(pos.y)
+			var scell := Vector3i(floori(pos.x / STALL_CLUSTER_M), floori(pos.z / STALL_CLUSTER_M), 40 + st)
+			if not cluster_seen.has(scell):
+				cluster_seen[scell] = true
+				result.append({
+					"kind": StrataMapCanvas.PoiKind.FOOD,
+					"stratum": st,
+					"xz": Vector2(pos.x, pos.z),
+					"label": "STALL",
+				})
 
-	# 2. Manifold shops & pawn counters from ShopCounters (clustered by 55 m cell per kind)
+	# 2. Manifold shops & pawn counters from ShopCounters (clustered by MANIFOLD_CLUSTER_M cell per kind)
 	if _shop_counters != null:
 		for shop: ShopCounters.Shop in _shop_counters.get_shops():
 			if shop == null or shop.pays:

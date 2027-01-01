@@ -132,8 +132,8 @@ func _draw() -> void:
 			draw_string(mono, Vector2(spine_x + 18.0, mid_y + 28.0), alert_txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, COL_BRICK)
 
 		if waypoint_active and lvl == waypoint_stratum:
-			var wp_at := Vector2(spine_x, mid_y)
-			var r: float = 4.2
+			var wp_at := Vector2(size.x - 10.0, mid_y - 5.0)
+			var r: float = 4.6
 			var wp_poly := PackedVector2Array([
 				wp_at + Vector2(0.0, -r),
 				wp_at + Vector2(r, 0.0),
@@ -141,6 +141,7 @@ func _draw() -> void:
 				wp_at + Vector2(-r, 0.0),
 			])
 			draw_colored_polygon(wp_poly, COL_PIN)
+			draw_polyline(PackedVector2Array([wp_poly[0], wp_poly[1], wp_poly[2], wp_poly[3], wp_poly[0]]), Color(0.018, 0.014, 0.010, 0.95), 1.4, true)
 
 	# Live player elevation needle
 	var py: float = _alt_to_y(player_altitude_m)
