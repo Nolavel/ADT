@@ -27,7 +27,8 @@ var total_project_size_bytes: int = 0
 func _ready():
 	# Добавляем в группу для поиска из UI
 	add_to_group("project_scanner")
-	call_deferred("start_scan")
+	# Do not scan the entire project tree synchronously on every world boot;
+	# ProjectStatsUI triggers start_scan() lazily on first visibility.
 
 func start_scan():
 	# Сброс счётчиков
