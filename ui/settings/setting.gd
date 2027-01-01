@@ -49,6 +49,7 @@ var _ink_mats: Array[ShaderMaterial] = []
 var _fade_tween: Tween
 var _rebinding_action: StringName = &""
 var _rebind_buttons: Dictionary = {}
+var _preset_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -280,15 +281,106 @@ func _rebuild_tab() -> void:
 				"On-foot camera field of view — updates live on the street behind."
 			)
 		Tab.VIDEO:
-			_set_hint("Live Forward+ rendering controls — preview immediately on the street.")
+			_preset_buttons.clear()
+			var active_preset: int = GameSettings.detect_video_preset()
+			_set_hint("Live Forward+ rendering & display controls — preview immediately on the street.")
+			_preset_buttons = _add_choice_row(
+				"QUALITY PRESET",
+				["LOW-END", "BALANCED", "HIGH"],
+				active_preset if active_preset <= GameSettings.VideoPreset.HIGH else -1,
+				func(idx: int) -> void:
+					GameSettings.apply_video_preset(idx)
+					_rebuild_tab(),
+				"One-click GPU profile (keeps your display mode and VSync). LOW-END targets integrated laptop GPUs."
+			)
+			var video_sep := ColorRect.new()
+			video_sep.custom_minimum_size = Vector2(0.0, 1.0)
+			video_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			video_sep.color = Color(0.94, 0.89, 0.78, 0.14)
+			_dynamic_rows.add_child(video_sep)
+
+			var video_scroll := ScrollContainer.new()
+			video_scroll.custom_minimum_size = Vector2(0.0, 140.0)
+			video_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			video_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			video_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+			var vlist := VBoxContainer.new()
+			vlist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			vlist.add_theme_constant_override(&"separation", 12)
+			video_scroll.add_child(vlist)
+			_dynamic_rows.add_child(video_scroll)
+
+			_add_choice_row(
+				"DISPLAY",
+				["BORDERLESS", "FULLSCREEN", "WINDOWED"],
+				GameSettings.window_mode,
+				func(idx: int) -> void:
+					GameSettings.window_mode = idx
+					_commit_setting(),
+				"Borderless fullscreen (default), exclusive fullscreen, or resizable desktop window.",
+				vlist
+			)
+			_add_choice_row(
+				"VSYNC",
+				["ON", "ADAPTIVE", "OFF"],
+				GameSettings.vsync_mode,
+				func(idx: int) -> void:
+					GameSettings.vsync_mode = idx
+					_commit_setting(),
+				"Vertical sync: ON prevents tearing, ADAPTIVE unlocks below refresh rate, OFF minimizes latency.",
+				vlist
+			)
+			_add_choice_row(
+				"FPS CAP",
+				["UNLIMITED", "60", "45", "30"],
+				GameSettings.fps_cap,
+				func(idx: int) -> void:
+					GameSettings.fps_cap = idx
+					_commit_setting(),
+				"Caps frame rate for steadier frame pacing and lower heat on thin laptops.",
+				vlist
+			)
+			_add_choice_row(
+				"RENDER SCALE",
+				["AUTO", "100%", "75%", "50%"],
+				GameSettings.render_scale,
+				func(idx: int) -> void:
+					GameSettings.render_scale = idx
+					_commit_video_knob(),
+				"How large the street is drawn; lettering stays sharp. AUTO draws less on integrated GPUs.",
+				vlist
+			)
 			_add_choice_row(
 				"SHADOWS",
-				["ON", "OFF"],
-				0 if GameSettings.shadows_enabled else 1,
+				["FULL", "NEAR", "OFF"],
+				GameSettings.shadow_quality,
 				func(idx: int) -> void:
-					GameSettings.shadows_enabled = (idx == 0)
-					_commit_setting(),
-				"Directional Sun/Moon shadow maps — turning off saves ~2–3 ms on integrated GPUs."
+					GameSettings.shadow_quality = idx
+					GameSettings.shadows_enabled = (idx != GameSettings.ShadowQuality.OFF)
+					_commit_video_knob(),
+				"Sun/Moon shadows: NEAR halves shadow distance for ~2× less shadow geometry; OFF saves ~2–3 ms.",
+				vlist
+			)
+			_add_choice_row(
+				"MESH DETAIL",
+				["HIGH", "MEDIUM", "LOW"],
+				GameSettings.mesh_detail,
+				func(idx: int) -> void:
+					GameSettings.mesh_detail = idx
+					_commit_video_knob(),
+				"Controls mesh LOD bias across towers, terrain pieces, and transit tubes. LOW cuts vertex load.",
+				vlist
+			)
+			_add_choice_row(
+				"BLOOM / GLOW",
+				["ON", "OFF"],
+				0 if GameSettings.glow_enabled else 1,
+				func(idx: int) -> void:
+					GameSettings.glow_enabled = (idx == 0)
+					_commit_video_knob(),
+				"HDR bloom on beacons and streetlamps — turning OFF skips the multi-pass glow pyramid.",
+				vlist
 			)
 			_add_choice_row(
 				"STRATA FOG",
@@ -296,8 +388,19 @@ func _rebuild_tab() -> void:
 				GameSettings.fog_quality,
 				func(idx: int) -> void:
 					GameSettings.fog_quality = idx
-					_commit_setting(),
-				"Exponential haze separating Doggerland, Manifold, and Glare layers."
+					_commit_video_knob(),
+				"Exponential haze separating Doggerland, Manifold, and Glare layers.",
+				vlist
+			)
+			_add_choice_row(
+				"EDGE AA",
+				["FXAA", "OFF"],
+				0 if GameSettings.ssaa_enabled else 1,
+				func(idx: int) -> void:
+					GameSettings.ssaa_enabled = (idx == 0)
+					_commit_video_knob(),
+				"Screen-space edge smoothing for distant catwalks, wires, and tower silhouettes.",
+				vlist
 			)
 			_add_choice_row(
 				"FILM GRAIN",
@@ -305,8 +408,9 @@ func _rebuild_tab() -> void:
 				0 if GameSettings.film_grain_enabled else 1,
 				func(idx: int) -> void:
 					GameSettings.film_grain_enabled = (idx == 0)
-					_commit_setting(),
-				"Print-paper edge grain and pause vignette over the 3D viewport."
+					_commit_video_knob(),
+				"Print-paper edge grain and pause vignette over the 3D viewport.",
+				vlist
 			)
 			_add_slider_row(
 				"GRAIN AMOUNT",
@@ -315,25 +419,8 @@ func _rebuild_tab() -> void:
 				func(v: float) -> void:
 					GameSettings.film_grain_strength = v
 					_commit_setting(),
-				"Strength of film print noise along frame corners while keeping the center crisp."
-			)
-			_add_choice_row(
-				"EDGE AA",
-				["FXAA", "OFF"],
-				0 if GameSettings.ssaa_enabled else 1,
-				func(idx: int) -> void:
-					GameSettings.ssaa_enabled = (idx == 0)
-					_commit_setting(),
-				"Screen-space edge smoothing for distant catwalks, wires, and tower silhouettes."
-			)
-			_add_choice_row(
-				"RENDER SCALE",
-				["AUTO", "100%", "75%", "50%"],
-				GameSettings.render_scale,
-				func(idx: int) -> void:
-					GameSettings.render_scale = idx
-					_commit_setting(),
-				"How large the street is drawn; lettering stays sharp. AUTO draws less on integrated GPUs."
+				"Strength of film print noise along frame corners while keeping the center crisp.",
+				vlist
 			)
 		Tab.CONTROLS:
 			_rebind_buttons.clear()
@@ -478,13 +565,26 @@ func _commit_setting() -> void:
 	GameSettings.notify_changed()
 
 
+func _commit_video_knob() -> void:
+	_commit_setting()
+	_refresh_preset_buttons()
+
+
+func _refresh_preset_buttons() -> void:
+	var active_preset: int = GameSettings.detect_video_preset()
+	for j: int in _preset_buttons.size():
+		if is_instance_valid(_preset_buttons[j]):
+			VolumeRows.style_flat_choice(_preset_buttons[j], j == active_preset)
+
+
 func _add_choice_row(
 		title: String,
 		options: Array[String],
 		selected_idx: int,
 		on_select: Callable,
-		hint_text: String
-) -> void:
+		hint_text: String,
+		parent_box: VBoxContainer = null
+) -> Array[Button]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 20)
 	var lbl := _make_row_label(title)
@@ -502,7 +602,8 @@ func _add_choice_row(
 			SoundSystems.play(&"menu_tick")
 			on_select.call(idx)
 			for j: int in buttons.size():
-				VolumeRows.style_flat_choice(buttons[j], j == idx)
+				if is_instance_valid(buttons[j]):
+					VolumeRows.style_flat_choice(buttons[j], j == idx)
 			_set_hint(hint_text))
 		b.mouse_entered.connect(func() -> void: _set_hint(hint_text))
 		choices.add_child(b)
@@ -512,7 +613,8 @@ func _add_choice_row(
 
 	row.mouse_entered.connect(func() -> void: _set_hint(hint_text))
 	row.add_child(choices)
-	_dynamic_rows.add_child(row)
+	(parent_box if parent_box != null else _dynamic_rows).add_child(row)
+	return buttons
 
 
 func _add_slider_row(
@@ -523,7 +625,8 @@ func _add_slider_row(
 		current_v: float,
 		fmt: Callable,
 		on_change: Callable,
-		hint_text: String
+		hint_text: String,
+		parent_box: VBoxContainer = null
 ) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 20)
@@ -546,7 +649,7 @@ func _add_slider_row(
 
 	row.add_child(slider)
 	row.add_child(val_lbl)
-	_dynamic_rows.add_child(row)
+	(parent_box if parent_box != null else _dynamic_rows).add_child(row)
 
 
 func _make_row_label(text: String) -> Label:

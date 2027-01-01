@@ -20,6 +20,12 @@ that, it has sent nothing, but that it is silent is noticed above. Near by it re
 
 *Камеры: шесть видов, и ни одной коробки. Увидела преступление – держит снимок несколько секунд (горит жёлтым) и отправляет. Успел разбить – снимка нет, но наверху на замолчавшее место прилетят. Вблизи читает глаз.*
 
+## 2027-01-01 — Settings `VIDEO`: display controls, GPU knobs & Low-End preset (Antigravity)
+
+Expanded [`GameSettings`](core/ui/game_settings.gd), [`EnvironmentLightingSystem`](core/world/world_environment_systems/environment_lighting_system.gd), and the `VIDEO` tab in [`setting.gd`](ui/settings/setting.gd) with live display and low-end GPU controls persisted to `user://ui_settings.cfg`: window mode (`BORDERLESS`/`FULLSCREEN`/`WINDOWED`), VSync (`ON`/`ADAPTIVE`/`OFF`), FPS cap (`UNLIMITED`/`60`/`45`/`30`), shadow range (`FULL`/`NEAR`/`OFF`), mesh LOD detail (`Viewport.mesh_lod_threshold`: `1.0`/`2.0`/`4.0`), bloom/glow toggle, and one-click `LOW-END` / `BALANCED` / `HIGH` presets in a scrollable `VIDEO` sheet. Display calls no-op safely in headless runs.
+
+*Во вкладке `VIDEO` появились пресеты (`LOW-END` / `BALANCED` / `HIGH`), режим окна, VSync, лимит FPS (30/45/60/без лимита), ближние тени (`NEAR`), уровень детализации LOD мешей и переключатель свечения (Bloom/Glow) с сохранением на диск.*
+
 ## 2027-01-01 — Fast money: he pawns himself
 
 Stan: a sign and nobody behind it, one pays with oneself. Under `PAWN` in the Manifold hang five hooks (`PawnCounter`): run, blow, colour, sleep, taste. Paid at once on the eye, half as much again to get it back.
