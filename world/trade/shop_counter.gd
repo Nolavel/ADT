@@ -117,6 +117,10 @@ func _on_used(player: CharacterBody3D) -> void:
 	if air.get_price_on_player(WitnessReport.ObservationLevel.FACE) >= OnAir.SHOPS_REFUSE:
 		_reader.say("NOT YOU", IrisAccess.BAD)
 		return
+	## It is open to whoever bleeds, and to nobody else who does.
+	if kind != Service.Kind.MEND and kind != Service.Kind.CLEAN and (player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody():
+		_reader.say("NOT LIKE THAT", IrisAccess.BAD)
+		return
 	if _reader.read(player) != IrisRecords.Answer.PASS:
 		return
 	if kind == Service.Kind.BROTH or kind == Service.Kind.TEA:

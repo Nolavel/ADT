@@ -141,10 +141,15 @@ func _move_doors(to: float, delta: float) -> void:
 
 
 func _on_go(player: CharacterBody3D) -> void:
-	if cabin.reader.read(player) != IrisRecords.Answer.PASS:
-		return
 	var gates: Array = _system.shafts[gate.shaft]
 	var is_down := gate.level == gates.size() - 1 or gate.level > 0 and InputSystems.is_sprint_held()
+	## Nobody is taken up into the Glare with blood on them.
+	if not is_down and (player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody() \
+			and (gates[-1] as ShaftGate).dock.origin.y > WorldSystems.STRATUM_MANIFOLD_TOP:
+		cabin.reader.say("NOT LIKE THAT", IrisAccess.BAD)
+		return
+	if cabin.reader.read(player) != IrisRecords.Answer.PASS:
+		return
 	way = -1.0 if is_down else 1.0
 	_goal = gates[0 if is_down else -1]
 	_is_getting_out = false

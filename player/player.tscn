@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://du1rayw3e2g0c" path="res://core/components/combats/aim/tps_aim_component.gd" id="41_a2xo5"]
 [ext_resource type="Script" uid="uid://dpmrp7teoh4ll" path="res://player/player_components/weapon_component/weapon_component.gd" id="41_weapon"]
 [ext_resource type="Script" path="res://player/player_components/needs_component/needs_component.gd" id="needs_component"]
+[ext_resource type="Script" path="res://player/player_components/wounds_component/wounds_component.gd" id="wounds_component"]
 [ext_resource type="PackedScene" path="res://core/people/person_rig.tscn" id="50_rig"]
 [ext_resource type="Resource" path="res://data/people/man_hood.tres" id="51_look"]
 [ext_resource type="Script" path="res://core/people/person_dye.gd" id="52_dye"]
@@ -114,6 +115,9 @@ script = ExtResource("37_pnw6m")
 
 [node name="NeedsComponent" type="Node" parent="." unique_id=1820093790]
 script = ExtResource("needs_component")
+
+[node name="WoundsComponent" type="Node" parent="."]
+script = ExtResource("wounds_component")
 
 [node name="EquipmentComponent" type="Node" parent="." unique_id=868565124]
 script = ExtResource("39_equipment")

@@ -356,6 +356,7 @@ var _last_health_seen: float = -1.0
 @onready var rig: PersonRig = $Rig
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
 @onready var _health: HealthComponent = $HealthComponent
+@onready var _wounds: WoundsComponent = $WoundsComponent
 @onready var _needs: NeedsComponent = $NeedsComponent
 
 ## The two places a picked-up item can end up. The player holds both because
@@ -537,6 +538,7 @@ func on_world_ready(context: WorldContext) -> void:
 	## player.gd owns both, so it's the only place the tie belongs. See
 	## _on_health_band_changed()'s own comment for why.
 	_health.band_changed.connect(_on_health_band_changed)
+	_health.condition_changed.connect(func(_mask: int) -> void: _on_health_band_changed(_health.get_band()))
 	_needs.setup(clock)
 	_needs.band_changed.connect(_on_need_band_changed)
 	_needs.ate.connect(func() -> void: _try_spawn_comic_effect(&"player_eats"))
@@ -852,9 +854,10 @@ func get_camera_yaw() -> float:
 ## stance's speed ceiling rather than the raw walk_speed/run_speed exports —
 ## same reason get_current_max_speed() exists.
 func get_speed_multiplier() -> float:
+	var multiplier := _wounds.get_pace()
 	if PlayerState.stance != PlayerState.Stance.COMBAT:
-		return 1.0
-	var multiplier := combat_speed_multiplier
+		return multiplier
+	multiplier *= combat_speed_multiplier
 	if PlayerState.is_aiming:
 		multiplier *= aim_speed_multiplier
 	return multiplier
@@ -1258,7 +1261,7 @@ func _on_health_band_changed(band: HealthComponent.Band) -> void:
 	var is_critical := band == HealthComponent.Band.CRITICAL
 	stamina_manager.set_capacity_ratio(minf(
 			stamina_manager.critical_capacity_ratio if is_critical else 1.0, _needs.get_capacity()))
-	stamina_manager.set_sprint_blocked(is_critical)
+	stamina_manager.set_sprint_blocked(is_critical or _health.has_condition(HealthComponent.Condition.FRACTURE))
 
 
 ## Hunger, want of sleep and cold lower the same ceiling, and the body says it once.

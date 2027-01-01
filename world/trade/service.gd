@@ -8,9 +8,9 @@
 extends RefCounted
 class_name Service
 
-enum Kind { BROTH, TEA, BED, BATH, HEAT, DINNER, WHITE_TEA, QUIET_HOUR }
+enum Kind { BROTH, TEA, BED, BATH, HEAT, DINNER, WHITE_TEA, QUIET_HOUR, MEND, CLEAN }
 
-const TITLES: Array[String] = ["HOT BOWL", "TEA", "BED, ONE HOUR", "HOT BATH", "HEAT", "DINNER", "WHITE TEA", "A QUIET HOUR"]
+const TITLES: Array[String] = ["HOT BOWL", "TEA", "BED, ONE HOUR", "HOT BATH", "HEAT", "DINNER", "WHITE TEA", "A QUIET HOUR", "SKIN AND BONE", "LIGHT WASH"]
 ## A cup is worth so many hours without a meal, and awake.
 const CUP: Vector2 = Vector2(4.0, 1.5)
 ## Lying in hot water, so many awake.
@@ -22,7 +22,7 @@ const RESTED: float = 0.9
 
 static func get_price(kind: Kind) -> int:
 	var fares := IrisRecords.FARES
-	return [fares.meal_high, fares.cup, fares.bed_hour, fares.bath, fares.heat, fares.dinner, fares.cup_glare, fares.quiet_hour][kind]
+	return [fares.meal_high, fares.cup, fares.bed_hour, fares.bath, fares.heat, fares.dinner, fares.cup_glare, fares.quiet_hour, fares.mend, fares.clean][kind]
 
 
 static func get_caption(kind: Kind) -> String:
@@ -40,6 +40,8 @@ static func is_wanted(kind: Kind, player: Node) -> bool:
 		Kind.BED, Kind.QUIET_HOUR: return is_tired
 		Kind.HEAT: return is_cold
 		Kind.BATH: return is_cold or is_tired
+		Kind.MEND: return _get_wounds(player).is_hurt() or _get_wounds(player).is_easy_prey()
+		Kind.CLEAN: return _get_wounds(player).blood > 0.0
 	return is_hungry or is_tired
 
 
@@ -59,7 +61,15 @@ static func give(kind: Kind, player: CharacterBody3D) -> void:
 			needs.warm_up()
 		Kind.BED, Kind.QUIET_HOUR:
 			HourAsleep.begin(player)
+		Kind.MEND:
+			Sweep.begin(player, Sweep.MENDS, _get_wounds(player).mend.bind(1.0))
+		Kind.CLEAN:
+			Sweep.begin(player, Sweep.CLEANS, _get_wounds(player).clean)
 
 
 static func _get_needs(player: Node) -> NeedsComponent:
 	return player.get_node(^"NeedsComponent") as NeedsComponent
+
+
+static func _get_wounds(player: Node) -> WoundsComponent:
+	return player.get_node(^"WoundsComponent") as WoundsComponent

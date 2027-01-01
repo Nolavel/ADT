@@ -18,6 +18,15 @@ Added persistent keyboard/mouse key remapping for 19 player actions and full gam
 
 *В настройках (`CONTROLS`) появилось переназначение 19 клавиш с сохранением на диск и поддержка геймпада (правый стик камеры, чувствительность, мёртвая зона, автопереключение иконок в подсказках и `HoldPrompt`, выбор в `QuickWheel` и `[I]`-инвентаре).*
 
+## 2027-01-01 — Blood, bones, and light that mends them
+
+`WoundsComponent`: blows, shots from near and deaths leave blood on the clothes, and it is seen from farther off than a face. In the Glare it is reported and he is taken for it, in the Manifold shops
+turn him away, below nobody minds, but a thug comes for whoever limps. Wounds bleed now and leave drops; a broken bone makes him limp, and until today nothing in the game mended one.
+Mended as in the thirtieth century: the `Veil` in the doors of the Glare (it knows whose blood it was), red signs of the Manifold and the clinic below print skin and set bones, `LAUNDRY` cleans with
+light, and behind the door with the eye they staple. The sign sheets are made anew: `NEW EYES` still hung there after it was said to be gone.
+
+*Кровь остаётся на одежде и видна дальше лица: в Глэре за неё забирают, в Манифолде не пускают в лавку, внизу всем всё равно, но хромого грабят. Раны кровоточат, перелом не даёт бежать. Лечат по-разному: завеса света в Глэре (и она знает, чья это кровь), рукав в стене Манифолда и клиника внизу, скобы и пена за дверью с глазом.*
+
 ## 2027-01-01 — Docs sync: `core_loop.md`, `scope_horizon.md`, `planned_scope.md`, `input_map.md` (Antigravity)
 
 Synchronised the four August-era planning/reference docs against `main` (`054c849`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory `Brawl`, and `OnAir` / `VotiveCamera` / `BroughtIn`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).

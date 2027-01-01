@@ -191,6 +191,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
 | `docs/architecture/needs.md` | Hunger and sleep, stalls, what a night does |
+| `docs/architecture/wounds.md` | Blood on the clothes, wounds, who minds them, what mends them |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `OnAir`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |

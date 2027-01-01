@@ -192,13 +192,13 @@ It is written down here so it does not get flattened by accident.
 
 | Stage | Built | Missing |
 |---|---|---|
-| NEED | `HealthComponent` with three bands, bleeding and fracture; three needs (`FOOD`, `SLEEP`, `WARMTH`) that speak up at thresholds and cap stamina (`docs/architecture/needs.md`); 154 street stalls, 351 Manifold shops (bowl, tea, hourly bed, bath, heat), 24 Glare halls, cashless `VendingMachine`s with carried provisions, `Brazier` fires in Doggerland, `LodgingRoom` bed + save; money as credit on the eye (`IrisRecords`) and tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Field medicine (bandages for bleeding/fracture); quick money paid for in dependence |
+| NEED | `HealthComponent` with three bands, bleeding and fracture; three needs (`FOOD`, `SLEEP`, `WARMTH`) that speak up at thresholds and cap stamina (`docs/architecture/needs.md`); 154 street stalls, 351 Manifold shops (bowl, tea, hourly bed, bath, heat), 24 Glare halls, cashless `VendingMachine`s with carried provisions, `Brazier` fires in Doggerland, `LodgingRoom` bed + save; money as credit on the eye (`IrisRecords`) and coupons out of pockets in Doggerland (`docs/architecture/money.md`); wounds bleed, bones are set, by light, by a wall or with staples (`docs/architecture/wounds.md`) | Quick money paid for in dependence |
 | MOVE | Walk, run, jump, lean, look behind, PEACE/COMBAT stance; hovercars with drift/weight; pneumatic tubes; flying metro M1–M3, shafts/lifts, buses B1–B2, artery traffic, five Glare horseshoes; 10×10×4 km three-strata world streaming; day and night; a price for every ride | — |
 | OBSERVE | Living crowd by the clock on `PersonRig` (looks, dyes, 277 movements, `docs/architecture/people.md`, `crowd.md`); `PerceptionComponent` + `VotiveProjector` temple beacon; `InteractComponent` + 3D world-space `HoldPrompt` + `InteractAlign`; torn-ink HUD (`PlayerHud`, `EventFeed`, `QuickWheel`, `StrataMapAtlas`) and 3D diegetic `[I]` inventory (`InventorySheet`) | Static CCTV cameras |
-| DECIDE | Street literacy is live: people hit back (`NPC_REACTIONS.md` §4b), losing a fistfight costs your tokens, cooks carry more, night thugs lurk by Doggerland stalls, clerks photograph and call BRPD on a 3 s red Votive (`VotiveCamera` / `OnAir`), metro `Inspection` checks tickets, tokens stay below the clouds | Eye-refusal risk at upper-stratum doors (`IrisAccess` log) |
+| DECIDE | Street literacy is live: people hit back (`NPC_REACTIONS.md` §4b), losing a fistfight costs your coupons, cooks carry more, night thugs lurk by Doggerland stalls, clerks photograph and call BRPD on a 3 s red Votive (`VotiveCamera` / `OnAir`), metro `Inspection` checks tickets, coupons stay below the clouds, two readings near two deeds shut his eye (`EyeLog`), blood on his clothes is minded above Doggerland | — |
 | ACT | Punch in COMBAT and counter-brawl (`NPC_REACTIONS.md` §4b); two-handed carbine with finite magazine/reserve (`WeaponComponent`); `HealthComponent` shared by player, NPCs and drones; `SearchComponent` pockets (`Incident.Kind.THEFT`); `InventoryComponent` + `EquipmentComponent` + `[R]` physical drop; `QuickWheel` (`0.25×` slow-mo); `VendingMachine` / stall / shop / hall purchases; temple lamp `[B]` | Forced entry; taking another garment off a body; vertical aim pitch (`Aim, stage 2`) |
-| WHAT BECAME KNOWN | `IncidentRegistry` (stable actor ids, `DIRECT` vs `WITNESS_REPORT`, `ASSAULT`/`THEFT`/shots/killings); `ActorMemoryRegistry` (personal memory with exponential decay by `observation_level` and `AppearanceSignature`); human Clerk Votive transmission → city-wide dispatch + `BrpdRadio`; witness photograph (`VotiveCamera`), `FACE`/`CARBINE`/`SOMEBODY` caption and bounty on the air (`OnAir`, `VotiveNews`, `NPC_REACTIONS.md` §5), red temple lens while recognisable | Static CCTV cameras; `IrisAccess` sighting log & refusals; BRMA cross-identity attribution |
-| ADAPT | Sleep in `LodgingRoom` or Manifold hourly beds (`SaveSystem` + `PlayerPersistenceSystem`); switching to tokens / rear bus doors / off-grid routes when in debt; holstering carbine to clear `CARBINE` recognition and red temple lens; avoiding cooks who refuse service and crowds/hunters coming for a bounty (`OnAir` / `BroughtIn`) | Tuning bounty prices & crowd response by play; upper-stratum `IrisAccess` refusals; second garment for silhouette change |
+| WHAT BECAME KNOWN | `IncidentRegistry` (stable actor ids, `DIRECT` vs `WITNESS_REPORT`, `ASSAULT`/`THEFT`/shots/killings); `ActorMemoryRegistry` (personal memory with exponential decay by `observation_level` and `AppearanceSignature`); human Clerk Votive transmission → city-wide dispatch + `BrpdRadio`; witness photograph (`VotiveCamera`), `FACE`/`CARBINE`/`SOMEBODY` caption and bounty on the air (`OnAir`, `VotiveNews`, `NPC_REACTIONS.md` §5), red temple lens while recognisable | Static CCTV cameras; BRMA cross-identity attribution |
+| ADAPT | Sleep in `LodgingRoom` or Manifold hourly beds (`SaveSystem` + `PlayerPersistenceSystem`); switching to coupons / rear bus doors / off-grid routes when in debt; holstering carbine to clear `CARBINE` recognition and red temple lens; other eyes and another name from behind a door in Doggerland (`NewEyes`); getting clean and mended before going up; avoiding cooks who refuse service and crowds/hunters coming for a bounty (`OnAir` / `BroughtIn`) | Tuning bounty prices & crowd response by play; second garment for silhouette change |
 
 Save works: `SaveSystem` walks the world systems on the three-method contract
 (`get_save_key` / `get_save_data` / `load_save_data`) checked via
@@ -211,7 +211,7 @@ inventory, weapon ammo).
 **Short version: MOVE, NEED, OBSERVE, street-level DECIDE/ACT and city-wide
 `OnAir` recognition are live in the build. Minute 1 and Minute 5 close; Minute
 10 now has its first full loop (`OnAir` / `VotiveCamera` / `BroughtIn`) ready
-to be played and paired with `IrisAccess` refusals.**
+to be played, with `EyeLog` refusals beside it.**
 
 ---
 
@@ -263,12 +263,12 @@ Named so they are not mistaken for oversights.
 - **The price on his head has not been played.** What a deed costs and who goes
   for him at what price (`OnAir`, `NPC_REACTIONS.md` §5) are guesses until Stan
   has walked through it.
-- **The eye does not yet remember or refuse.** `IrisAccess` charges credit and
-  debt, but does not yet log sightings or lock out a flagged identity in the
-  upper strata, and static CCTV cameras are still unbuilt.
+- **No cameras.** The eye remembers and refuses since 2027-01-01 (`EyeLog`, `docs/architecture/money.md`),
+  but static CCTV is still unbuilt, and nobody has played the refusal yet.
 - **Second garment missing.** `AppearanceSignature` recognition is wired for
   both drawn item and worn garments, but only one starter jumpsuit exists, so
-  only holstering a weapon is currently playable.
+  only holstering a weapon is currently playable. A body is one mesh with its head
+  on, see `docs/architecture/wounds.md`.
 - **Aim pitch (`Aim, stage 2`) and moving punches.** Shots resolve correctly in
   3D, but the held carbine barrel stays horizontal, and empty-handed punches
   still require standing still.

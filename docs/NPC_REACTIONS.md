@@ -265,6 +265,7 @@ the crowd.
 - **A report that got through puts the picture on the air**, and beside it three things: what was done (`BEATEN`, `ROBBED`, `SHOT`, `KILLED`), the price, and **what he is known by** (`AirNotice.Known`): `FACE`, `CARBINE`, or only
   `SOMEBODY`, by which nobody finds anybody. So he knows whether to run, to put the carbine away, or to shrug.
   There is no name in it. Two notices are never compared, the city does not guess that they mean the same man.
+- **Blood on his clothes does the same without any price**, from 16 m and above Doggerland only. Below, whoever cannot run is robbed. Both: `docs/architecture/wounds.md`.
 - **He always can find out how he stands** (Stan, 2027-01-01: one has to know who one is and whether one is looked for). On `X`, when he comes into the city and whenever it changes his Votive shows his card: his name,
   his tokens, and `NOBODY LOOKS FOR YOU`, `NOT KNOWN TO BE YOU` (somebody is looked for; what by, and for how many hours yet) or `THEY LOOK FOR YOU`.
 - **He is told by his own Votive** (`VotiveNews`; Stan: no stars, but one has to know). When it has come to where he stands, or he comes to where it is, it unfolds red beside his head by itself for

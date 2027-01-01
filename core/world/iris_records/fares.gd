@@ -27,6 +27,11 @@ class_name Fares
 @export var bed_hour: int = 3
 @export var bath: int = 4
 @export var heat: int = 2
+## In the Manifold and at the clinic below: skin printed and a bone set. And clothes cleaned by light.
+@export var mend: int = 9
+@export var clean: int = 3
+## The curtain of light in the doorway of a hall of the Glare does both.
+@export var veil: int = 14
 ## In a hall of the Glare: at a table, at the counter, in an armchair.
 @export var dinner: int = 18
 @export var cup_glare: int = 8
@@ -45,6 +50,8 @@ class_name Fares
 @export var coupon_worth: int = 3
 ## What the one in Doggerland wants who changes eyes, in coupons.
 @export var new_eyes: int = 25
+## And for closing him up, in coupons.
+@export var stapled: int = 10
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
 
