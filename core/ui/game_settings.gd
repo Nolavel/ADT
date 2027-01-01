@@ -17,6 +17,14 @@ enum ComicMode { ALL, COMBAT_ONLY, OFF }
 enum FogQuality { LOW, TUNED, HIGH }
 ## How large the 3D picture is drawn before it is stretched over the window. The HUD is always sharp.
 enum RenderScale { AUTO, FULL, THREE_QUARTERS, HALF }
+## Display window mode; BORDERLESS matches project.godot default (mode=3, borderless=true).
+enum WindowMode { BORDERLESS, FULLSCREEN, WINDOWED }
+enum VsyncMode { ON, ADAPTIVE, OFF }
+enum FpsCap { UNLIMITED, CAP_60, CAP_45, CAP_30 }
+enum ShadowQuality { FULL, NEAR, OFF }
+## Controls Viewport.mesh_lod_threshold (1.0 / 2.0 / 4.0) across all Copies and world meshes.
+enum MeshDetail { HIGH, MEDIUM, LOW }
+enum VideoPreset { LOW_END, BALANCED, HIGH, CUSTOM }
 ## What AUTO draws on a GPU that shares its memory with the processor, lines.
 const LINES_ON_INTEGRATED: float = 648.0
 
@@ -84,6 +92,10 @@ static var _default_kb_bindings: Dictionary = {}
 ## User overrides persisted to [bindings] as "key:<phys>" or "mb:<idx>".
 static var key_overrides: Dictionary = {}
 
+static var _applied_window_mode: int = -1
+static var _applied_vsync_mode: int = -1
+static var _applied_fps_cap: int = -1
+
 static var hud_mode: int = HudMode.SHOULDER
 static var hud_calm_autofade: bool = true
 static var comic_mode: int = ComicMode.ALL
@@ -94,11 +106,17 @@ static var gamepad_sensitivity: float = 1.0
 static var gamepad_deadzone: float = 0.16
 static var invert_y: bool = false
 static var shadows_enabled: bool = true
+static var shadow_quality: int = ShadowQuality.FULL
 static var fog_quality: int = FogQuality.TUNED
 static var film_grain_enabled: bool = true
 static var film_grain_strength: float = 0.14
 static var ssaa_enabled: bool = true
+static var glow_enabled: bool = true
+static var mesh_detail: int = MeshDetail.HIGH
 static var render_scale: int = RenderScale.AUTO
+static var window_mode: int = WindowMode.BORDERLESS
+static var vsync_mode: int = VsyncMode.ON
+static var fps_cap: int = FpsCap.UNLIMITED
 
 
 static func ensure_loaded() -> void:
@@ -106,6 +124,10 @@ static func ensure_loaded() -> void:
 		return
 	_loaded = true
 	_init_input_bindings_once()
+	# Match engine defaults until a saved override or live Settings edit requests a change.
+	_applied_window_mode = window_mode
+	_applied_vsync_mode = vsync_mode
+	_applied_fps_cap = fps_cap
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
 		return
@@ -119,11 +141,27 @@ static func ensure_loaded() -> void:
 	gamepad_deadzone = clampf(float(cfg.get_value("controls", "gamepad_deadzone", 0.16)), 0.05, 0.35)
 	invert_y = bool(cfg.get_value("controls", "invert_y", false))
 	shadows_enabled = bool(cfg.get_value("video", "shadows_enabled", true))
+	if cfg.has_section_key("video", "shadow_quality"):
+		shadow_quality = clampi(int(cfg.get_value("video", "shadow_quality", ShadowQuality.FULL)), 0, 2)
+		shadows_enabled = (shadow_quality != ShadowQuality.OFF)
+	else:
+		shadow_quality = ShadowQuality.FULL if shadows_enabled else ShadowQuality.OFF
 	fog_quality = clampi(int(cfg.get_value("video", "fog_quality", FogQuality.TUNED)), 0, 2)
 	film_grain_enabled = bool(cfg.get_value("video", "film_grain_enabled", true))
 	film_grain_strength = clampf(float(cfg.get_value("video", "film_grain_strength", 0.14)), 0.0, 0.35)
 	ssaa_enabled = bool(cfg.get_value("video", "ssaa_enabled", true))
+	glow_enabled = bool(cfg.get_value("video", "glow_enabled", true))
+	mesh_detail = clampi(int(cfg.get_value("video", "mesh_detail", MeshDetail.HIGH)), 0, 2)
 	render_scale = clampi(int(cfg.get_value("video", "render_scale", RenderScale.AUTO)), 0, 3)
+	if cfg.has_section_key("video", "window_mode"):
+		window_mode = clampi(int(cfg.get_value("video", "window_mode", WindowMode.BORDERLESS)), 0, 2)
+		_applied_window_mode = -1
+	if cfg.has_section_key("video", "vsync_mode"):
+		vsync_mode = clampi(int(cfg.get_value("video", "vsync_mode", VsyncMode.ON)), 0, 2)
+		_applied_vsync_mode = -1
+	if cfg.has_section_key("video", "fps_cap"):
+		fps_cap = clampi(int(cfg.get_value("video", "fps_cap", FpsCap.UNLIMITED)), 0, 3)
+		_applied_fps_cap = -1
 
 	key_overrides.clear()
 	if cfg.has_section("bindings"):
@@ -133,6 +171,8 @@ static func ensure_loaded() -> void:
 			if ev != null and InputMap.has_action(StringName(action_key)):
 				key_overrides[action_key] = encoded
 				_replace_kb_binding(StringName(action_key), ev)
+
+	apply_display_settings()
 
 
 static func save() -> void:
@@ -148,11 +188,17 @@ static func save() -> void:
 	cfg.set_value("controls", "gamepad_deadzone", gamepad_deadzone)
 	cfg.set_value("controls", "invert_y", invert_y)
 	cfg.set_value("video", "shadows_enabled", shadows_enabled)
+	cfg.set_value("video", "shadow_quality", shadow_quality)
 	cfg.set_value("video", "fog_quality", fog_quality)
 	cfg.set_value("video", "film_grain_enabled", film_grain_enabled)
 	cfg.set_value("video", "film_grain_strength", film_grain_strength)
 	cfg.set_value("video", "ssaa_enabled", ssaa_enabled)
+	cfg.set_value("video", "glow_enabled", glow_enabled)
+	cfg.set_value("video", "mesh_detail", mesh_detail)
 	cfg.set_value("video", "render_scale", render_scale)
+	cfg.set_value("video", "window_mode", window_mode)
+	cfg.set_value("video", "vsync_mode", vsync_mode)
+	cfg.set_value("video", "fps_cap", fps_cap)
 	for action_key: String in key_overrides.keys():
 		cfg.set_value("bindings", action_key, String(key_overrides[action_key]))
 	cfg.save(CONFIG_PATH)
@@ -171,11 +217,17 @@ static func reset_defaults() -> void:
 	gamepad_deadzone = 0.16
 	invert_y = false
 	shadows_enabled = true
+	shadow_quality = ShadowQuality.FULL
 	fog_quality = FogQuality.TUNED
 	film_grain_enabled = true
 	film_grain_strength = 0.14
 	ssaa_enabled = true
+	glow_enabled = true
+	mesh_detail = MeshDetail.HIGH
 	render_scale = RenderScale.AUTO
+	window_mode = WindowMode.BORDERLESS
+	vsync_mode = VsyncMode.ON
+	fps_cap = FpsCap.UNLIMITED
 	_restore_default_kb_bindings()
 	save()
 	notify_changed()
@@ -218,12 +270,114 @@ static func unsubscribe(cb: Callable) -> void:
 
 
 static func notify_changed() -> void:
+	apply_display_settings()
 	var alive: Array[Callable] = []
 	for cb: Callable in _listeners:
 		if cb.is_valid():
 			alive.append(cb)
 			cb.call()
 	_listeners = alive
+
+
+## Applies DisplayServer window mode, VSync, and Engine.max_fps when changed.
+## No-ops in headless mode so CI and CLI probes are never disturbed.
+static func apply_display_settings(force: bool = false) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if force or window_mode != _applied_window_mode:
+		_applied_window_mode = window_mode
+		match window_mode:
+			WindowMode.BORDERLESS:
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			WindowMode.FULLSCREEN:
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+			WindowMode.WINDOWED:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	if force or vsync_mode != _applied_vsync_mode:
+		_applied_vsync_mode = vsync_mode
+		match vsync_mode:
+			VsyncMode.ON:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+			VsyncMode.ADAPTIVE:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE)
+			VsyncMode.OFF:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if force or fps_cap != _applied_fps_cap:
+		_applied_fps_cap = fps_cap
+		Engine.max_fps = get_fps_cap_value()
+
+
+## Applies a named quality preset without changing the player's window or VSync choice.
+static func apply_video_preset(preset: int) -> void:
+	ensure_loaded()
+	match preset:
+		VideoPreset.LOW_END:
+			render_scale = RenderScale.HALF
+			shadow_quality = ShadowQuality.OFF
+			shadows_enabled = false
+			glow_enabled = false
+			mesh_detail = MeshDetail.LOW
+			ssaa_enabled = false
+			fog_quality = FogQuality.LOW
+			film_grain_enabled = false
+			fps_cap = FpsCap.CAP_30
+		VideoPreset.BALANCED:
+			render_scale = RenderScale.AUTO
+			shadow_quality = ShadowQuality.NEAR
+			shadows_enabled = true
+			glow_enabled = true
+			mesh_detail = MeshDetail.MEDIUM
+			ssaa_enabled = true
+			fog_quality = FogQuality.TUNED
+			film_grain_enabled = true
+			fps_cap = FpsCap.UNLIMITED
+		VideoPreset.HIGH:
+			render_scale = RenderScale.FULL
+			shadow_quality = ShadowQuality.FULL
+			shadows_enabled = true
+			glow_enabled = true
+			mesh_detail = MeshDetail.HIGH
+			ssaa_enabled = true
+			fog_quality = FogQuality.HIGH
+			film_grain_enabled = true
+			fps_cap = FpsCap.UNLIMITED
+		_:
+			return
+	save()
+	notify_changed()
+
+
+## Returns the matching VideoPreset enum if current rendering knobs match a preset, else CUSTOM.
+static func detect_video_preset() -> int:
+	ensure_loaded()
+	if render_scale == RenderScale.HALF \
+			and shadow_quality == ShadowQuality.OFF \
+			and not glow_enabled \
+			and mesh_detail == MeshDetail.LOW \
+			and not ssaa_enabled \
+			and fog_quality == FogQuality.LOW \
+			and not film_grain_enabled:
+		return VideoPreset.LOW_END
+	if render_scale == RenderScale.AUTO \
+			and shadow_quality == ShadowQuality.NEAR \
+			and glow_enabled \
+			and mesh_detail == MeshDetail.MEDIUM \
+			and ssaa_enabled \
+			and fog_quality == FogQuality.TUNED \
+			and film_grain_enabled:
+		return VideoPreset.BALANCED
+	if render_scale == RenderScale.FULL \
+			and shadow_quality == ShadowQuality.FULL \
+			and glow_enabled \
+			and mesh_detail == MeshDetail.HIGH \
+			and ssaa_enabled \
+			and fog_quality == FogQuality.HIGH \
+			and film_grain_enabled:
+		return VideoPreset.HIGH
+	return VideoPreset.CUSTOM
 
 
 static func allows_comic_visual(id: StringName) -> bool:
@@ -247,6 +401,39 @@ static func fog_density_multiplier() -> float:
 			return 1.25
 		_:
 			return 1.0
+
+
+static func get_shadow_distance_scale() -> float:
+	ensure_loaded()
+	if not shadows_enabled or shadow_quality == ShadowQuality.OFF:
+		return 0.0
+	if shadow_quality == ShadowQuality.NEAR:
+		return 0.5
+	return 1.0
+
+
+static func get_mesh_lod_threshold() -> float:
+	ensure_loaded()
+	match mesh_detail:
+		MeshDetail.LOW:
+			return 4.0
+		MeshDetail.MEDIUM:
+			return 2.0
+		_:
+			return 1.0
+
+
+static func get_fps_cap_value() -> int:
+	ensure_loaded()
+	match fps_cap:
+		FpsCap.CAP_60:
+			return 60
+		FpsCap.CAP_45:
+			return 45
+		FpsCap.CAP_30:
+			return 30
+		_:
+			return 0
 
 
 ## Of a window that many lines high.

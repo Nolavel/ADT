@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Settings `VIDEO`: display controls, GPU knobs & Low-End preset (Antigravity)
+
+Expanded [`GameSettings`](core/ui/game_settings.gd), [`EnvironmentLightingSystem`](core/world/world_environment_systems/environment_lighting_system.gd), and the `VIDEO` tab in [`setting.gd`](ui/settings/setting.gd) with live display and low-end GPU controls persisted to `user://ui_settings.cfg`: window mode (`BORDERLESS`/`FULLSCREEN`/`WINDOWED`), VSync (`ON`/`ADAPTIVE`/`OFF`), FPS cap (`UNLIMITED`/`60`/`45`/`30`), shadow range (`FULL`/`NEAR`/`OFF`), mesh LOD detail (`Viewport.mesh_lod_threshold`: `1.0`/`2.0`/`4.0`), bloom/glow toggle, and one-click `LOW-END` / `BALANCED` / `HIGH` presets in a scrollable `VIDEO` sheet. Display calls no-op safely in headless runs.
+
+*Во вкладке `VIDEO` появились пресеты (`LOW-END` / `BALANCED` / `HIGH`), режим окна, VSync, лимит FPS (30/45/60/без лимита), ближние тени (`NEAR`), уровень детализации LOD мешей и переключатель свечения (Bloom/Glow) с сохранением на диск.*
+
 ## 2027-01-01 — Settings: interactive key remapping & gamepad support (Antigravity)
 
 Added persistent keyboard/mouse key remapping for 19 player actions and full gamepad support without new autoloads: [`GameSettings`](core/ui/game_settings.gd) saves `[bindings]` and gamepad sensitivity/deadzone to `user://ui_settings.cfg` and registers default controller bindings; [`InputSystems`](core/input/input_systems.gd) adds right-stick camera look, device auto-detection (`using_gamepad` / `input_device_changed`), and rebind capture suppression; [`setting.gd`](ui/settings/setting.gd) replaces the static key legend with an interactive scrollable rebind list plus gamepad sliders; [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) and [`HoldPrompt`](ui/widgets/hold_prompt/hold_prompt.gd) reflect live bindings and switch glyphs automatically; [`QuickWheel`](ui/quick_wheel/quick_wheel.gd) supports right-stick selection and [`InventorySheet`](ui/inventory/inventory_sheet.gd) supports D-Pad/`A`/`X`/`B`. Updated [`input_map.md`](input_map.md).
