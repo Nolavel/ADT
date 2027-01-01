@@ -41,7 +41,8 @@ func _run() -> void:
 			return
 		root.mode = Window.MODE_WINDOWED
 		root.size = Vector2i(1280, 720)
-	if change_scene_to_file(PREVIEW) != OK:
+	var city := OS.get_cmdline_user_args().has("--city")
+	if change_scene_to_file("res://world/world.tscn" if city else PREVIEW) != OK:
 		quit(1)
 		return
 	await scene_changed
@@ -51,12 +52,19 @@ func _run() -> void:
 			break
 		await process_frame
 	_player = get_first_node_in_group(&"player") as CharacterBody3D
-	_car = current_scene.get_node_or_null("Ordinata") as Node3D
+	_car = current_scene.get_node_or_null("AirTraffic/OrdinataBelt14") as Node3D
 	if _player == null or _car == null:
 		push_error("The city or the preview vehicle did not load.")
 		quit(1)
 		return
 	await _wait(44)
+	if city:
+		await _check_city()
+		unload_current_scene()
+		await process_frame
+		await process_frame
+		quit(1 if _failed else 0)
+		return
 	var spawn := _car.to_local(_player.global_position)
 	_check(absf(spawn.y + 0.30) < 0.03 and spawn.length() < 4.0, "Player missed the pad")
 	_check(_car.get_node("Model").find_children("Leaf*", "", false, false).size() == 2,
@@ -94,6 +102,66 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	quit(1 if _failed else 0)
+
+
+## F5. Visit each real berth with the same pilot. Leave every other car parked.
+func _check_city() -> void:
+	var cars := current_scene.get_node("AirTraffic").find_children("Ordinata*", "", false, false)
+	var hz := Engine.physics_ticks_per_second
+	var sitting := _player.get_node("Sitting")
+	var component := _player.get_node("SeatComponent")
+	var state := root.get_node("PlayerState")
+	var start := _player.global_position
+	_check(cars.size() == 5, "Missing or duplicate city coupe")
+	_check(current_scene.get_node("StreamContainer/HoverTest").get_script() == load(
+			"res://world/ways/hover_car.gd"), "Lost starter taxi")
+	for car: Node3D in cars:
+		var pad := car.global_transform
+		var label := str(car.name) + " "
+		if car.name == &"OrdinataCaldera":
+			_check(start.distance_to(pad.origin) < 40.0, "Starter too far from lane")
+		_player.teleport_to(car.to_global(Vector3(-2.08, -0.20, 0.06)))
+		await _wait(ceili(1.55 * hz))
+		_check(car.supported() and car.driver_seat.accessible, label + "no footing or door")
+		_check(car._wash == null and car.driver_seat.caption == "ORDINATA",
+				label + "idle emitter or missing identification")
+		component.on_interact_claimed()
+		component.on_interact_held(0.38)
+		component.on_interact_released(0.38)
+		await _wait(ceili(2.55 * hz))
+		_check(sitting.is_sitting() and state.current_hover == car, label + "no control")
+		if _failed:
+			return
+		_check(not car.driver_seat.is_locked, label + "blocked exit")
+		car.set_physics_process(false)
+		var rise := false
+		var descent := false
+		for tick in 67:
+			car._advance(Vector3.UP, 1.0 / 60.0)
+			car._wash.advance(car, car._rig, car._drive, 0.0, 1.0 / 60.0)
+			rise = rise or car._wash.visible
+		_check(car.global_position.y > pad.origin.y + 2.0, label + "blocked launch")
+		# Wait out the launch cloud. A second cloud must come from new surface hits.
+		for tick in 100:
+			car._wash.advance(car, car._rig, car._drive, 0.0, 1.0 / 60.0)
+		_check(rise and not car._wash.visible, label + "launch wash absent or followed hull")
+		for tick in 120:
+			car._advance(Vector3.DOWN, 1.0 / 60.0)
+			car._wash.advance(car, car._rig, car._drive, 0.0, 1.0 / 60.0)
+			descent = descent or car._wash.visible
+		car.set_physics_process(true)
+		await _wait(ceili(hz * 1.5))
+		_check(descent and not car._wash.visible, label + "landing wash absent or stuck")
+		_check(car.global_position.distance_to(pad.origin) < 0.01 and car.supported(),
+				label + "missed return")
+		sitting.stand()
+		await _wait(ceili(2.75 * hz))
+		_check(not sitting.is_sitting() and _player.is_on_floor() and state.current_hover == null
+				and car.to_local(_player.global_position).distance_to(car.EXIT) < 0.05,
+				label + "failed dismount")
+		if _failed:
+			return
+		print("[Ordinata] PASS ", label, pad.origin, " board, lift, park and leave")
 
 
 func _check_door(side: int) -> void:
@@ -232,15 +300,24 @@ func _check_switches() -> void:
 	_check(_car.cruise_speed == 0.0, "Cruise engaged on the pad")
 	var roof := _fixture(Vector3.UP * 4.0, Vector3(4, 0.2, 6), CollisionLayers.FLOOR)
 	await _wait(ceili(0.42 * hz))
-	_check(kit.beam.visible and kit.lamps == 0, "No automatic light below a deck")
+	var pair: Array = kit.optics.lights
+	_check(pair.size() == 2 and kit.lamps == 0, "Missing automatic light pair")
+	for i in pair.size():
+		var lens := Vector3(-0.726 if i == 0 else 0.726, 0.691, -2.087)
+		_check(pair[i].position.distance_to(lens) < 0.02 and pair[i].visible
+				and pair[i].has_node("Scatter"), "Light missed lens under cover")
 	roof.queue_free()
 	await _tap(&"hover_lamps")
-	var dipped: float = kit.beam.spot_range
-	_check(kit.lamps == 1 and kit.beam.visible, "No low beam")
+	var dipped: float = pair[0].spot_range
+	var aim: float = pair[0].rotation.x
+	for lamp: SpotLight3D in pair:
+		_check(kit.lamps == 1 and lamp.visible and lamp.light_projector != null
+				and lamp.shadow_enabled, "No projected low beam")
 	await _tap(&"hover_lamps")
-	_check(kit.lamps == 2 and kit.beam.spot_range > dipped, "No long throw")
+	for lamp: SpotLight3D in pair:
+		_check(kit.lamps == 2 and lamp.spot_range > dipped and lamp.rotation.x > aim, "No long throw")
 	await _tap(&"hover_lamps")
-	_check(kit.lamps == 3 and not kit.beam.visible, "Manual blackout ignored")
+	_check(kit.lamps == 3 and not pair[0].visible and not pair[1].visible, "Blackout ignored")
 	await _tap(&"hover_hazards")
 	_check(kit.flashing, "Dark hazard switch")
 	await _wait(ceili(0.39 * hz))

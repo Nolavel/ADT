@@ -220,9 +220,10 @@ one is how this file drifted four times.
   include quarter frames during approach and release. Keep Blackrock's
   four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
-  `tools/ordinata/ordinata_preview.tscn` is the F6 flight test on a Belt pad in the live city.
-  Keep the coupe out of normal startup, taxi assignment and save slots. Only its left
-  seat accepts a pilot through the shared Seats, Sitting, HoverDrive and camera path.
+  AirTraffic parks Ordinata at Caldera and four vacant deck pads after the seeded fleet.
+  F6 uses the same Belt 14 car with slot access disabled. Keep the coupe out of taxi
+  assignment and saved vehicle state. Only its left seat accepts a pilot through the
+  shared Seats, Sitting, HoverDrive and camera path.
   Seal both leaves and retract the treads and belly pan before flight. The pan moves
   as one piece. Check its swept volume and all four contact pads on a level deck.
   The ducts follow acceleration and turn rate in the banked hull frame. Level them
@@ -230,8 +231,10 @@ one is how this file drifted four times.
   Only the sealed pilot seat accepts equipment commands. Keep the cruise setpoint
   horizontal through bank and climb. Brake, collision and touchdown must disarm it.
   Attach jet roots to all four moving outlets. Running lights, brake and hazards
-  share the lenses but the centre stop strip remains independent. Keep preview
-  hints off Blackrock and use the city sound bank for the horn.
+  share the lenses but the centre stop strip remains independent. Each main lens
+  owns its projector and scattering volume. Trace each moving outlet to the actual
+  surface for downwash. Let the wash die in world space. Keep coupe hints off
+  Blackrock and use the city sound bank for the horn.
   Keep duct rings circular at export and check clearance through the tilt range.
   The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.

@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Ordinata in the city (PO-27, codex/ordinata-berths)
+
+AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
+Paired projectors cast overlapping beams. Four moving exhausts lift grit, dust, ice or spray.
+The city check boards, launches, parks and dismounts at each berth.
+*Пять купе в обычной игре, раздельные фары и раздув под каждым соплом в зависимости от покрытия.*
+
 ## 2027-01-01 — The eye is refused, and somebody sells others
 
 `EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.

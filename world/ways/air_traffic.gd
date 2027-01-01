@@ -99,7 +99,7 @@ func on_world_ready(context: WorldContext) -> void:
 			var lane := AirLane.new(airway, way)
 			_lanes.append(lane)
 			_fill(lane)
-	_park_cars()
+	_park_cars(context)
 	_build_shells()
 	_look_who_is_near()
 	for lane in _lanes:
@@ -330,13 +330,18 @@ func _get_stops(lane: AirLane) -> Array[Dictionary]:
 
 
 ## On the pads of the decks, and on level ground beside the path of the caldera.
-func _park_cars() -> void:
+func _park_cars(context: WorldContext) -> void:
+	var vacant: Array[Transform3D] = []
 	var random := RandomNumberGenerator.new()
 	random.seed = 4107
 	for plates in WayMap.get_all_plates():
 		for i in plates.places.size():
-			if plates.kinds[i] == DeckPlates.Kind.PAD and random.randf() < PADS_TAKEN:
+			if plates.kinds[i] != DeckPlates.Kind.PAD:
+				continue
+			if random.randf() < PADS_TAKEN:
 				_park_car(plates.places[i], random)
+			else:
+				vacant.append(plates.places[i])
 	var ground := GroundHeight.new(get_tree())
 	for way in WayMap.WAYS:
 		## The path of the caldera. The ways of a quarter have no room beside them.
@@ -353,6 +358,9 @@ func _park_cars() -> void:
 				_park_car(place, random)
 				along += PARKED_EVERY * random.randf_range(0.4, 1.0)
 			along += 9.0
+	# Keep the stock parking seed, colours and vehicle names intact.
+	var berths := preload("res://world/ways/ordinata/ordinata_berths.gd")
+	berths.park(self, context, vacant)
 
 
 ## Neither where a bus comes down nor where somebody eats.
