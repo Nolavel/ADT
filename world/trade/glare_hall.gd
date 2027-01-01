@@ -69,6 +69,8 @@ func _ready() -> void:
 		veil.position = Vector3(x, 0.0, HorseshoeBuilder.HALL_FRONT)
 		add_child(veil)
 	AirScreens.offer(self, Vector3(0.0, 3.7, -4.1), 1.7)
+	for x: float in [-6.4, 6.4]:
+		Watchers.offer(self, Watcher.Kind.BLOOM, Transform3D(Basis.from_scale(Vector3.ONE * 1.9), Vector3(x, 5.86, -0.4)))
 	seats.taken.connect(_on_taken)
 	seats.left.connect(func(_place: int, _body: CharacterBody3D) -> void: _dish.hide())
 	_reader.label = IrisAccess.make_sign("", 0.0014, 14.0)

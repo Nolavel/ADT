@@ -86,6 +86,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	NeonSigns,                   # ← what the walls of the Manifold say, and to whom; four MultiMeshes
 	RoofSmoke,                   # ← what the towers below the smog burn, one MultiMesh
 	BreathSystem,                # ← in the cold one sees everybody breathe, one MultiMesh
+	Watchers,                    # ← where the city has eyes of its own; after everything they hang on
 	BrpdRadio,                   # ← what the police know, on the air as it happens
 	SoundscapeSystem,            # ← what all of the above sounds like from here; after them, it asks them
 ]

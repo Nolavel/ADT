@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The city has eyes of its own
+
+`Watchers`, and none of the six is a box: a lamp that is a flower and opens, a ball of glass on a stem, a brass reed with a slit, an ochre post as tall as a man whose head turns, an insect's eye over a door, and below
+an old one whose lid falls shut. Many in the Glare, few in the Manifold, three in Doggerland, none where he starts. What he does before one it keeps for 7, 18 or 60 s and then it is on the air like a witness's picture. Put out before
+that, it has sent nothing, but that it is silent is noticed above. Near by it reads the eye. Shots and fists find them (`player.gd`). Modelled by `tools/watcher_kit/build.py`, contract in `docs/architecture/watchers.md`.
+
+*Камеры: шесть видов, и ни одной коробки. Увидела преступление – держит снимок несколько секунд (горит жёлтым) и отправляет. Успел разбить – снимка нет, но наверху на замолчавшее место прилетят. Вблизи читает глаз.*
+
 ## 2027-01-01 — Settings `VIDEO`: display controls, GPU knobs & Low-End preset (Antigravity)
 
 Expanded [`GameSettings`](core/ui/game_settings.gd), [`EnvironmentLightingSystem`](core/world/world_environment_systems/environment_lighting_system.gd), and the `VIDEO` tab in [`setting.gd`](ui/settings/setting.gd) with live display and low-end GPU controls persisted to `user://ui_settings.cfg`: window mode (`BORDERLESS`/`FULLSCREEN`/`WINDOWED`), VSync (`ON`/`ADAPTIVE`/`OFF`), FPS cap (`UNLIMITED`/`60`/`45`/`30`), shadow range (`FULL`/`NEAR`/`OFF`), mesh LOD detail (`Viewport.mesh_lod_threshold`: `1.0`/`2.0`/`4.0`), bloom/glow toggle, and one-click `LOW-END` / `BALANCED` / `HIGH` presets in a scrollable `VIDEO` sheet. Display calls no-op safely in headless runs.
