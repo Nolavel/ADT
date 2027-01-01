@@ -18,6 +18,13 @@ Added the fourth biometric bar (`WARMTH`, `WARM`/`CHILL`/`COLD`) and live `Needs
 
 *В 3D-инвентаре `[I]` появилась четвёртая шкала холода (`WARMTH`), шрифты на стекле стали крупнее и чётче, подпись предмета поднята к рельсе, а HUD больше не пробивается сквозь открытый инвентарь.*
 
+## 2027-01-01 — Ordinata in the city (PO-27, codex/ordinata-berths)
+
+AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
+Paired projectors cast overlapping beams. Four moving exhausts lift grit, dust, ice or spray.
+The city check boards, launches, parks and dismounts at each berth and checks camera clearance at Caldera.
+*Пять купе в обычной игре, раздельные фары и раздув под каждым соплом в зависимости от покрытия.*
+
 ## 2027-01-01 — The eye is refused, and somebody sells others
 
 `EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.
