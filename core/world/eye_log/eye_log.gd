@@ -99,6 +99,14 @@ func _on_told(incident: Incident) -> void:
 		_compare(reading, deed)
 
 
+## Something took blood off him that was not his, and knows whose. That is worth as much as being read beside a deed.
+func note_blood(identity: StringName) -> void:
+	var eye := _records.get_eye(identity)
+	_times[eye] = get_times(eye) + 1
+	if _times[eye] >= ENOUGH:
+		_knows(eye, TAKES[WorldSystems.Stratum.GLARE])
+
+
 func _compare(reading: Reading, deed: Told) -> void:
 	var later := reading.hour - deed.hour
 	if later < 0.0 or later > WITHIN_HOURS or deed.eyes.has(reading.eye) or reading.place.distance_to(deed.place) > WITHIN:

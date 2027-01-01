@@ -50,7 +50,7 @@ func _ready() -> void:
 
 
 ## `known` and `hours` only count while somebody is looked for.
-func write(holder: String, tokens: int, is_shut: bool, standing: Standing, known: AirNotice.Known, hours: float) -> void:
+func write(holder: String, tokens: int, is_shut: bool, is_bloody: bool, standing: Standing, known: AirNotice.Known, hours: float) -> void:
 	_name_line.text = holder
 	_purse_line.text = ("YOUR EYE IS SHUT   %d TOKENS FROZEN" if is_shut else "%d TOKENS ON YOUR EYE") % tokens
 	_purse_line.modulate = COLORS[Standing.HIM] if is_shut else PAPER
@@ -64,6 +64,8 @@ func write(holder: String, tokens: int, is_shut: bool, standing: Standing, known
 		_reason_line.text = "" if standing == Standing.NOBODY else "%s   %d H" % [KNOWN[known], ceili(hours)]
 	_standing_line.modulate = COLORS[standing]
 	_look.set_shader_parameter(&"tint", COLORS[standing])
+	if is_bloody:
+		_reason_line.text += ("   " if not _reason_line.text.is_empty() else "") + "BLOOD ON YOU"
 
 
 func set_deploy(part: float) -> void:

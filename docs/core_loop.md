@@ -271,7 +271,7 @@ Named so they are not mistaken for oversights.
   weapon-in-hand as an orthogonal modifier does not exist. A drone cannot
   tell a raised stance from a drawn weapon, which is why intent-based
   OBSERVE (`NPC_REACTIONS.md` §4a) is blocked.
-- **Sleep and bleeding.** `HealthComponent` warns explicitly: sleep that
+- **Sleep and bleeding.** (Built since: `docs/architecture/wounds.md`.) `HealthComponent` warns explicitly: sleep that
   fast-forwards time must call `suspend_conditions()` before the jump and
   `resume_conditions()` after, or `minute_passed` fires hundreds of times in
   a row and kills the player in the dark. Worth verifying against the

@@ -1140,6 +1140,8 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 			_shy_away(observation.position)
 		PriceOnHim.Verdict.CALLS:
 			_say_he_is_here(observation.position)
+		PriceOnHim.Verdict.ROBS:
+			start_fight(get_tree().get_first_node_in_group(&"player") as CharacterBody3D, Brawl.Reason.ROBBERY)
 		PriceOnHim.Verdict.TAKES:
 			start_fight(get_tree().get_first_node_in_group(&"player") as CharacterBody3D, Brawl.Reason.PRICE)
 	return true

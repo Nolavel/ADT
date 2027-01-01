@@ -3,7 +3,7 @@
 # fronts of the Manifold sell something, and the few counters that stand where the player is.
 #
 # The sign over a front says what is behind it, and it is so: amber feeds, violet has beds by
-# the hour, baths and heat (docs/manifold_plan.md). Green pays whoever works there (ShiftCrowd)
+# the hour, baths and heat, red prints skin and sets bones (docs/manifold_plan.md). Green pays whoever works there (ShiftCrowd)
 # and nobody else. The other trades are shut for now.
 # =============================================================================
 extends Node3D
@@ -12,6 +12,7 @@ class_name ShopCounters
 ## By the word on the sign, in the order of tools/sign_kit/make_signs.py.
 const BY_WORD: Dictionary[int, Service.Kind] = {
 	4: Service.Kind.BED, 5: Service.Kind.BED, 6: Service.Kind.BATH, 7: Service.Kind.HEAT,
+	16: Service.Kind.CLEAN, 17: Service.Kind.MEND, 18: Service.Kind.MEND, 19: Service.Kind.MEND, 25: Service.Kind.CLEAN,
 	8: Service.Kind.BROTH, 9: Service.Kind.BROTH, 10: Service.Kind.BROTH, 11: Service.Kind.TEA,
 }
 const COUNTERS: int = 8

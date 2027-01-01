@@ -12,6 +12,15 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Blood, bones, and light that mends them
+
+`WoundsComponent`: blows, shots from near and deaths leave blood on the clothes, and it is seen from farther off than a face. In the Glare it is reported and he is taken for it, in the Manifold shops
+turn him away, below nobody minds, but a thug comes for whoever limps. Wounds bleed now and leave drops; a broken bone makes him limp, and until today nothing in the game mended one.
+Mended as in the thirtieth century: the `Veil` in the doors of the Glare (it knows whose blood it was), red signs of the Manifold and the clinic below print skin and set bones, `LAUNDRY` cleans with
+light, and behind the door with the eye they staple. The sign sheets are made anew: `NEW EYES` still hung there after it was said to be gone.
+
+*Кровь остаётся на одежде и видна дальше лица: в Глэре за неё забирают, в Манифолде не пускают в лавку, внизу всем всё равно, но хромого грабят. Раны кровоточат, перелом не даёт бежать. Лечат по-разному: завеса света в Глэре (и она знает, чья это кровь), рукав в стене Манифолда и клиника внизу, скобы и пена за дверью с глазом.*
+
 ## 2027-01-01 — The eye is refused, and somebody sells others
 
 `EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.
