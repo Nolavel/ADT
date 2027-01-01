@@ -47,8 +47,8 @@ One `Night` for every bed. Every sleep saves the game, last of all: what was tak
 
 ## The precinct (`world/precinct/`)
 
-A cell on the ring of the Manifold, 20 m from the lifts of Maruyama, found when the world is built: the first place along it where nothing else
-stands. Its front of light is off when he wakes. Two stand before it, a human and a robot. If his eye is shut or he is looked for they do not
+A cell on the ring of the Manifold, on a floor of its own outside the railing. `tools/way_planner/plan_precinct_cli.gd` has hung it there and
+written it into `data/ways/plates_manifold.tres`; whoever plans the decks anew runs it again afterwards. Its front of light is off when he wakes. Two stand before it, a human and a robot. If his eye is shut or he is looked for they do not
 keep him: he is thrown down to Doggerland (`BroughtIn.throw_down()`).
 
 ## Not built

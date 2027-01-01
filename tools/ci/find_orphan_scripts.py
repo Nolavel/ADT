@@ -64,6 +64,7 @@ ALLOWED_ORPHANS = {
     "tools/people_kit/make_moves.gd",                     # the kit behind assets/people/, by hand
     "tools/people_kit/make_looks.gd",                     # the same, after it
     "tools/people_kit/bake_crowd_moves.gd",               # the same, last; again when a manner changes
+    "tools/way_planner/plan_precinct_cli.gd",             # hangs the floor of the BRPD cell on the ring, after plan_ways_cli
     "tools/ci/playtest_bot_cli.gd",                      # headless playtest bot run by CI and local soak checks
     # --- Open, not settled. ---
     # A Resource schema with class_name MapData and neither producer nor

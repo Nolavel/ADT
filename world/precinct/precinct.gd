@@ -5,8 +5,8 @@
 # that is off by then. They have read him while he slept. The fine is on his eye. Whoever they were looking
 # for anyway they do not keep: he is thrown down to Doggerland (BroughtIn).
 #
-# It stands on the deck like a stall does, where nothing else is. Two of them are always there, one that sees
-# a face and one that reads an eye (PrecinctCrowd).
+# It has a floor of its own on the outside of the ring (plan_precinct_cli.gd), so nobody has to walk
+# round it. Two of them are always there, one that sees a face and one that reads an eye (PrecinctCrowd).
 # =============================================================================
 extends Node3D
 class_name Precinct
@@ -16,8 +16,9 @@ const GROUP: StringName = &"precinct"
 const SIZE: Vector3 = Vector3(4.4, 2.9, 2.5)
 ## The cell is that part of the width, on the left as one looks at it. The rest is theirs.
 const CELL: float = 2.7
-## Nothing else that stands on the deck is nearer than this.
-const FREE: float = 15.0
+## The decks of the Manifold, and how far back on its floor it stands.
+const HEIGHT: float = 1547.5
+const BACK: float = -0.72
 const SEEN_FROM: float = 220.0
 const WAKES_AT: Vector3 = Vector3(-0.85, 0.1, 0.1)
 ## Where the two stand, out on the deck.
@@ -38,12 +39,9 @@ func _ready() -> void:
 
 
 func on_world_ready(context: WorldContext) -> void:
-	var ways := context.get_system(WaySystem) as WaySystem
-	var place := _find_place(ways)
-	global_transform = place
+	global_transform = WayMap.get_plates(HEIGHT).precinct.translated_local(Vector3.BACK * BACK)
 	_build()
 	var crowd := context.get_system(CrowdSystem) as CrowdSystem
-	crowd.get_promenade(global_position).go_round(global_transform * Vector3(0.0, 0.0, SIZE.z * 0.5))
 	crowd.add_venue(PrecinctCrowd.new(crowd, self))
 	print("[Precinct] On the ring of the Manifold at %s" % global_position.round())
 
@@ -64,54 +62,6 @@ static func take_in(player: CharacterBody3D) -> void:
 
 func say_what_it_cost() -> void:
 	_reader.say("SLEPT IN THE GLARE   -%d" % IrisRecords.FARES.fine, IrisAccess.BAD, 14.0)
-
-
-## Along the ring, on its outer side: the first place where nothing is near.
-func _find_place(ways: WaySystem) -> Transform3D:
-	var ring := _get_ring()
-	var others: Array[Vector3] = []
-	for stall in ways.get_stalls():
-		others.append(stall.global_position)
-	for airway in WayMap.AIRWAYS:
-		for dock in ways.get_docks(airway):
-			others.append(dock.global_position)
-	for side: float in [1.0, -1.0]:
-		var along := 20.0
-		while along < ring.get_length():
-			var at := ring.place(along, side * (ring.half_width - SIZE.z * 0.5 - 0.35))
-			at.basis = at.basis.rotated(Vector3.UP, -side * PI * 0.5)
-			if _is_free(at, ring, others):
-				return at
-			along += 4.0
-	push_warning("[Precinct] No free place on the ring")
-	return ring.place(20.0)
-
-
-func _is_free(at: Transform3D, ring: WayLine, others: Array[Vector3]) -> bool:
-	for other in others:
-		if other.distance_to(at.origin) < FREE:
-			return false
-	for way in WayMap.WAYS:
-		if way != ring and absf(way.points[0].y - at.origin.y) < 30.0 and WayMap.get_room_beside(way, at.origin) < FREE:
-			return false
-	var plates := WayMap.get_plates(at.origin.y)
-	for plate in plates.get_near(at.origin):
-		if plates.get_room_beside(plate, at.origin) < 6.0:
-			return false
-	var query := PhysicsShapeQueryParameters3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(SIZE.x, SIZE.y - 0.6, SIZE.z)
-	query.shape = box
-	query.transform = at.translated_local(Vector3.UP * (SIZE.y * 0.5 + 0.2))
-	query.collision_mask = CollisionLayers.WALL
-	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
-
-
-static func _get_ring() -> WayLine:
-	for way in WayMap.WAYS:
-		if way.is_ring and way.points[0].y > WorldSystems.STRATUM_DOGGERLAND_TOP and way.points[0].y < WorldSystems.STRATUM_MANIFOLD_TOP:
-			return way
-	return null
 
 
 func _build() -> void:
