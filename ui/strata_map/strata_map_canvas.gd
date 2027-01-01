@@ -15,6 +15,10 @@
 class_name StrataMapCanvas
 extends Control
 
+signal waypoint_changed(active: bool, xz: Vector2, stratum: int, label: String)
+
+enum PoiKind { FOOD, BED, MED, SPECIAL }
+
 const SUMMIT_XZ := Vector2(-2.426, 37.574)
 const RING_RADIUS_M: float = 1650.0
 const ISLAND_RADIUS_M: float = 640.0
@@ -22,6 +26,8 @@ const OUTER_RING_M: float = 3400.0
 
 const MIN_ZOOM: float = 0.55
 const MAX_ZOOM: float = 4.8
+const SNAP_RADIUS_PX: float = 18.0
+const HOVER_RADIUS_PX: float = 14.0
 
 const COL_SOOT := Color(0.018, 0.014, 0.010, 0.96)
 const COL_ISLAND_FILL := Color(0.11, 0.095, 0.075, 0.34)
@@ -37,6 +43,11 @@ const COL_M1 := Color(0.89, 0.68, 0.27, 0.96)
 const COL_M2 := Color(0.85, 0.39, 0.24, 0.96)
 const COL_M3 := Color(0.50, 0.78, 0.79, 0.94)
 const COL_SHAFT := Color(0.92, 0.47, 0.26, 0.96)
+const COL_POI_FOOD := Color(0.62, 0.80, 0.44, 0.96)
+const COL_POI_BED := Color(0.76, 0.68, 0.92, 0.96)
+const COL_POI_MED := Color(0.90, 0.34, 0.28, 0.98)
+const COL_POI_SPECIAL := Color(0.96, 0.88, 0.68, 0.98)
+const COL_PIN := Color(0.96, 0.68, 0.30, 0.98)
 
 ## Static landmark anchors on Doggerland (matches docs/NOW.md & city layout).
 const DOGGERLAND_LANDMARKS: Array[Dictionary] = [
@@ -51,21 +62,37 @@ var player_pos: Vector3 = Vector3.ZERO
 var player_forward_xz: Vector2 = Vector2(0.0, -1.0)
 var player_stratum: int = 0
 var metro_lines: Array[Dictionary] = []
+## Survival POIs collected passively by StrataMapAtlas: { kind, stratum, xz, label }.
+var pois: Array[Dictionary] = []
+## Live OnAir bounty price per stratum [Doggerland, Manifold, Glare].
+var stratum_wanted_prices: Array[int] = [0, 0, 0]
+var eye_is_shut: bool = false
 
 var _pan_world: Vector2 = SUMMIT_XZ + Vector2(240.0, -220.0)
 var _zoom: float = 1.0
 var _base_px_per_m: float = 0.088
 var _dragging: bool = false
 var _drag_last_mouse: Vector2 = Vector2.ZERO
+var _hover_px: Vector2 = Vector2(-1.0, -1.0)
+var _hover_inside: bool = false
 var _metro_polylines: Dictionary = {}
 var _taken_labels: Array[Rect2] = []
 var _placed_names: Array[Dictionary] = []
+
+var _waypoint_active: bool = false
+var _waypoint_xz: Vector2 = Vector2.ZERO
+var _waypoint_stratum: int = 0
+var _waypoint_label: String = "PIN"
 
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
+	mouse_exited.connect(func() -> void:
+		_hover_inside = false
+		queue_redraw()
+	)
 
 
 func configure(lines: Array[Dictionary]) -> void:
@@ -81,6 +108,34 @@ func configure(lines: Array[Dictionary]) -> void:
 			var s: float = axis.length * float(i) / float(steps)
 			pts.append(axis.get_point(s))
 		_metro_polylines[String(line.get("id", ""))] = pts
+
+
+func set_pois(new_pois: Array[Dictionary]) -> void:
+	pois = new_pois
+	queue_redraw()
+
+
+func set_waypoint(xz: Vector2, stratum: int, label: String = "PIN", emit_signal_flag: bool = true) -> void:
+	_waypoint_active = true
+	_waypoint_xz = xz
+	_waypoint_stratum = clampi(stratum, 0, 2)
+	_waypoint_label = label if not label.is_empty() else "PIN"
+	queue_redraw()
+	if emit_signal_flag:
+		waypoint_changed.emit(true, _waypoint_xz, _waypoint_stratum, _waypoint_label)
+
+
+func clear_waypoint(emit_signal_flag: bool = true) -> void:
+	if not _waypoint_active:
+		return
+	_waypoint_active = false
+	queue_redraw()
+	if emit_signal_flag:
+		waypoint_changed.emit(false, Vector2.ZERO, 0, "")
+
+
+func has_waypoint() -> bool:
+	return _waypoint_active
 
 
 func set_stratum(level: int) -> void:
@@ -126,22 +181,45 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 			else:
 				_dragging = false
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+			_handle_waypoint_click(mb.position)
+			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_around(mb.position, 1.18)
 			accept_event()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_around(mb.position, 1.0 / 1.18)
 			accept_event()
-	elif event is InputEventMouseMotion and _dragging:
+	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
-		var delta_px: Vector2 = mm.position - _drag_last_mouse
-		_drag_last_mouse = mm.position
-		var scale_pm: float = _px_per_m()
-		if scale_pm > 0.0001:
-			_pan_world -= delta_px / scale_pm
-			_pan_world = _pan_world.clamp(Vector2(-5200.0, -5200.0), Vector2(5200.0, 5200.0))
-			queue_redraw()
-		accept_event()
+		_hover_px = mm.position
+		_hover_inside = true
+		if _dragging:
+			var delta_px: Vector2 = mm.position - _drag_last_mouse
+			_drag_last_mouse = mm.position
+			var scale_pm: float = _px_per_m()
+			if scale_pm > 0.0001:
+				_pan_world -= delta_px / scale_pm
+				_pan_world = _pan_world.clamp(Vector2(-5200.0, -5200.0), Vector2(5200.0, 5200.0))
+			accept_event()
+		queue_redraw()
+
+
+func _handle_waypoint_click(cursor_px: Vector2) -> void:
+	if _waypoint_active and _waypoint_stratum == stratum_level:
+		var wp_screen: Vector2 = _world_to_screen(_waypoint_xz)
+		if wp_screen.distance_to(cursor_px) <= SNAP_RADIUS_PX:
+			SoundSystems.play(&"menu_tick")
+			clear_waypoint(true)
+			return
+
+	var snap: Dictionary = _find_nearest_marker(cursor_px, SNAP_RADIUS_PX)
+	SoundSystems.play(&"menu_tick")
+	if not snap.is_empty():
+		set_waypoint(snap["xz"] as Vector2, stratum_level, String(snap["label"]), true)
+	else:
+		var world_xz: Vector2 = _screen_to_world(cursor_px).clamp(Vector2(-5000.0, -5000.0), Vector2(5000.0, 5000.0))
+		set_waypoint(world_xz, stratum_level, "PIN", true)
 
 
 func _zoom_around(cursor_px: Vector2, factor: float) -> void:
@@ -179,10 +257,13 @@ func _draw() -> void:
 	_draw_metro_lines()
 	_draw_tubes_labels()
 	_draw_shafts()
+	_draw_pois()
 	_draw_landmarks()
 	_draw_metro_trains()
+	_draw_waypoint()
 	_draw_player()
 	_draw_hud_ornaments()
+	_draw_hover_callout()
 
 
 func _draw_drafting_grid() -> void:
@@ -428,6 +509,104 @@ func _draw_landmarks() -> void:
 		_draw_label_avoiding(String(lm["name"]), at, 11, Color(0.86, 0.72, 0.42, 0.78), 7.0)
 
 
+func _draw_pois() -> void:
+	var clip := Rect2(Vector2(-24.0, -24.0), size + Vector2(48.0, 48.0))
+	var placed_px: Array[Vector2] = []
+	var min_sep_sq: float = 12.0 * 12.0
+	var priority_order: Array[int] = [PoiKind.SPECIAL, PoiKind.MED, PoiKind.BED, PoiKind.FOOD]
+
+	for target_kind: int in priority_order:
+		for poi: Dictionary in pois:
+			if int(poi.get("stratum", -1)) != stratum_level:
+				continue
+			var kind: int = int(poi.get("kind", PoiKind.FOOD))
+			if kind != target_kind:
+				continue
+			var xz: Vector2 = poi["xz"] as Vector2
+			var at: Vector2 = _world_to_screen(xz)
+			if not clip.has_point(at):
+				continue
+
+			# Screen-space declutter: high-priority POIs claim space first; zooming in reveals denser neighbors.
+			var crowded: bool = false
+			for prev: Vector2 in placed_px:
+				if prev.distance_squared_to(at) < min_sep_sq:
+					crowded = true
+					break
+			if crowded:
+				continue
+			placed_px.append(at)
+
+			var label: String = String(poi.get("label", ""))
+			match kind:
+				PoiKind.FOOD:
+					draw_circle(at, 4.4, COL_SOOT)
+					draw_circle(at, 2.9, COL_POI_FOOD)
+					if label == "DINING HALL" and _zoom >= 1.15:
+						_draw_label_avoiding(label, at, 10, COL_POI_FOOD, 8.0)
+				PoiKind.BED:
+					var outer := Rect2(at - Vector2(4.8, 4.8), Vector2(9.6, 9.6))
+					var inner := Rect2(at - Vector2(3.2, 3.2), Vector2(6.4, 6.4))
+					draw_rect(outer, COL_SOOT, true)
+					draw_rect(inner, COL_POI_BED, true)
+					_taken_labels.append(Rect2(at - Vector2(6.0, 6.0), Vector2(12.0, 12.0)))
+					if stratum_level == 0 or (stratum_level == 2 and _zoom >= 1.15):
+						_draw_label_avoiding(label, at, 10, COL_POI_BED, 8.0)
+				PoiKind.MED:
+					draw_circle(at, 5.4, COL_SOOT)
+					draw_line(at + Vector2(-3.6, 0.0), at + Vector2(3.6, 0.0), COL_POI_MED, 2.2, true)
+					draw_line(at + Vector2(0.0, -3.6), at + Vector2(0.0, 3.6), COL_POI_MED, 2.2, true)
+					_taken_labels.append(Rect2(at - Vector2(6.5, 6.5), Vector2(13.0, 13.0)))
+					if stratum_level == 0:
+						_draw_label_avoiding(label, at, 10, COL_POI_MED, 9.0)
+				PoiKind.SPECIAL:
+					var ro: float = 6.2
+					var ri: float = 4.4
+					var outer_d := PackedVector2Array([
+						at + Vector2(0.0, -ro), at + Vector2(ro, 0.0),
+						at + Vector2(0.0, ro), at + Vector2(-ro, 0.0),
+					])
+					var inner_d := PackedVector2Array([
+						at + Vector2(0.0, -ri), at + Vector2(ri, 0.0),
+						at + Vector2(0.0, ri), at + Vector2(-ri, 0.0),
+					])
+					draw_colored_polygon(outer_d, COL_SOOT)
+					draw_colored_polygon(inner_d, COL_POI_SPECIAL)
+					draw_circle(at, 1.5, COL_SOOT)
+					_taken_labels.append(Rect2(at - Vector2(7.5, 7.5), Vector2(15.0, 15.0)))
+					_draw_label_avoiding(label, at, 11, COL_POI_SPECIAL, 10.0)
+
+
+func _draw_waypoint() -> void:
+	if not _waypoint_active:
+		return
+	var at: Vector2 = _world_to_screen(_waypoint_xz)
+	var clamped: Vector2 = at.clamp(Vector2(18.0, 18.0), size - Vector2(18.0, 18.0))
+	var same_stratum: bool = (_waypoint_stratum == stratum_level)
+
+	if same_stratum and player_stratum == stratum_level:
+		var p_screen: Vector2 = _world_to_screen(Vector2(player_pos.x, player_pos.z))
+		draw_dashed_line(p_screen, at, Color(0.96, 0.68, 0.30, 0.52), 1.4, 6.0)
+
+	var r: float = 7.2 if same_stratum else 5.8
+	var poly := PackedVector2Array([
+		clamped + Vector2(0.0, -r),
+		clamped + Vector2(r, 0.0),
+		clamped + Vector2(0.0, r),
+		clamped + Vector2(-r, 0.0),
+	])
+	if same_stratum:
+		draw_circle(clamped, 12.5, Color(0.96, 0.68, 0.30, 0.16))
+		draw_colored_polygon(poly, COL_PIN)
+		draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[3], poly[0]]), COL_SOOT, 1.8, true)
+		draw_circle(clamped, 2.0, COL_SOOT)
+		var dist_m: float = Vector2(player_pos.x, player_pos.z).distance_to(_waypoint_xz)
+		var dist_s: String = "%.1f KM" % (dist_m / 1000.0) if dist_m >= 1000.0 else "%d M" % roundi(dist_m)
+		_draw_label_avoiding("%s · %s" % [_waypoint_label, dist_s], clamped, 11, COL_PIN, 11.0)
+	else:
+		draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[3], poly[0]]), Color(0.96, 0.68, 0.30, 0.68), 1.6, true)
+
+
 func _draw_player() -> void:
 	var at: Vector2 = _world_to_screen(Vector2(player_pos.x, player_pos.z))
 	var clamped: Vector2 = at.clamp(Vector2(16.0, 16.0), size - Vector2(16.0, 16.0))
@@ -472,6 +651,24 @@ func _draw_hud_ornaments() -> void:
 	draw_string_outline(mono, n_pos + Vector2(-4.5, 25.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, 3, COL_SOOT)
 	draw_string(mono, n_pos + Vector2(-4.5, 25.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_PAPER)
 
+	# Top-right live OnAir / Eye refusal cue when this stratum is hot
+	var price_here: int = stratum_wanted_prices[stratum_level] if stratum_level < stratum_wanted_prices.size() else 0
+	var shut_here: bool = eye_is_shut and stratum_level > 0
+	if price_here > 0 or shut_here:
+		var badge: String = ""
+		if price_here > 0 and shut_here:
+			badge = "ON AIR · %d  |  EYE REFUSED" % price_here
+		elif price_here > 0:
+			badge = "ON AIR · %d" % price_here
+		else:
+			badge = "EYE REFUSED"
+		var bsz: Vector2 = mono.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12)
+		var bx: float = size.x - bsz.x - 16.0
+		var by: float = 24.0
+		draw_circle(Vector2(bx - 10.0, by - 4.0), 3.6, COL_BRICK)
+		draw_string_outline(mono, Vector2(bx, by), badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, 4, COL_SOOT)
+		draw_string(mono, Vector2(bx, by), badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_BRICK)
+
 	# Bottom-left dynamic drafting metric scale bar
 	var ppm: float = _px_per_m()
 	var meters: float = 1000.0
@@ -488,6 +685,66 @@ func _draw_hud_ornaments() -> void:
 	var sf: Font = num_font if num_font != null else mono
 	draw_string_outline(sf, base + Vector2(0.0, -10.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, 3, COL_SOOT)
 	draw_string(sf, base + Vector2(0.0, -10.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_PAPER)
+
+
+func _draw_hover_callout() -> void:
+	if not _hover_inside or _dragging:
+		return
+	var hit: Dictionary = _find_nearest_marker(_hover_px, HOVER_RADIUS_PX)
+	if hit.is_empty():
+		return
+	var mono: Font = UiTheme.font_mono()
+	if mono == null:
+		return
+	var xz: Vector2 = hit["xz"] as Vector2
+	var dist_m: float = Vector2(player_pos.x, player_pos.z).distance_to(xz)
+	var dist_s: String = "%.1f KM" % (dist_m / 1000.0) if dist_m >= 1000.0 else "%d M" % roundi(dist_m)
+	var txt: String = "%s  ·  %s" % [String(hit["label"]), dist_s]
+	var sz: Vector2 = mono.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12)
+	var box_sz := Vector2(sz.x + 14.0, sz.y + 8.0)
+	var pos: Vector2 = _hover_px + Vector2(14.0, -box_sz.y - 6.0)
+	pos.x = clampf(pos.x, 8.0, maxf(8.0, size.x - box_sz.x - 8.0))
+	pos.y = clampf(pos.y, 8.0, maxf(8.0, size.y - box_sz.y - 8.0))
+	draw_rect(Rect2(pos, box_sz), COL_SOOT, true)
+	draw_rect(Rect2(pos, box_sz), Color(0.86, 0.72, 0.42, 0.65), false, 1.0)
+	draw_string(mono, pos + Vector2(7.0, sz.y + 1.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_PAPER)
+
+
+func _find_nearest_marker(cursor_px: Vector2, max_dist_px: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d: float = max_dist_px
+
+	for poi: Dictionary in pois:
+		if int(poi.get("stratum", -1)) != stratum_level:
+			continue
+		var xz: Vector2 = poi["xz"] as Vector2
+		var d: float = _world_to_screen(xz).distance_to(cursor_px)
+		if d < best_d:
+			best_d = d
+			best = {"xz": xz, "label": String(poi.get("label", "POI"))}
+
+	for finger: int in ShaftSystem.NAMES:
+		var xz: Vector2 = ShaftSystem.get_place(finger)
+		var d: float = _world_to_screen(xz).distance_to(cursor_px)
+		if d < best_d:
+			best_d = d
+			best = {"xz": xz, "label": "LIFT %s" % String(ShaftSystem.NAMES[finger])}
+
+	for line: Dictionary in metro_lines:
+		if _metro_stratum(line) != stratum_level:
+			continue
+		var stations: Array = line.get("stations", [])
+		for st_node in stations:
+			var st: MetroStation = st_node as MetroStation
+			if st == null:
+				continue
+			var xz := Vector2(st.global_position.x, st.global_position.z)
+			var d: float = _world_to_screen(xz).distance_to(cursor_px)
+			if d < best_d:
+				best_d = d
+				best = {"xz": xz, "label": _station_display_name(st)}
+
+	return best
 
 
 func _normalize_key(title: String) -> String:

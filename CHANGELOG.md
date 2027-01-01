@@ -21,6 +21,12 @@ The empty coupe settles 140 mm on shorter side guards. Both treads keep their bo
 AirTraffic saves loose cargo by berth. Hold F at the right door to use the folding seat and inventory rail.
 *Купе приседает на парковке. Справа открывается доступ к багажнику, у каждой машины свои вещи.*
 
+## 2027-01-01 — Living Strata Map `[M]`: survival POIs, per-stratum `OnAir` heat & watchmaker navigation HUD (Antigravity)
+
+Upgraded [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) into an actionable survival chart without modifying any world systems: passively discovers and renders food stalls/automats/dining halls, lodgings/beds/quiet halls, clinics/Veils, `NEW EYES`, and `PAWN` counters across all three strata (clustered and priority-decluttered in screen space) with hover distance callouts; reads `OnAir` and `IrisRecords` passively to flag hot strata (`ON AIR <price>` / `EYE REFUSED`) on the tabs, chart, and vertical altitude rail; and adds RMB snap-to-POI / custom waypoints (`[C]` clears) backed by [`WaypointCompass`](ui/strata_map/waypoint_compass.gd) — an 80%-wide shallow curved chronometer sextant arc paired with a 3D spatial waypoint pin on foot, switching automatically to a compact top-right 36-tick watchmaker azimuth dial in `PlayerState.Mode.HOVER`, auto-clearing on arrival. Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with map POI and waypoint regression assertions.
+
+*Карта `[M]` стала рабочим инструментом выживания: показывает койки, лавки/автоматы/залы еды, клиники/Завесы, `NEW EYES` и `PAWN` на всех трёх стратах с экранной разгрузкой и подсказкой дистанции по наведению, подсвечивает статус розыска `OnAir` и отказ глаза по этажам, а правый клик ставит путевую метку (`[C]` сброс) с навигацией [`WaypointCompass`](ui/strata_map/waypoint_compass.gd): пешком — пологая дуга секстанта на 80% экрана + 3D-маяк в пространстве цели, в ховере — приборная роза в правом верхнем углу + 3D-маяк по курсу, с автосбросом по прибытии.*
+
 ## 2027-01-01 — A day is two hours long
 
 It was 48 minutes, the pace of games where the time of day is scenery. An hour of the city is five minutes now (`GameClockSystem.REAL_MINUTES_PER_GAME_DAY`), as in The Long Dark. What he feels while he is out keeps its minutes and so
