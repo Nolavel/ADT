@@ -36,6 +36,8 @@ accent = Color(0.7882, 0.7255, 0.5608, 1)
 [resource]
 script = ExtResource("1_archdata")
 archetype_name = "Clerk"
+takes_at = 0
+shies_at = 5
 worth_taking = true
 pocket = Vector2i(2, 5)
 alert = true

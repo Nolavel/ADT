@@ -304,6 +304,18 @@ city_lights={
 "type": "float",
 "value": 0.0
 }
+air_sheet={
+"type": "sampler2D",
+"value": "res://assets/textures/signs/air_sheet.png"
+}
+air_picture={
+"type": "float",
+"value": -1.0
+}
+air_price={
+"type": "float",
+"value": 0.0
+}
 
 [threading]
 

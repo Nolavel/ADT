@@ -113,6 +113,10 @@ func _on_used(player: CharacterBody3D) -> void:
 	if kind == Service.Kind.BED and not HourAsleep.is_possible():
 		_reader.say("CALM DOWN", IrisAccess.BAD)
 		return
+	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
+	if air.get_price_on_player(WitnessReport.ObservationLevel.FACE) >= OnAir.SHOPS_REFUSE:
+		_reader.say("NOT YOU", IrisAccess.BAD)
+		return
 	if _reader.read(player) != IrisRecords.Answer.PASS:
 		return
 	if kind == Service.Kind.BROTH or kind == Service.Kind.TEA:

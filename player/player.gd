@@ -44,7 +44,7 @@ signal state_changed(new_state: MovementState)
 ## take_hit() has already been called on the target — IncidentRegistry is
 ## the only subscriber today (see its on_world_ready()), listening without
 ## player.gd needing to know it exists.
-signal punch_landed(position: Vector3)
+signal punch_landed(victim: Node3D)
 ## Emitted once per punch that resolved WITHOUT connecting — the swing is a
 ## visible act, not a fact about the city, so it deliberately does NOT reach
 ## IncidentRegistry: nothing is recorded, nothing is attributed, nothing
@@ -57,11 +57,11 @@ signal punch_missed(position: Vector3)
 ## — the ranged twin of punch_landed, and subscribed to by IncidentRegistry
 ## the same duck-typed way. A separate signal rather than reusing
 ## punch_landed: a shot is not a punch, and a registry reading a truthful
-## name costs one line over there. Both enter the record as Kind.ASSAULT.
-signal shot_landed(position: Vector3)
+## name costs one line over there. It enters the record as Kind.SHOOTING.
+signal shot_landed(victim: Node3D)
 ## Emitted when a vehicle this character drives has knocked somebody down. The
 ## third way into the record, same subscriber, same Kind.ASSAULT.
-signal run_over(position: Vector3)
+signal run_over(victim: Node3D)
 ## Something was taken out of the pocket of somebody lying there. Kind.THEFT.
 signal robbed(position: Vector3)
 
@@ -74,6 +74,8 @@ enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
 ## own actor_id for why. A constant, not an @export: there is exactly one
 ## player, so there is nothing to author per-instance the way an NPC's id is.
 const ACTOR_ID: StringName = &"player"
+## What one sees when one looks him in the face (AppearanceSignature.face).
+const FACE: StringName = &"curls"
 
 ## Character height, meters — the one value that varies per instance
 ## (NPCs carry their own body_height field too, see npc/npc_base.gd).
@@ -691,7 +693,9 @@ func get_actor_id() -> StringName:
 ## group and ask, the same duck-typed way they ask get_actor_id() — nothing
 ## outside reaches into EquipmentComponent.
 func get_appearance() -> AppearanceSignature:
-	return _equipment.get_appearance() if _equipment else AppearanceSignature.new()
+	var looks := _equipment.get_appearance() if _equipment else AppearanceSignature.new()
+	looks.face = FACE
+	return looks
 
 
 ## Character metric getters — callers (camera, future IK/effects) ask for a
@@ -717,7 +721,7 @@ func _get_lowered() -> float:
 func report_run_over(victim: CharacterBody3D, at_speed: float) -> void:
 	if victim.has_method(&"take_hit"):
 		victim.take_hit(global_position, RUN_OVER_DAMAGE * at_speed)
-	run_over.emit(victim.global_position)
+	run_over.emit(victim)
 
 
 ## Called by Sitting: from now on it keeps the body where it is, or no longer.
@@ -1471,7 +1475,7 @@ func _resolve_punch_hit() -> void:
 		punch_missed.emit(global_position)
 		return
 	target.take_hit(global_position)
-	punch_landed.emit(target.global_position)
+	punch_landed.emit(target)
 
 
 ## Nearest NPC inside a forward cone. Parameterised because the same search
@@ -1740,7 +1744,7 @@ func _resolve_shot() -> void:
 		return
 
 	target.take_hit(global_position, item.ranged_damage)
-	shot_landed.emit(target.global_position)
+	shot_landed.emit(target)
 
 
 ## Flash at the barrel, streak from the barrel to wherever the round stopped.

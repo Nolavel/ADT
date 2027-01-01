@@ -13,6 +13,8 @@ class_name Brawl
 
 enum End { NOT_YET, WON, BEATEN, LOST_SIGHT }
 enum Beat { CLOSING, GUARD, DRAWS_BACK, RECOVERS }
+## Somebody has hit this one, or has something on them, or is worth something himself (OnAir).
+enum Reason { BLOW, ROBBERY, PRICE }
 
 ## Chest to chest when a blow is begun, and how much farther off it still lands.
 const REACH: float = 1.3
@@ -42,8 +44,7 @@ const GETS_AHEAD: float = 0.3
 const GOES_ROUND: float = 0.7
 
 var foe: CharacterBody3D
-## For what they carry. Otherwise somebody has hit this one.
-var is_robbery: bool = false
+var reason: Reason = Reason.BLOW
 
 var _npc: NPCBase
 var _way: NavigationComponent
@@ -58,11 +59,11 @@ var _round: float = 0.0
 var _side: float = 1.0
 
 
-func _init(npc: NPCBase, way: NavigationComponent, against: CharacterBody3D, for_money: bool = false) -> void:
+func _init(npc: NPCBase, way: NavigationComponent, against: CharacterBody3D, because: Reason = Reason.BLOW) -> void:
 	_npc = npc
 	_way = way
 	foe = against
-	is_robbery = for_money
+	reason = because
 	_npc.set_guard(true)
 	_npc.set_posture(PersonManner.Posture.READY)
 
@@ -101,7 +102,7 @@ func step(delta: float) -> End:
 				_beat = Beat.GUARD
 				_left = randf_range(BETWEEN_BLOWS.x, BETWEEN_BLOWS.y) * 0.5
 				## Somebody of the crowd walks on and knows of nothing. The player gets to see it come.
-				if is_robbery and foe is NPCBase:
+				if reason == Reason.ROBBERY and foe is NPCBase:
 					_left = 0.0
 					_is_countering = true
 				_npc.set_move_intent(Vector3.ZERO, 0.0)
@@ -111,7 +112,7 @@ func step(delta: float) -> End:
 					way = to.normalized()
 				way = _go_round(way, delta)
 				## After money one runs. After somebody who has had enough and walks off, nobody does.
-				var runs := is_robbery and apart > RUNS_FROM
+				var runs := reason != Reason.BLOW and apart > RUNS_FROM
 				_npc.set_move_intent(way, 1.0 if apart > RUNS_FROM else 0.75, true, runs)
 		Beat.GUARD:
 			if apart > LANDS_WITHIN or not is_level:
@@ -124,7 +125,7 @@ func step(delta: float) -> End:
 			_npc.set_move_intent(Vector3.ZERO, 0.0)
 		Beat.DRAWS_BACK:
 			## Along with somebody who walks on. The player can step out of it.
-			if is_robbery and foe is NPCBase and apart > REACH * 0.7:
+			if reason == Reason.ROBBERY and foe is NPCBase and apart > REACH * 0.7:
 				_npc.set_move_intent(to.normalized(), 0.75, true)
 			else:
 				_npc.set_move_intent(Vector3.ZERO, 0.0)

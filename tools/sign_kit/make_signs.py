@@ -5,6 +5,7 @@
 #   sign_rows.png     words lying down, 2 by 16, one word 8 to 1
 #   sign_stacks.png   the same words standing, letter under letter, 16 by 2, 1 to 8
 #   sign_boards.png   pictures for the big boards, 4 by 3, 16 to 9
+#   air_sheet.png     whom the city looks for, 3 by 2: five pictures and the ten digits of the price (OnAir)
 # The order of WORDS and BOARDS is the order the game knows them by (NeonSigns.WORDS, BOARDS).
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -90,7 +91,35 @@ def picture(d, i, x, y):
     d.rectangle((*P(.012, .02), *P(.988, .98)), outline=200, width=5)
 
 
+
+def notice(d, i, x, y):
+    W, H = 512, 288; P = lambda u, v: (x + u * W, y + v * H); line = lambda pts, w=7, f=255: d.line([P(*p) for p in pts], fill=f, width=w, joint="curve")
+    def oval(u, v, a, b, **k): d.ellipse((*P(u - a, v - b), *P(u + a, v + b)), **k)
+    def curls(u, v, a, b, r):
+        for k in range(15): t = math.radians(188 + k * 164 / 14); oval(u + math.cos(t) * a, v + math.sin(t) * b, r, r * W / H, fill=255)
+    if i == 5:
+        for k in range(10): write(d, str(k), x + k % 5 * W / 5 + 8, y + k // 5 * H / 2 + 6, int(W / 5 - 16), int(H / 2 - 12))
+        return
+    is_armed, is_clear = i in (1, 3), i in (2, 3)
+    if i < 4:       # somebody in a short jacket with a hood, the head all curls
+        tone = 255 if is_clear else 120
+        oval(.25, .25, .050, .100, fill=tone)
+        for k in range(13): t = math.radians(170 + k * 200 / 12); oval(.25 + math.cos(t) * .062, .215 + math.sin(t) * .105, .022, .039, fill=tone)
+        d.polygon([P(*p) for p in ((.185, .385), (.315, .385), (.375, .47), (.395, .80), (.35, .80), (.335, .60), (.33, .97), (.17, .97), (.165, .60), (.15, .80), (.105, .80), (.125, .47))], fill=tone)
+        if is_clear:
+            line([(.25, .42), (.25, .95)], 5, 0); line([(.185, .40), (.215, .52), (.25, .56), (.285, .52), (.315, .40)], 7, 0); line([(.19, .72), (.22, .84)], 5, 0); line([(.31, .72), (.28, .84)], 5, 0)
+        if is_armed: line([(.10, .80), (.335, .535)], 24, 0); line([(.085, .82), (.345, .525)], 13); line([(.085, .82), (.135, .87)], 13); line([(.215, .675), (.235, .745)], 9)
+    else:           # the face
+        curls(.25, .36, .125, .22, .034); curls(.25, .34, .085, .15, .032); d.arc((*P(.155, .14), *P(.345, .84)), 8, 172, fill=255, width=9); line([(.157, .46), (.155, .56)], 9); line([(.343, .46), (.345, .56)], 9)
+        for s in (-1, 1): line([(.25 + s * .080, .415), (.25 + s * .025, .435)], 10); oval(.25 + s * .050, .495, .021, .026, outline=255, width=4); oval(.25 + s * .050, .497, .009, .016, fill=255)
+        line([(.252, .48), (.238, .615), (.262, .625)], 6); line([(.208, .705), (.25, .695), (.292, .705)], 7); line([(.225, .745), (.275, .745)], 4)
+        line([(.13, .985), (.165, .86), (.225, .83)], 9); line([(.37, .985), (.335, .86), (.275, .83)], 9)
+    write(d, "SEEN HIM" if i == 4 else "SEEN", *P(.53, .10), int(.42 * W), int(.20 * H)); write(d, "ON YOUR EYE", *P(.53, .80), int(.42 * W), int(.11 * H))
+    d.rectangle((*P(.012, .02), *P(.988, .98)), outline=200, width=5)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     sheet((1024, 1024), rows, 7, "sign_rows.png"); sheet((1024, 1024), stacks, 7, "sign_stacks.png")
     sheet((2048, 864), lambda d: [picture(d, i, i % 4 * 512, i // 4 * 288) for i in range(12)], 9, "sign_boards.png")
+    sheet((1536, 576), lambda d: [notice(d, i, i % 3 * 512, i // 3 * 288) for i in range(6)], 9, "air_sheet.png")
