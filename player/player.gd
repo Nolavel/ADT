@@ -342,6 +342,7 @@ var _shot_effects: ShotEffectSystem = null
 
 ## Health that comes back with every hour of sleep.
 const HEALED_PER_HOUR: float = 6.0
+const PUNCH: float = 25.0
 
 ## Last health reading seen through health_changed, so a DECREASE can be
 ## told from a heal or from the initial paint. HealthComponent has no
@@ -357,6 +358,7 @@ var _last_health_seen: float = -1.0
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
 @onready var _health: HealthComponent = $HealthComponent
 @onready var _wounds: WoundsComponent = $WoundsComponent
+@onready var _pledges: PledgesComponent = $PledgesComponent
 @onready var _needs: NeedsComponent = $NeedsComponent
 
 ## The two places a picked-up item can end up. The player holds both because
@@ -540,6 +542,10 @@ func on_world_ready(context: WorldContext) -> void:
 	_health.band_changed.connect(_on_health_band_changed)
 	_health.condition_changed.connect(func(_mask: int) -> void: _on_health_band_changed(_health.get_band()))
 	_needs.setup(clock)
+	_pledges.changed.connect(func() -> void:
+		_needs.meal_is_worth = _pledges.get_worth(PledgesComponent.Part.TASTE)
+		_needs.sleep_is_worth = _pledges.get_worth(PledgesComponent.Part.SLEEP)
+		_on_health_band_changed(_health.get_band()))
 	_needs.band_changed.connect(_on_need_band_changed)
 	_needs.ate.connect(func() -> void: _try_spawn_comic_effect(&"player_eats"))
 	(context.get_system(LodgingSystem) as LodgingSystem).slept.connect(_on_slept)
@@ -1261,7 +1267,8 @@ func _on_health_band_changed(band: HealthComponent.Band) -> void:
 	var is_critical := band == HealthComponent.Band.CRITICAL
 	stamina_manager.set_capacity_ratio(minf(
 			stamina_manager.critical_capacity_ratio if is_critical else 1.0, _needs.get_capacity()))
-	stamina_manager.set_sprint_blocked(is_critical or _health.has_condition(HealthComponent.Condition.FRACTURE))
+	stamina_manager.set_sprint_blocked(is_critical or _health.has_condition(HealthComponent.Condition.FRACTURE) \
+			or _pledges.is_gone(PledgesComponent.Part.RUN))
 
 
 ## Hunger, want of sleep and cold lower the same ceiling, and the body says it once.
@@ -1275,7 +1282,7 @@ func _on_need_band_changed(need: NeedsComponent.Need, band: NeedsComponent.Band)
 func _on_slept(_room_id: StringName, hours: float) -> void:
 	_needs.sleep(hours)
 	var is_hurt := _health.has_any_condition()
-	_health.heal(hours * HEALED_PER_HOUR, _health.max_health * (HealthComponent.BAND_IMPAIRED_RATIO if is_hurt else 1.0))
+	_health.heal(hours * HEALED_PER_HOUR * _pledges.get_worth(PledgesComponent.Part.SLEEP), _health.max_health * (HealthComponent.BAND_IMPAIRED_RATIO if is_hurt else 1.0))
 
 
 ## --- Punch (COMBAT only) ---
@@ -1477,7 +1484,7 @@ func _resolve_punch_hit() -> void:
 		## nothing happened that the city could have a record of.
 		punch_missed.emit(global_position)
 		return
-	target.take_hit(global_position)
+	target.take_hit(global_position, PUNCH * _pledges.get_worth(PledgesComponent.Part.BLOW))
 	punch_landed.emit(target)
 
 

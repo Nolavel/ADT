@@ -26,6 +26,10 @@ static func begin(player: CharacterBody3D, color: Color, then: Callable) -> bool
 	return true
 
 
+static func is_going_on() -> bool:
+	return is_instance_valid(_current)
+
+
 func _run(player: CharacterBody3D, color: Color, then: Callable) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = WIDE - 0.012

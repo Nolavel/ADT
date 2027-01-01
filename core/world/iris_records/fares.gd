@@ -52,6 +52,11 @@ class_name Fares
 @export var new_eyes: int = 25
 ## And for closing him up, in coupons.
 @export var stapled: int = 10
+## For a part of himself, in the order of PledgesComponent.Part, and how much more it costs to have it back.
+@export var pawn_pays: PackedInt32Array = [60, 50, 40, 30, 20]
+@export var ransom: float = 1.5
+## Hours of the city until it is sold.
+@export var pawned_for: float = 72.0
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
 

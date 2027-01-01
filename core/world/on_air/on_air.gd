@@ -82,6 +82,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_records = context.get_system(IrisRecords) as IrisRecords
 	_records.refused.connect(_news.show_card.unbind(1))
 	_records.eyes_changed.connect(_news.show_card.unbind(1))
+	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_news.show_card)
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 
 
@@ -241,7 +242,8 @@ func _write_card(card: StandingCard) -> void:
 				known = notice.get_known()
 				hours = notice.get_hours_left(now)
 	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), \
-			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours)
+			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours, \
+			(_player.get_node(^"PledgesComponent") as PledgesComponent).get_line())
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

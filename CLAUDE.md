@@ -189,9 +189,10 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/player_and_camera.md` | `player.gd`'s two movement modes, camera components, transport, stance and aiming, key hints |
 | `docs/architecture/people.md` | What a body is, wears and moves by: frames, looks, dyes, manners, `PersonRig`, `tools/people_kit/` |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
-| `docs/architecture/money.md` | Credit on the eye, tokens in the pocket, what reads and what searches |
+| `docs/architecture/money.md` | Tokens on the eye, coupons in the pocket, what reads, remembers and refuses |
 | `docs/architecture/needs.md` | Hunger and sleep, stalls, what a night does |
 | `docs/architecture/wounds.md` | Blood on the clothes, wounds, who minds them, what mends them |
+| `docs/architecture/pledges.md` | What of himself he can pawn, and how he gets it back |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `OnAir`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |
@@ -320,8 +321,8 @@ one is how this file drifted four times.
   before them. Not the engine's platforms, not reparenting. A character sits only
   through `Sitting` and walks only through `StepClimber.move_and_slide()`.
   → `docs/architecture/transit.md`
-- **Money is credit or tokens, and the difference is who remembers.** Whatever wants paying by
-  eye is an `IrisAccess` and asks `IrisRecords`; tokens are an item nobody writes down. How one
+- **Money is tokens on the eye or coupons in the pocket, and the difference is who remembers.** Whatever wants paying by
+  eye is an `IrisAccess` and asks `IrisRecords`; coupons are an item nobody writes down. How one
   pays follows from where one goes, never from a menu.
   → `docs/architecture/money.md`
 - **Walking BRPD Patrolmen are authored reciprocal pairs.**

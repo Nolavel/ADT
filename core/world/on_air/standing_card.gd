@@ -12,6 +12,8 @@ class_name StandingCard
 enum Standing { NOBODY, NOT_LIKE_HIM, HIM }
 
 const SIZE: Vector2 = Vector2(0.60, 0.205)
+## It grows by that while something of his is pawned.
+const ROOM: float = 0.03
 const SHADER: Shader = preload("res://vfx/shaders/standing_card.gdshader")
 const COLORS: Dictionary[Standing, Color] = {
 	Standing.NOBODY: Color(0.45, 0.88, 0.94), Standing.NOT_LIKE_HIM: Color(1.0, 0.68, 0.24), Standing.HIM: Color(1.0, 0.24, 0.14),
@@ -29,6 +31,7 @@ var _name_line: Label3D = null
 var _purse_line: Label3D = null
 var _standing_line: Label3D = null
 var _reason_line: Label3D = null
+var _pledge_line: Label3D = null
 
 
 func _ready() -> void:
@@ -45,12 +48,19 @@ func _ready() -> void:
 	_purse_line = _add_line(0.021, 0.00030, UiTheme.font_body_bold())
 	_standing_line = _add_line(-0.029, 0.00041, UiTheme.font_body_bold())
 	_reason_line = _add_line(-0.073, 0.00030, UiTheme.font_body_bold())
+	_pledge_line = _add_line(-SIZE.y * 0.5 - ROOM * 0.5 + 0.011, 0.00030, UiTheme.font_body_bold())
+	_pledge_line.modulate = PledgeBuyer.PINK
 	VotiveCamera.keep_out(self)
 	set_deploy(0.0)
 
 
 ## `known` and `hours` only count while somebody is looked for.
-func write(holder: String, tokens: int, is_shut: bool, is_bloody: bool, standing: Standing, known: AirNotice.Known, hours: float) -> void:
+func write(holder: String, tokens: int, is_shut: bool, is_bloody: bool, standing: Standing, known: AirNotice.Known, hours: float, pledged: String = "") -> void:
+	_pledge_line.text = pledged
+	var quad := _plate.mesh as QuadMesh
+	quad.size.y = SIZE.y + (0.0 if pledged.is_empty() else ROOM)
+	quad.center_offset.y = (SIZE.y - quad.size.y) * 0.5
+	_look.set_shader_parameter(&"high", quad.size.y)
 	_name_line.text = holder
 	_purse_line.text = ("YOUR EYE IS SHUT   %d TOKENS FROZEN" if is_shut else "%d TOKENS ON YOUR EYE") % tokens
 	_purse_line.modulate = COLORS[Standing.HIM] if is_shut else PAPER
@@ -72,7 +82,7 @@ func set_deploy(part: float) -> void:
 	visible = part > 0.01
 	_look.set_shader_parameter(&"deploy", part)
 	var written := smoothstep(0.7, 1.0, part)
-	for line: Label3D in [_name_line, _purse_line, _standing_line, _reason_line]:
+	for line: Label3D in [_name_line, _purse_line, _standing_line, _reason_line, _pledge_line]:
 		line.transparency = 1.0 - written
 
 
@@ -81,7 +91,7 @@ func get_color() -> Color:
 
 
 func get_texts() -> Array[String]:
-	return [_name_line.text, _purse_line.text, _standing_line.text, _reason_line.text]
+	return [_name_line.text, _purse_line.text, _standing_line.text, _reason_line.text, _pledge_line.text]
 
 
 func _add_line(y: float, pixel: float, font: Font) -> Label3D:

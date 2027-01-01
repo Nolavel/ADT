@@ -18,6 +18,14 @@ Expanded [`GameSettings`](core/ui/game_settings.gd), [`EnvironmentLightingSystem
 
 *Во вкладке `VIDEO` появились пресеты (`LOW-END` / `BALANCED` / `HIGH`), режим окна, VSync, лимит FPS (30/45/60/без лимита), ближние тени (`NEAR`), уровень детализации LOD мешей и переключатель свечения (Bloom/Glow) с сохранением на диск.*
 
+## 2027-01-01 — Fast money: he pawns himself
+
+Stan: a sign and nobody behind it, one pays with oneself. Under `PAWN` in the Manifold hang five hooks (`PawnCounter`): run, blow, colour, sleep, taste. Paid at once on the eye, half as much again to get it back.
+Without `RUN` he only walks, without `BLOW` the first one only staggers, without `COLOUR` the whole picture is grey but for the pink of the lenders (`GreyWorld`). After three days it is sold: somebody in the Glare
+wears a pink ring, and he gets it back out of their pocket (`PledgeBuyer`). Other eyes bring the colours back. The card on the Votive keeps the count (`PledgesComponent`).
+
+*Ломбард: в залог берут тебя. Отдал бег – не бежишь, отдал удар – бьёшь вполсилы, отдал цвет – мир серый, видно только розовое. Выкуп в полтора раза дороже. Через три дня твоё продали: у кого-то в Глэре розовое кольцо над головой, вернуть можно только силой.*
+
 ## 2027-01-01 — Settings: interactive key remapping & gamepad support (Antigravity)
 
 Added persistent keyboard/mouse key remapping for 19 player actions and full gamepad support without new autoloads: [`GameSettings`](core/ui/game_settings.gd) saves `[bindings]` and gamepad sensitivity/deadzone to `user://ui_settings.cfg` and registers default controller bindings; [`InputSystems`](core/input/input_systems.gd) adds right-stick camera look, device auto-detection (`using_gamepad` / `input_device_changed`), and rebind capture suppression; [`setting.gd`](ui/settings/setting.gd) replaces the static key legend with an interactive scrollable rebind list plus gamepad sliders; [`KeyHintsPanel`](ui/hud/player_hud/key_hints_panel.gd) and [`HoldPrompt`](ui/widgets/hold_prompt/hold_prompt.gd) reflect live bindings and switch glyphs automatically; [`QuickWheel`](ui/quick_wheel/quick_wheel.gd) supports right-stick selection and [`InventorySheet`](ui/inventory/inventory_sheet.gd) supports D-Pad/`A`/`X`/`B`. Updated [`input_map.md`](input_map.md).

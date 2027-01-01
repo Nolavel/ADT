@@ -85,6 +85,7 @@ func _staple(player: CharacterBody3D) -> void:
 
 func _cut(player: CharacterBody3D) -> void:
 	(get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords).give_new_eyes(player.get_actor_id())
+	(player.get_node(^"PledgesComponent") as PledgesComponent).get_new_eyes()
 	_let_out(player, HOURS)
 
 
