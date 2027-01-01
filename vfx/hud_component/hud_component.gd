@@ -62,6 +62,7 @@ func on_world_ready(context: WorldContext) -> void:
 
 
 func _ready() -> void:
+	VotiveCamera.keep_out.call_deferred(self)
 	$WidgetCursor.hide()
 	$WidgetCursor.add_to_group(&"inspection_readout")
 	add_to_group(GROUP_HUD_COMPONENT)

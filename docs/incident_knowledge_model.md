@@ -205,6 +205,9 @@ The following are named so they are not treated as omissions:
 - Attention modifiers beyond the current FOV gate.
 - Any field that is written but never read by a live system.
 
+**Since 2027-01-01 the city shows what it was told** (Stan; `OnAir`, `NPC_REACTIONS.md` §5). `observation_level` decides which picture goes on the air and for how long, and nothing else. Who that is
+is still nobody's conclusion: a notice holds no actor id, two notices are never matched, and recognising him is left to whoever looks at him. The rest of this rule stands:
+
 **`observation_level` may not be read on the CITY's side.** Nothing may derive a suspect's identity from it, match reports against one another through it, or turn it into a single number gating the city's response. That is Attribution, it does not exist, and doing it informally in a controller is exactly what §3.3 forbids: collapsing "face seen / recognized / recorded / identity established" into one value destroys the decisions the player is supposed to make.
 
 **A witness may read its own.** How well *this* NPC saw something may change *this* NPC's own behaviour and its own private memory — how long it hesitates before transmitting, whether it runs or stares, how long it remembers a face. No identity is resolved, no `suspect_id` appears, and nothing crosses between actors.
