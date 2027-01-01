@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Headless playtest bot in GitHub Actions CI (`tools/ci/playtest_bot_cli.gd`) (Antigravity)
+
+Added a headless playtest bot ([`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd)) that boots `world.tscn`, drives real movement/sprint/jump/stance/overlay inputs, exercises `NeedsComponent` hunger and cold thresholds + recovery, verifies `SaveSystem` round-trip on an isolated slot, and checks body/world invariants throughout. Wired fast `--mode=pr` checks into [`.github/workflows/godot.yml`](.github/workflows/godot.yml) and added a nightly/manual 10-minute soak workflow in [`.github/workflows/playtest_10min.yml`](.github/workflows/playtest_10min.yml).
+
+*В репозиторий и GitHub Actions добавлен игровой headless-бот (`playtest_bot_cli.gd`): быстрая автопроверка цикла движения, оверлеев, нужд (голод/холод) и сейв/лоада идёт на каждом PR, а полный 10-минутный прогон — по ночному расписанию и кнопке запуска.*
+
 ## 2027-01-01 — Diegetic inventory `[I]`: `WARMTH` gauge, HUD hiding & 720p legibility (Antigravity)
 
 Added the fourth biometric bar (`WARMTH`, `WARM`/`CHILL`/`COLD`) and live `NeedsComponent.band_changed` refresh to the Votive glass ledger in [`inventory_sheet.gd`](ui/inventory/inventory_sheet.gd), raised the ledger SubViewport (`1152×608`) and typography for 720p legibility, and tightened callout clearance below the item rail. Fixed [`player_hud.gd`](ui/hud/player_hud/player_hud.gd) re-showing itself every frame while a live-street UI overlay (`InputSystems.has_ui_overlay()`) is open.
