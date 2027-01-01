@@ -139,6 +139,26 @@ func _ready() -> void:
 
 	visible = true
 	_set_face_rendering(false)
+	GameSettings.subscribe(_refresh_interact_glyph)
+	InputSystems.input_device_changed.connect(_on_input_device_changed)
+	_refresh_interact_glyph()
+
+
+func _exit_tree() -> void:
+	GameSettings.unsubscribe(_refresh_interact_glyph)
+	if InputSystems.input_device_changed.is_connected(_on_input_device_changed):
+		InputSystems.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_refresh_interact_glyph()
+
+
+func _refresh_interact_glyph() -> void:
+	var resolved: String = GameSettings.format_action_label(&"interact", InputSystems.using_gamepad)
+	if not resolved.is_empty() and resolved != "?" and resolved != "—":
+		key_label = resolved.to_upper()
+		queue_redraw()
 
 
 func _set_face_rendering(on: bool) -> void:
@@ -594,7 +614,8 @@ func _draw_morph(center: Vector2, col: Color, alpha: float, pulse: float, key_fo
 
 
 func _draw_key_letter(at: Vector2, rotation_rad: float, col: Color, pulse: float, key_font: Font) -> void:
-	var fs: int = maxi(1, roundi(key_font_size * pulse))
+	var length_scale: float = 1.0 if key_label.length() <= 1 else (0.76 if key_label.length() == 2 else 0.56)
+	var fs: int = maxi(1, roundi(key_font_size * length_scale * pulse))
 	var extent: Vector2 = key_font.get_string_size(
 		key_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs
 	)

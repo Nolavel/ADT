@@ -137,9 +137,18 @@ var _secondary_click_active: bool = false
 var _draw_holster_active: bool = false
 var _draw_holster_start_usec: int = 0
 
-# --- Mouse Look ---
+# --- Mouse & Gamepad Look ---
 ## Sensitivity baked in here so consumers get camera-ready deltas.
 const MOUSE_SENSITIVITY: float = 0.003
+## Right-stick turn speed in camera look units per second (scaled by GameSettings.gamepad_sensitivity).
+const GAMEPAD_LOOK_SPEED: float = 2.4
+
+## Emitted when the active input device switches between keyboard/mouse and gamepad.
+signal input_device_changed(using_gamepad: bool)
+
+var using_gamepad: bool = false
+## Set true by Settings while capturing a new key binding so game hotkeys do not fire.
+var is_rebinding: bool = false
 
 var _mouse_look_delta: Vector2 = Vector2.ZERO
 var _frame_look_delta: Vector2 = Vector2.ZERO
@@ -149,6 +158,7 @@ func _ready() -> void:
 	# ALWAYS — otherwise after PlayerState.open_menu() (get_tree().paused = true)
 	# this autoload stops receiving _unhandled_input and Escape stops working.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameSettings.ensure_loaded()
 	PlayerState.mode_changed.connect(_on_player_mode_changed)
 	_apply_mouse_mode()
 
@@ -239,6 +249,9 @@ const POLLED_EDGE_ACTIONS: Array[StringName] = [
 
 
 func _input(event: InputEvent) -> void:
+	if is_rebinding:
+		return
+	_update_active_device(event)
 	if _draw_holster_active and event.is_action_released("draw_holster"):
 		_end_draw_holster()
 	if event is InputEventMouseMotion:
@@ -255,6 +268,8 @@ func _input(event: InputEvent) -> void:
 ## live-street UI overlay (Inventory [I], Strata Map [M]) is open, Escape closes
 ## the top overlay first instead of opening Pause behind it.
 func _unhandled_input(event: InputEvent) -> void:
+	if is_rebinding:
+		return
 	if event.is_action_pressed("pause"):
 		if _close_top_ui_overlay():
 			get_viewport().set_input_as_handled()
@@ -262,6 +277,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_pressed.emit()
 		get_viewport().set_input_as_handled()
 		return
+
+	# Allow remapped keyboard keys and gamepad triggers/D-Pad to drive
+	# primary/secondary attack and lodging hour selection cleanly.
+	if not (event is InputEventMouseButton) and not has_ui_overlay() and PlayerState.mode != PlayerState.Mode.MENU:
+		_handle_mouse_button_event(event)
 
 	# --- Interact: two edges here, the duration between them in physics ---
 	if event.is_action_pressed("interact"):
@@ -287,7 +307,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_load"):
 		debug_load_pressed.emit()
 
-	# --- Draw / holster & Quick Wheel (Tab): real-clock hold relay ---
+	# --- Draw / holster & Quick Wheel (Tab / LB): real-clock hold relay ---
 	if event.is_action_pressed("draw_holster"):
 		_begin_draw_holster()
 	if event.is_action_released("draw_holster"):
@@ -304,8 +324,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	_latch_polled_edges(event)
 
 
-## Mouse buttons and the wheel. Reached from _input(), ahead of the GUI, for
-## the reason given in the header block above.
+## Mouse buttons, wheel, and equivalent remapped/gamepad triggers.
 func _handle_mouse_button_event(event: InputEvent) -> void:
 	if event.is_action_pressed("mouse_left_button"):
 		primary_click_pressed.emit(get_viewport().get_mouse_position())
@@ -330,11 +349,16 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_expire_edges()
 
-	if PlayerState.mode == PlayerState.Mode.MENU:
+	if PlayerState.mode == PlayerState.Mode.MENU or has_ui_overlay():
 		_frame_look_delta = Vector2.ZERO
 		_mouse_look_delta = Vector2.ZERO
 	else:
-		_frame_look_delta = _mouse_look_delta
+		var stick: Vector2 = get_right_stick_vector()
+		var stick_delta: Vector2 = Vector2.ZERO
+		if stick.length_squared() > 0.0:
+			var curved: float = pow(stick.length(), 1.5)
+			stick_delta = stick.normalized() * curved * GAMEPAD_LOOK_SPEED * GameSettings.gamepad_sensitivity * delta
+		_frame_look_delta = _mouse_look_delta + stick_delta
 		_mouse_look_delta = Vector2.ZERO
 
 	# What is left in the physics frame is exactly what belongs there: two
@@ -342,6 +366,45 @@ func _physics_process(delta: float) -> void:
 	_tick_interact(delta)
 	_tick_secondary_click(delta)
 	_handle_stance_toggle()
+
+
+func _update_active_device(event: InputEvent) -> void:
+	var next_gamepad: bool = using_gamepad
+	if event is InputEventJoypadButton:
+		if (event as InputEventJoypadButton).pressed:
+			next_gamepad = true
+	elif event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) > 0.25:
+			next_gamepad = true
+	elif event is InputEventKey:
+		if (event as InputEventKey).pressed:
+			next_gamepad = false
+	elif event is InputEventMouseButton:
+		if (event as InputEventMouseButton).pressed:
+			next_gamepad = false
+	elif event is InputEventMouseMotion:
+		if (event as InputEventMouseMotion).relative.length_squared() > 16.0:
+			next_gamepad = false
+	if next_gamepad != using_gamepad:
+		using_gamepad = next_gamepad
+		input_device_changed.emit(using_gamepad)
+
+
+## Deadzone-remapped right thumbstick vector from the primary connected gamepad.
+## Exposed here so UI widgets (e.g. QuickWheel) never call Input.* directly.
+func get_right_stick_vector() -> Vector2:
+	if Input.get_connected_joypads().is_empty():
+		return Vector2.ZERO
+	var raw := Vector2(
+		Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
+		Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	)
+	var dz: float = GameSettings.gamepad_deadzone
+	var mag: float = raw.length()
+	if mag <= dz:
+		return Vector2.ZERO
+	var remapped: float = clampf((mag - dz) / maxf(1.0 - dz, 0.01), 0.0, 1.0)
+	return raw.normalized() * remapped
 
 
 ## ============================================

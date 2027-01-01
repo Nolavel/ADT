@@ -203,6 +203,8 @@ func _ready() -> void:
 	PlayerState.stance_changed.connect(_on_stance_changed)
 	PlayerState.aiming_changed.connect(_on_aiming_changed)
 	InputSystems.key_hints_enabled_changed.connect(_on_enabled_changed)
+	InputSystems.input_device_changed.connect(_on_input_device_changed)
+	GameSettings.subscribe(_on_bindings_changed)
 
 	visible = InputSystems.key_hints_enabled
 	_set_blot_progress(0.0)
@@ -211,6 +213,32 @@ func _ready() -> void:
 	_reposition()
 	if visible:
 		_begin_appear(initial_appear_delay)
+
+
+func _exit_tree() -> void:
+	GameSettings.unsubscribe(_on_bindings_changed)
+	if InputSystems.input_device_changed.is_connected(_on_input_device_changed):
+		InputSystems.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_using_gamepad: bool) -> void:
+	_force_refresh_glyphs()
+
+
+func _on_bindings_changed() -> void:
+	_force_refresh_glyphs()
+
+
+func _force_refresh_glyphs() -> void:
+	for category in _columns.keys():
+		var column: _Column = _columns[category]
+		for row_key in column.rows.keys():
+			var old_row: Control = column.rows[row_key]
+			if is_instance_valid(old_row):
+				old_row.queue_free()
+		column.rows.clear()
+	_shown_row_keys.clear()
+	_rebuild()
 
 
 ## The title is a landmark, not content: small, spaced out, and the same dim
@@ -547,10 +575,10 @@ func _resolve_entry_key_labels(entry: KeyHintEntry) -> Array[String]:
 func _resolve_key_label(action_name: StringName) -> String:
 	if action_name == &"" or not InputMap.has_action(action_name):
 		return "?"
-	var events := InputMap.action_get_events(action_name)
-	if events.is_empty():
-		return "?"
-	return _format_event_label(_pick_display_event(events))
+	var label: String = GameSettings.format_action_label(action_name, InputSystems.using_gamepad)
+	if label == "—" and InputSystems.using_gamepad:
+		label = GameSettings.format_action_label(action_name, false)
+	return label if not label.is_empty() else "?"
 
 
 func _pick_display_event(events: Array) -> InputEvent:
