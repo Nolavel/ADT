@@ -21,6 +21,24 @@ light, and behind the door with the eye they staple. The sign sheets are made an
 
 *Кровь остаётся на одежде и видна дальше лица: в Глэре за неё забирают, в Манифолде не пускают в лавку, внизу всем всё равно, но хромого грабят. Раны кровоточат, перелом не даёт бежать. Лечат по-разному: завеса света в Глэре (и она знает, чья это кровь), рукав в стене Манифолда и клиника внизу, скобы и пена за дверью с глазом.*
 
+## 2027-01-01 — Docs sync: `core_loop.md`, `scope_horizon.md`, `planned_scope.md`, `input_map.md` (Antigravity)
+
+Synchronised the four August-era planning/reference docs against `main` (`054c849`): updated [`core_loop.md`](docs/core_loop.md) §7/§9/§11 to reflect the living city, warmth, Manifold shops, Glare halls, `PlayerPersistenceSystem`, `VendingMachine`, 3D `[I]` inventory `Brawl`, and `OnAir` / `VotiveCamera` / `BroughtIn`; moved H6 and the December expansion to Closed in [`scope_horizon.md`](docs/scope_horizon.md) with current parallel tracks; trimmed already-built items from [`planned_scope.md`](docs/planned_scope.md); and added `toggle_votive_light`, `look_behind` and `QuickWheel` hold to [`input_map.md`](input_map.md).
+
+*Актуализированы устаревшие доки (`core_loop.md` §7/§9/§11, `scope_horizon.md`, `planned_scope.md` и `input_map.md`) под живой `main`.*
+
+## 2027-01-01 — Disk cache for runtime mesh LODs
+
+`Copies.get_coarser()` (`core/world/copies.gd`) now caches `ImporterMesh.generate_lods()` results by SHA-256 of the mesh geometry in a single ZSTD-compressed binary bank: an optional read-only pre-baked bank (`res://data/lod_cache.bin`) overlaid with an automatic local cache (`user://lod_cache_v1.bin`). Thread-safe for `GroundPicture`'s `WorkerThreadPool` calls (simplification and compression run outside the mutex) and crash-safe against truncated trailing records; includes `tools/render_probe/bake_lods_cli.gd` to pre-bake the read-only bank offline. (Antigravity parallel track.)
+
+*Кэш LOD-уровней `Copies` на диск (`user://lod_cache_v1.bin` + опционально запечённый `res://data/lod_cache.bin`): повторный запуск не гоняет 1 657 вызовов `ImporterMesh.generate_lods()` заново, а `bake_lods_cli.gd` позволяет запечь банк заранее.*
+
+## 2027-01-01 — Startup & background CPU cleanup: lazy `ProjectScanner`, quiet hidden debug overlays, throttled `VendingMachine` (Antigravity)
+
+Removed unnecessary startup disk I/O and background per-frame work from hidden inspection panels instanced in `world.tscn`: [`ProjectScanner`](tools/scan_folder_files/project_scanner.gd) now scans `res://` lazily on first reveal of [`ProjectStatsUI`](tools/scan_folder_files/project_stats_ui.gd) instead of opening every project file synchronously on every boot; [`InputDebugger`](tools/input_debugger/input_debugger.gd) disables `_input()` while hidden; [`StatsDisplay`](tools/stats_display/stats_display.gd) pauses its 0.5 s timer while hidden; and distant unfocused [`VendingMachine`](world/ways/vending_machine.gd) instances stagger eligibility checks every 12 frames.
+
+*Убрана фоновая нагрузка скрытых отладочных панелей в `world.tscn`: `ProjectScanner` больше не обходит весь проект с диска при каждом запуске (только при первом нажатии `]`), скрытые `InputDebugger` и `StatsDisplay` не работают в фоне, а далёкие автоматы `VendingMachine` проверяют дистанцию раз в 12 кадров.*
+
 ## 2027-01-01 — Headless playtest bot in GitHub Actions CI (`tools/ci/playtest_bot_cli.gd`) (Antigravity)
 
 Added a headless playtest bot ([`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd)) that boots `world.tscn`, drives real movement/sprint/jump/stance/overlay inputs, exercises `NeedsComponent` hunger and cold thresholds + recovery, verifies `SaveSystem` round-trip on an isolated slot, and checks body/world invariants throughout. Wired fast `--mode=pr` checks into [`.github/workflows/godot.yml`](.github/workflows/godot.yml) and added a nightly/manual 10-minute soak workflow in [`.github/workflows/playtest_10min.yml`](.github/workflows/playtest_10min.yml).
@@ -55,7 +73,6 @@ known to be him, or it is him, by what and for how many hours. It unfolds on `X`
 Money is called what it is: **tokens** on the eye everywhere, **coupons** in Doggerland, a printed slip instead of a coin (item `coupon`, was `token`). His name is **Syd Fortune** (Stan, 2027-01-01); no document had it, now `docs/core_loop.md` §1 does.
 
 *Votive показывает, кто ты сейчас: имя, токены и одну строку – никто не ищет, ищут кого-то другого или ищут тебя, по чему и сколько часов ещё. По X и само при каждой перемене. Токены теперь на глазу у всех, а внизу в Доггерленде талоны, как в войну. Зовут его Сид Форчун.*
-
 ## 2027-01-01 — They take his picture
 
 What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,

@@ -14,6 +14,7 @@ extends Control
 
 # === ССЫЛКА НА СКАНЕР ===
 var scanner: Node = null
+var _scan_triggered: bool = false
 
 func _ready():
 	# Если выключено — скрываем лейбл выхода
@@ -35,6 +36,22 @@ func _ready():
 		print("✅ Сканер найден и подключен")
 	else:
 		print("❌ Сканер не найден - сигнал не подключен")
+
+	visibility_changed.connect(_on_visibility_changed)
+	# Defer the initial check so world.gd._ready() can hide the panel before we scan.
+	call_deferred(&"_on_visibility_changed")
+
+
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
+		_trigger_scan_once()
+
+
+func _trigger_scan_once() -> void:
+	if _scan_triggered or scanner == null or not scanner.has_method(&"start_scan"):
+		return
+	_scan_triggered = true
+	scanner.call_deferred(&"start_scan")
 		
 func find_scanner():
 	"""Ищет ProjectScanner в дереве сцены"""
