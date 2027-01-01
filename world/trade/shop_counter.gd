@@ -19,6 +19,8 @@ const STEAMS: Array[Service.Kind] = [Service.Kind.BROTH, Service.Kind.TEA, Servi
 const STANDS: float = 5.0
 
 var kind: Service.Kind = Service.Kind.BROTH
+## Under a green sign: it pays others and has nothing for the player.
+var pays: bool = false
 
 var _reader := IrisAccess.new()
 var _spot := HoldSpot.new()
@@ -56,7 +58,7 @@ func _ready() -> void:
 	_spot.hold_time = 0.7
 	_spot.align_stand_offset = Vector3(0.0, 0.0, 0.62)
 	_spot.play_gesture_on_use = true
-	_spot.is_wanted = func() -> bool: return visible and Service.is_wanted(kind, get_tree().get_first_node_in_group(&"player"))
+	_spot.is_wanted = func() -> bool: return visible and not pays and Service.is_wanted(kind, get_tree().get_first_node_in_group(&"player"))
 	_spot.used.connect(_on_used)
 	add_child(_spot)
 	close()
@@ -64,14 +66,32 @@ func _ready() -> void:
 
 func open(foot: Transform3D, sells: Service.Kind) -> void:
 	global_transform = foot
+	pays = false
 	kind = sells
 	_steam.visible = STEAMS.has(kind)
 	_reader.price = Service.get_price(kind)
 	_reader.idle_text = str(_reader.price)
+	_reader.idle_color = IrisAccess.EYE
 	_reader.rest()
 	_spot.prompt_label = Service.get_caption(kind)
 	process_mode = Node.PROCESS_MODE_INHERIT
 	show()
+
+
+func open_pay_box(foot: Transform3D) -> void:
+	global_transform = foot
+	pays = true
+	_steam.hide()
+	_reader.idle_text = "PAY 6 14 22"
+	_reader.idle_color = IrisAccess.BRASS
+	_reader.rest()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+
+
+## To somebody of the shift.
+func pay_out(tokens: int) -> void:
+	_reader.say("+%d TOKENS" % tokens, IrisAccess.GOOD)
 
 
 func close() -> void:

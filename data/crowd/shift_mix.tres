@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CrowdMix" format=3]
+
+[ext_resource type="Script" path="res://core/crowd/crowd_mix.gd" id="1_bjhwd"]
+[ext_resource type="Script" path="res://npc/npc_archetype_data.gd" id="2_o08or"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/commuter.tres" id="3_gy5ld"]
+[ext_resource type="Resource" path="res://data/npc_archetypes/mechanic.tres" id="4_4ha8a"]
+
+[resource]
+script = ExtResource("1_bjhwd")
+who = Array[ExtResource("2_o08or")]([ExtResource("3_gy5ld"), ExtResource("4_4ha8a")])
+shares = PackedFloat32Array(3, 4)

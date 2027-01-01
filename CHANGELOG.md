@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Payday
+
+People work under the green signs of the Manifold, and at 6, 14 and 22 o'clock they are paid (`ShiftCrowd`, 121 pay boxes, 121 benches). Before the hour their pockets
+are empty, after it each carries 6 to 10 tokens home. Nothing marks them. Nobody looks into the windows of green fronts any more, they work there.
+
+*Получка: в 6, 14 и 22 часа рабочие Манифолда выходят со смены, стоят в очереди к кассе и несут домой полные карманы. Кто из них при деньгах, надо увидеть самому.*
+
 ## 2027-01-01 — Ordinata PO-26 pilot controls and exhaust
 
 The F6 coupe captures horizontal speed through turns, with a lock on the HUD and

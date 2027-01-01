@@ -41,3 +41,7 @@ class_name Fares
 @export var token_worth: int = 3
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
+
+@export_group("Other people's wages, in tokens")
+## What somebody of the Manifold carries home from a shift.
+@export var shift_pay: Vector2i = Vector2i(6, 10)

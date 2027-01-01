@@ -219,6 +219,13 @@ func open_shops(shops: Array[Transform3D]) -> void:
 	_venues.append(ShopCrowd.new(self, shops))
 
 
+## Shop fronts with a green sign. Every so many of them is a pay box.
+func open_works(fronts: Array[Transform3D], counters: ShopCounters) -> void:
+	for i in range(0, fronts.size(), ShiftCrowd.PAYS_ONE_IN):
+		counters.add_pay_box(fronts[i])
+	_venues.append(ShiftCrowd.new(self, fronts, counters))
+
+
 func _join(from: Promenade, to: Promenade, at: Vector3) -> void:
 	from.add_branch(at, 0.35, func(citizen: Citizen) -> bool:
 			if not to.is_open():

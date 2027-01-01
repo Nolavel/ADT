@@ -59,6 +59,8 @@ var _ways: WaySystem = null
 var _crowd: CrowdSystem = null
 var _counters: ShopCounters = null
 var _shops: Array[Transform3D] = []
+## Those with a green sign: nobody looks into their windows, people work there.
+var _works: Array[Transform3D] = []
 var _boards: ShaderMaterial = null
 var _says: int = -1
 var _torn: float = 0.0
@@ -131,6 +133,7 @@ func _on_ring0_spawned(_cell_count: int) -> void:
 	_put_up_glow()
 	var grown := _growth.put_up(self)
 	_crowd.open_shops(_shops)
+	_crowd.open_works(_works, _counters)
 	print("[NeonSigns] %d signs lying, %d standing, %d boards, %d things grown on the walls" % [
 			_places[0].size(), _places[1].size(), _places[2].size(), grown])
 
@@ -242,8 +245,11 @@ func _open_shops(tower: Node3D, body: StaticBody3D, facing: Basis, dice: RandomN
 		var word := dice.randi() % WORDS.size()
 		var trade: int = WORDS[word]
 		_growth.open_shop(foot, trade, dice.randi() % WallGrowth.LOOKS)
-		_shops.append(foot)
-		_counters.add(foot, word)
+		if trade == Trade.WORK:
+			_works.append(foot)
+		else:
+			_shops.append(foot)
+			_counters.add(foot, word)
 		_places[0].append(foot * Transform3D(Basis.from_scale(Vector3.ONE * 0.36), Vector3(0.0, 3.35, 0.95)))
 		_data[0].append(Color(word, trade, dice.randf(), 0.12))
 		if dice.randf() < 0.6:

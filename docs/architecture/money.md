@@ -47,6 +47,11 @@ debt and the price. Then it takes both.
 **Nobody pays him.** He is not in the city legally and has no work in it. What he can do is hurt people
 (`docs/core_loop.md` §1), and money comes to him out of somebody's pocket. No wages, no shifts, no fares for whoever drives.
 
+**Others are paid, and the hour is known** (`ShiftCrowd`). Under the green signs of the Manifold people work, with nothing in their pockets. At 6, 14 and
+22 o'clock the shift ends: they come out of the doors, stand in line at a pay box, one hears it count, and each walks home with 6 to 10 tokens
+on them (`Fares.shift_pay`), some along a full deck, some alone. From others who walk about one gets 1 to 5, from a cook 5 to 11. Nobody says who carries a wage and nothing
+marks them: one has seen them paid, or one knows the hour, and who else is looking is the same question as ever.
+
 ## Contracts
 
 - **`HoldSpot`** (`core/components/hold_spot/`) is a place where F is held: a slot, a machine, a
