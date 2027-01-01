@@ -52,6 +52,12 @@
 extends ActorBase
 class_name NPCBase
 
+## What a raised guard holds, in damage: a fist, not a shot. And how long one reels, seconds.
+const GUARD_HOLDS: float = 30.0
+const REELS: float = 0.28
+## Of a blow taken on the guard so much goes through.
+const GOES_THROUGH: float = 0.5
+
 ## Clearance above BodyMetrics' head-top landmark for ActorInfoLabel — an
 ## interface offset, not a body measurement, so it lives here rather than as
 ## another BodyMetrics ratio.
@@ -154,6 +160,9 @@ enum KnockdownPhase { FALLING, LYING, GETTING_UP, DOWN }
 ## all (see is_knocked_down()).
 var _knocked_down: bool = false
 ## Which of the three phases is currently playing — see KnockdownPhase.
+var _struck_by: NPCBase = null
+var _has_guard: bool = false
+var _reels: float = 0.0
 var _knockdown_phase: KnockdownPhase = KnockdownPhase.FALLING
 ## Seconds spent in the CURRENT phase — reset to 0 on every phase change,
 ## compared against that phase's own exported duration.
@@ -293,6 +302,9 @@ func become(role: NPCArchetypeData, who: int, id: StringName, health: float, poc
 	actor_id = id
 	_who = who
 	_apply_archetype()
+	_struck_by = null
+	_has_guard = false
+	_reels = 0.0
 	_knocked_down = false
 	_knockdown_phase = KnockdownPhase.FALLING
 	_knockdown_phase_timer = 0.0
@@ -405,6 +417,7 @@ func _physics_process(delta: float) -> void:
 	if (Engine.get_physics_frames() + get_index()) % stride != 0:
 		return
 	delta *= stride
+	_reels = maxf(_reels - delta, 0.0)
 	if _knocked_down:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -483,12 +496,16 @@ func get_shot_target_point() -> Vector3:
 ## controller deciding either — see is_knocked_down(). Reaching zero health
 ## is handled by _update_knockdown(), which locks the body into the
 ## terminal DOWN phase instead of ever letting it get back up.
-func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
+##
+## `by` is who did it when it was not the player. Somebody on guard takes one blow standing.
+func take_hit(from_position: Vector3, damage: float = 25.0, by: NPCBase = null) -> void:
 	ensure_actor_id()
+	_struck_by = by
 	if _is_seated:
 		Sitting.of(self).fall_off()
+	var is_held := _has_guard and not _knocked_down and damage <= GUARD_HOLDS
 	if _health:
-		_health.apply_damage(damage)
+		_health.apply_damage(damage * GOES_THROUGH if is_held else damage)
 
 	if _knocked_down:
 		# A hit landing on a body already down. It still damages (above) and
@@ -497,6 +514,14 @@ func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
 		# one hit from ever producing both npc_hit and npc_knockdown.
 		_try_spawn_comic_effect(&"npc_hit")
 		return
+	if is_held and not _is_health_depleted():
+		_has_guard = false
+		_reels = REELS
+		if _animation:
+			_animation.play_flinch()
+		_try_spawn_comic_effect(&"npc_hit")
+		return
+	_has_guard = false
 	_knocked_down = true
 	_knockdown_phase = KnockdownPhase.FALLING
 	_knockdown_phase_timer = 0.0
@@ -509,6 +534,32 @@ func take_hit(from_position: Vector3, damage: float = 25.0) -> void:
 	if _animation:
 		_animation.play_knockdown()
 	_try_spawn_comic_effect(&"npc_knockdown")
+
+
+## Who knocked them down last, or null for the player.
+func get_attacker() -> NPCBase:
+	return _struck_by if is_instance_valid(_struck_by) else null
+
+
+## Fists up, see Brawl.
+func set_guard(is_up: bool) -> void:
+	_has_guard = is_up
+	if _animation:
+		_animation.set_fighting(is_up)
+
+
+func has_guard() -> bool:
+	return _has_guard
+
+
+func is_flinching() -> bool:
+	return _reels > 0.0
+
+
+func swing() -> void:
+	if _animation:
+		_animation.play_blow()
+	SoundSystems.play_at(&"swing", global_position + Vector3.UP * 1.4)
 
 
 ## Read by the controller (idle_npc_controller.gd's _decide()) to stop

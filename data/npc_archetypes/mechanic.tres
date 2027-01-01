@@ -43,3 +43,5 @@ is_witness_caller = false
 looks = Array[ExtResource("2_look")]([ExtResource("man_overalls"), ExtResource("man_worker"), ExtResource("man_worker_2"), ExtResource("woman_boots")])
 dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3")])
 manner = ExtResource("4_manner")
+fights_back = 0.4
+blow = 9.0

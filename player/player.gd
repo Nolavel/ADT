@@ -252,6 +252,7 @@ var wants_to_run: bool = false  # the player wants to run (even if they can't)
 var _is_punching: bool = false
 ## Somebody else's push, see be_shoved().
 var _shove: Vector3 = Vector3.ZERO
+const STRUCK_BACK: float = 2.4
 var _punch_timer: float = 0.0
 var _punch_hit_resolved: bool = false
 ## Same role as _reload_gesture_seen, for the punch one-shot.
@@ -1111,6 +1112,28 @@ func be_shoved(push: Vector3, damage: float) -> void:
 	_shove = push
 	if damage > 0.0:
 		_health.apply_damage(damage)
+
+
+## A fist (Brawl). It pushes, and a swing that has not landed yet comes to nothing.
+func be_struck(from_position: Vector3, damage: float) -> void:
+	if _is_dead:
+		return
+	var away := global_position - from_position
+	away.y = 0.0
+	be_shoved(away.normalized() * STRUCK_BACK, damage)
+	SoundSystems.play_at(&"npc_hit", global_position + Vector3.UP * 1.3)
+	if _is_punching:
+		_punch_hit_resolved = true
+	elif not _animation_component.is_gesture_active():
+		_animation_component.play_gesture(PlayerAnimationComponent.Gesture.REEL)
+
+
+## Somebody stronger goes through his pockets for once.
+func lose_tokens() -> int:
+	var lost := 0
+	while _inventory.take(FareGates.TOKEN) != null:
+		lost += 1
+	return lost
 
 
 ## SearchComponent has been through a pocket.
