@@ -20,6 +20,8 @@ const SHOWN_FOR: float = 2.8
 const LETTER_PIXELS: int = 72
 
 var price: int = 0
+## It lets a shut eye pass, for nothing, and says where it is (EyeLog).
+var tells: bool = false
 ## What the sign says while nobody is being read.
 var idle_text: String = ""
 var idle_color: Color = EYE
@@ -50,6 +52,12 @@ func _process(delta: float) -> void:
 func read(body: Node3D) -> IrisRecords.Answer:
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 	var identity: StringName = body.get_actor_id()
+	records.note_reading(identity, global_position)
+	if tells and records.is_shut(identity):
+		records.tip_off(identity, global_position)
+		say("PASS", GOOD)
+		trigger_scan(body, GOOD)
+		return IrisRecords.Answer.PASS
 	var before := records.get_credit(identity)
 	var answer := records.charge(identity, price)
 	match answer:
@@ -63,12 +71,16 @@ func read(body: Node3D) -> IrisRecords.Answer:
 		IrisRecords.Answer.OWES:
 			say("OWES %d" % records.get_owed(identity), BAD)
 			trigger_scan(body, BAD)
+		IrisRecords.Answer.SHUT:
+			say("EYE SHUT", BAD)
+			trigger_scan(body, BAD)
 	return answer
 
 
 ## They went by without paying, and it has seen who it was.
 func note_unpaid(body: Node3D) -> void:
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	records.note_reading(body.get_actor_id(), global_position)
 	records.note_unpaid(body.get_actor_id())
 	say("UNPAID", BAD)
 	trigger_scan(body, BAD)

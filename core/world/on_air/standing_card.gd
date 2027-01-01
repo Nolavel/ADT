@@ -50,13 +50,20 @@ func _ready() -> void:
 
 
 ## `known` and `hours` only count while somebody is looked for.
-func write(holder: String, tokens: int, standing: Standing, known: AirNotice.Known, hours: float) -> void:
+func write(holder: String, tokens: int, is_shut: bool, standing: Standing, known: AirNotice.Known, hours: float) -> void:
 	_name_line.text = holder
-	_purse_line.text = "%d TOKENS ON YOUR EYE" % tokens
-	_standing_line.text = LINES[standing]
+	_purse_line.text = ("YOUR EYE IS SHUT   %d TOKENS FROZEN" if is_shut else "%d TOKENS ON YOUR EYE") % tokens
+	_purse_line.modulate = COLORS[Standing.HIM] if is_shut else PAPER
+	## Nobody knows his face, but every door knows his name.
+	if is_shut and standing != Standing.HIM:
+		standing = Standing.HIM
+		_standing_line.text = "THE CITY HAS YOUR NAME"
+		_reason_line.text = ""
+	else:
+		_standing_line.text = LINES[standing]
+		_reason_line.text = "" if standing == Standing.NOBODY else "%s   %d H" % [KNOWN[known], ceili(hours)]
 	_standing_line.modulate = COLORS[standing]
 	_look.set_shader_parameter(&"tint", COLORS[standing])
-	_reason_line.text = "" if standing == Standing.NOBODY else "%s   %d H" % [KNOWN[known], ceili(hours)]
 
 
 func set_deploy(part: float) -> void:

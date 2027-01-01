@@ -23,6 +23,7 @@ func _init(bus: HoverBus) -> void:
 
 func _ready() -> void:
 	_eye.price = IrisRecords.FARES.bus
+	_eye.tells = true
 	_eye.idle_text = "EYE  %d" % _eye.price
 	_eye.scanner_offset = Vector3(HoverBus.HALF_WIDTH + 0.02, 2.24, HoverBus.DOORS[0])
 	_brass.idle_text = "COUPON"
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_bus.boarded.connect(_on_boarded)
 	_bus.left.connect(func(body: CharacterBody3D) -> void:
 		if body.is_in_group(&"player"):
+			IncidentRegistry.say_he_got_off(body)
 			_has_paid = false
 			_taken = 0)
 	_bus.driver_seat.taken.connect(_on_wheel_taken)

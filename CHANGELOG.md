@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The eye is refused, and somebody sells others
+
+`EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.
+He learns it at the first door. M1, M2 and the bus let him pass and tell, and the BRPD waits on the platform where he gets off. In Doggerland nobody looks into anything and coupons leave no trace.
+`NewEyes`: behind a repair dock, where a small eye glows, 25 coupons buy another name with nothing on it. The sign NEW EYES is gone from the Manifold, it is forbidden. `Blackout` carries `BroughtIn` too.
+
+*Машины помнят, где и когда прочитали твой глаз. Два раза рядом с делом – и город знает имя: верх закрыт, токены заморожены. Метро и автобус пускают, но на выходе ждут. Внизу можно жить на талоны или за 25 талонов купить новые глаза: другое имя, пустой счёт. Но лицо остаётся твоё.*
+
 ## 2027-01-01 — Who he is, and whether they look for him
 
 Stan: one does not know who one is and how one stands. The Votive has a card of him now (`StandingCard`): the name in his eye, his tokens, and one line in one colour, nobody looks for him, not
