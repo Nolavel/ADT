@@ -3,7 +3,7 @@
 #
 # How one pays is a matter of which way one goes, never of a menu. The glass lanes read
 # the eye of whoever steps in, charge it and remember it; one can leap over the glass,
-# but it has seen who that was. The barred lane takes a token and has no eye, and
+# but it has seen who that was. The barred lane takes a coupon and has no eye, and
 # nobody leaps over that. Slipping in behind somebody works in either.
 #
 # When something bad happens on the platform the lanes stand open for a while and read
@@ -17,7 +17,7 @@ class_name FareGates
 ## The player has gone in without paying, over the glass or behind somebody.
 signal dodged()
 
-enum Kind { EYE, TOKEN, OUT }
+enum Kind { EYE, COUPON, OUT }
 
 
 class Lane:
@@ -31,7 +31,7 @@ class Lane:
 	var until: int = 0
 
 
-const TOKEN: StringName = &"token"
+const COUPON: StringName = &"coupon"
 const PITCH: float = 1.26
 const WIDE: float = 1.0
 const CABINET: Vector3 = Vector3(PITCH - WIDE, 0.92, 1.4)
@@ -59,7 +59,7 @@ const DARK: Color = Color("202d35")
 
 var _lanes: Array[Lane] = []
 var _price: int
-var _takes_tokens: bool
+var _takes_coupons: bool
 var _player: CharacterBody3D = null
 var _is_near: bool = false
 ## Where the player was a tick ago, and what became of being read.
@@ -74,9 +74,9 @@ static var has_ticket: bool = false
 static var _built: Dictionary[String, MassBuilder] = {}
 
 
-func _init(price: int, takes_tokens: bool) -> void:
+func _init(price: int, takes_coupons: bool) -> void:
 	_price = price
-	_takes_tokens = takes_tokens
+	_takes_coupons = takes_coupons
 	name = "FareGates"
 
 
@@ -85,24 +85,24 @@ func _ready() -> void:
 	walls.name = "Walls"
 	walls.collision_layer = CollisionLayers.WALL
 	add_child(walls)
-	_get_part("frame %s" % _takes_tokens, _build_frame.bind(_takes_tokens)).furnish(self, walls) \
+	_get_part("frame %s" % _takes_coupons, _build_frame.bind(_takes_coupons)).furnish(self, walls) \
 			.visibility_range_end = MetroStation.DETAIL_RANGE
 	var kinds: Array[Kind] = [
-		Kind.OUT, Kind.OUT, Kind.EYE, Kind.EYE, Kind.TOKEN if _takes_tokens else Kind.EYE,
+		Kind.OUT, Kind.OUT, Kind.EYE, Kind.EYE, Kind.COUPON if _takes_coupons else Kind.EYE,
 	]
 	for i in kinds.size():
 		_lanes.append(_add_lane(kinds[i], (i - 2) * PITCH, walls))
 	AirScreens.offer(self, Vector3(0.0, 3.5, 0.0))
-	if _takes_tokens:
+	if _takes_coupons:
 		var slot := HoldSpot.new()
 		slot.name = "Slot"
 		slot.position = Vector3(_lanes[-1].x - 0.42, 0.75, 1.0)
 		slot.reach = 1.25
-		slot.prompt_label = "TOKEN GATE"
+		slot.prompt_label = "COUPON GATE"
 		slot.align_stand_offset = Vector3(0.36, 0.0, 0.56)
 		slot.play_gesture_on_use = true
-		slot.is_wanted = _can_drop_a_token
-		slot.used.connect(_on_token_dropped)
+		slot.is_wanted = _can_drop_a_coupon
+		slot.used.connect(_on_coupon_dropped)
 		add_child(slot)
 	var registry := get_tree().get_first_node_in_group(
 			IncidentRegistry.GROUP_INCIDENT_REGISTRY) as IncidentRegistry
@@ -146,13 +146,14 @@ func _serve_player() -> void:
 		_hold_open(lane, 0.5)
 	if was.z > 0.0 and at.z <= 0.0:
 		## The barred lane has no eye: whoever slips in there was never here.
-		if not _has_paid and not _is_alarm() and (lane == null or lane.kind != Kind.TOKEN):
+		if not _has_paid and not _is_alarm() and (lane == null or lane.kind != Kind.COUPON):
 			(lane if lane != null else _lanes[2]).reader.note_unpaid(_player)
 		has_ticket = _has_paid
 		if not _has_paid:
 			dodged.emit()
 		_has_paid = false
 	elif was.z <= 0.0 and at.z > 0.0:
+		IncidentRegistry.say_he_got_off(_player)
 		_has_paid = false
 		has_ticket = false
 
@@ -164,12 +165,12 @@ func _get_lane(x: float) -> Lane:
 	return null
 
 
-func _can_drop_a_token() -> bool:
-	return not _has_paid and not _is_alarm() and _player_at.z > 0.0 and _get_pocket(_player).get_count(TOKEN) > 0
+func _can_drop_a_coupon() -> bool:
+	return not _has_paid and not _is_alarm() and _player_at.z > 0.0 and _get_pocket(_player).get_count(COUPON) > 0
 
 
-func _on_token_dropped(player: CharacterBody3D) -> void:
-	if _get_pocket(player).take(TOKEN) == null:
+func _on_coupon_dropped(player: CharacterBody3D) -> void:
+	if _get_pocket(player).take(COUPON) == null:
 		return
 	_has_paid = true
 	_hold_open(_lanes[-1], 6.0)
@@ -190,14 +191,14 @@ func lead_through(citizen: Citizen, inward: bool) -> void:
 	for i in _lanes.size():
 		var kind := _lanes[i].kind
 		if kind == Kind.OUT and not inward or inward and (kind == Kind.EYE and citizen.archetype.pays_by_eye
-				or kind == Kind.TOKEN and not citizen.archetype.pays_by_eye):
+				or kind == Kind.COUPON and not citizen.archetype.pays_by_eye):
 			open.append(i)
 	if open.is_empty():
 		open.assign([2, 3])
 	var i := open[random.randi() % open.size()]
-	if _takes_tokens and _lanes[i].kind == Kind.EYE and random.randf() < REFUSED:
+	if _takes_coupons and _lanes[i].kind == Kind.EYE and random.randf() < REFUSED:
 		citizen.go(_get_front(i, true)).then(func(who: Citizen) -> void:
-			_lanes[i].reader.say("NO CREDIT", IrisAccess.BAD, 1.8)
+			_lanes[i].reader.say("NO TOKENS", IrisAccess.BAD, 1.8)
 			if _is_near and who.body != null:
 				_lanes[i].reader.trigger_scan(who.body, IrisAccess.BAD))
 		citizen.wait(1.8)
@@ -272,7 +273,7 @@ func _add_lane(kind: Kind, x: float, walls: StaticBody3D) -> Lane:
 	var lane := Lane.new()
 	lane.kind = kind
 	lane.x = x
-	var is_barred := kind == Kind.TOKEN
+	var is_barred := kind == Kind.COUPON
 	for hand: int in [-1, 1]:
 		var leaf := _get_part("leaf %s %d" % [is_barred, hand], _build_leaf.bind(is_barred, hand)).furnish(self)
 		leaf.position = Vector3(x + hand * WIDE * 0.5, 0.0, 0.0)
@@ -289,7 +290,8 @@ func _add_lane(kind: Kind, x: float, walls: StaticBody3D) -> Lane:
 	var facing := Basis(Vector3.UP, PI if kind == Kind.OUT else 0.0)
 	lane.reader = IrisAccess.new()
 	lane.reader.price = _price
-	lane.reader.idle_text = ["EYE   %d" % _price, "TOKEN", "OUT"][kind]
+	lane.reader.tells = kind == Kind.EYE and _takes_coupons
+	lane.reader.idle_text = ["EYE   %d" % _price, "COUPON", "OUT"][kind]
 	lane.reader.idle_color = [IrisAccess.EYE, IrisAccess.BRASS, Color("d6dee2")][kind]
 	if kind == Kind.EYE:
 		lane.reader.scanner_offset = Vector3(x - PITCH * 0.5, 1.0, CABINET_AT + CABINET.z * 0.5)

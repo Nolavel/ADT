@@ -2,8 +2,8 @@
 
 **Design specification with implemented nature, Votive and walking-pair seams.**
 Actor nature, the perception ceiling and the two walking BRPD pairs described
-below are built; BRMA / most of `IrisAccess` remain design: the reader charges people (`docs/architecture/money.md`), that
-it also observes them is not built. Named here so the larger shape is decided before anything is
+below are built; BRMA / most of `IrisAccess` remain design: the reader charges people (`docs/architecture/money.md`), and
+since 2027-01-01 it notes where and when it read whom (`EyeLog`). Named here so the larger shape is decided before anything is
 written against it, the same way `docs/attribution.md` §5 records Attribution
 without scheduling it. Where this describes something that already exists, it
 says so and names the file.

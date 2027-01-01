@@ -63,6 +63,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ActorMemoryRegistry,         # ← what one actor personally remembers; NOT the city's record, different lifetime
 	OnAir,                       # ← whom the city shows, and what it pays for him; people decide the rest
 	IrisRecords,                 # ← what the city holds an eye to be good for: credit, debts
+	EyeLog,                      # ← where and when an eye was read, and whose name that gives away
 	LodgingSystem,                # ← durable per-room record; survives block unloading like IncidentRegistry
 	WorldNavigationSystem,       # ← navmesh chunks around the player; what NPCs walk by
 	PlayerPersistenceSystem,     # ← the route the player's own components take into a save; SaveSystem never walks the scene tree

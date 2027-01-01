@@ -194,7 +194,8 @@ exclusive, so the bindings do not conflict at runtime.
 | `look_behind` | `C` | Hold in outside view to look back | Удерживать для обзора назад снаружи |
 | `interact` | `F` | **Hold** to get out — near the ground and nearly standing only | Выход |
 
-In the F6 Ordinata scene, hold F at the open left door. Leaving needs a full
+Go uphill to the left of the pump. Past the 01 CALDERA bridge look right by the shutters.
+Look for ORDINATA at the open left door and hold F. Leaving needs a full
 stop on all four feet and a clear walk off the driver's step.
 
 Only the seated **Ordinata** pilot has the following controls. Use them once both doors seal.

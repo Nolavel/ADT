@@ -104,7 +104,7 @@ signal incidents_restored()
 ## REAL_MINUTES_PER_GAME_DAY and time_scale 1.0) was chosen as a value long
 ## enough that no ordinary session or errand expires a record by accident,
 ## short enough that this still reads as an aging log and not the
-## permanent, only-cleared-on-mission-completion record Sid's wanted broadcast
+## permanent, only-cleared-on-mission-completion record Syd's wanted broadcast
 ## is in canon — this registry is a first slice of WitnessSystem, not that
 ## system. max_incidents below is the actual safety valve against unbounded
 ## growth in a busy city, so raising this doesn't trade away that guarantee.
@@ -183,6 +183,16 @@ func report(
 	_incidents.append(incident)
 	_prune()
 	incident_reported.emit(incident)
+
+
+## The eye of whoever plays is shut, and a gate let him on all the same (IrisRecords.tip_off()). Where he gets off
+## they are told.
+static func say_he_got_off(player: CharacterBody3D) -> void:
+	var records := player.get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	if records.take_tip(player.get_actor_id()) == Vector3.INF:
+		return
+	var registry := player.get_tree().get_first_node_in_group(GROUP_INCIDENT_REGISTRY) as IncidentRegistry
+	registry.report(&"", Incident.Kind.SIGHTING, player.global_position, Incident.Source.WITNESS_REPORT)
 
 
 ## True if perpetrator_id has an incident on record within the last

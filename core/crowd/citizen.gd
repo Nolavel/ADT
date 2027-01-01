@@ -57,7 +57,7 @@ var pace: float = 1.3
 ## Nobody in particular until a record names them, see ActorBase.ensure_actor_id().
 var actor_id: StringName = &""
 var health: float = 100.0
-## Tokens on them, -1 while nobody has looked.
+## Coupons on them, -1 while nobody has looked.
 var pocket: int = -1
 ## On the clock of the crowd, for whoever may be met again.
 var last_seen: float = 0.0

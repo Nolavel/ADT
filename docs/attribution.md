@@ -195,7 +195,8 @@ was told, not what the city concluded.
 
 ## 5. Attribution — deferred, and this is the expanded form
 
-Not scheduled. Written down so it is not re-derived from scratch later, and so
+**A first, small bit is built since 2027-01-01:** `EyeLog` lays told deeds beside eyes that were read near them, and two make a name
+(`docs/architecture/money.md`, "The eye is refused"). It knows nothing of faces, habits or contradicting reports. The rest is not scheduled. Written down so it is not re-derived from scratch later, and so
 that §7 can be built without foreclosing it.
 
 **Who does this has a name now: BRMA, the Blackrock Marshal Authority** — see

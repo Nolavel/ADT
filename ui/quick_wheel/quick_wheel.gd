@@ -464,13 +464,13 @@ func _rebuild_sectors() -> void:
 		"sub_actions": stance_subs,
 	})
 
-	# 6. IRIS CREDITS & QUICK OVERLAYS (EYE balance + Transit Tokens readout)
+	# 6. TOKENS & QUICK OVERLAYS (EYE balance + coupons)
 	if _iris_records == null and is_inside_tree():
 		_iris_records = get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 	var eye_credit: int = 0
 	if _iris_records != null and _player != null and _player.has_method(&"get_actor_id"):
 		eye_credit = _iris_records.get_credit(_player.call(&"get_actor_id"))
-	var tokens: int = _inventory.get_count(FareGates.TOKEN) if _inventory != null else 0
+	var coupons: int = _inventory.get_count(FareGates.COUPON) if _inventory != null else 0
 	var credit_subs: Array[Dictionary] = [
 		{
 			"label": "PACK",
@@ -490,7 +490,7 @@ func _rebuild_sectors() -> void:
 		"title": "IRIS ID",
 		"icon": &"credits",
 		"hub_main": "%d" % eye_credit,
-		"hub_sub": "EYE CREDIT · %d TOKENS" % tokens,
+		"hub_sub": "TOKENS ON YOUR EYE · %d COUPONS" % coupons,
 		"is_equipped": false,
 		"is_empty": false,
 		"commit_action": func() -> void: InputSystems.inventory_pressed.emit(),

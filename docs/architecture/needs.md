@@ -35,7 +35,7 @@ a task.
   `DeckPlanner` and `WayPlanner` put them where people arrive first and then along the ways, with room
   to walk past, clear of docks, doors, lifts, stops and lamps (`DeckPlates.stalls`). `WayChecker` looks
   whether anything stands in the room to eat.
-- At the left end something reads eyes, the bowl at the right one takes a token, below the clouds.
+- At the left end something reads eyes, the bowl at the right one takes a coupon, below the clouds.
   One chooses by where one stands (`docs/architecture/money.md`).
 - **The cook is somebody** (`data/npc_archetypes/cook.tres`), with the till in their pocket. While they
   are on the floor, or have run, the pots are nobody's: one helps oneself, and whoever sees it has seen
