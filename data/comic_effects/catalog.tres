@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://core/ui/comic_effect/comic_effect_def.gd" id="1_def"]
 [ext_resource type="Resource" path="res://data/comic_effects/npc_knockdown.tres" id="2_npc_knockdown"]
 [ext_resource type="Resource" path="res://data/comic_effects/npc_hit.tres" id="3_npc_hit"]
+[ext_resource type="Resource" path="res://data/comic_effects/npc_fights.tres" id="24_npc_fights"]
+[ext_resource type="Resource" path="res://data/comic_effects/npc_robs.tres" id="25_npc_robs"]
 [ext_resource type="Resource" path="res://data/comic_effects/npc_death.tres" id="4_npc_death"]
 [ext_resource type="Resource" path="res://data/comic_effects/npc_freeze.tres" id="5_npc_freeze"]
 [ext_resource type="Resource" path="res://data/comic_effects/npc_flee.tres" id="6_npc_flee"]
@@ -27,4 +29,4 @@
 
 [resource]
 script = ExtResource("1_catalog")
-effects = Array[ExtResource("1_def")]([ExtResource("2_npc_knockdown"), ExtResource("3_npc_hit"), ExtResource("4_npc_death"), ExtResource("5_npc_freeze"), ExtResource("6_npc_flee"), ExtResource("7_npc_call"), ExtResource("8_npc_transmit"), ExtResource("9_player_hurt"), ExtResource("10_player_death"), ExtResource("11_player_winded"), ExtResource("12_player_spent"), ExtResource("13_player_combat"), ExtResource("14_npc_swing_noticed"), ExtResource("15_player_takes"), ExtResource("16_player_finds_nothing"), ExtResource("17_npc_inspects"), ExtResource("18_npc_lets_go"), ExtResource("19_npc_throws_off"), ExtResource("20_player_hungry"), ExtResource("23_player_cold"), ExtResource("21_player_tired"), ExtResource("22_player_eats")])
+effects = Array[ExtResource("1_def")]([ExtResource("2_npc_knockdown"), ExtResource("3_npc_hit"), ExtResource("4_npc_death"), ExtResource("5_npc_freeze"), ExtResource("6_npc_flee"), ExtResource("7_npc_call"), ExtResource("8_npc_transmit"), ExtResource("9_player_hurt"), ExtResource("10_player_death"), ExtResource("11_player_winded"), ExtResource("12_player_spent"), ExtResource("13_player_combat"), ExtResource("14_npc_swing_noticed"), ExtResource("15_player_takes"), ExtResource("16_player_finds_nothing"), ExtResource("17_npc_inspects"), ExtResource("18_npc_lets_go"), ExtResource("19_npc_throws_off"), ExtResource("20_player_hungry"), ExtResource("23_player_cold"), ExtResource("21_player_tired"), ExtResource("22_player_eats"), ExtResource("24_npc_fights"), ExtResource("25_npc_robs")])

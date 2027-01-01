@@ -6,11 +6,26 @@
 # 6, 14 and 22 o'clock the shift ends. They come out of the doors, stand in line at a pay
 # box, one hears it count, and each walks off home with the wage on them: some along a full
 # deck, some alone. Nothing says who that is. One has seen them paid, or knows the hour.
+#
+# The player is not the only one who does. One or two in hoods lean beside the boxes then, and
+# go after somebody who walks off alone (Brawl). What they took they carry.
 # =============================================================================
 extends CrowdVenue
 class_name ShiftCrowd
 
 const MIX: CrowdMix = preload("res://data/crowd/shift_mix.tres")
+const THUG: NPCArchetypeData = preload("res://data/npc_archetypes/thug.tres")
+## At a payday, and how long one of them hangs about.
+const PROWLERS: int = 2
+const PROWLS: Vector2 = Vector2(90.0, 170.0)
+const COMES_AFTER: Vector2 = Vector2(3.0, 9.0)
+## They are there before it begins, hours of the city, and lean on the wall between two fronts.
+const BEFORE: float = 0.55
+const LEANS_AT: Vector3 = Vector3(1.75, 0.0, 0.75)
+## How far off they pick somebody, and how near others may be to that one.
+const SEES_A_MARK: float = 12.5
+const ALONE: float = 5.0
+const IN_VIEW: float = 17.0
 const NEAR: float = 95.0
 ## For so many hours of the city after the end of a shift it is paid.
 const PAYS_FOR: float = 1.1
@@ -45,6 +60,10 @@ var _places: Array[Place] = []
 var _cells: Dictionary[Vector2i, Array] = {}
 var _counters: ShopCounters
 var _next: float = 0.0
+var _prowlers: Array[Citizen] = []
+var _next_prowler: float = 0.0
+## Who walks about with a wage on them.
+var _paid: Array[Citizen] = []
 var _is_open: bool = false
 ## Whoever works has been sent to the box since the last shift ended.
 var _was_paying: bool = false
@@ -80,6 +99,7 @@ func look_after(now: float) -> void:
 	if is_paying and not _was_paying and _is_open:
 		_knock_off(near)
 	_was_paying = is_paying
+	_prowl(near, is_paying or get_hours_since_shift(crowd.get_hour() + BEFORE) < BEFORE, now)
 	if not _is_open:
 		_is_open = true
 		_fill(near, is_paying, now)
@@ -243,10 +263,64 @@ func _pay(citizen: Citizen, box: Place) -> void:
 	var tokens := crowd.random.randi_range(wage.x, wage.y)
 	citizen.put_in_pocket(tokens)
 	_counters.pay_out(box.foot, tokens)
+	_paid.append(citizen)
 	box.line.erase(citizen)
 	## A look at it, and home.
 	citizen.wait(crowd.random.randf_range(0.8, 2.0), PersonManner.Posture.STAND, _get_yaw(box))
 	citizen.then(func(who: Citizen) -> void: crowd.doors.send_home(who, HOME))
+
+
+# -- Who else knows the hour ------------------------------------------------
+
+func _prowl(near: Array[Place], is_paying: bool, now: float) -> void:
+	_prowlers = _prowlers.filter(func(who: Citizen) -> bool: return who.venue == self)
+	_paid = _paid.filter(func(who: Citizen) -> bool: return not crowd.is_far(who.get_position(now), NEAR))
+	for prowler in _prowlers:
+		if prowler.body == null or prowler.body.is_knocked_down():
+			continue
+		var controller := prowler.body.get_node(^"IdleNPCController") as IdleNPCController
+		if controller.is_reacting():
+			continue
+		var mark := _find_mark(prowler.body)
+		if mark != null:
+			_paid.erase(mark)
+			controller.start_fight(mark.body, true)
+	if not is_paying or _prowlers.size() >= PROWLERS or now < _next_prowler:
+		return
+	_next_prowler = now + crowd.random.randf_range(COMES_AFTER.x, COMES_AFTER.y)
+	var here := crowd.player.global_position
+	var boxes := near.filter(func(place: Place) -> bool: return place.pays)
+	boxes.sort_custom(func(a: Place, b: Place) -> bool:
+			return a.foot.origin.distance_squared_to(here) < b.foot.origin.distance_squared_to(here))
+	if boxes.is_empty():
+		return
+	var place: Place = boxes[crowd.random.randi() % mini(boxes.size(), 2)]
+	var prowler := crowd.doors.send_out_to(place.foot * LEANS_AT, func(who: Citizen) -> void:
+			who.wait(crowd.random.randf_range(PROWLS.x, PROWLS.y), PersonManner.Posture.READY, _get_yaw(place)), THUG)
+	if prowler != null:
+		## From the door on, so that no third one is sent for while two are on the way.
+		welcome(prowler)
+		_prowlers.append(prowler)
+
+
+## Somebody with a wage, on the way and with nobody beside them. The player beside them is as good as a friend.
+func _find_mark(thief: NPCBase) -> Citizen:
+	var best: Citizen = null
+	## Farther off a body may be taken back in the middle of it (CrowdSystem).
+	if crowd.is_far(thief.global_position, IN_VIEW):
+		return null
+	var nearest := SEES_A_MARK
+	for citizen in _paid:
+		if citizen.body == null or citizen.body.is_knocked_down() or citizen.body.get_pocket() <= 0 or not citizen.is_walking():
+			continue
+		var at := citizen.body.global_position
+		var distance := at.distance_to(thief.global_position)
+		if distance < nearest and absf(at.y - thief.global_position.y) < 1.5 and crowd.player.global_position.distance_to(at) > ALONE \
+				and not crowd.get_bodies_out().any(func(other: NPCBase) -> bool:
+					return other != citizen.body and other != thief and other.global_position.distance_to(at) < ALONE * 0.5):
+			best = citizen
+			nearest = distance
+	return best
 
 
 func _walk(citizen: Citizen, to: Vector3) -> void:

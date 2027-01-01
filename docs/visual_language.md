@@ -183,6 +183,8 @@ Current events, and the character each pool is written to:
 | `npc_inspects` | Somebody is asked for a ticket |
 | `npc_lets_go` | And has one |
 | `npc_throws_off` | And has none |
+| `npc_fights` | Somebody comes at the one who struck them, or at a mark |
+| `npc_robs` | And has what that one carried |
 | `player_takes` | Brass out of somebody else's pocket |
 | `player_finds_nothing` | An empty pocket |
 | `player_hungry` | The stomach, once, when it has been too long |

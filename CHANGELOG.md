@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The street hits back
+
+`Brawl`: whoever is knocked down gets up and runs, or comes at the one who did it. Thugs and patrolmen always do, a mechanic or a cook sometimes. Guard, wind-up, counter-blow;
+one can step away or walk off. Fists do not kill the player: a thug takes his tokens and runs, and can be caught. On payday thugs rob workers (`ShiftCrowd`).
+An NPC struck by another no longer remembers the player for it (`take_hit(…, by)`).
+
+*Улица даёт сдачи: бандит и патрульный бьют в ответ, остальные по характеру. Проиграл – лишился жетонов, но вора можно догнать. В час получки бандиты сами грабят рабочих.*
+
 ## 2027-01-01 — Payday
 
 People work under the green signs of the Manifold, and at 6, 14 and 22 o'clock they are paid (`ShiftCrowd`, 121 pay boxes, 121 benches). Before the hour their pockets

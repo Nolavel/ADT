@@ -25,6 +25,10 @@ const DRIVES: StringName = &"all/drive"
 const FALLS: StringName = &"all/die_4"
 const FALLS_FROM: float = 0.42
 const GETS_UP: StringName = &"all/get_up"
+const ON_GUARD: StringName = &"all/fight_idle"
+## Which, and how fast, so that it lands when Brawl says it does.
+const BLOWS: Array[Array] = [[&"all/punch_cross", 0.8], [&"all/punch_jab", 0.85], [&"all/punch_hook", 0.6]]
+const REELS: StringName = &"all/hit_chest"
 const SITS_DOWN: StringName = &"own/sit_down"
 const STANDS_UP: StringName = &"own/stand_up"
 const TURNS_LEFT: StringName = &"own/turn_left_90"
@@ -70,6 +74,10 @@ var _posture: PersonManner.Posture = PersonManner.Posture.STAND
 var _clip: StringName = &""
 ## Falling, lying, getting up: until it is over nothing else is asked for.
 var _is_down: bool = false
+var _is_fighting: bool = false
+## Seconds a blow or a hit still has the body for itself.
+var _busy: float = 0.0
+var _blows: int = 0
 ## Seconds until one stands differently, and how often one has.
 var _restless: float = 0.0
 var _changes: int = 0
@@ -108,6 +116,8 @@ func set_posture(posture: PersonManner.Posture, since: float = NAN) -> void:
 ## Another person in this body: on their feet, and not in the middle of a fall.
 func start_over() -> void:
 	_is_down = false
+	_is_fighting = false
+	_busy = 0.0
 	_clip = &""
 	_head_look_influence = 0.0
 
@@ -134,6 +144,9 @@ func update_animation_blend(delta: float) -> void:
 		_is_down = false
 	if _npc.is_seated():
 		_sit()
+		return
+	_busy -= delta
+	if _busy > 0.0:
 		return
 	var way := Vector3(_npc.velocity.x, 0.0, _npc.velocity.z)
 	var speed := way.length()
@@ -172,6 +185,10 @@ func _stand(delta: float) -> void:
 	if absf(turning) > STEPS_ROUND:
 		_play(TURNS_LEFT if turning > 0.0 else TURNS_RIGHT, CHANGE)
 		_player.speed_scale = clampf(absf(turning) / TURNS, 1.0, 2.4)
+		return
+	if _is_fighting:
+		_play(ON_GUARD, 0.15)
+		_player.speed_scale = 1.0
 		return
 	_restless -= delta
 	if _restless < 0.0:
@@ -212,8 +229,33 @@ func _play(clip: StringName, change: float, from: float = 0.0) -> void:
 		_player.seek(from * _player.current_animation_length)
 
 
+func set_fighting(is_fighting: bool) -> void:
+	_is_fighting = is_fighting
+
+
+func play_blow() -> void:
+	var blow := BLOWS[(_who + _blows) % BLOWS.size()]
+	_blows += 1
+	_start_over_with(blow[0], blow[1])
+	_busy = 0.8
+
+
+func play_flinch() -> void:
+	_start_over_with(REELS, 0.9)
+	_busy = 0.28
+
+
+func _start_over_with(clip: StringName, pace: float) -> void:
+	_clip = clip
+	_player.play(clip, 0.08)
+	_player.seek(0.0)
+	_player.speed_scale = pace
+	_rig.hold(&"")
+
+
 ## Called by NPCBase.take_hit().
 func play_knockdown() -> void:
+	_busy = 0.0
 	_is_down = true
 	_play(FALLS, 0.12, FALLS_FROM)
 	_player.speed_scale = _player.get_animation(FALLS).length * (1.0 - FALLS_FROM) / _npc.knockdown_fall_time

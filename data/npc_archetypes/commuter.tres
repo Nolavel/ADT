@@ -56,3 +56,5 @@ responds_by_approaching = false
 looks = Array[ExtResource("2_look")]([ExtResource("man_worker"), ExtResource("man_worker_2"), ExtResource("man_jacket"), ExtResource("man_denim"), ExtResource("woman_cardigan"), ExtResource("woman_wrap")])
 dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3"), SubResource("dye_4"), SubResource("dye_5")])
 manner = ExtResource("4_manner")
+fights_back = 0.08
+blow = 6.0

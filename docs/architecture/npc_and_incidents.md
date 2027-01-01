@@ -246,8 +246,9 @@ incident and never from a `WITNESS_REPORT`: the report arrives seconds later, at
 a place with nobody in it, so remembering the player from it would be one actor
 learning from another.
 
-**Being hit is its own case.** A knockdown files a memory at `FACE` strength
-whatever the cone said. The reasoning is already in the controller: the victim
+**Being hit is its own case.** A knockdown by the player files a memory at `FACE` strength
+whatever the cone said. By somebody else (`NPCBase.take_hit(…, by)`, `get_attacker()`) it files none: a row can only be about the player. Who always fights back
+(`fights_back` 1) does not run from somebody they recognise. The reasoning is already in the controller: the victim
 is on the ground in the same frame its own assault reaches the registry, so the
 ordinary sighting path never reaches it — and being punched is first-hand
 knowledge that needs no line of sight.

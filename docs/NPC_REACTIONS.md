@@ -218,6 +218,23 @@ sit on top of it as an orthogonal modifier. Until it lands, a drone cannot
 distinguish a raised stance from a drawn weapon, which is why stance alone
 was removed as an ALERT trigger — the city was reacting to a pose.
 
+### 4b. Hitting back
+
+Built 2027-01-01 (`npc/controllers/brawl.gd`, `NPCArchetypeData.fights_back`). Until then nobody in the city could hurt the player but a
+ticket inspector, and walking on was never the right answer.
+
+- **The first blow puts anybody down. Then they get up and it shows who they are.** A thug and a patrolman always come at whoever it was, a
+  mechanic and a cook sometimes, a vagrant and a commuter hardly ever, a clerk never. Who does not fight runs, as before.
+- **It shows before it does** (§3): fists up, a step, an arm drawn back for 0.4 s, and the blow lands on whoever is still there. One can step away, and
+  one can walk off: after 15 m, or nine seconds without a blow, it is over.
+- **A guard holds one fist.** Half of it goes through, and the answer comes at once, so hammering costs something. The next blow goes through the guard. A shot does not ask.
+- **Two of the BRPD are two.** Who strikes one has both of them.
+- **Fists do not kill the player.** Below 43 % it is decided, while his legs still carry him. A thug takes his tokens and runs, and can be caught with them. Patrolmen leave it at that.
+- **On payday thugs work too** (`ShiftCrowd`): one or two lean by the boxes before the hour and go after somebody who walks off alone. What they took they carry. Who
+  sees it is startled; nothing is filed, because the record could only name the player and the bottom does not report the bottom.
+
+Not decided: whether others take a side, whether a thug remembers and comes back (§8), what the BRPD does with somebody it has beaten.
+
 ---
 
 ## 5. Consequences are evidence, not stars

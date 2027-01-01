@@ -55,7 +55,7 @@ that "worth taking" is a real judgement rather than a formality.
 **Thug.** Materially identical to the player. Alert, fights back, will not
 call the police — the bottom does not report the bottom. A risk with no
 legal consequence, which makes it the cleanest demonstration of how evidence
-works.
+works. On payday he hunts as well (`NPC_REACTIONS.md` §4b), and what he took is on him.
 
 **Commuter.** Moving with purpose, absorbed in getting somewhere. Something
 to take, low resistance. The default target, and therefore the first

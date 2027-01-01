@@ -103,6 +103,15 @@ class_name NPCArchetypeData
 @export var is_witness_caller: bool = false
 
 
+@export_group("Fists (NPC_REACTIONS.md §4b)")
+## How likely one of them is to come at whoever has knocked them down, and not to run.
+@export_range(0.0, 1.0) var fights_back: float = 0.0
+## Health a blow of theirs costs the player. Somebody of the crowd it costs twice that.
+@export var blow: float = 8.0
+## With somebody beaten they go through the pockets.
+@export var robs: bool = false
+
+
 ## The body of one of them, `who` being any number that stays the same.
 func get_look(who: int, nature: ActorBase.Nature) -> PersonLook:
 	var from := looks if nature == ActorBase.Nature.HUMAN or looks_of_machines.is_empty() else looks_of_machines
