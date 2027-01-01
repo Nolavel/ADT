@@ -5,7 +5,7 @@
 # 1. Digital & Biometric Ledger (upper-right): curved translucent 3D glass
 #    hologram projected directly out of the hero's right-temple Votive capsule
 #    via a soft additive optical fan — EYE credits, pack weight/items, HEALTH /
-#    FOOD / REST telemetry, and current stratum.
+#    FOOD / REST / WARMTH telemetry, and current stratum.
 # 2. Physical 3D Gear & Pack Array (mid-right): real 3D models (held_mesh for
 #    firearms/tools, authentic Doggerland 3D miniatures for provisions & coupons)
 #    suspended in world space with hairline brass ticks and zero text walls.
@@ -28,6 +28,7 @@ const COL_PAPER_SOFT := Color(0.88, 0.83, 0.74, 0.88)
 const COL_BRASS := Color(0.92, 0.76, 0.44, 1.0)
 const COL_BRASS_BRIGHT := Color(1.0, 0.88, 0.60, 1.0)
 const COL_ICE := Color(0.62, 0.91, 0.99, 1.0)
+const COL_WARM := Color(0.98, 0.66, 0.30, 1.0)
 const COL_BRICK := Color(0.92, 0.34, 0.25, 1.0)
 
 const MAX_DISPLAY_ITEMS: int = 9
@@ -119,6 +120,7 @@ func on_world_ready(context: WorldContext) -> void:
 		_health.died.connect(close_overlay)
 	if _needs != null:
 		_needs.ate.connect(_on_needs_changed)
+		_needs.band_changed.connect(_on_needs_band_changed)
 
 
 func is_open() -> bool:
@@ -241,6 +243,11 @@ func _on_pack_changed(_item: ItemResource, _count_total: int) -> void:
 
 
 func _on_needs_changed() -> void:
+	if _is_open:
+		_refresh_votive_ledger()
+
+
+func _on_needs_band_changed(_need: NeedsComponent.Need, _band: NeedsComponent.Band) -> void:
 	if _is_open:
 		_refresh_votive_ledger()
 
@@ -413,10 +420,10 @@ func _ensure_stage() -> void:
 	_stage.visible = false
 	_world_parent.add_child(_stage)
 
-	# 1. Votive Holographic Ledger SubViewport (1024x512, crisp non-mipmapped font)
+	# 1. Votive Holographic Ledger SubViewport (1152x608, crisp non-mipmapped font)
 	_holo_vp = SubViewport.new()
 	_holo_vp.name = "VotiveLedgerViewport"
-	_holo_vp.size = Vector2i(1024, 512)
+	_holo_vp.size = Vector2i(1152, 608)
 	_holo_vp.transparent_bg = true
 	_holo_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_holo_vp.msaa_2d = Viewport.MSAA_4X
@@ -432,7 +439,7 @@ func _ensure_stage() -> void:
 
 	_holo_mesh = MeshInstance3D.new()
 	_holo_mesh.name = "VotiveLedgerGlass"
-	_holo_mesh.mesh = _make_curved_plane(0.78, 0.39, 10, 0.032)
+	_holo_mesh.mesh = _make_curved_plane(0.84, 0.44, 10, 0.032)
 	_holo_mesh.material_override = _holo_mat
 	_holo_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_stage.add_child(_holo_mesh)
@@ -707,9 +714,9 @@ func _rebuild_physical_items() -> void:
 	_last_callout_idx = -2
 
 	# Adjust baseline rail & callout vertical clearance neatly for 1, 2, or 3 rows
-	var bottom_y: float = -float(rows) * row_spacing * 0.5 - 0.065
+	var bottom_y: float = -float(rows) * row_spacing * 0.5 - 0.055
 	_rail_mesh.position = Vector3(0.0, bottom_y, 0.0)
-	_callout_mesh.position = Vector3(0.0, bottom_y - 0.132, 0.11)
+	_callout_mesh.position = Vector3(0.0, bottom_y - 0.105, 0.11)
 
 
 # =============================================================================
@@ -743,46 +750,47 @@ func _refresh_votive_ledger() -> void:
 		hp_ratio = clampf(_health.current_health / _health.max_health, 0.0, 1.0)
 	var food_ratio: float = _needs.get_ratio(NeedsComponent.Need.FOOD) if _needs != null else 1.0
 	var rest_ratio: float = _needs.get_ratio(NeedsComponent.Need.SLEEP) if _needs != null else 1.0
+	var warmth_ratio: float = _needs.get_ratio(NeedsComponent.Need.WARMTH) if _needs != null else 1.0
 
 	var root := Control.new()
-	root.size = Vector2(1024, 512)
+	root.size = Vector2(1152, 608)
 	_holo_vp.add_child(root)
 
 	var pad := MarginContainer.new()
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override(&"margin_left", 48)
-	pad.add_theme_constant_override(&"margin_right", 48)
+	pad.add_theme_constant_override(&"margin_left", 52)
+	pad.add_theme_constant_override(&"margin_right", 52)
 	pad.add_theme_constant_override(&"margin_top", 34)
 	pad.add_theme_constant_override(&"margin_bottom", 30)
 	root.add_child(pad)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override(&"separation", 16)
+	vbox.add_theme_constant_override(&"separation", 15)
 	pad.add_child(vbox)
 
 	# Header
 	var top := HBoxContainer.new()
 	vbox.add_child(top)
-	top.add_child(_mk_lbl((_iris_records.get_holder(_player.call(&"get_actor_id")) if _iris_records != null and _player != null else ""), UiTheme.font_body_bold(), 26, COL_ICE, true))
-	top.add_child(_mk_lbl(stratum_name, UiTheme.font_body_bold(), 25, COL_BRASS_BRIGHT, false))
+	top.add_child(_mk_lbl((_iris_records.get_holder(_player.call(&"get_actor_id")) if _iris_records != null and _player != null else ""), UiTheme.font_body_bold(), 30, COL_ICE, true))
+	top.add_child(_mk_lbl(stratum_name, UiTheme.font_body_bold(), 29, COL_BRASS_BRIGHT, false))
 
 	vbox.add_child(_mk_rule(Color(0.58, 0.88, 0.96, 0.55)))
 
 	# Primary stats: EYE credit + Pack load
 	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override(&"separation", 34)
+	stats.add_theme_constant_override(&"separation", 36)
 	vbox.add_child(stats)
 
 	var eye_box := VBoxContainer.new()
 	eye_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	eye_box.add_theme_constant_override(&"separation", 2)
 	stats.add_child(eye_box)
-	eye_box.add_child(_mk_lbl("TOKENS", UiTheme.font_body_bold(), 21, COL_PAPER_SOFT))
+	eye_box.add_child(_mk_lbl("TOKENS", UiTheme.font_body_bold(), 25, COL_PAPER_SOFT))
 	var eye_row := HBoxContainer.new()
 	eye_row.add_theme_constant_override(&"separation", 12)
 	eye_box.add_child(eye_row)
-	eye_row.add_child(_mk_lbl("%d" % eye_credit, UiTheme.font_body_bold(), 72, COL_PAPER))
-	var eye_u := _mk_lbl("EYE", UiTheme.font_body_bold(), 30, COL_BRASS_BRIGHT)
+	eye_row.add_child(_mk_lbl("%d" % eye_credit, UiTheme.font_body_bold(), 76, COL_PAPER))
+	var eye_u := _mk_lbl("EYE", UiTheme.font_body_bold(), 32, COL_BRASS_BRIGHT)
 	eye_u.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	eye_row.add_child(eye_u)
 
@@ -790,19 +798,20 @@ func _refresh_votive_ledger() -> void:
 	load_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	load_box.add_theme_constant_override(&"separation", 4)
 	stats.add_child(load_box)
-	load_box.add_child(_mk_lbl("PACK LOAD", UiTheme.font_body_bold(), 21, COL_PAPER_SOFT))
-	load_box.add_child(_mk_lbl("%.1f / %.0f KG" % [weight, max_w], UiTheme.font_body_bold(), 46, COL_BRICK if w_ratio >= 0.85 else COL_PAPER))
-	load_box.add_child(_mk_lbl("%d ITEMS  ·  %d FREE POCKETS" % [_entries.size(), free_pockets], UiTheme.font_body_bold(), 22, COL_ICE))
+	load_box.add_child(_mk_lbl("PACK LOAD", UiTheme.font_body_bold(), 25, COL_PAPER_SOFT))
+	load_box.add_child(_mk_lbl("%.1f / %.0f KG" % [weight, max_w], UiTheme.font_body_bold(), 48, COL_BRICK if w_ratio >= 0.85 else COL_PAPER))
+	load_box.add_child(_mk_lbl("%d ITEMS  ·  %d FREE POCKETS" % [_entries.size(), free_pockets], UiTheme.font_body_bold(), 25, COL_ICE))
 
 	vbox.add_child(_mk_rule(Color(0.92, 0.76, 0.44, 0.45)))
 
-	# Biometric telemetry bars — large bold labels so every word is razor-sharp at 720p
+	# Biometric telemetry bars — 4 gauges (HEALTH / FOOD / REST / WARMTH), bold for 720p clarity
 	var bio := VBoxContainer.new()
-	bio.add_theme_constant_override(&"separation", 12)
+	bio.add_theme_constant_override(&"separation", 11)
 	vbox.add_child(bio)
 	bio.add_child(_mk_gauge("HEALTH", hp_ratio, "%d%%" % int(round(hp_ratio * 100.0)), COL_BRICK if hp_ratio < 0.35 else COL_PAPER))
 	bio.add_child(_mk_gauge("FOOD", food_ratio, _need_band_text(NeedsComponent.Need.FOOD), COL_BRICK if food_ratio < 0.35 else COL_BRASS_BRIGHT))
 	bio.add_child(_mk_gauge("REST", rest_ratio, _need_band_text(NeedsComponent.Need.SLEEP), COL_BRICK if rest_ratio < 0.35 else COL_ICE))
+	bio.add_child(_mk_gauge("WARMTH", warmth_ratio, _need_band_text(NeedsComponent.Need.WARMTH), COL_BRICK if warmth_ratio < 0.35 else COL_WARM))
 
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -810,8 +819,8 @@ func _refresh_votive_ledger() -> void:
 
 	var foot := HBoxContainer.new()
 	vbox.add_child(foot)
-	foot.add_child(_mk_lbl("[M] STRATA ATLAS", UiTheme.font_body_bold(), 23, COL_BRASS_BRIGHT, true))
-	foot.add_child(_mk_lbl("[I] / [ESC] CLOSE", UiTheme.font_body_bold(), 23, COL_PAPER_SOFT, false))
+	foot.add_child(_mk_lbl("[M] STRATA ATLAS", UiTheme.font_body_bold(), 26, COL_BRASS_BRIGHT, true))
+	foot.add_child(_mk_lbl("[I] / [ESC] CLOSE", UiTheme.font_body_bold(), 26, COL_PAPER_SOFT, false))
 
 	_holo_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -934,7 +943,7 @@ func _sync_3d_transforms(delta: float, snap: bool) -> void:
 		_update_fan_mesh(temple_pos)
 
 	# 3. Position Physical 3D Pack Arc cleanly in mid-right below the Votive glass
-	var rack_pos: Vector3 = cam_pos + cam_fwd * 1.50 + cam_right * 0.66 - cam_up * 0.16
+	var rack_pos: Vector3 = cam_pos + cam_fwd * 1.50 + cam_right * 0.66 - cam_up * 0.12
 	_rack_root.global_position = rack_pos
 	var rack_face: Vector3 = (cam_pos - rack_pos).normalized()
 	_rack_root.look_at(rack_pos - (rack_face * 0.94 + cam_right * 0.10).normalized(), cam_up)
@@ -972,8 +981,8 @@ func _get_temple_world_pos() -> Vector3:
 
 
 func _update_fan_mesh(origin_world: Vector3) -> void:
-	var hw: float = 0.78 * 0.46
-	var hh: float = 0.39 * 0.43
+	var hw: float = 0.84 * 0.46
+	var hh: float = 0.44 * 0.43
 	var p_tl: Vector3 = _holo_mesh.to_global(Vector3(-hw, hh, -0.005))
 	var p_bl: Vector3 = _holo_mesh.to_global(Vector3(-hw, -hh, -0.005))
 	var p_tr: Vector3 = _holo_mesh.to_global(Vector3(hw * 0.55, hh * 0.85, -0.015))
@@ -1030,8 +1039,17 @@ func _restore_ambient_hud() -> void:
 
 func _need_band_text(need: NeedsComponent.Need) -> String:
 	if _needs == null:
-		return "FINE"
-	match _needs.get_band(need):
+		return "WARM" if need == NeedsComponent.Need.WARMTH else "FINE"
+	var band: NeedsComponent.Band = _needs.get_band(need)
+	if need == NeedsComponent.Need.WARMTH:
+		match band:
+			NeedsComponent.Band.FAILING:
+				return "COLD"
+			NeedsComponent.Band.WANTING:
+				return "CHILL"
+			_:
+				return "WARM"
+	match band:
 		NeedsComponent.Band.FAILING:
 			return "LOW"
 		NeedsComponent.Band.WANTING:
@@ -1157,13 +1175,13 @@ func _mk_rule(col: Color) -> ColorRect:
 func _mk_gauge(name_txt: String, ratio: float, val_txt: String, fill_col: Color) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 18)
-	var lbl := _mk_lbl(name_txt, UiTheme.font_body_bold(), 26, COL_PAPER_SOFT)
-	lbl.custom_minimum_size = Vector2(132, 0)
+	var lbl := _mk_lbl(name_txt, UiTheme.font_body_bold(), 28, COL_PAPER_SOFT)
+	lbl.custom_minimum_size = Vector2(150, 0)
 	row.add_child(lbl)
 
 	var track := Control.new()
 	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	track.custom_minimum_size = Vector2(260, 20)
+	track.custom_minimum_size = Vector2(280, 22)
 	row.add_child(track)
 
 	var bg := ColorRect.new()
@@ -1183,8 +1201,8 @@ func _mk_gauge(name_txt: String, ratio: float, val_txt: String, fill_col: Color)
 	fill.color = fill_col
 	track.add_child(fill)
 
-	var val := _mk_lbl(val_txt, UiTheme.font_body_bold(), 25, COL_PAPER)
-	val.custom_minimum_size = Vector2(88, 0)
+	var val := _mk_lbl(val_txt, UiTheme.font_body_bold(), 27, COL_PAPER)
+	val.custom_minimum_size = Vector2(96, 0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(val)
 	return row

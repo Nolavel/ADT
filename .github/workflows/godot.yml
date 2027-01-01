@@ -121,6 +121,18 @@ jobs:
             exit 1
           fi
 
+      # Headless playtest bot: exercises real movement, stance/overlay inputs,
+      # hunger/cold need thresholds + recovery, and SaveSystem round-trip.
+      - name: Playtest bot (PR)
+        run: |
+          set -o pipefail
+          timeout 300 godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --mode=pr 2>&1 | tee godot-bot.log
+          if grep -nE "$GODOT_LOG_FAIL" godot-bot.log; then
+            echo "::error title=Playtest bot errors::Errors during playtest bot run. Lines above."
+            exit 1
+          fi
+          grep -q 'PLAYTEST_BOT=PASS' godot-bot.log
+
       # Warnings do not fail the run — two are long-standing on main
       # (NavigationRegion3D absent, non-equal opposite anchors). Surfacing
       # them makes a NEW one visible without turning the known pair into a
@@ -139,7 +151,7 @@ jobs:
             echo "### Godot warnings (count x message)"
             echo
             echo '```'
-            grep -hE '^WARNING' godot-import-2.log godot-boot.log 2>/dev/null \
+            grep -hE '^WARNING' godot-import-2.log godot-boot.log godot-bot.log 2>/dev/null \
               | sort | uniq -c | sort -rn || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -148,7 +160,7 @@ jobs:
       # running every frame. Unique text stays free; volume does not.
       - name: Fail on a warning flood
         run: |
-          worst=$(grep -hE '^WARNING' godot-import-2.log godot-boot.log 2>/dev/null \
+          worst=$(grep -hE '^WARNING' godot-import-2.log godot-boot.log godot-bot.log 2>/dev/null \
             | sort | uniq -c | sort -rn | head -1 | awk '{print $1}')
           worst=${worst:-0}
           echo "most repeated warning: ${worst}x"
