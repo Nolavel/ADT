@@ -125,8 +125,7 @@ func _on_used(player: CharacterBody3D) -> void:
 			_reader.trigger_scan(player, IrisAccess.BAD)
 			return
 		if Sweep.begin(player, PledgeBuyer.PINK, _pledges.pawn.bind(part)):
-			records.pay_in(who, PledgesComponent.get_price(part))
-			_reader.say("+%d" % PledgesComponent.get_price(part), IrisAccess.GOOD)
+			_reader.say("+%d" % records.pay_in(who, PledgesComponent.get_price(part)), IrisAccess.GOOD)
 			_reader.trigger_scan(player)
 		return
 	_reader.price = PledgesComponent.get_ransom(part)

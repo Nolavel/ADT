@@ -126,6 +126,11 @@ def helmet(x: np.ndarray) -> np.ndarray:
     return shape_once(x, [(100, -14), (250, 0), (1500, 1), (3600, -2), (7000, -15), (12000, -34)])
 
 
+def at_the_ear(x: np.ndarray) -> np.ndarray:
+    """Out of his own Votive, as near as nobody should be."""
+    return shape_once(x, [(70, -12), (160, 2), (400, 1), (2500, 0), (6000, 3), (11000, 1), (15000, -10)])
+
+
 def small_speaker(x: np.ndarray) -> np.ndarray:
     return shape_once(x, [(180, -30), (420, -4), (900, 0), (3200, 2), (6000, -6), (10000, -30)])
 
@@ -145,6 +150,7 @@ SPEAKERS = {
     "drone_net": ("af_kore", "en-us", 1.02, lambda x: radio(vocoded(x, 168.0, 0.4))),
     "hailer": ("bm_george", "en-gb", 0.9, hailer),
     "inspector": ("af_sarah", "en-us", 1.0, helmet),
+    "lender": ("af_nicole", "en-us", 1.02, at_the_ear),
 }
 
 

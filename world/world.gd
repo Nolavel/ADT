@@ -83,6 +83,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh
 	ShopCounters,                # ← which shop fronts of the Manifold sell something; before the signs that name them
+	Lenders,                     # ← what becomes of him who is late with a loan: advertisements out of his own Votive
 	NeonSigns,                   # ← what the walls of the Manifold say, and to whom; four MultiMeshes
 	RoofSmoke,                   # ← what the towers below the smog burn, one MultiMesh
 	BreathSystem,                # ← in the cold one sees everybody breathe, one MultiMesh

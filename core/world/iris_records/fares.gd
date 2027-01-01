@@ -57,6 +57,14 @@ class_name Fares
 @export var ransom: float = 1.5
 ## Hours of the city until it is sold.
 @export var pawned_for: float = 72.0
+## What LOANS gives, how much more goes back, and the hours of the city until they stop being friendly.
+@export var loan: int = 60
+@export var loan_back: float = 1.5
+@export var loan_for: float = 24.0
+## More than that nobody may owe them at once.
+@export var loan_most: int = 150
+## Of whatever comes in, this goes to them.
+@export var loan_takes: float = 0.5
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
 

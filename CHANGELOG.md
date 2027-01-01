@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — In debt, and his own Votive belongs to them
+
+`LOANS` and `PAY LATER` in the Manifold have a smile on the wall now and nobody behind it (`LoanCounter`): 60 tokens without a pledge, or a bowl, heat and new skin at once. Half as much again goes back, and until then half of whatever
+comes in (`IrisRecords.lend()`, `pay_in()`). Whoever is late gets their advertisements out of his own Votive, whispered, more often from day to day, and best of all in the middle of a fight (`Lenders`, `LenderAd`).
+`docs/architecture/loans.md`. The card on the Votive has a line for it.
+
+*Долг: 60 токенов без залога или еда и лечение сразу, а вернуть в полтора раза больше. Пока не вернул, половина прихода уходит им. Просрочил – реклама вылезает из твоего Votive и шепчет, особенно в драке. Закрыть можно, но на второй день она переспросит.*
+
 ## 2027-01-01 — The city has eyes of its own
 
 `Watchers`, and none of the six is a box: a lamp that is a flower and opens, a ball of glass on a stem, a brass reed with a slit, an ochre post as tall as a man whose head turns, an insect's eye over a door, and below
