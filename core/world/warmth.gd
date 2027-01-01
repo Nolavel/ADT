@@ -23,7 +23,9 @@ const BREATH_FROM: float = 0.3
 static func get_chill(at: Vector3, tree: SceneTree, is_in_cabin: bool = false) -> float:
 	if is_in_cabin:
 		return IN_A_CABIN
-	return BY_A_FIRE if is_by_a_fire(at, tree) else CHILL[WorldSystems.get_stratum_by_height(at.y)]
+	if is_by_a_fire(at, tree):
+		return BY_A_FIRE
+	return CHILL[WorldSystems.get_stratum_by_height(at.y)] * WeatherSystem.get_chill_multiplier(at, tree)
 
 
 static func is_by_a_fire(at: Vector3, tree: SceneTree) -> bool:

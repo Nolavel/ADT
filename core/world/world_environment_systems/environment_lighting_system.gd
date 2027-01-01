@@ -70,6 +70,7 @@ var _lut_bank: CinematicLUTBank
 
 var _player: Node3D = null
 var _clock: GameClockSystem = null
+var _weather: WeatherSystem = null
 var _current_hour: float = 16.0
 var _last_applied_y: float = INF
 var _incident_tension_timer: float = 0.0
@@ -107,6 +108,10 @@ func on_world_ready(context: WorldContext) -> void:
 		push_error("[EnvironmentLighting] GameClockSystem not found in WORLD_SYSTEM_SCRIPTS")
 		return
 	_clock.minute_passed.connect(_on_minute_passed)
+
+	_weather = context.get_system(WeatherSystem) as WeatherSystem
+	if _weather != null:
+		_weather.weather_changed.connect(_on_weather_changed)
 
 	var registry := context.get_system(IncidentRegistry) as IncidentRegistry
 	if registry != null:
@@ -307,6 +312,13 @@ func _on_minute_passed(hour_of_day: float) -> void:
 	_apply_lighting(_current_hour, _last_applied_y)
 
 
+func _on_weather_changed(_storm_intensity: float) -> void:
+	if _preview_active:
+		return
+	_last_applied_y = _get_anchor_y()
+	_apply_lighting(_current_hour, _last_applied_y)
+
+
 func _on_incident_reported(incident: Incident) -> void:
 	if incident == null or not is_instance_valid(_player):
 		return
@@ -362,6 +374,15 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 			WorldSystems.STRATUM_MANIFOLD_TOP + STRATUM_BLEND_HALF_HEIGHT,
 			anchor_y)
 
+	var weather_sun_dim: float = 1.0
+	var weather_fog_boost: float = 0.0
+	var weather_precip: float = 0.0
+	if _weather != null:
+		var w_sample: Dictionary = _weather.get_weather_at(Vector3(0.0, anchor_y, 0.0))
+		weather_sun_dim = float(w_sample["sun_dim"])
+		weather_fog_boost = float(w_sample["fog_boost"])
+		weather_precip = float(w_sample["precipitation"])
+
 	# — Astronomical Sun & opposing inclined Moon arcs —
 	var phase: float = (hour_of_day - 6.0) / 24.0 * TAU
 	var sun_alt: float = lerpf(-34.0, 62.0, (sin(phase) + 1.0) * 0.5)
@@ -388,7 +409,7 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 
 	# Sun smoothly fades to true 0.0 below horizon (never lights ground from beneath).
 	var sun_horizon_fade: float = _smoothstep01(-4.0, 6.0, sun_alt)
-	var sun_energy: float = sun_base_energy * sun_horizon_fade
+	var sun_energy: float = sun_base_energy * sun_horizon_fade * weather_sun_dim
 	_sun.light_color = sun_col
 	_sun.light_energy = sun_energy
 	_sun.visible = sun_energy > 0.005
@@ -495,6 +516,11 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 						_manifold_settings.fog_sky_affect, w_to_manifold),
 				_glare_settings.fog_sky_affect, w_to_glare)
 		fog_sky_affect *= lerpf(1.0, 0.52, maxf(golden_w, night_factor))
+
+		if weather_fog_boost > 0.00001:
+			var snow_haze: Color = Color(0.64, 0.68, 0.72, 1.0).lerp(Color(0.24, 0.22, 0.20, 1.0), night_factor)
+			fog_col = fog_col.lerp(snow_haze, weather_precip * 0.28)
+			fog_density += weather_fog_boost
 
 		var band_factor: float = WorldSystems.get_fog_band_factor(anchor_y)
 		if band_factor > 0.001:

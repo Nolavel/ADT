@@ -55,6 +55,7 @@ var _on_air: OnAir = null
 var _iris_records: IrisRecords = null
 var _way_system: WaySystem = null
 var _shop_counters: ShopCounters = null
+var _weather: WeatherSystem = null
 var _compass: WaypointCompass = null
 
 var _is_open: bool = false
@@ -122,6 +123,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_iris_records = context.get_system(IrisRecords) as IrisRecords
 	_way_system = context.get_system(WaySystem) as WaySystem
 	_shop_counters = context.get_system(ShopCounters) as ShopCounters
+	_weather = context.get_system(WeatherSystem) as WeatherSystem
 	if _metro != null and _canvas != null:
 		_canvas.configure(_metro.get_lines())
 
@@ -474,7 +476,8 @@ func _sync_live_state() -> void:
 		_meta_lbl.text = "%s  ·  +%d M  ·  EYE SHUT" % [time_str, int(round(p_pos.y))]
 		_meta_lbl.add_theme_color_override(&"font_color", COL_BRICK)
 	else:
-		_meta_lbl.text = "%s  ·  +%d M" % [time_str, int(round(p_pos.y))]
+		var wx_lbl: String = _weather.get_stratum_label(_selected_stratum) if _weather != null else ""
+		_meta_lbl.text = "%s  ·  +%d M  ·  %s" % [time_str, int(round(p_pos.y)), wx_lbl] if not wx_lbl.is_empty() else "%s  ·  +%d M" % [time_str, int(round(p_pos.y))]
 		_meta_lbl.add_theme_color_override(&"font_color", COL_BRASS)
 
 
