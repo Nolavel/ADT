@@ -87,6 +87,12 @@ func _ready() -> void:
 	_batches.clear()
 
 
+## Face the street past bridge 01. Clear the tube stand behind the chase camera.
+func coupe_berth() -> Transform3D:
+	var apron := global_transform.translated_local(Vector3(-2.96, PLATFORM - 0.03, 34.80))
+	return apron.rotated_local(Vector3.UP, deg_to_rad(-11.0))
+
+
 func _grade(z0: float, y0: float, z1: float, y1: float) -> void:
 	var slope := Basis(Vector3.RIGHT, -atan2(y1 - y0, z1 - z0))
 	var length := Vector2(y1 - y0, z1 - z0).length()
