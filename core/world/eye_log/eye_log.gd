@@ -16,11 +16,11 @@ class_name EyeLog
 
 const GROUP: StringName = &"eye_log"
 ## Right after it, and close by: three minutes at the clock of whoever plays.
-const WITHIN_HOURS: float = 1.5
+const WITHIN_HOURS: float = 0.6
 const WITHIN: float = 120.0
 const ENOUGH: int = 2
 ## Hours of the city it takes to lay the two beside each other, by stratum. Below zero: never.
-const TAKES: Array[float] = [-1.0, 3.0, 0.05]
+const TAKES: Array[float] = [-1.0, 1.2, 0.02]
 ## As near as a machine has to be to read an eye by itself.
 const READS_WITHIN: float = 3.0
 const LOOK_TICKS: int = 30

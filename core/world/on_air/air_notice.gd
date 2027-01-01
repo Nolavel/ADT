@@ -12,9 +12,9 @@ class_name AirNotice
 
 ## Hours of the city for which it is shown, by how good the look was.
 const LASTS: Dictionary[WitnessReport.ObservationLevel, float] = {
-	WitnessReport.ObservationLevel.SILHOUETTE: 8.0,
-	WitnessReport.ObservationLevel.EQUIPMENT: 16.0,
-	WitnessReport.ObservationLevel.FACE: 48.0,
+	WitnessReport.ObservationLevel.SILHOUETTE: 4.0,
+	WitnessReport.ObservationLevel.EQUIPMENT: 8.0,
+	WitnessReport.ObservationLevel.FACE: 24.0,
 }
 
 ## What one can know him by, and it says so beside the picture. By SOMEBODY nobody finds anybody.

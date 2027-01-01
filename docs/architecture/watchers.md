@@ -29,7 +29,7 @@ The light round the pupil says it: pale blue for nothing, white for looking, amb
   the Manifold, 60 s below. Then it is a report like a witness's (`IncidentRegistry`, `OnAir.file()`). From 6 m it counts as a reading as well.
 - **KNOWS.** As much as it makes out of him is looked for (`OnAir.get_price_on_player()`): after 2.5, 4.5 or 9 s in its sight it says where he is (`SIGHTING`).
 - **BLIND.** A round, or a fist for those that stand on the ground. What it had not sent is gone. That it says nothing is noticed after 14 s in the Glare and
-  40 s in the Manifold, and the BRPD comes to the place, without a suspect. Below nobody notices. It sees again after 12 hours of the city. Saved.
+  40 s in the Manifold, and the BRPD comes to the place, without a suspect. Below nobody notices. It sees again after 5 hours of the city. Saved.
 
 What it makes out goes by distance and by where he faces, as with people: a face up to 18 m, from behind no face.
 

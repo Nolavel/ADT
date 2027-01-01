@@ -18,7 +18,7 @@ There is no lender to be seen. There is a smile (`vfx/shaders/smile.gdshaderinc`
 
 ## When he is late (`Lenders`, `LenderAd`)
 
-Four hours before the time they remind him, once. After it an advertisement unfolds out of his own Votive: every 110 s on the first day, 65 on the second, 40 from then on. It says what is left, or names a part of him he has not
+Two hours before the time they remind him, once. After it an advertisement unfolds out of his own Votive: every 110 s on the first day, 65 on the second, 40 from then on. It says what is left, or names a part of him he has not
 pawned yet and what it would bring, and it whispers (voice `lender`, subtitles as everywhere).
 
 **When blows fall, his or theirs, it comes at once and in the middle of the picture** for 3.4 s, then spares him for 16. It can be closed with the key of the status card. From the second day on it asks `ARE YOU SURE?` first.

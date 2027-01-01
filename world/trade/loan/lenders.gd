@@ -20,7 +20,7 @@ const SPARES: float = 16.0
 const SOLID: float = 0.86
 const SOLID_IN_A_FIGHT: float = 0.52
 ## Hours before the time at which they remind him, once.
-const REMINDS: float = 4.0
+const REMINDS: float = 2.0
 const LOOK_TICKS: int = 12
 const IN_THE_WAY: Vector2 = Vector2(0.5, 0.40)
 const ASIDE: Vector2 = Vector2(0.70, 0.40)

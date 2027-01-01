@@ -56,7 +56,7 @@ class_name Fares
 @export var pawn_pays: PackedInt32Array = [60, 50, 40, 30, 20]
 @export var ransom: float = 1.5
 ## Hours of the city until it is sold.
-@export var pawned_for: float = 72.0
+@export var pawned_for: float = 48.0
 ## What LOANS gives, how much more goes back, and the hours of the city until they stop being friendly.
 @export var loan: int = 60
 @export var loan_back: float = 1.5
