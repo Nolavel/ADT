@@ -12,7 +12,7 @@ class_name StandingCard
 enum Standing { NOBODY, NOT_LIKE_HIM, HIM }
 
 const SIZE: Vector2 = Vector2(0.60, 0.205)
-## It grows by that while something of his is pawned.
+## It grows by that for each line on what he has pawned and what he owes.
 const ROOM: float = 0.03
 const SHADER: Shader = preload("res://vfx/shaders/standing_card.gdshader")
 const COLORS: Dictionary[Standing, Color] = {
@@ -50,6 +50,9 @@ func _ready() -> void:
 	_reason_line = _add_line(-0.073, 0.00030, UiTheme.font_body_bold())
 	_pledge_line = _add_line(-SIZE.y * 0.5 - ROOM * 0.5 + 0.011, 0.00030, UiTheme.font_body_bold())
 	_pledge_line.modulate = PledgeBuyer.PINK
+	_pledge_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_pledge_line.position.y = -SIZE.y * 0.5 + 0.005
+	_pledge_line.line_spacing = 14.0
 	VotiveCamera.keep_out(self)
 	set_deploy(0.0)
 
@@ -58,7 +61,7 @@ func _ready() -> void:
 func write(holder: String, tokens: int, is_shut: bool, is_bloody: bool, standing: Standing, known: AirNotice.Known, hours: float, pledged: String = "") -> void:
 	_pledge_line.text = pledged
 	var quad := _plate.mesh as QuadMesh
-	quad.size.y = SIZE.y + (0.0 if pledged.is_empty() else ROOM)
+	quad.size.y = SIZE.y + (0.0 if pledged.is_empty() else ROOM * (pledged.count("\n") + 1))
 	quad.center_offset.y = (SIZE.y - quad.size.y) * 0.5
 	_look.set_shader_parameter(&"high", quad.size.y)
 	_name_line.text = holder

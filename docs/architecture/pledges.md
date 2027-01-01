@@ -29,4 +29,4 @@ back. That is a robbery like any other, in the place where a robbery is known in
 
 ## Not built
 
-`LOANS` (money without a pledge, half of what comes in goes to them) and `PAY LATER` still have nothing behind them. What the buyer does with what was his is not seen: somebody with his run does not run.
+`LOANS` and `PAY LATER`: `docs/architecture/loans.md`. What the buyer does with what was his is not seen: somebody with his run does not run.

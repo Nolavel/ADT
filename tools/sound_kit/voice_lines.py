@@ -45,7 +45,7 @@ SECTORS = {
 SPEAKERS_SAID = {
     "line_low": "LINE", "line_sky": "LINE", "desk_low": "DESK", "desk_sky": "DESK", "desk_glare": "DESK",
     "cruiser": "CRUISER", "walker": "PATROL", "robot": "PATROL", "robot_near": "INSPECTOR", "drone": "DRONE",
-    "drone_net": "DRONE", "hailer": "CRUISER", "inspector": "INSPECTOR",
+    "drone_net": "DRONE", "hailer": "CRUISER", "inspector": "INSPECTOR", "lender": "LENDER",
 }
 DESKS = {"low": "Doggerland", "sky": "The Manifold", "glare": "The Glare"}
 
@@ -170,4 +170,17 @@ def _inspectors() -> dict[str, tuple[str, str]]:
     return said
 
 
-SAID: dict[str, tuple[str, str]] = {**_pa(), **_radio(), **_talk(), **_inspectors()}
+def _lender() -> dict[str, tuple[str, str]]:
+    """Close to his ear, and always friendly (world/trade/loan/lenders.gd)."""
+    said = {
+        "soon": ("It is nearly time. We thought you would like to know.",),
+        "late": ("You are late. We are not angry.", "It is later now.", "You still have your legs. We know somebody who pays for legs.",
+                 "Smile. You owe us.", "Half was the easy part."),
+        "busy": ("Are you busy? This will not take long.", "He is hurting you. We can lend you something for that.",
+                 "We see this is a bad moment."),
+        "free": ("All paid. We will miss you.",),
+    }
+    return {"lender_%s_%d" % (when, i): ("lender", text) for when, texts in said.items() for i, text in enumerate(texts)}
+
+
+SAID: dict[str, tuple[str, str]] = {**_pa(), **_radio(), **_talk(), **_inspectors(), **_lender()}

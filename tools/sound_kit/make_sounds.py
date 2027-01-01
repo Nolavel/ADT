@@ -558,6 +558,11 @@ def make_watcher_breaks() -> np.ndarray:
     return fade(out + 0.5 * down, 0.0005, 0.2)
 
 
+def make_lender_jingle() -> np.ndarray:
+    """Three notes one would hum along with, and the last is a little flat."""
+    return fade(0.9 * unit(tune([(0.0, 784.0), (0.13, 987.8), (0.26, 1568.0), (0.44, 1155.0)], 1.5, 0.8)), 0.003, 0.25)
+
+
 def make_knows() -> np.ndarray:
     """Somebody has seen that face before: one short low stroke."""
     return fade(unit(tune([(0.0, 155.6), (0.05, 220.0)], 0.7, 0.9)), 0.002, 0.1)
@@ -721,7 +726,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks,
+    "sign/watcher_turns": make_watcher_turns, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

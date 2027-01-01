@@ -66,6 +66,7 @@ func on_world_ready(context: WorldContext) -> void:
 		_needs.ate.connect(_on_ate)
 	if _iris_records != null:
 		_iris_records.credit_changed.connect(_on_credit_changed)
+		_iris_records.lent_changed.connect(_on_lent_changed)
 
 	# Ignore any starter-kit population events fired during world boot frame.
 	call_deferred(&"_arm_feed")
@@ -119,6 +120,12 @@ func _on_credit_changed(identity: StringName, credit: int, by: int) -> void:
 	var tag: String = "EYE %s%d" % [sign_s, by]
 	var detail: String = "BALANCE  %d" % credit
 	push_notice(tag, detail, Tone.BRASS if by > 0 else Tone.PAPER)
+
+
+func _on_lent_changed(identity: StringName, left: int, by: int) -> void:
+	if _suppress_initial or identity != _player_actor_id:
+		return
+	push_notice("LENDER %+d" % -by if by < 0 else "BORROWED", "YOU OWE  %d" % left if left > 0 else "YOU OWE NOTHING", Tone.BRICK if left > 0 else Tone.BRASS)
 
 
 func push_notice(tag: String, detail: String, tone: Tone = Tone.PAPER) -> void:

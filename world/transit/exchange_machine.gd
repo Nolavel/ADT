@@ -54,8 +54,8 @@ func _on_used(player: CharacterBody3D) -> void:
 	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.COUPON) == null:
 		return
 	records.note_reading(player.get_actor_id(), global_position)
-	records.pay_in(player.get_actor_id(), IrisRecords.FARES.coupon_worth)
-	_sign.say("+%d   %d" % [IrisRecords.FARES.coupon_worth, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
+	var got := records.pay_in(player.get_actor_id(), IrisRecords.FARES.coupon_worth)
+	_sign.say("+%d   %d" % [got, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
 	_sign.trigger_scan(player, IrisAccess.GOOD)
 
 

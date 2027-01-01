@@ -143,27 +143,33 @@ func _process(_delta: float) -> void:
 		_tween.kill()
 		_fold()
 		return
-	## By the angle and not by points of the screen: the picture of the world may have others than the HUD.
-	var screen := get_viewport().get_visible_rect().size
-	var tall := 2.0 * AWAY * tan(deg_to_rad(camera.fov) * 0.5)
-	var at := Vector3((AT.x - 0.5) * tall * screen.x / screen.y + camera.h_offset, (0.5 - AT.y) * tall + camera.v_offset, -AWAY)
-	_glass.global_transform = Transform3D(camera.global_basis.orthonormalized() * Basis(Vector3.UP, -0.24) * Basis.from_scale(Vector3.ONE * HIGH * tall / SIZE.y),
-			camera.global_transform * at)
+	_glass.global_transform = get_place(camera, AT, HIGH / SIZE.y)
 	## Alone it stands where the notice would.
 	_card.global_transform = _glass.global_transform.translated_local(Vector3.DOWN * ((SIZE.y + StandingCard.SIZE.y) * 0.5 + GAP)) \
 			if _is_on_air else _glass.global_transform
 	var lens := _get_votive().get_lens_position()
 	_fan.visible = not camera.is_position_behind(lens) and lens.distance_to(_glass.global_position) < 4.0
 	if _fan.visible:
-		_draw_fan(lens)
+		_fan.global_transform = Transform3D.IDENTITY
+		_fan.mesh = draw_fan(lens, _glass.global_transform, SIZE if _is_on_air else StandingCard.SIZE)
 
 
-## Light out of the lens to the four corners.
-func _draw_fan(from: Vector3) -> void:
-	var half := (SIZE if _is_on_air else StandingCard.SIZE) * Vector2(0.48, 0.46)
+## Where something hangs before the camera: `at` as parts of the picture, a metre of it `high` as part of the height.
+## By the angle and not by points of the screen: the picture of the world may have others than the HUD.
+static func get_place(camera: Camera3D, at: Vector2, high: float, turned: float = -0.24) -> Transform3D:
+	var screen := camera.get_viewport().get_visible_rect().size
+	var tall := 2.0 * AWAY * tan(deg_to_rad(camera.fov) * 0.5)
+	var place := Vector3((at.x - 0.5) * tall * screen.x / screen.y + camera.h_offset, (0.5 - at.y) * tall + camera.v_offset, -AWAY)
+	return Transform3D(camera.global_basis.orthonormalized() * Basis(Vector3.UP, turned) * Basis.from_scale(Vector3.ONE * high * tall),
+			camera.global_transform * place)
+
+
+## Light out of the lens to the four corners of a thing of that size.
+static func draw_fan(from: Vector3, glass: Transform3D, size: Vector2) -> ArrayMesh:
+	var half := size * Vector2(0.48, 0.46)
 	var corners: Array[Vector3] = []
 	for corner: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		corners.append(_glass.global_transform * Vector3(corner.x * half.x, corner.y * half.y, 0.0))
+		corners.append(glass * Vector3(corner.x * half.x, corner.y * half.y, 0.0))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 4:
@@ -173,8 +179,7 @@ func _draw_fan(from: Vector3) -> void:
 		surface.add_vertex(corners[i])
 		surface.set_uv(Vector2(1.0, 1.0))
 		surface.add_vertex(corners[(i + 1) % 4])
-	_fan.global_transform = Transform3D.IDENTITY
-	_fan.mesh = surface.commit()
+	return surface.commit()
 
 
 func _get_votive() -> VotiveProjector:

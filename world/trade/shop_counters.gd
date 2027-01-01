@@ -17,8 +17,11 @@ const BY_WORD: Dictionary[int, Service.Kind] = {
 }
 ## Takes a part of whoever has nothing else (PawnCounter).
 const PAWN: int = 14
+const LOANS: int = 12
+const PAY_LATER: int = 15
 const COUNTERS: int = 8
 const PAWNSHOPS: int = 2
+const LENDERS: int = 2
 const NEAR: float = 26.0
 const CELL: float = 30.0
 const EVERY_TICKS: int = 20
@@ -29,6 +32,9 @@ class Shop:
 	var kind: Service.Kind
 	var pays: bool = false
 	var pawns: bool = false
+	var lends: bool = false
+	## Not tokens, but what one needs now.
+	var is_later: bool = false
 	var counter: Node3D = null
 
 
@@ -37,6 +43,7 @@ var _shops: Array[Shop] = []
 var _cells: Dictionary[Vector2i, Array] = {}
 var _counters: Array[ShopCounter] = []
 var _pawn_counters: Array[PawnCounter] = []
+var _loan_counters: Array[LoanCounter] = []
 var _open: Array[Shop] = []
 
 
@@ -50,15 +57,21 @@ func on_world_ready(context: WorldContext) -> void:
 		var counter := PawnCounter.new()
 		add_child(counter)
 		_pawn_counters.append(counter)
+	for i in LENDERS:
+		var counter := LoanCounter.new()
+		add_child(counter)
+		_loan_counters.append(counter)
 
 
 ## A front has been put up, with this word over it.
 func add(foot: Transform3D, word: int) -> void:
-	if not BY_WORD.has(word) and word != PAWN:
+	if not BY_WORD.has(word) and word not in [PAWN, LOANS, PAY_LATER]:
 		return
 	var shop := Shop.new()
 	shop.foot = foot
 	shop.pawns = word == PAWN
+	shop.lends = word == LOANS or word == PAY_LATER
+	shop.is_later = word == PAY_LATER
 	shop.kind = BY_WORD.get(word, Service.Kind.BROTH)
 	_add(shop)
 
@@ -107,6 +120,8 @@ func _physics_process(_delta: float) -> void:
 			shop.counter.close()
 			if shop.pawns:
 				_pawn_counters.append(shop.counter)
+			elif shop.lends:
+				_loan_counters.append(shop.counter)
 			else:
 				_counters.append(shop.counter)
 			shop.counter = null
@@ -117,6 +132,12 @@ func _physics_process(_delta: float) -> void:
 				continue
 			shop.counter = _pawn_counters.pop_back()
 			shop.counter.open(shop.foot, _player)
+			_open.append(shop)
+		elif shop.counter == null and shop.lends:
+			if _loan_counters.is_empty():
+				continue
+			shop.counter = _loan_counters.pop_back()
+			shop.counter.open(shop.foot, _player, shop.is_later)
 			_open.append(shop)
 		elif shop.counter == null:
 			shop.counter = _counters.pop_back()
