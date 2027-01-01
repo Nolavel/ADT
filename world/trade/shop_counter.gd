@@ -19,9 +19,6 @@ const STEAMS: Array[Service.Kind] = [Service.Kind.BROTH, Service.Kind.TEA, Servi
 const STANDS: float = 5.0
 
 var kind: Service.Kind = Service.Kind.BROTH
-## Under a green sign it does not sell, it hires.
-var job: Job.Kind = Job.Kind.HANDS
-var hires: bool = false
 
 var _reader := IrisAccess.new()
 var _spot := HoldSpot.new()
@@ -59,36 +56,20 @@ func _ready() -> void:
 	_spot.hold_time = 0.7
 	_spot.align_stand_offset = Vector3(0.0, 0.0, 0.62)
 	_spot.play_gesture_on_use = true
-	_spot.is_wanted = func() -> bool: return visible and (_is_hiring() if hires else Service.is_wanted(kind, get_tree().get_first_node_in_group(&"player")))
+	_spot.is_wanted = func() -> bool: return visible and Service.is_wanted(kind, get_tree().get_first_node_in_group(&"player"))
 	_spot.used.connect(_on_used)
 	add_child(_spot)
 	close()
 
 
 func open(foot: Transform3D, sells: Service.Kind) -> void:
-	hires = false
+	global_transform = foot
 	kind = sells
 	_steam.visible = STEAMS.has(kind)
 	_reader.price = Service.get_price(kind)
 	_reader.idle_text = str(_reader.price)
-	_reader.idle_color = IrisAccess.EYE
-	_spot.prompt_label = Service.get_caption(kind)
-	_stand_at(foot)
-
-
-func hire(foot: Transform3D, wants: Job.Kind) -> void:
-	hires = true
-	job = wants
-	_steam.hide()
-	_reader.idle_text = Job.get_terms(job)
-	_reader.idle_color = IrisAccess.GOOD
-	_spot.prompt_label = Job.get_caption(job)
-	_stand_at(foot)
-
-
-func _stand_at(foot: Transform3D) -> void:
-	global_transform = foot
 	_reader.rest()
+	_spot.prompt_label = Service.get_caption(kind)
 	process_mode = Node.PROCESS_MODE_INHERIT
 	show()
 
@@ -107,21 +88,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-func _is_hiring() -> bool:
-	var clock := get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem
-	return not Shift.is_running() and Job.is_on(job, clock.get_hour_of_day())
-
-
 func _on_used(player: CharacterBody3D) -> void:
-	if hires:
-		if PlayerState.stance != PlayerState.Stance.PEACE:
-			_reader.say("CALM DOWN", IrisAccess.BAD)
-		elif not Job.is_fit(job, player):
-			_reader.say("GO HOME", IrisAccess.BAD)
-		else:
-			_reader.say("BEGIN", IrisAccess.GOOD)
-			Shift.begin(job, player, global_transform, _reader)
-		return
 	if kind == Service.Kind.BED and not HourAsleep.is_possible():
 		_reader.say("CALM DOWN", IrisAccess.BAD)
 		return

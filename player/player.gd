@@ -1160,11 +1160,6 @@ func is_dead() -> bool:
 	return _is_dead
 
 
-## See Shift: "working", "mending", or nothing any more.
-func work_as(state: StringName) -> void:
-	_animation_component.carry_as(state)
-
-
 func _on_ui_overlay_changed_for_votive(has_overlay: bool) -> void:
 	if _votive == null:
 		return

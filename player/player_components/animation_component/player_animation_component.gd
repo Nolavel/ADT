@@ -80,8 +80,6 @@ const FLIES: StringName = &"all/ledge_hang"
 const LANDS: StringName = &"all/jump_land"
 const ROLLS: StringName = &"all/roll"
 const SCRAMBLES_UP: StringName = &"all/get_up"
-const WORKS: StringName = &"own/work"
-const MENDS: StringName = &"all/fix"
 const SITS_DOWN: StringName = &"own/sit_down"
 const STANDS_UP: StringName = &"own/stand_up"
 
@@ -381,7 +379,7 @@ func set_weapon_locomotion(carrying: bool) -> void:
 
 
 ## Something has hold of the player and says how: "flying", "landing", "tumbling",
-## "scrambling_up", "working" on one's feet or "mending" on one knee. Nothing gives the body back to its own feet.
+## "scrambling_up". Nothing gives the body back to its own feet.
 func carry_as(state: StringName) -> void:
 	_carried_as = state
 	_update_state()
@@ -476,8 +474,6 @@ func _setup_animation_tree() -> void:
 	_add_timed(tree, "stands_up", STANDS_UP, Sitting.TIME)
 	_add_clip(tree, "sits", &"own/sit_1")
 	_add_clip(tree, "drives", &"all/drive")
-	_add_clip(tree, "works", WORKS)
-	_add_clip(tree, "mends", MENDS)
 	_add_clip(tree, "dies", DIES)
 	_add_clip(tree, "flies", FLIES)
 	_add_timed(tree, "lands", LANDS, 0.6)
@@ -490,14 +486,13 @@ func _setup_animation_tree() -> void:
 	var inputs: Array[Array] = [
 		["on_feet", "punch"], ["sitting_down", "sits_down_clock"], ["seated", "sits"], ["at_controls", "drives"],
 		["getting_up", "stands_up_clock"], ["dead", "dies"], ["flying", "flies"], ["landing", "lands_clock"],
-		["tumbling", "rolls_clock"], ["scrambling_up", "scrambles_clock"], ["working", "works"],
-		["mending", "mends"],
+		["tumbling", "rolls_clock"], ["scrambling_up", "scrambles_clock"],
 	]
 	state.input_count = inputs.size()
 	tree.add_node(&"state", state)
 	for i in inputs.size():
 		state.set_input_name(i, inputs[i][0])
-		state.set_input_reset(i, inputs[i][0] not in ["on_feet", "seated", "at_controls", "flying", "working", "mending"])
+		state.set_input_reset(i, inputs[i][0] not in ["on_feet", "seated", "at_controls", "flying"])
 		tree.connect_node(&"state", i, inputs[i][1])
 	tree.connect_node(&"output", 0, &"state")
 

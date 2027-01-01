@@ -76,6 +76,10 @@ The narrow verb set is a property of the character, not a poverty of design.
 Sid is street-level, bottom rung; violence and improvised force are his
 entire language. Widening that list means rewriting the character.
 
+**He is not in the city legally, and he has no honest income** (Stan, 2027-01-01). The one thing he is good
+for here is hurting people. Never give him a job, a wage or a shift: every way to money that the game adds
+goes through somebody it is taken from.
+
 ---
 
 ## 2. The core statement
