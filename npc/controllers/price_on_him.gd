@@ -60,7 +60,8 @@ func weigh(makes_out: WitnessReport.ObservationLevel, delta: float) -> Verdict:
 ## With him beaten: is there anything to be had for him?
 func is_worth_it() -> bool:
 	return _npc.archetype.takes_at > 0 and _find_air() \
-			and _air.get_price_on_player(WitnessReport.ObservationLevel.FACE) >= _npc.archetype.takes_at
+			and _air.get_price_on_player(WitnessReport.ObservationLevel.IRIS if _npc.can_read_iris() \
+					else WitnessReport.ObservationLevel.FACE) >= _npc.archetype.takes_at
 
 
 func _find_air() -> bool:

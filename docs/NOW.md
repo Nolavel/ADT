@@ -47,6 +47,9 @@ Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in 
 
 ## Found, not fixed
 
+- **On the low-end target (i3-7020U + HD 620) a launch takes ~1 min and the game runs at ~3 FPS.**
+  Runtime LODs are only ~10 s of that; the rest is the `world.tscn` load and initial streaming.
+  Read `docs/postmortems/low_end_startup_cost.md` before any performance work.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. It sleeps when the player is far away.

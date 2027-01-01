@@ -35,10 +35,16 @@ class_name Fares
 @export var bed: int = 10
 
 @export_group("Money")
+## The name in the eye he comes with.
+@export var first_holder: String = "SYD FORTUNE"
+## The names one may come by with other eyes, one after the other.
+@export var other_holders: PackedStringArray = ["TOMAS REY", "IVO LINDQVIST", "DANTE OKORO", "NILS HARGREAVE", "RUBEN KATO", "MARLON VEGA"]
 ## On the eye of somebody the city has not seen before.
 @export var start_credit: int = 30
-## What a machine gives for a token.
-@export var token_worth: int = 3
+## What a machine gives for a coupon.
+@export var coupon_worth: int = 3
+## What the one in Doggerland wants who changes eyes, in coupons.
+@export var new_eyes: int = 25
 ## Owed by whoever goes through without paying.
 @export var fine: int = 20
 

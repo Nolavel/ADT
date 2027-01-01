@@ -54,7 +54,7 @@ var shaft_at: float = NAN
 ## What it costs to get to the trains from outside, in credit. 0 where one has paid
 ## already, and then there are no gates.
 var fare: int = 0
-var takes_tokens: bool = false
+var takes_coupons: bool = false
 
 var benches: Seats
 var speaker: Speaker
@@ -133,13 +133,13 @@ func get_waiting_places(side: int) -> Array[Transform3D]:
 	return places
 
 
-## A line of gates before the way out, and beside it a machine for whoever has tokens
+## A line of gates before the way out, and beside it a machine for whoever has coupons
 ## if they are good for anything here.
 func _add_gates() -> void:
-	gates = FareGates.new(fare, takes_tokens)
+	gates = FareGates.new(fare, takes_coupons)
 	gates.transform = _slice(-GATES_AT)
 	add_child(gates)
-	if takes_tokens:
+	if takes_coupons:
 		var machine := ExchangeMachine.new()
 		machine.transform = get_place(SCREEN - 0.34, -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)
 		add_child(machine)
