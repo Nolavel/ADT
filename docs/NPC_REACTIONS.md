@@ -260,9 +260,12 @@ the crowd.
 
 - **A report that got through puts a notice on the air**: what that one witness made out, and a price. A silhouette, the thing in the hand, or the face.
   There is no name in it. Two notices are never compared, the city does not guess that they mean the same man.
-- **One sees it** over stalls and station gates, on a third of the boards of the Manifold, and now and then on anybody's Votive. Nothing of it is in the HUD.
+- **He is told by his own Votive** (`VotiveNews`; Stan: no stars, but one has to know). When it has come to where he stands, or he comes to where it is, it unfolds red beside his head by itself for
+  two and a half seconds, with a sound: the same picture and price everybody sees, so he knows what gives him away. The lens at his temple then burns red for as long as he is looked for there, and goes back to blue
+  when he is not. Nothing of it is in the HUD, and with something else open it waits.
+- **Everybody else sees it** as holograms: over stalls and docks, at station gates, tube bells and the gates of a quarter, in the halls of the Glare, on a third of the boards of the Manifold, and now and then on anybody's Votive.
 - **Everybody looks for themselves** (`PriceOnHim`), as well as one can from there: a face from 6 m, a thing in the hand from 11, both clothes and thing from
-  farther. With the carbine away only a face still gives him away. They stop, look for 0.9 s, and then it goes by what he is worth to them:
+  farther. With the carbine away only a face still gives him away. They stop and look for 0.9 s. Whoever will come for him says so at once (`IT'S HIM`, and a low stroke), so that there is that moment to leave in. Then it goes by what he is worth to them:
 
 | Role | From | What they do |
 |---|---|---|

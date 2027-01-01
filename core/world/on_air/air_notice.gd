@@ -26,6 +26,8 @@ var stratum: WorldSystems.Stratum = WorldSystems.Stratum.DOGGERLAND
 ## The deed: several may have seen the same one.
 var done_at: float = 0.0
 var place: Vector3 = Vector3.ZERO
+## The player has seen it on his own Votive (VotiveNews).
+var is_told: bool = false
 
 
 ## What is paid by now. It melts away with the notice itself.
@@ -58,7 +60,7 @@ func fits(looks: AppearanceSignature, makes_out: WitnessReport.ObservationLevel)
 func to_save_data() -> Dictionary:
 	return {
 		"level": int(level), "seen": seen.to_save_data(), "price": price, "made": made, "stratum": int(stratum),
-		"done_at": done_at, "place": [place.x, place.y, place.z],
+		"done_at": done_at, "place": [place.x, place.y, place.z], "is_told": is_told,
 	}
 
 
@@ -72,4 +74,5 @@ static func from_save_data(data: Dictionary) -> AirNotice:
 	notice.done_at = float(data.get("done_at", 0.0))
 	var at: Array = data.get("place", [0.0, 0.0, 0.0])
 	notice.place = Vector3(float(at[0]), float(at[1]), float(at[2]))
+	notice.is_told = bool(data.get("is_told", false))
 	return notice

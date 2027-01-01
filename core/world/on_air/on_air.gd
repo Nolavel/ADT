@@ -44,16 +44,19 @@ var _told: float = -INF
 ## Hour of the city he was brought in last. What he did before that is settled.
 var _settled_at: float = -INF
 var _screens := AirScreens.new()
+var _news := VotiveNews.new()
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	_show(null)
 	add_child(_screens)
+	add_child(_news)
 
 
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
+	_news.follow(_player)
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 
 
@@ -74,6 +77,7 @@ func file(report: WitnessReport, deed: Incident) -> void:
 			if level > other.level:
 				other.level = level
 				other.seen = report.seen
+				other.is_told = false
 			return
 	var notice := AirNotice.new()
 	notice.stratum = WorldSystems.get_stratum_by_height(deed.position.y)
@@ -106,6 +110,13 @@ func get_price_on_player(makes_out: WitnessReport.ObservationLevel) -> int:
 	return _on_player[makes_out]
 
 
+## Whether one more could still go for him.
+func has_room() -> bool:
+	_hunters = _hunters.filter(func(other: NPCBase) -> bool:
+			return is_instance_valid(other) and (other.get_node(^"IdleNPCController") as IdleNPCController).is_fighting())
+	return _hunters.size() < HUNTERS
+
+
 func is_quiet() -> bool:
 	return _notices.is_empty()
 
@@ -124,9 +135,7 @@ func clear() -> void:
 
 ## Whether there is room for one more of those who go for him.
 func join_hunt(who: NPCBase) -> bool:
-	_hunters = _hunters.filter(func(other: NPCBase) -> bool:
-			return is_instance_valid(other) and (other.get_node(^"IdleNPCController") as IdleNPCController).is_fighting())
-	if _hunters.size() >= HUNTERS:
+	if not has_room():
 		return false
 	_hunters.append(who)
 	return true
@@ -155,10 +164,16 @@ func _look() -> void:
 	var dearest: AirNotice = null
 	for level in _on_player.size():
 		_on_player[level] = get_price_on(looks, level as WitnessReport.ObservationLevel, height) if not _notices.is_empty() else 0
+	var is_new := false
 	for notice in _notices:
-		if _is_known(notice, height) and (dearest == null or notice.get_price(now) > dearest.get_price(now)):
+		if not _is_known(notice, height):
+			continue
+		is_new = is_new or not notice.is_told
+		notice.is_told = true
+		if dearest == null or notice.get_price(now) > dearest.get_price(now):
 			dearest = notice
 	_show(dearest)
+	_news.tell(dearest != null, is_new)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

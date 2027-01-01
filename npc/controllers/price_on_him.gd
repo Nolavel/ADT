@@ -9,7 +9,8 @@
 extends RefCounted
 class_name PriceOnHim
 
-enum Verdict { NOTHING, IN_DOUBT, SHIES, CALLS, TAKES }
+## SPOTS: here begins the moment one has, whoever it is will come for him.
+enum Verdict { NOTHING, SPOTS, IN_DOUBT, SHIES, CALLS, TAKES }
 
 ## So long until one is sure, seconds.
 const SURE_AFTER: float = 0.9
@@ -37,12 +38,14 @@ func weigh(makes_out: WitnessReport.ObservationLevel, delta: float) -> Verdict:
 	if role == null or role.takes_at <= 0 and role.shies_at <= 0 or PlayerState.mode != PlayerState.Mode.ON_FOOT or not _find_air():
 		return Verdict.NOTHING
 	var price := _air.get_price_on_player(makes_out)
-	var takes := role.takes_at > 0 and price >= role.takes_at and not _npc.is_seated()
+	var takes := role.takes_at > 0 and price >= role.takes_at and not _npc.is_seated() and _air.has_room()
 	var shies := role.shies_at > 0 and price >= role.shies_at
 	if not takes and (not shies or _settled > 0.0):
 		_looks_since = 0.0
 		return Verdict.NOTHING
 	_looks_since += delta
+	if takes and _looks_since <= delta:
+		return Verdict.SPOTS
 	if _looks_since < SURE_AFTER:
 		return Verdict.IN_DOUBT
 	_looks_since = 0.0

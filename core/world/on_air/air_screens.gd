@@ -1,15 +1,16 @@
 # =============================================================================
 # air_screens.gd — AirScreens: the few pictures in the air near the player that say whom the
 # city is looking for (OnAir). Whatever people stand before has a place for one: a stall, the
-# gates of a station. It hands in where, and a screen comes while there is something to show.
+# gates of a station or of a quarter, a dock, a bell of the tubes, a hall of the Glare. It hands in
+# where and how large, and a screen comes while there is something to show.
 # =============================================================================
 extends Node3D
 class_name AirScreens
 
 const GROUP: StringName = &"air_spot"
 const SHADER: Shader = preload("res://vfx/shaders/air_screen.gdshader")
-const SCREENS: int = 4
-const NEAR: float = 75.0
+const SCREENS: int = 8
+const NEAR: float = 130.0
 const SIZE: Vector2 = Vector2(1.9, 1.07)
 
 var _screens: Array[MeshInstance3D] = []
@@ -33,11 +34,11 @@ func _ready() -> void:
 		_screens.append(screen)
 
 
-## There is room for one over this, `at` in its own terms, looking the way its +Z does.
-static func offer(beside: Node3D, at: Vector3) -> void:
+## There is room for one over this, `at` in its own terms, looking the way its +Z does or turned from there.
+static func offer(beside: Node3D, at: Vector3, size: float = 1.0, turn: float = 0.0) -> void:
 	var spot := Marker3D.new()
 	spot.name = "AirSpot"
-	spot.position = at
+	spot.transform = Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE * size), at)
 	spot.add_to_group(GROUP)
 	beside.add_child(spot)
 

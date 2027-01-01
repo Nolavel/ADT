@@ -69,7 +69,9 @@ func _ready() -> void:
 			_built[FITTINGS] = MassBuilder.new()
 			_build_fittings(_built[FITTINGS])
 		_built[FITTINGS].furnish(self).visibility_range_end = DETAIL_RANGE
-	if not is_in_a_wall():
+	if is_in_a_wall():
+		AirScreens.offer(self, Vector3(-1.75, 2.2, FRONT + 0.62), 0.62, 0.35)
+	else:
 		AirScreens.offer(self, Vector3(0.0, 3.35, FRONT))
 	if is_in_a_wall():
 		## Under its awning there is no room for much.

@@ -75,7 +75,7 @@ enum MovementState { IDLE, WALKING, RUNNING, DECELERATING }
 ## player, so there is nothing to author per-instance the way an NPC's id is.
 const ACTOR_ID: StringName = &"player"
 ## What one sees when one looks him in the face (AppearanceSignature.face).
-const FACE: StringName = &"curls"
+const FACE: StringName = &"man_in_a_hood"
 
 ## Character height, meters — the one value that varies per instance
 ## (NPCs carry their own body_height field too, see npc/npc_base.gd).

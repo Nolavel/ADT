@@ -89,6 +89,8 @@ var _deploy_tween: Tween = null
 var _lamp_light: SpotLight3D = null
 var _lamp_cone: MeshInstance3D = null
 var _lamp_enabled: bool = false
+var _is_on_air: bool = false
+var _air_glow: Node3D = null
 
 
 func _ready() -> void:
@@ -240,6 +242,61 @@ func go_idle() -> void:
 	_state = State.IDLE
 	_transmit_timer = 0.0
 	_apply_idle_visual()
+
+
+## Whoever wears it is being looked for: the lens burns red, and one sees that from behind as well.
+func set_on_air(is_on_air: bool) -> void:
+	_is_on_air = is_on_air
+	if not _available:
+		return
+	if is_on_air and _air_glow == null:
+		_make_air_glow()
+	if _air_glow != null:
+		_air_glow.visible = is_on_air and _state != State.DARK
+	if _state == State.IDLE:
+		_set_lens_material(_shared_lens_alert_mat if is_on_air else _shared_lens_calm_mat)
+
+
+func get_lens_position() -> Vector3:
+	return to_global(temple_local_offset - bone_local_offset)
+
+
+func _make_air_glow() -> void:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1.0, 0.42, 0.28))
+	gradient.set_color(1, Color.BLACK)
+	gradient.add_point(0.18, Color(0.85, 0.12, 0.06))
+	var spot := GradientTexture2D.new()
+	spot.gradient = gradient
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(0.5, 0.0)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.albedo_texture = spot
+	look.disable_fog = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.17
+	quad.material = look
+	_air_glow = Node3D.new()
+	_air_glow.name = "AirGlow"
+	_air_glow.position = temple_local_offset - bone_local_offset + Vector3(-0.045, 0.0, -0.01)
+	var halo := MeshInstance3D.new()
+	halo.mesh = quad
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_air_glow.add_child(halo)
+	## On his cheek and his shoulder.
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.16, 0.08)
+	light.light_energy = 0.9
+	light.light_specular = 0.2
+	light.omni_range = 0.75
+	light.shadow_enabled = false
+	_air_glow.add_child(light)
+	add_child(_air_glow)
 
 
 func go_dark() -> void:
@@ -465,7 +522,9 @@ func _apply_idle_visual() -> void:
 	_set_instance_param(&"alert_flash", 1.0)
 	_set_instance_param(&"votive_mode", 0.0 if _auto_cycle else 1.0)
 	_set_instance_param(&"manual_deploy", _manual_deploy)
-	_set_lens_material(_shared_lens_calm_mat)
+	_set_lens_material(_shared_lens_alert_mat if _is_on_air else _shared_lens_calm_mat)
+	if _air_glow != null:
+		_air_glow.visible = _is_on_air
 
 
 func _apply_dark_visual() -> void:
@@ -473,6 +532,8 @@ func _apply_dark_visual() -> void:
 	_set_instance_param(&"alert_flash", 0.0)
 	_set_instance_param(&"votive_mode", -1.0)
 	_set_lens_material(_shared_lens_dark_mat)
+	if _air_glow != null:
+		_air_glow.hide()
 
 
 ## Exact canonical RED · off · RED · off · RED · SOLID countdown (docs/attribution.md §6).

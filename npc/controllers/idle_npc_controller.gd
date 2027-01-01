@@ -1122,6 +1122,11 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 	match _price_on_him.weigh(_distance_ceiling(observation.distance), delta):
 		PriceOnHim.Verdict.NOTHING:
 			return false
+		PriceOnHim.Verdict.SPOTS:
+			_try_spawn_comic_effect(&"npc_knows")
+			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			_npc.set_facing_target(observation.position)
+			_npc.set_look_target(observation.position)
 		PriceOnHim.Verdict.IN_DOUBT:
 			_npc.set_move_intent(Vector3.ZERO, 0.0)
 			_npc.set_look_target(observation.position)
@@ -1130,7 +1135,6 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 		PriceOnHim.Verdict.CALLS:
 			_say_he_is_here(observation.position)
 		PriceOnHim.Verdict.TAKES:
-			_try_spawn_comic_effect(&"npc_knows")
 			start_fight(get_tree().get_first_node_in_group(&"player") as CharacterBody3D, Brawl.Reason.PRICE)
 	return true
 

@@ -364,6 +364,7 @@ rules:**
   (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
 - **Whom the city looks for** (`vfx/shaders/air_notice.gdshaderinc`, `AirScreens`): vermilion, one of five line drawings and a price, `SEEN` ... `ON YOUR EYE`. Boards, Votives and the screens over
   stalls draw it from two global shader parameters (`air_picture`, `air_price`), so nothing is handed round and all change at once.
+  The drawings show him as he is: a dark jacket, the hood up. Whoever changes his looks in `player.tscn` draws them again (`tools/sign_kit/make_signs.py`). His own copy unfolds out of the temple capsule (`VotiveNews`) where the inventory does.
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent

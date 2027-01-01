@@ -132,7 +132,7 @@ it is what identifies you.
 It is a key to a cloud record, not a store. Access can be revoked remotely,
 and the holder finds out at the door that did not open. Direct consequence
 for OBSERVE: the player cannot check their own standing. They learn it from
-a refusal.
+a refusal. Whether the city looks for him is another matter: that is on the air for everybody, and so on his own Votive (`NPC_REACTIONS.md` §5).
 
 ---
 
