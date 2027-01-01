@@ -26,7 +26,20 @@
 # docs/scope_horizon.md, H1.
 #
 # Payload shape on disk:
-#   {"version": 1, "systems": {"<save_key>": {...system's own dict...}, ...}}
+#   {
+#     "version": 1,
+#     "meta": {"saved_unix": <int>, "slot": <int>},   # optional, backward-compatible
+#     "systems": {"<save_key>": {...system's own dict...}, ...}
+#   }
+#
+# Atomic writes & backup recovery:
+#   save_to_slot() writes to slot_<n>.json.tmp, flushes and validates the JSON
+#   before touching the live file, rotates any healthy existing slot_<n>.json
+#   to slot_<n>.json.bak (never overwriting a healthy backup with a corrupt
+#   primary), then atomically renames .tmp into slot_<n>.json.
+#   load_from_slot() tries slot_<n>.json first and automatically falls back to
+#   slot_<n>.json.bak with a push_warning if the primary is missing, corrupt,
+#   or carries an incompatible version.
 #
 # "version" is written from the very first save this project ever produces.
 # A save file with a version this code does not recognise is refused outright
@@ -48,8 +61,11 @@ class_name SaveSystem
 ## (such as the corner brass AutosaveSeal) can react without coupling SaveSystem to UI.
 signal saved(slot: int)
 
-## Directory saves live under, one JSON file per slot.
+## Directory saves live under, one JSON file (+ .bak) per slot.
 const SAVE_DIRECTORY: String = "user://saves"
+## Player-facing save slots (0..SLOT_COUNT - 1). Isolated slots outside this
+## range (such as CI test slot 99) remain usable without changing active_slot.
+const SLOT_COUNT: int = 3
 ## Written into every save's "version" field. Bump only alongside a migration
 ## path for old saves — there is none today, so an old version is refused,
 ## not upgraded.
@@ -70,6 +86,9 @@ var _systems: Array[Node] = []
 
 ## The main menu has been asked to go on with a saved game: the next world begins with it.
 static var continues: bool = false
+## Active player slot (0..SLOT_COUNT - 1), chosen in the main menu and used by
+## default whenever gameplay callers omit an explicit slot index.
+static var active_slot: int = 0
 
 
 func _ready() -> void:
@@ -85,14 +104,20 @@ func on_world_ready(context: WorldContext) -> void:
 	_systems = context.systems
 	if continues:
 		continues = false
-		load_from_slot.call_deferred(0)
+		load_from_slot.call_deferred(active_slot)
 
 
 ## Collects every system's get_save_data() under its own get_save_key() and
-## writes the result to user://saves/slot_<slot>.json. Returns false (and
-## push_errors the specific reason) on any failure — a caller that ignores
-## the return value has no way to know a save silently didn't happen.
-func save_to_slot(slot: int = 0) -> bool:
+## writes the result atomically to user://saves/slot_<slot>.json (via a
+## verified .tmp file and .bak rotation). When slot < 0, saves to active_slot.
+## Returns false (and push_errors the specific reason) on any failure — a
+## caller that ignores the return value has no way to know a save silently
+## didn't happen.
+func save_to_slot(slot: int = -1) -> bool:
+	var target_slot: int = active_slot if slot < 0 else slot
+	if target_slot >= 0 and target_slot < SLOT_COUNT:
+		active_slot = target_slot
+
 	var systems_payload: Dictionary = {}
 	for system in _systems:
 		if not implements_save_contract(system):
@@ -111,51 +136,84 @@ func save_to_slot(slot: int = 0) -> bool:
 		push_error("[SaveSystem] could not create %s: %s" % [SAVE_DIRECTORY, error_string(make_dir_err)])
 		return false
 
-	var path := _slot_path(slot)
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var path := slot_path(target_slot)
+	var bak_path := backup_path(target_slot)
+	var tmp_path := temp_path(target_slot)
+
+	var payload := {
+		"version": SAVE_FORMAT_VERSION,
+		"meta": {
+			"saved_unix": int(Time.get_unix_time_from_system()),
+			"slot": target_slot,
+		},
+		"systems": systems_payload,
+	}
+	var serialized: String = JSON.stringify(payload)
+
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
-		push_error("[SaveSystem] could not open %s for writing: %s" % [path, error_string(FileAccess.get_open_error())])
+		push_error("[SaveSystem] could not open %s for writing: %s" % [tmp_path, error_string(FileAccess.get_open_error())])
+		return false
+	file.store_string(serialized)
+	file.flush()
+	file.close()
+
+	# Verify the freshly written .tmp before rotating or replacing live data.
+	var check := _read_and_validate_file(tmp_path)
+	if not bool(check.get("ok", false)):
+		push_error("[SaveSystem] atomic write verification failed for %s (%s) — live save preserved" % [tmp_path, check.get("error", "unknown")])
+		_remove_file_if_exists(tmp_path)
 		return false
 
-	var payload := {"version": SAVE_FORMAT_VERSION, "systems": systems_payload}
-	file.store_string(JSON.stringify(payload))
-	file.close()
-	saved.emit(slot)
+	# Rotate existing primary to .bak only if the primary itself is valid so a
+	# corrupt primary never overwrites a healthy backup.
+	if FileAccess.file_exists(path):
+		var prev_check := _read_and_validate_file(path)
+		if bool(prev_check.get("ok", false)):
+			var rot_err := _replace_file(path, bak_path)
+			if rot_err != OK:
+				push_warning("[SaveSystem] could not rotate %s to %s (%s)" % [path, bak_path, error_string(rot_err)])
+		else:
+			_remove_file_if_exists(path)
+
+	var commit_err := _replace_file(tmp_path, path)
+	if commit_err != OK:
+		push_error("[SaveSystem] could not commit %s to %s: %s" % [tmp_path, path, error_string(commit_err)])
+		_remove_file_if_exists(tmp_path)
+		return false
+
+	saved.emit(target_slot)
 	return true
 
 
-## Reads user://saves/slot_<slot>.json and hands each system its own slice
-## via load_save_data(). Refuses the whole file (no partial apply) if it is
-## missing, unparsable, or carries a version this code does not recognise —
-## see the file header on why a versionless/mismatched save is never
-## half-loaded.
-func load_from_slot(slot: int = 0) -> bool:
-	var path := _slot_path(slot)
-	if not FileAccess.file_exists(path):
-		push_error("[SaveSystem] no save file at %s" % path)
+## Reads user://saves/slot_<slot>.json (falling back to slot_<slot>.json.bak if
+## the primary file is missing, corrupt, or has an unrecognised version) and
+## hands each system its own slice via load_save_data(). When slot < 0, loads
+## active_slot. Refuses the whole slot (no partial apply) if neither primary
+## nor backup is valid.
+func load_from_slot(slot: int = -1) -> bool:
+	var target_slot: int = active_slot if slot < 0 else slot
+	if target_slot >= 0 and target_slot < SLOT_COUNT:
+		active_slot = target_slot
+
+	var res := read_slot_payload(target_slot)
+	if not bool(res.get("ok", false)):
+		if bool(res.get("exists", false)):
+			push_warning(
+				"[SaveSystem] slot %d is unusable (%s) — refusing to load"
+				% [target_slot, res.get("error", "unknown")]
+			)
+		else:
+			push_error("[SaveSystem] no save file at %s" % slot_path(target_slot))
 		return false
 
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		push_error("[SaveSystem] could not open %s for reading: %s" % [path, error_string(FileAccess.get_open_error())])
-		return false
-	var raw_text := file.get_as_text()
-	file.close()
-
-	var parsed: Variant = JSON.parse_string(raw_text)
-	if not (parsed is Dictionary):
-		push_error("[SaveSystem] %s does not contain a JSON object — refusing to load" % path)
-		return false
-	var payload: Dictionary = parsed
-
-	var version := int(payload.get("version", -1))
-	if version != SAVE_FORMAT_VERSION:
+	if bool(res.get("from_backup", false)):
 		push_warning(
-			"[SaveSystem] %s has version %d, this build expects %d — refusing to load"
-			% [path, version, SAVE_FORMAT_VERSION]
+			"[SaveSystem] slot %d primary file was missing or corrupt; recovered from %s"
+			% [target_slot, backup_path(target_slot)]
 		)
-		return false
 
+	var payload: Dictionary = res.get("payload", {})
 	var systems_payload: Dictionary = payload.get("systems", {})
 	for system in _systems:
 		if not implements_save_contract(system):
@@ -170,14 +228,14 @@ func load_from_slot(slot: int = 0) -> bool:
 
 
 func _on_debug_save_pressed() -> void:
-	if save_to_slot(0):
-		print("[SaveSystem] saved to slot 0")
+	if save_to_slot():
+		print("[SaveSystem] saved to slot %d" % active_slot)
 		_print_payload_summary()
 
 
 func _on_debug_load_pressed() -> void:
-	if load_from_slot(0):
-		print("[SaveSystem] loaded from slot 0")
+	if load_from_slot():
+		print("[SaveSystem] loaded from slot %d" % active_slot)
 		_print_payload_summary()
 
 
@@ -238,5 +296,158 @@ static func implements_save_contract(node: Node) -> bool:
 			and node.has_method(&"load_save_data")
 
 
-func _slot_path(slot: int) -> String:
+## Display numeral for UI labels ("I", "II", "III", or 1-based digits beyond SLOT_COUNT).
+static func slot_label(slot: int) -> String:
+	match slot:
+		0:
+			return "I"
+		1:
+			return "II"
+		2:
+			return "III"
+		_:
+			return str(slot + 1)
+
+
+static func slot_path(slot: int) -> String:
 	return SAVE_DIRECTORY + "/slot_%d.json" % slot
+
+
+static func backup_path(slot: int) -> String:
+	return SAVE_DIRECTORY + "/slot_%d.json.bak" % slot
+
+
+static func temp_path(slot: int) -> String:
+	return SAVE_DIRECTORY + "/slot_%d.json.tmp" % slot
+
+
+## Reads and validates a slot without needing a running world. Tries primary
+## slot_<n>.json first, then slot_<n>.json.bak on failure. Returns:
+##   {ok: bool, exists: bool, payload: Dictionary, from_backup: bool,
+##    primary_corrupt: bool, error: String}
+static func read_slot_payload(slot: int) -> Dictionary:
+	var primary := _read_and_validate_file(slot_path(slot))
+	if bool(primary.get("ok", false)):
+		return {
+			"ok": true,
+			"exists": true,
+			"payload": primary.get("payload", {}),
+			"from_backup": false,
+			"primary_corrupt": false,
+			"error": "",
+		}
+	var backup := _read_and_validate_file(backup_path(slot))
+	if bool(backup.get("ok", false)):
+		return {
+			"ok": true,
+			"exists": true,
+			"payload": backup.get("payload", {}),
+			"from_backup": true,
+			"primary_corrupt": bool(primary.get("exists", false)),
+			"error": "",
+		}
+	var any_exists: bool = bool(primary.get("exists", false)) or bool(backup.get("exists", false))
+	var err_msg: String = String(primary.get("error", "")) if bool(primary.get("exists", false)) else String(backup.get("error", "missing"))
+	return {
+		"ok": false,
+		"exists": any_exists,
+		"payload": {},
+		"from_backup": false,
+		"primary_corrupt": any_exists,
+		"error": err_msg,
+	}
+
+
+static func has_slot(slot: int) -> bool:
+	return bool(read_slot_payload(slot).get("ok", false))
+
+
+static func has_any_save() -> bool:
+	for i: int in range(SLOT_COUNT):
+		if has_slot(i):
+			return true
+	return false
+
+
+## Returns the player-facing slot (0..SLOT_COUNT - 1) written most recently,
+## falling back to file modification time for legacy v1 saves without "meta",
+## or 0 when all slots are empty.
+static func get_most_recent_slot() -> int:
+	var best_slot: int = 0
+	var best_ts: int = -1
+	for i: int in range(SLOT_COUNT):
+		var res := read_slot_payload(i)
+		if not bool(res.get("ok", false)):
+			continue
+		var payload: Dictionary = res.get("payload", {})
+		var meta: Dictionary = payload.get("meta", {}) if payload.get("meta", null) is Dictionary else {}
+		var ts: int = int(meta.get("saved_unix", 0))
+		if ts <= 0:
+			var src_path: String = backup_path(i) if bool(res.get("from_backup", false)) else slot_path(i)
+			ts = int(FileAccess.get_modified_time(src_path))
+		if ts > best_ts:
+			best_ts = ts
+			best_slot = i
+	return best_slot
+
+
+## Removes primary, backup, and any stray temp file for the given slot.
+static func delete_slot(slot: int) -> bool:
+	_remove_file_if_exists(slot_path(slot))
+	_remove_file_if_exists(backup_path(slot))
+	_remove_file_if_exists(temp_path(slot))
+	return not FileAccess.file_exists(slot_path(slot)) \
+			and not FileAccess.file_exists(backup_path(slot)) \
+			and not FileAccess.file_exists(temp_path(slot))
+
+
+static func _read_and_validate_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"ok": false, "exists": false, "payload": {}, "error": "missing"}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {
+			"ok": false,
+			"exists": true,
+			"payload": {},
+			"error": "unreadable (%s)" % error_string(FileAccess.get_open_error()),
+		}
+	var raw_text := file.get_as_text()
+	file.close()
+	if raw_text.is_empty():
+		return {"ok": false, "exists": true, "payload": {}, "error": "empty file"}
+
+	var json := JSON.new()
+	var parse_err := json.parse(raw_text)
+	if parse_err != OK or not (json.data is Dictionary):
+		return {"ok": false, "exists": true, "payload": {}, "error": "invalid JSON object"}
+	var payload: Dictionary = json.data
+
+	var version := int(payload.get("version", -1))
+	if version != SAVE_FORMAT_VERSION:
+		return {
+			"ok": false,
+			"exists": true,
+			"payload": {},
+			"error": "version %d, expected %d" % [version, SAVE_FORMAT_VERSION],
+		}
+	if not (payload.get("systems", null) is Dictionary):
+		return {"ok": false, "exists": true, "payload": {}, "error": "missing systems dictionary"}
+
+	return {"ok": true, "exists": true, "payload": payload, "error": ""}
+
+
+static func _remove_file_if_exists(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func _replace_file(src_path: String, dst_path: String) -> Error:
+	var abs_src := ProjectSettings.globalize_path(src_path)
+	var abs_dst := ProjectSettings.globalize_path(dst_path)
+	# Remove destination first so rename succeeds on Windows as well as POSIX.
+	if FileAccess.file_exists(dst_path):
+		var rm_err := DirAccess.remove_absolute(abs_dst)
+		if rm_err != OK:
+			return rm_err
+	return DirAccess.rename_absolute(abs_src, abs_dst)

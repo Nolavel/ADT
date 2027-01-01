@@ -25,6 +25,8 @@ shader_parameter/edge_ragged = 0.065
 shader_parameter/warp_scale = 4.2
 shader_parameter/rect_size = Vector2(680, 440)
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_slot"]
+
 [node name="Main_Menu_Stand" type="Control" unique_id=555351582]
 layout_mode = 3
 anchors_preset = 15
@@ -45,15 +47,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="RevolverMenu" parent="." unique_id=160373349 instance=ExtResource("1_uhj5c")]
+layout_mode = 1
+mouse_filter = 1
+
 [node name="TitleBlock" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = 78.0
-offset_top = -182.0
-offset_right = 432.0
-offset_bottom = 182.0
+offset_top = -200.0
+offset_right = 530.0
+offset_bottom = 200.0
 grow_vertical = 2
 mouse_filter = 2
 
@@ -64,9 +70,9 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -82.0
-offset_top = -48.0
+offset_top = -54.0
 offset_right = 76.0
-offset_bottom = 48.0
+offset_bottom = 54.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -79,34 +85,141 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="Kicker" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
+mouse_filter = 2
 text = "DOGGERLAND  ·  STRATA I–III"
 
 [node name="Title" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/line_spacing = -8
 text = "ANOTHER
 DIGITAL
 THRILLER"
 
 [node name="BrassRule" type="ColorRect" parent="TitleBlock/VBox"]
-custom_minimum_size = Vector2(210, 2)
+custom_minimum_size = Vector2(240, 2)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 color = Color(0.86, 0.72, 0.42, 0.86)
 
+[node name="SlotStrip" type="HBoxContainer" parent="TitleBlock/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 0
+
+[node name="SlotPrefix" type="Label" parent="TitleBlock/VBox/SlotStrip"]
+layout_mode = 2
+mouse_filter = 2
+text = "SLOT"
+
+[node name="SlotBtn0" type="Button" parent="TitleBlock/VBox/SlotStrip"]
+custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot")
+text = "I"
+flat = true
+
+[node name="Underline" type="ColorRect" parent="TitleBlock/VBox/SlotStrip/SlotBtn0"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.95, 0.84, 0.56, 0.95)
+
+[node name="SlotBtn1" type="Button" parent="TitleBlock/VBox/SlotStrip"]
+custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot")
+text = "II"
+flat = true
+
+[node name="Underline" type="ColorRect" parent="TitleBlock/VBox/SlotStrip/SlotBtn1"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.95, 0.84, 0.56, 0.95)
+
+[node name="SlotBtn2" type="Button" parent="TitleBlock/VBox/SlotStrip"]
+custom_minimum_size = Vector2(28, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot")
+text = "III"
+flat = true
+
+[node name="Underline" type="ColorRect" parent="TitleBlock/VBox/SlotStrip/SlotBtn2"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.95, 0.84, 0.56, 0.95)
+
+[node name="EraseBtn" type="Button" parent="TitleBlock/VBox/SlotStrip"]
+visible = false
+custom_minimum_size = Vector2(56, 24)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_slot")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_slot")
+text = "·  ERASE"
+flat = true
+
 [node name="StatusLine" type="Label" parent="TitleBlock/VBox"]
 layout_mode = 2
-text = "NEW ARRIVAL  ·  CALDERA 01"
+mouse_filter = 2
+text = "EMPTY  ·  NEW ARRIVAL  ·  CALDERA 01"
 
-[node name="RevolverMenu" parent="." unique_id=160373349 instance=ExtResource("1_uhj5c")]
-layout_mode = 1
-mouse_filter = 1
+[node name="BackupLine" type="Label" parent="TitleBlock/VBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+text = "PRIMARY CORRUPT  ·  BACKUP READY"
 
 [node name="FooterHints" type="Label" parent="."]
 layout_mode = 1
@@ -115,7 +228,8 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 78.0
 offset_top = -42.0
-offset_right = 680.0
+offset_right = 760.0
 offset_bottom = -18.0
 grow_vertical = 0
-text = "WHEEL  ·  PULL OR CLICK  ·  HOLD ESC"
+mouse_filter = 2
+text = "WHEEL  ·  PULL OR CLICK  ·  [1–3] SLOT  ·  HOLD ESC"
