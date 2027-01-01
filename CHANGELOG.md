@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Disk cache for runtime mesh LODs
+
+`Copies.get_coarser()` (`core/world/copies.gd`) now caches `ImporterMesh.generate_lods()` results by SHA-256 of the mesh geometry in a single ZSTD-compressed binary bank: an optional read-only pre-baked bank (`res://data/lod_cache.bin`) overlaid with an automatic local cache (`user://lod_cache_v1.bin`). Thread-safe for `GroundPicture`'s `WorkerThreadPool` calls (simplification and compression run outside the mutex) and crash-safe against truncated trailing records; includes `tools/render_probe/bake_lods_cli.gd` to pre-bake the read-only bank offline. (Antigravity parallel track.)
+
+*Кэш LOD-уровней `Copies` на диск (`user://lod_cache_v1.bin` + опционально запечённый `res://data/lod_cache.bin`): повторный запуск не гоняет 1 657 вызовов `ImporterMesh.generate_lods()` заново, а `bake_lods_cli.gd` позволяет запечь банк заранее.*
+
 ## 2027-01-01 — They take his picture
 
 What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,

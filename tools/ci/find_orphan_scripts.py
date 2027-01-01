@@ -58,6 +58,7 @@ ALLOWED_ORPHANS = {
     "tools/coachwork/dock_probe.gd",                     # exports static pier contacts from a headless run
     "tools/city_generator/generate_city_cli.gd",          # the CLI half of generate_city
     "tools/render_probe/frame_cost_cli.gd",               # what a frame costs, by system
+    "tools/render_probe/bake_lods_cli.gd",                # pre-bakes Copies LODs into a binary bank
     "tools/street_kit/dump.gd",                           # heights, towers and people for the streets
     "tools/street_kit/pack_cli.gd",                       # a baked street for the game
     "tools/people_kit/make_moves.gd",                     # the kit behind assets/people/, by hand
