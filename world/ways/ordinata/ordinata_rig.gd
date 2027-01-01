@@ -19,6 +19,7 @@ const DROP := 0.319
 const PIN := 0.395
 
 var glass: Array[ShaderMaterial] = []
+var _back: Node3D
 var _coat := ShaderMaterial.new()
 var _selector := MeshInstance3D.new()
 var _plume := ShaderMaterial.new()
@@ -47,6 +48,8 @@ var _rotors: Array[Node3D] = []
 
 func _init(model: Node3D) -> void:
 	_keel = model.get_node("Keel")
+	_back = model.get_node("FoldR")
+	model.get_node("Holdall").visible = false
 	for i in range(1, 5):
 		_shields.append(model.get_node("Shield" + str(i)))
 	for end in ["Front", "Rear"]:
@@ -79,7 +82,7 @@ func _init(model: Node3D) -> void:
 		if part in _scissors or part in _shields or part.name.begins_with("Link") \
 				or part.name in [&"Column", &"Yoke"]:
 			part.visibility_range_end = 38.0
-		if part.name in [&"Interior", &"Yoke", &"Column"]:
+		if part.name in [&"Interior", &"Yoke", &"Column", &"FoldR", &"Holdall"]:
 			finish = trim
 		elif part.mesh.get_surface_count() > 1:
 			finish = _coat
@@ -153,6 +156,16 @@ func sealed() -> bool:
 
 func open_left() -> bool:
 	return _travel[0] == 1.0
+
+
+func open_right() -> bool:
+	return _travel[1] == 1.0
+
+
+## Reach boarding height before either tread passes through its lowest point.
+func boarding_lift() -> float:
+	var u := clampf(maxf(_travel[0], _travel[1]) / 0.56, 0.0, 1.0)
+	return u * u * u * (10.0 - 15.0 * u + 6.0 * u * u)
 
 
 func instruments(hull: Transform3D, speed: float) -> void:
@@ -282,6 +295,8 @@ func _tube(model: Node3D, origin: Vector3, size: Vector2, pitch: float, yaw: flo
 
 
 func _pose(index: int, travel: float) -> void:
+	if index == 1:
+		_back.rotation.x = deg_to_rad(-43.0) * smoothstep(0.34, 0.97, travel)
 	var side: float = SIDES[index]
 	_leaves[index].rotation.z = side * DOOR_SWING * smoothstep(0.0, 1.0, travel)
 	var angle := side * ARM_SWING * smoothstep(0.32, 1.0, travel)

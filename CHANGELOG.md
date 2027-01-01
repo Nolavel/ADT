@@ -18,6 +18,15 @@ Added [`WeatherSystem`](core/world/weather/weather_system.gd) to `WORLD_SYSTEM_S
 
 *Динамическая погода по высоте (`WeatherSystem` + один GPU-draw-call `weather_precip.gdshader`, выше — теплее): в Doggerland (`< 1000 м`) сменяются затишье, снегопад и метель (усиливают холод `Warmth`, лёгкую морозную дымку и шум ветра на открытых улицах, отступая под крышами и в кабинах); в Manifold (`1000–2500 м`) — сквозняки и редкая снежная пыль; в Glare (`≥ 2500 м`) всегда тепло, ясно и без снега — только спокойный бриз и лёгкие золотистые пылинки в тёплом воздухе. Состояние сохраняется в `SaveSystem`, отображается одной меткой в шапке карты `[M]` и проверяется автоботом `playtest_bot_cli.gd`.*
 
+## 2027-01-01 — Legible luggage rail (Codex)
+Increase load and item callout size in exchange mode. Restore the normal glass on inventory open.
+*Увеличены цифры веса и подписи обмена у правой двери.*
+
+## 2027-01-01 — Ordinata PO-29, low stance and luggage (Codex)
+The empty coupe settles 140 mm on shorter side guards. Both treads keep their boarding height.
+AirTraffic saves loose cargo by berth. Hold F at the right door to use the folding seat and inventory rail.
+*Купе приседает на парковке. Справа открывается доступ к багажнику, у каждой машины свои вещи.*
+
 ## 2027-01-01 — Living Strata Map `[M]`: survival POIs, per-stratum `OnAir` heat & watchmaker navigation HUD (Antigravity)
 
 Upgraded [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) into an actionable survival chart without modifying any world systems: passively discovers and renders food stalls/automats/dining halls, lodgings/beds/quiet halls, clinics/Veils, `NEW EYES`, and `PAWN` counters across all three strata (clustered and priority-decluttered in screen space) with hover distance callouts; reads `OnAir` and `IrisRecords` passively to flag hot strata (`ON AIR <price>` / `EYE REFUSED`) on the tabs, chart, and vertical altitude rail; and adds RMB snap-to-POI / custom waypoints (`[C]` clears) backed by [`WaypointCompass`](ui/strata_map/waypoint_compass.gd) — an 80%-wide shallow curved chronometer sextant arc paired with a 3D spatial waypoint pin on foot, switching automatically to a compact top-right 36-tick watchmaker azimuth dial in `PlayerState.Mode.HOVER`, auto-clearing on arrival. Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with map POI and waypoint regression assertions.

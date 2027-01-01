@@ -45,6 +45,11 @@ var _needs: NeedsComponent = null
 var _iris_records: IrisRecords = null
 var _votive: VotiveProjector = null
 
+var _cargo: OrdinataCargo
+var _unloading := false
+var _page := 0
+var _pages := 1
+var _transfer_busy := false
 var _is_open: bool = false
 var _deploy: float = 0.0
 var _deploy_tween: Tween = null
@@ -99,6 +104,10 @@ func on_world_ready(context: WorldContext) -> void:
 	if context == null or context.player == null:
 		return
 	_player = context.player
+	var traffic := context.get_system(AirTraffic) as AirTraffic
+	if traffic != null:
+		for well in traffic.luggage():
+			well.requested.connect(_open_cargo)
 	_world_parent = context.stream_container if context.stream_container != null else (_player.get_parent() as Node3D)
 	_equipment = _player.get_node_or_null(^"EquipmentComponent") as EquipmentComponent
 	_inventory = _player.get_node_or_null(^"InventoryComponent") as InventoryComponent
@@ -127,6 +136,26 @@ func is_open() -> bool:
 	return _is_open
 
 
+func _open_cargo(well: OrdinataCargo) -> void:
+	if _is_open or _inventory == null or not well.accessible or InputSystems.has_ui_overlay():
+		return
+	_cargo = well
+	_unloading = _inventory.get_stacks().is_empty() and not well.get_stacks().is_empty()
+	_page = 0
+	_focused_idx = 0
+	open_overlay()
+	if not _is_open:
+		_cargo = null
+
+
+func _switch_side() -> void:
+	_unloading = not _unloading
+	_page = 0
+	_focused_idx = 0
+	SoundSystems.play(&"menu_tick")
+	_rebuild_all()
+
+
 func open_overlay() -> void:
 	if _is_open or _player == null:
 		return
@@ -139,6 +168,15 @@ func open_overlay() -> void:
 		visible = false
 		return
 
+	# The hold has two loads and no biometric strip. Give them the whole glass.
+	var exchange := _cargo != null
+	_holo_mesh.scale = Vector3.ONE * (1.45 if exchange else 1.0)
+	_callout_mesh.scale = Vector3.ONE * (1.55 if exchange else 1.0)
+	_holo_mat.set_shader_parameter(&"glass_alpha", 0.93 if exchange else 0.66)
+	_holo_mat.set_shader_parameter(&"glass_tint",
+			Color("160f09") if exchange else Color(0.05, 0.13, 0.18))
+	_holo_mat.set_shader_parameter(&"rim_tint",
+			COL_BRASS if exchange else Color(0.48, 0.86, 0.96))
 	InputSystems.register_ui_overlay(self)
 	# Replace the hero's small decorative face-votive with our interactive 3D ledger
 	if _votive != null:
@@ -165,6 +203,9 @@ func close_overlay() -> void:
 	if not _is_open:
 		return
 	_is_open = false
+	_cargo = null
+	_pages = 1
+	_page = 0
 	set_process_unhandled_input(false)
 	_restore_ambient_hud()
 	InputSystems.unregister_ui_overlay(self)
@@ -238,7 +279,7 @@ func _on_state_changed_2(_a: Variant, _b: Variant) -> void:
 
 
 func _on_pack_changed(_item: ItemResource, _count_total: int) -> void:
-	if _is_open:
+	if _is_open and not _transfer_busy:
 		_rebuild_all()
 
 
@@ -253,6 +294,9 @@ func _on_needs_band_changed(_need: NeedsComponent.Need, _band: NeedsComponent.Ba
 
 
 func _process(delta: float) -> void:
+	if _cargo != null and (not is_instance_valid(_cargo) or not _cargo.accessible):
+		close_overlay()
+		return
 	if not is_instance_valid(_stage) or not _stage.visible:
 		return
 	_time_open += delta
@@ -262,6 +306,13 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return
+	if _cargo != null and event.is_pressed() and not event.is_echo():
+		if (event is InputEventKey and event.keycode == KEY_R) \
+				or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT) \
+				or (event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_X, JOY_BUTTON_Y]):
+			_switch_side()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseMotion:
 		_update_mouse_hover((event as InputEventMouseMotion).position)
 		return
@@ -340,7 +391,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _step_focus(delta_idx: int) -> void:
 	if _entries.is_empty():
 		return
-	if _focused_idx < 0:
+	if _pages > 1 and (_focused_idx + delta_idx < 0 or _focused_idx + delta_idx >= _entries.size()):
+		_page = posmod(_page + signi(delta_idx), _pages)
+		_focused_idx = -1
+		_rebuild_all()
+		_focused_idx = 0 if delta_idx > 0 else _entries.size() - 1
+	elif _focused_idx < 0:
 		_focused_idx = 0
 	else:
 		_focused_idx = posmod(_focused_idx + delta_idx, _entries.size())
@@ -382,6 +438,13 @@ func _trigger_primary(idx: int) -> void:
 		return
 	var entry: Dictionary = _entries[idx]
 	var kind: String = String(entry.get("kind", ""))
+	if _cargo != null:
+		_transfer_busy = true
+		if _cargo.transfer(_inventory, entry.item, _unloading):
+			SoundSystems.play(&"menu_tick")
+		_transfer_busy = false
+		_rebuild_all()
+		return
 	if kind == "drawn":
 		if _equipment != null:
 			SoundSystems.play(&"menu_tick")
@@ -400,7 +463,7 @@ func _trigger_primary(idx: int) -> void:
 
 
 func _trigger_drop(idx: int) -> void:
-	if idx < 0 or idx >= _entries.size():
+	if _cargo != null or idx < 0 or idx >= _entries.size():
 		return
 	var entry: Dictionary = _entries[idx]
 	if String(entry.get("kind", "")) != "pack":
@@ -597,8 +660,8 @@ func _rebuild_physical_items() -> void:
 		child.queue_free()
 	_entries.clear()
 
-	# 1. Drawn item in hands (if any)
-	if _equipment != null:
+	# Only loose inventory stacks can move. Equipment owns its slots and ammunition.
+	if _cargo == null and _equipment != null:
 		var drawn_id: StringName = _equipment.get_drawn()
 		if drawn_id != &"":
 			var ditem: ItemResource = ItemCatalog.get_item(drawn_id)
@@ -649,8 +712,15 @@ func _rebuild_physical_items() -> void:
 				})
 
 	# 3. Physical pack stacks (rations, drinks, coupons, loose items)
-	if _inventory != null:
-		for st: Dictionary in _inventory.get_stacks():
+	var source := _cargo if _cargo != null and _unloading else _inventory
+	_empty_label.text = "HOLD EMPTY" if source == _cargo and _cargo != null else "PACK EMPTY"
+	if source != null:
+		var stacks := source.get_stacks()
+		if _cargo != null:
+			_pages = maxi(1, ceili(float(stacks.size()) / MAX_DISPLAY_ITEMS))
+			_page = mini(_page, _pages - 1)
+			stacks = stacks.slice(_page * MAX_DISPLAY_ITEMS, (_page + 1) * MAX_DISPLAY_ITEMS)
+		for st: Dictionary in stacks:
 			if _entries.size() >= MAX_DISPLAY_ITEMS:
 				break
 			var item: ItemResource = st.get("item") as ItemResource
@@ -745,7 +815,7 @@ func _rebuild_physical_items() -> void:
 	# Adjust baseline rail & callout vertical clearance neatly for 1, 2, or 3 rows
 	var bottom_y: float = -float(rows) * row_spacing * 0.5 - 0.055
 	_rail_mesh.position = Vector3(0.0, bottom_y, 0.0)
-	_callout_mesh.position = Vector3(0.0, bottom_y - 0.105, 0.11)
+	_callout_mesh.position = Vector3(0.0, bottom_y - (0.19 if _cargo != null else 0.105), 0.11)
 
 
 # =============================================================================
@@ -796,6 +866,11 @@ func _refresh_votive_ledger() -> void:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override(&"separation", 15)
 	pad.add_child(vbox)
+
+	if _cargo != null:
+		_cargo_ledger(vbox)
+		_holo_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
 
 	# Header
 	var top := HBoxContainer.new()
@@ -854,6 +929,27 @@ func _refresh_votive_ledger() -> void:
 	_holo_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+func _cargo_ledger(box: VBoxContainer) -> void:
+	var heading := "LUGGAGE" if _unloading else "PACK"
+	var font := UiTheme.font_body_bold()
+	box.add_child(_mk_lbl("ORDINATA   /   %s    %d / %d" % [heading, _page + 1, _pages],
+			font, 55, COL_BRASS_BRIGHT))
+	box.add_child(_mk_rule(COL_BRASS))
+	for store: InventoryComponent in [_inventory, _cargo]:
+		var title := "PACK" if store == _inventory else "LUGGAGE"
+		var color := COL_BRASS_BRIGHT if heading == title else COL_PAPER_SOFT
+		var row := HBoxContainer.new()
+		row.add_child(_mk_lbl(title, font, 56, color, true))
+		row.add_child(_mk_lbl("%.1f / %.0f KG" % [store.get_total_weight(),
+				store.max_carry_weight], font, 56, color))
+		box.add_child(row)
+	box.add_child(_mk_rule(COL_BRASS))
+	box.add_child(_mk_lbl("[R]  VIEW PACK" if _unloading else "[R]  VIEW LUGGAGE",
+			font, 52, COL_PAPER))
+	box.add_child(_mk_lbl("[A / D]  SELECT     [ENTER]  MOVE     [ESC]  CLOSE",
+			font, 38, COL_PAPER_SOFT))
+
+
 func _refresh_callout() -> void:
 	if not is_instance_valid(_callout_vp) or not is_instance_valid(_callout_mesh):
 		return
@@ -885,7 +981,16 @@ func _refresh_callout() -> void:
 	var act1_txt: String = ""
 	var act2_txt: String = ""
 
-	if kind == "drawn":
+	if _cargo != null:
+		var destination := _inventory if _unloading else _cargo
+		qty_txt = "x%d" % cnt
+		stat_txt = "%.2f KG" % item.weight
+		sub_txt = "LUGGAGE  >  PACK" if _unloading else "PACK  >  LUGGAGE"
+		if destination.can_add(item):
+			act1_txt = "[LMB] TAKE" if _unloading else "[LMB] STOW"
+		else:
+			act2_txt = "PACK FULL" if _unloading else "LUGGAGE FULL"
+	elif kind == "drawn":
 		qty_txt = "IN HANDS"
 		stat_txt = _weapon_stat_line(item)
 		sub_txt = "DRAWN · READY TO USE"
@@ -924,6 +1029,14 @@ func _refresh_callout() -> void:
 	hdr.add_child(_mk_lbl(title_txt, UiTheme.font_body_bold(), 46, COL_PAPER, true))
 	hdr.add_child(_mk_lbl(qty_txt, UiTheme.font_body_bold(), 34, COL_BRASS_BRIGHT, false))
 
+	if _cargo != null:
+		var font := UiTheme.font_body_bold()
+		vb.add_child(_mk_rule(COL_BRASS))
+		vb.add_child(_mk_lbl(sub_txt, font, 36, COL_PAPER_SOFT))
+		var action := act1_txt if not act1_txt.is_empty() else act2_txt
+		vb.add_child(_mk_lbl("%s     /     %s" % [action, stat_txt], font, 39, COL_BRASS_BRIGHT))
+		_callout_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
 	if not stat_txt.is_empty():
 		vb.add_child(_mk_lbl(stat_txt, UiTheme.font_body_bold(), 28, COL_ICE))
 	if not sub_txt.is_empty():
@@ -958,6 +1071,8 @@ func _sync_3d_transforms(delta: float, snap: bool) -> void:
 
 	# 1. Position 3D Votive Holographic Ledger in upper-right quadrant (never blocking hero on left!)
 	var holo_pos: Vector3 = cam_pos + cam_fwd * 1.56 + cam_right * 0.66 + cam_up * 0.30
+	if _cargo != null:
+		holo_pos += cam_up * 0.31 + cam_right * 0.27
 	_holo_mesh.global_position = holo_pos
 	var holo_face: Vector3 = (cam_pos - holo_pos).normalized()
 	_holo_mesh.look_at(holo_pos - (holo_face * 0.92 + cam_right * 0.14).normalized(), cam_up)

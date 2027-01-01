@@ -62,7 +62,11 @@ def part(obj):
     parent = obj
     while parent:
         n = parent.name
-        if n in ('Chest rig', 'Reference holdall'):
+        if n == 'Reference holdall':
+            return 'Holdall'
+        if n.startswith('Back') and parent.parent and parent.parent.name == 'Seat R':
+            return 'FoldR'
+        if n == 'Chest rig':
             return None
         if n == 'Yoke | roll':
             return 'Yoke'
@@ -98,7 +102,7 @@ def prepare(obj):
     """Simplify the unsplit bevels before evaluating hardware."""
     for m in obj.modifiers:
         if m.type == 'BEVEL':
-            if obj.name.startswith(UPHOLSTERY):
+            if obj.name.startswith(UPHOLSTERY) or part(obj) == 'Holdall':
                 m.segments = 3
                 continue
             if obj.name.startswith(TOUCH):
@@ -131,6 +135,8 @@ def reduce_mesh(source, mesh):
         return
     count = len(mesh.loop_triangles)
     ratio = next((v for k, v in RATIOS.items() if name.startswith(k)), .09)
+    if part(source) == 'Holdall':
+        return
     if name.startswith(UPHOLSTERY):
         ratio = .66
     elif name.startswith(TOUCH):
@@ -206,6 +212,12 @@ for obj in scene.objects:
         if key not in ('Coach', 'Interior', None):
             pivots[key] = obj.matrix_world.translation.copy()
 
+# Rotate the passenger back about the pair of visible adjusters, not the squab.
+hinges = [o.matrix_world.translation for o in sources if o.name.startswith('Seat hinge')
+          and part(o) == 'FoldR']
+assert len(hinges) == 2
+pivots['FoldR'] = (hinges[0] + hinges[1]) * .5
+pivots['Holdall'] = scene.objects['Reference holdall'].matrix_world.translation.copy()
 groups = defaultdict(list)
 for key, obj, staged, original in jobs:
     mesh = original if staged is None else staged.evaluated_get(graph).data
@@ -241,8 +253,8 @@ def landing_cassette():
 
     # The waist clears the folded boarding steps. The end plates are continuous
     # with the centre web, spreading load across both traction strips.
-    outline = [(.394,0), (.394,.425), (.425,.505), (.610,.684), (.642,.764),
-               (.642,1.216), (.586,1.296), (.362,1.39), (0,1.413)]
+    outline = [(.394,0), (.394,.601), (.426,.675), (.598,.764), (.632,.828),
+               (.632,1.212), (.582,1.268), (.327,1.333), (0,1.344)]
     perimeter = outline + [(-x,y) for x,y in outline[-2::-1]]
     perimeter += [(x,-y) for x,y in perimeter[-2:0:-1]]
 
@@ -278,7 +290,7 @@ def landing_cassette():
             pivots[group] = Vector()
         x = .492 + .024*i
         y = 1.286 + .020*i
-        edge = .605 + .031*i
+        edge = .910 + .024*i
         base = -.272 + .062*i
         for d in (-1,1):
             def guard(z, offset):
@@ -290,20 +302,20 @@ def landing_cassette():
                 path = side + [(-a,b) for a,b in reversed(side)]
                 path += [(-a,b) for a,b in inner] + list(reversed(inner))
                 return [(a,d*b,z) for a,b in (path if d > 0 else reversed(path))]
-            metal = 'Anodized' if i in (0,3,5) else 'Worn gunmetal'
+            metal = 'Anodized' if i in (0,5) else 'Moulded elastomer'
             shell(group,metal,[guard(base,-.004),guard(base+.006,0),guard(base+.063,0),
                                guard(base+.071,-.004)])
-            shell(group,'Oiled steel' if i in (2,5) else 'Black chrome',
+            shell(group,'Oiled steel' if i == 5 else 'Black chrome',
                   [guard(base+.008,.001),guard(base+.012,.001)])
             for s in (-1,1):
                 if i in (0,5):
-                    bevel(group,'Black chrome',s*(x+.002),d*.978,.004,.171,
+                    bevel(group,'Black chrome',s*(x+.002),d*1.132,.004,.087,
                           base+.018,base+.054,.003)
-                    bevel(group,'P3' if i == 5 else 'Satin bronze',s*(x+.006),d*.991,
-                          .002,.122,base+.031,base+.040,.001)
+                    bevel(group,'P3' if i == 5 else 'Satin bronze',s*(x+.006),d*1.135,
+                          .002,.063,base+.031,base+.040,.001)
                 if i == 3:
                     for k in range(5):
-                        bevel(group,'Black chrome',s*(x+.002),d*(.846+.037*k),.003,.010,
+                        bevel(group,'Black chrome',s*(x+.002),d*(1.024+.037*k),.003,.010,
                               base+.018,base+.051,.002)
 
     # The flat aerodynamic face is visible from the street on flyover. The
@@ -378,13 +390,19 @@ def batch(name, pieces):
         # Recess the concealed brackets into their spars, keeping both hinge axes.
         if obj.name.startswith(('Roof bed', 'Carrier bed')):
             matrix.translation.z -= .004
+        # Keep the outer seat rolls clear of the well while folding.
+        if obj.name.startswith('Boot lining'):
+            matrix.translation.x *= 1.033
         transform = matrix.to_3x3().inverted().transposed()
         offset = len(verts)
         verts.extend(matrix @ v.co - origin for v in mesh.vertices)
         palette = []
         for mat in mesh.materials:
             rgb = list(mat.diffuse_color[:3])
-            palette.append((rgb + [FINISH.get(mat.name, 255)/255], mat.name == 'Glazing study'))
+            finish = FINISH.get(mat.name, 255)
+            if name == 'Holdall':
+                finish = {'Waxed canvas': 85, 'Herringbone': 80}.get(mat.name, finish)
+            palette.append((rgb + [finish/255], mat.name == 'Glazing study'))
         vertex_normals = [(transform @ n.vector).normalized() for n in mesh.corner_normals]
         skin = [wing_normal(matrix @ v.co) for v in mesh.vertices] if obj.name == 'Pressing Fixed' else []
         for tri in mesh.loop_triangles:
@@ -420,7 +438,7 @@ def batch(name, pieces):
 bpy.ops.object.select_all(action='DESELECT')
 triangles = sum(batch(key, values) for key, values in sorted(groups.items()))
 print('TOTAL', triangles, 'parts', len(groups))
-assert {'LeafL', 'LeafR', 'Coach', 'Interior', 'DuctFL', 'StepL', 'StepR'} <= groups.keys()
+assert {'LeafL', 'LeafR', 'Coach', 'Interior', 'DuctFL', 'StepL', 'StepR', 'FoldR', 'Holdall'} <= groups.keys()
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', use_selection=True,
     export_vertex_color='ACTIVE', export_texcoords=False, export_animations=False,
     export_cameras=False, export_lights=False)
