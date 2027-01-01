@@ -16,7 +16,7 @@ touched, and — where relevant — which parallel track it came from.
 
 AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
 Paired projectors cast overlapping beams. Four moving exhausts lift grit, dust, ice or spray.
-The city check boards, launches, parks and dismounts at each berth.
+The city check boards, launches, parks and dismounts at each berth and checks camera clearance at Caldera.
 *Пять купе в обычной игре, раздельные фары и раздув под каждым соплом в зависимости от покрытия.*
 
 ## 2027-01-01 — The eye is refused, and somebody sells others

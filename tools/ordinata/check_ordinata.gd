@@ -133,6 +133,9 @@ func _check_city() -> void:
 		if _failed:
 			return
 		_check(not car.driver_seat.is_locked, label + "blocked exit")
+		if car.name == &"OrdinataCaldera":
+			var eye := root.get_camera_3d().global_position
+			_check(car.to_local(eye).z > 5.4, "Station pushed the chase camera into the roof")
 		car.set_physics_process(false)
 		var rise := false
 		var descent := false

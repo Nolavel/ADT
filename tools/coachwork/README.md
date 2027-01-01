@@ -184,8 +184,9 @@ of the other are at +Z. The numbers are those of `world/transit/tubes/tube_build
 
 ## pipilazio ordinata PO-27 in Godot
 
-**F5** starts the city. Climb the feeder lane from spawn, pass the bridge marked
-01 CALDERA and look left before the station. The nearest coupe is about 36 m away.
+**F5** starts the city. Climb the feeder lane from spawn, staying left of the pump.
+Look right past the 01 CALDERA bridge by the shutters. Walk around the nose to
+the door on the wall side. The nearest coupe is about 36 m from spawn.
 Blackrock is still on the lane. All five coupes use `world/ways/ordinata/ordinata.tscn`.
 They stay where you park them during play and reset with the world.
 

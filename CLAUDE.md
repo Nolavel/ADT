@@ -221,6 +221,7 @@ one is how this file drifted four times.
   four-seat layout and exit offsets separate.
   Blackrock opens on proximity and charges when the driver takes the controls.
   AirTraffic parks Ordinata at Caldera and four vacant deck pads after the seeded fleet.
+  Leave the Caldera chase camera clear of the station and the driver’s step clear of the wall.
   F6 uses the same Belt 14 car with slot access disabled. Keep the coupe out of taxi
   assignment and saved vehicle state. Only its left seat accepts a pilot through the
   shared Seats, Sitting, HoverDrive and camera path.
