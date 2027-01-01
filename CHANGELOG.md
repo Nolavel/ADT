@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — No honest money
+
+Stan: he is not in the city legally and is good for one thing, hurting people. The work under green signs, added the day before, is gone again (`Job`, `Shift`), and so are the
+wages of whoever drives a bus or a train since 2026-12-25. All of it went against `docs/core_loop.md` §1, which now says so in plain words.
+Waking where one slept stays. Green signs stay as what they are: work for others.
+
+*Честного заработка у Сида больше нет: ни смен в Манифолде, ни зарплаты за рулём. Он в городе нелегально и умеет одно, делать людям больно.*
+
 ## 2026-12-31 — Work, and waking where one slept
 
 Green signs of the Manifold hire (`world/trade/job.gd`, `shift.gd`): 362 places, four kinds of work. The clock of the city runs thirty times as fast while one is at it,

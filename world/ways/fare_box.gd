@@ -4,8 +4,6 @@
 # The front door has an eye: whoever comes in there is read and charged. At the rear
 # door people get off, and there hangs a box for tokens that sees nobody and stops
 # nobody either. Whether somebody has paid at all, only they know (has_paid).
-#
-# Whoever drives gets a share of every fare.
 # =============================================================================
 extends Node3D
 class_name FareBox
@@ -65,9 +63,6 @@ func let_in(door: int) -> void:
 		_eye.wave_through()
 	else:
 		_brass.say("TOKEN", IrisAccess.GOOD, 0.7)
-	var driver := _bus.driver_seat.get_sitter(0)
-	if driver != null and driver.is_in_group(&"player"):
-		_get_records().pay_in(driver.get_actor_id(), IrisRecords.FARES.bus_driver)
 
 
 func _on_boarded(body: CharacterBody3D) -> void:
