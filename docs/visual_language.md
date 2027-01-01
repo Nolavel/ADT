@@ -343,7 +343,7 @@ rules:**
   zero-frame `on_handoff_to_prompt()`), an angled brass leader stem extending clear of the
   object/hero, the tapered `[F]` shield on a torn-ink blot with perimeter brass hold-progress
   trace + `F → circle → dot` morph, and a **1–2 word factual caption** (`CARBINE`, `TAXI`,
-  `TOKEN > EYE`, `BROTH` — strictly naming the thing, never advising, per §2). `MouseCursorUI`
+  `COUPON > EYE`, `BROTH` — strictly naming the thing, never advising, per §2). `MouseCursorUI`
   reticle uses warm paper/brass with subtle dark ink under-stroke (zero cyan); `PlayerHUD`
   fires a dry-brush bristle splatter (`impact_pulse`) + damped recoil on injury; Toss and
   Revolver triggers fire a directional kick + brass burst.
@@ -363,9 +363,10 @@ rules:**
   torn-ink strips (`hud_ink_blot.gdshader`, `3 px` brass/brick accent bar, `2.65 s` hold)
   driven purely by `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals
   (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
-- **Whom the city looks for** (`vfx/shaders/air_notice.gdshaderinc`, `AirScreens`): vermilion, on the left the photograph a witness took, on the right what was done, a price `ON YOUR EYE`, and what he is known by. Never a drawing of him.
+- **Whom the city looks for** (`vfx/shaders/air_notice.gdshaderinc`, `AirScreens`): vermilion, on the left the photograph a witness took, on the right what was done, a price in `TOKENS`, and what he is known by. Never a drawing of him.
   Boards, Votives and the screens over stalls draw it from global shader parameters (`air_photo`, `air_price`, `air_is_on`), so nothing is handed round and all change at once. His own copy unfolds out of the
-  temple capsule (`VotiveNews`) where the inventory does. Whoever takes a picture flashes white-blue: nothing else in the city does.
+  temple capsule (`VotiveNews`) where the inventory does, and under it his own card (`StandingCard`): one colour for how he stands, ice blue nobody looks for him, amber somebody is looked
+  for and it does not look like him, vermilion it is him. Whoever takes a picture flashes white-blue: nothing else in the city does.
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent

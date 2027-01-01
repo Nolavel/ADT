@@ -190,7 +190,7 @@ sort_order = 40
 [sub_resource type="Resource" id="Resource_kh36"]
 script = ExtResource("1_entry")
 action_name = &"status"
-description = "Credit and tokens"
+description = "Who you are, and who looks for you"
 modes = Array[int]([0])
 postures = Array[int]([0])
 sort_order = 160

@@ -76,7 +76,7 @@ def _pa() -> dict[str, tuple[str, str]]:
             "A ride that is not paid for is not forgotten. It is added.",
             "If you see something, call it in. We need the place, not the person.",
             "Do not walk under the decks. Nobody looks after the ice.",
-            "Tokens are given out at the machine. Tokens do not remember you.",
+            "Coupons are changed at the machine. Coupons do not remember you.",
             "There is wind on the platform. Keep hold of what is yours.",
             "Inspectors ride this line. They come in pairs.")):
         said["notice_low_%d" % i] = ("line_low", text)

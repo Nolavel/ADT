@@ -293,7 +293,7 @@ var _probe_pivot: Vector3 = Vector3.ZERO
 @export_group("Aim")
 ## Multiplier on the shoulder h_offset while aiming. Grown, not shrunk: the
 ## sight needs to clear the character's silhouette, not sit centered on it,
-## so the shot reads against open frame instead of against Sid's own back.
+## so the shot reads against open frame instead of against Syd's own back.
 @export var aim_shoulder_offset_multiplier: float = 1.4
 
 ## --- References, assigned by the host before enter() ---

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/ways/ordinata/ordinata.gd" id="1_coupe"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/ordinata.glb" id="2_car"]
+
+[node name="Ordinata" type="CharacterBody3D"]
+script = ExtResource("1_coupe")
+
+[node name="Model" parent="." instance=ExtResource("2_car")]

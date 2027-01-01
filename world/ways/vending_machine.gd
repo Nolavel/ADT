@@ -13,7 +13,7 @@
 #       Hold [F] (0.55s)-> buy & consume immediately (NeedsComponent + GULP)
 #
 # Cashless by design (docs/architecture/money.md): charges EYE exclusively via
-# IrisAccess.read(player) — tokens stay with human street Stalls and
+# IrisAccess.read(player) — coupons stay with human street Stalls and
 # ExchangeMachines.
 #
 # Origin sits at floor center, front faces +Z.
@@ -210,7 +210,9 @@ func purchase(player: CharacterBody3D, item: ItemResource, consume_now: bool) ->
 	_reader.price = price
 	var ans: IrisRecords.Answer = _reader.read(player)
 	if ans == IrisRecords.Answer.NO_CREDIT:
-		return {"ok": false, "reason": "NO CREDIT · NEED %d EYE" % price}
+		return {"ok": false, "reason": "NEED %d TOKENS" % price}
+	if ans == IrisRecords.Answer.SHUT:
+		return {"ok": false, "reason": "YOUR EYE IS SHUT"}
 	if ans == IrisRecords.Answer.OWES:
 		var rec := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 		var owed: int = rec.get_owed(player.get_actor_id()) if rec != null else 0
@@ -651,7 +653,7 @@ static func _build(to: MassBuilder) -> void:
 
 	# 4. Right-hand cashless IrisAccess terminal column (x = +0.34 .. +0.68)
 	to.box(Vector3(0.36, 1.78, 0.16), Vector3(0.51, 1.02, half_z - 0.08), STEEL.darkened(0.15))
-	# Digital readout bezel (EYE ONLY / -3  27 LEFT / NO CREDIT)
+	# Digital readout bezel (EYE ONLY / -3  27 LEFT / NO TOKENS)
 	to.box(Vector3(0.28, 0.22, 0.03), Vector3(0.49, 1.54, half_z), CHASSIS.darkened(0.3))
 	# Glowing IrisAccess optical eye scanner
 	to.box(Vector3(0.22, 0.22, 0.04), Vector3(0.49, 1.26, half_z), CHASSIS)

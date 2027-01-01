@@ -229,7 +229,7 @@ ticket inspector, and walking on was never the right answer.
   one can walk off: after 15 m, or nine seconds without a blow, it is over.
 - **A guard holds one fist.** Half of it goes through, and the answer comes at once, so hammering costs something. The next blow goes through the guard. A shot does not ask.
 - **Two of the BRPD are two.** Who strikes one has both of them.
-- **Fists do not kill the player.** Below 43 % it is decided, while his legs still carry him. A thug takes his tokens and runs, and can be caught with them. Patrolmen leave it at that.
+- **Fists do not kill the player.** Below 43 % it is decided, while his legs still carry him. A thug takes his coupons and runs, and can be caught with them. Patrolmen leave it at that.
 - **At night thugs work too** (`StallCrowd`): in Doggerland one may lean among those who eat at a stall and go after somebody who walks off alone. What he took he carries. Who
   sees it is startled; nothing is filed, because the record could only name the player and the bottom does not report the bottom.
 - **Only for money does anybody run.** Who was struck comes after the one who did it at a walk, and lets somebody go who walks off.
@@ -265,6 +265,8 @@ the crowd.
 - **A report that got through puts the picture on the air**, and beside it three things: what was done (`BEATEN`, `ROBBED`, `SHOT`, `KILLED`), the price, and **what he is known by** (`AirNotice.Known`): `FACE`, `CARBINE`, or only
   `SOMEBODY`, by which nobody finds anybody. So he knows whether to run, to put the carbine away, or to shrug.
   There is no name in it. Two notices are never compared, the city does not guess that they mean the same man.
+- **He always can find out how he stands** (Stan, 2027-01-01: one has to know who one is and whether one is looked for). On `X`, when he comes into the city and whenever it changes his Votive shows his card: his name,
+  his tokens, and `NOBODY LOOKS FOR YOU`, `NOT KNOWN TO BE YOU` (somebody is looked for; what by, and for how many hours yet) or `THEY LOOK FOR YOU`.
 - **He is told by his own Votive** (`VotiveNews`; Stan: no stars, but one has to know). When it has come to where he stands, or he comes to where it is, it unfolds red beside his head by itself for
   two and a half seconds, with a sound: the same picture and price everybody sees, so he knows what gives him away. The lens at his temple then burns red for as long as somebody there could know him as he looks
   now, and goes back to blue when not: with only his carbine on the air it does so as he puts it away. Nothing of it is in the HUD, and with something else open it waits.
@@ -279,14 +281,14 @@ the crowd.
 | Commuter | 15, 165 | steps back, comes for him |
 | Thug | 25 | comes for him |
 | Mechanic | 25, 100 | steps back, comes for him |
-| Cook | 45 | `NOT YOU`, neither for the eye nor for a token |
+| Cook | 45 | `NOT YOU`, neither for the eye nor for a coupon |
 | Shops of the Manifold | 125 | `NOT YOU` |
 
 - **The price**: theft 10, a blow 20, a shot 50, a killing 100, twice that for one of the BRPD and twice in the Glare. That is for a face; for a thing in the hand half of it, for somebody a fifth. All that fits him counts together. It melts away with the notice: a silhouette
   is shown for 8 hours of the city, a thing for 16, a face for 48.
 - **News goes up quickly and down slowly.** In the Glare it is there in seconds, in the Manifold after two or three minutes of play, in Doggerland after eight, and of what is reported down there
   two in five are lost. So below he has time, and no safety: thugs watch the air as well.
-- **At most three go for him at once**, and whoever runs gets away. Caught (`BroughtIn`): his tokens are gone, three hours have passed, he lies in the poorest quarter, and with that he has paid. Nothing is shown of him any more.
+- **At most three go for him at once**, and whoever runs gets away. Caught (`BroughtIn`): his coupons are gone, three hours have passed, he lies in the poorest quarter, and with that he has paid. Nothing is shown of him any more.
 - **Only time and height bring the price down.** Somebody who sees to it for a favour would be the dependence of `core_loop.md` §3, and is not decided.
 
 Open: how fixation is telegraphed. The player must be able to tell that a

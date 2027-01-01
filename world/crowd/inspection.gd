@@ -39,6 +39,9 @@ const SHOVE: float = 6.5
 const HITS: Array[int] = [3, 4]
 const DAMAGE: float = 7.0
 
+## As near as that it is the station he went in at.
+const NOT_THERE: float = 200.0
+
 var phase: Phase = Phase.OFF
 
 var _platform: PlatformCrowd = null
@@ -51,14 +54,28 @@ var _shoves: int = 0
 var _was_open: bool = false
 var _has_asked: bool = false
 var _has_seen_a_leap: bool = false
+## They know that he comes, and off a train: they look at the platform and not at the gates.
+var _expects_him: bool = false
 
 
-## The crowd of a station has just been put there.
+## The crowd of a station has just been put there. Where a shut eye has been let through a gate (IrisRecords.tip_off()),
+## they stand at every station he may get off at, whatever else they had to do.
 func consider(platform: PlatformCrowd) -> void:
+	if _waits_for_him(platform):
+		_call_off()
+		_expects_him = true
+		begin(platform)
+		return
 	var likely := LIKELY_HIGH if platform.station.global_position.y > WorldSystems.STRATUM_DOGGERLAND_TOP else LIKELY
 	if phase == Phase.OFF and platform.station.gates != null and crowd.get_now() > _next_from \
 			and crowd.random.randf() < likely:
 		begin(platform)
+
+
+func _waits_for_him(platform: PlatformCrowd) -> bool:
+	var records := crowd.get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	var tip := records.get_tip(crowd.player.get_actor_id())
+	return tip != Vector3.INF and platform.station.gates != null and platform.station.global_position.distance_to(tip) > NOT_THERE
 
 
 func begin(platform: PlatformCrowd) -> void:
@@ -375,6 +392,7 @@ func _end() -> void:
 	if _platform != null and _platform.station.gates != null and _platform.station.gates.dodged.is_connected(_on_dodged):
 		_platform.station.gates.dodged.disconnect(_on_dodged)
 	_platform = null
+	_expects_him = false
 	_train = null
 	_car = -1
 	_next_from = crowd.get_now() + EVERY
@@ -415,4 +433,4 @@ func _get_post(n: int) -> Vector3:
 
 
 func _get_post_yaw() -> float:
-	return _platform.station.get_place(0.0, -STAND_AT).basis.get_euler().y
+	return _platform.station.get_place(0.0, -STAND_AT).basis.get_euler().y + (PI if _expects_him else 0.0)

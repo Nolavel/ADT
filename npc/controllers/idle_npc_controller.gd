@@ -1222,7 +1222,7 @@ func _go_through_the_pockets(foe: CharacterBody3D) -> void:
 	if foe is NPCBase:
 		found = (foe as NPCBase).empty_pocket()
 	else:
-		found = foe.lose_tokens()
+		found = foe.lose_coupons()
 	_npc.put_in_pocket(found)
 	_try_spawn_comic_effect(&"npc_robs" if found > 0 else &"player_finds_nothing")
 	_start_flee(foe.global_position, false)
