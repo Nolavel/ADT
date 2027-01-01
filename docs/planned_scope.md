@@ -161,8 +161,7 @@ Named here so the absence is deliberate rather than overlooked:
   bounties, recognition by `FACE`/`CARBINE`/`SOMEBODY`) exist. Static CCTV
   cameras and BRMA (marshals as detectives resolving separate identities,
   `docs/blackrock_authorities.md`, `docs/attribution.md` §5) are not built.
-- **Quick money paid for in dependence** (`core_loop.md` §3) — design awaits
-  Stan's call on who offers it.
+- **Quick money paid for in dependence** (`core_loop.md` §3): `PAWN` is built (`docs/architecture/pledges.md`), `LOANS` and `PAY LATER` are not.
 - **Sound**, what is left of it: `docs/architecture/sound.md` and `BrpdRadio`
   are live. Not there: crowd shouts/chatter and music.
 - **Aim, stage 2.** The gameplay shot is correct; the weapon barrel pitch stays

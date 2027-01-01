@@ -54,6 +54,9 @@ class_name NPCBase
 
 ## What a raised guard holds, in damage: a fist, not a shot. And how long one reels, seconds.
 const GUARD_HOLDS: float = 30.0
+## Less than that fells nobody at the first blow, only at a second one within so many milliseconds.
+const FELLS: float = 20.0
+const SOFTENED_FOR: int = 2500
 const REELS: float = 0.28
 ## Of a blow taken on the guard so much goes through.
 const GOES_THROUGH: float = 0.5
@@ -241,6 +244,7 @@ var _comic_effects: ComicEffectSystem = null
 ## Moves the body, up kerbs and steps included.
 var _legs := StepClimber.new(self)
 var _is_seated: bool = false
+var _softened_until: int = 0
 ## Radians a second the body is turning, to the left.
 var _turning: float = 0.0
 ## Which of all who have this role they are: by it goes what they wear and how they move.
@@ -515,7 +519,9 @@ func take_hit(from_position: Vector3, damage: float = 25.0, by: NPCBase = null) 
 		# one hit from ever producing both npc_hit and npc_knockdown.
 		_try_spawn_comic_effect(&"npc_hit")
 		return
-	if is_held and not _is_health_depleted():
+	var is_weak := damage < FELLS and Time.get_ticks_msec() > _softened_until
+	_softened_until = Time.get_ticks_msec() + SOFTENED_FOR if is_weak else 0
+	if (is_held or is_weak) and not _is_health_depleted():
 		_has_guard = false
 		_reels = REELS
 		if _animation:
