@@ -28,7 +28,7 @@ const DRIVER: Vector3 = Vector3(-0.78, 0.0, -4.1)
 const WHEEL: Transform3D = Transform3D(Basis(Vector3.RIGHT, -1.05), Vector3(-0.78, 0.97, -4.62))
 const WHEEL_RADIUS: float = 0.18
 ## On the pole behind the rear door.
-const TOKEN_BOX: Vector3 = Vector3(HALF_WIDTH - 0.5, 1.05, 0.95 + DOOR_WIDTH * 0.5 + 0.1)
+const COUPON_BOX: Vector3 = Vector3(HALF_WIDTH - 0.5, 1.05, 0.95 + DOOR_WIDTH * 0.5 + 0.1)
 const DETAIL_RANGE: float = 260.0
 ## Seconds.
 const AFTER_THE_DOORS: float = 1.5

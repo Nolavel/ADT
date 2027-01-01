@@ -375,7 +375,12 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   (`SeatedCameraComponent.leans_with`).
 - **`HoverTrail`** is the light behind its two engines from 14 m/s on. It lies where they were, so it shows
   the slide. One for the car somebody flies, made the first time they do.
-- **Ordinata** uses the same drive in `tools/ordinata/ordinata_preview.tscn` only.
+- **Ordinata** is a two-seat coupe with one playable driver. AirTraffic sends the unoccupied
+  PAD transforms to `world/ways/ordinata/ordinata_berths.gd` after parking the seeded cars.
+  It matches four landmarks and takes a fifth berth from FeederLane. Each instance resolves
+  its contact plane in the first physics tick. They share the imported geometry and keep
+  independent controls. No fare, taxi dispatcher or saved car position. The F6 test scene
+  walks the pilot to the same Belt 14 instance and isolates the save slots.
   Hold F at the raised left door. The yoke follows steering and climb. A stopped vehicle
   checks the space beneath the belly and probes the four corners of each rubber
   pad before lowering a single rigid pan. The drive waits until the pan has folded.
@@ -386,7 +391,12 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   redistributed forward and lateral speed. Lift stays independent. Zero retains
   manual control on every other vehicle. A second W press temporarily overrides
   the setting. Steering, banking and camera changes leave it intact.
-  The preview passes city lighting to the coupe. It samples overhead cover and the
+  Each projector starts at its own lens. Two additive shafts stop at the camera depth
+  and shorten at obstacles on their axes. Each moving nozzle traces to the floor.
+  Surface tags from Underfoot distinguish ice, water and gravel. The island heightmap
+  supplies loose soil. The particle pool belongs to a flown coupe and drains after
+  touchdown. These effects have no authority over lift or parking.
+  The coupe reads city lighting from WorldContext. It samples overhead cover and the
   stratum fog bands on the vehicle itself. Its windshield collects condensation
   in the bands. Only that pane shares sweep coordinates with the external blade.
   See `tools/coachwork/README.md`.

@@ -1,10 +1,10 @@
 extends HoverBase
 
-# PO-26. This coupe belongs to the F6 world only. The city still owns all input,
-# seating, character motion, camera and streaming. The pan contacts are measured
+# The city owns input, seating, character motion, camera and streaming. Pan contacts are measured
 # from the GLB. All four pads on a level deck and a free exit are separate conditions.
-const Equipment := preload("res://tools/ordinata/ordinata_systems.gd")
-const Rig := preload("res://tools/ordinata/ordinata_rig.gd")
+const Wash := preload("res://world/ways/ordinata/ordinata_wash.gd")
+const Equipment := preload("res://world/ways/ordinata/ordinata_systems.gd")
+const Rig := preload("res://world/ways/ordinata/ordinata_rig.gd")
 const CONTACT := preload("res://vfx/shaders/ordinata_contact.gdshader")
 const CLEARANCE := 0.30
 const EXIT := Vector3(-2.08, -CLEARANCE, 0.06)
@@ -24,6 +24,8 @@ var _contact_finish := ShaderMaterial.new()
 var _pan: CollisionShape3D
 var _pilot: CharacterBody3D
 var _stowed := 0.0
+var _align_to_deck := false
+var _wash: Wash
 var _trail: HoverTrail
 var _soles: Array[CollisionShape3D] = []
 var _exit_probe := CapsuleShape3D.new()
@@ -90,6 +92,7 @@ func _ready() -> void:
 			_soles.append(_box(Vector3(x * PAD_X, -CLEARANCE + SOLE.y * 0.5, z), SOLE))
 	driver_seat = PilotSeat.new([Transform3D(Basis.IDENTITY, SEAT)])
 	driver_seat.name = "DriverSeat"
+	driver_seat.caption = "ORDINATA"
 	driver_seat.height = 0.32
 	driver_seat.has_controls = true
 	driver_seat.leans = true
@@ -101,6 +104,14 @@ func _ready() -> void:
 	driver_seat.taken.connect(_on_taken)
 	driver_seat.left.connect(_on_left)
 	add_child(driver_seat)
+
+
+func park_at(place: Transform3D, context: WorldContext) -> void:
+	global_transform = place.translated_local(Vector3.UP * CLEARANCE)
+	reset_physics_interpolation()
+	_align_to_deck = true
+	visitor = context.player
+	equipment.sky = context.get_system(EnvironmentLightingSystem)
 
 
 func _process(delta: float) -> void:
@@ -115,6 +126,14 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if visitor == null:
 		return
+	if _align_to_deck:
+		# Some PAD markers include float clearance for a Blackrock. The Ordinata
+		# rests on rubber, so resolve the actual floor once physics has the city.
+		_align_to_deck = false
+		var at_floor := _deck_height(Vector3.DOWN * CLEARANCE, 0.15)
+		if is_finite(at_floor):
+			global_position.y = at_floor + CLEARANCE
+			reset_physics_interpolation()
 	var driving := _pilot != null
 	if not driving and not equipment.hazards and _stowed == 0.0 and global_position.distance_squared_to(
 			visitor.global_position) > 3600.0:
@@ -156,6 +175,9 @@ func _physics_process(delta: float) -> void:
 	# Measure loss of forward or reverse pace. Bank and vertical trim are not braking.
 	var slowing := previous_pace - indicated_speed() > 1.5 * delta
 	equipment.update(self, _rig, driving, slowing or previous_speed * demand.z < 0.0, delta)
+	if _wash != null and (_stowed > 0.0 or _wash.visible):
+		var night := equipment.sky.city_lights if is_instance_valid(equipment.sky) else 0.0
+		_wash.advance(self, _rig, _drive, night, delta)
 	_rig.controls(driver_seat, seated and not driver_seat.leaving, demand.x, demand.y, delta)
 	if driving or Engine.get_physics_frames() % 30 == 0:
 		_rig.instruments(global_transform, indicated_speed())
@@ -297,6 +319,8 @@ func _on_taken(_place: int, body: CharacterBody3D) -> void:
 			_trail.engines.resize(4)
 			_trail.attached = true
 			add_child(_trail)
+			_wash = Wash.new(self)
+			add_child(_wash)
 		PlayerState.current_hover = self
 		PlayerState.set_mode(PlayerState.Mode.HOVER)
 
@@ -314,7 +338,7 @@ func _on_left(_place: int, body: CharacterBody3D) -> void:
 
 
 func get_pilot_hints() -> KeyHintsCatalog:
-	return preload("res://tools/ordinata/pilot_hints.tres")
+	return preload("res://world/ways/ordinata/pilot_hints.tres")
 
 
 func tell(heard: Heard) -> void:

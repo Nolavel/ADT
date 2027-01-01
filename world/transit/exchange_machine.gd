@@ -1,5 +1,5 @@
 # =============================================================================
-# exchange_machine.gd — ExchangeMachine: takes a token, puts credit on the eye.
+# exchange_machine.gd — ExchangeMachine: takes a coupon, puts credit on the eye.
 #
 # The one way from what one finds in pockets to what the upper city accepts. It has to
 # read the eye for it. The front is at +Z.
@@ -25,7 +25,7 @@ func _ready() -> void:
 	body.collision_layer = CollisionLayers.WALL
 	add_child(body)
 	_built.furnish(self, body).visibility_range_end = 200.0
-	_sign.idle_text = "TOKEN > EYE +%d" % IrisRecords.FARES.token_worth
+	_sign.idle_text = "COUPON > EYE +%d" % IrisRecords.FARES.coupon_worth
 	_sign.idle_color = IrisAccess.BRASS
 	_sign.scanner_offset = Vector3(0.22, 1.1, SIZE.z * 0.5 + 0.03)
 	_sign.label = IrisAccess.make_sign("", 0.0013, 40.0)
@@ -35,22 +35,27 @@ func _ready() -> void:
 	var slot := HoldSpot.new()
 	slot.position = Vector3(-0.2, 1.05, SIZE.z * 0.5 + 0.08)
 	slot.reach = 1.45
-	slot.prompt_label = "TOKEN > EYE"
+	slot.prompt_label = "COUPON > EYE"
 	slot.align_stand_offset = Vector3(0.18, 0.0, 0.72)
 	slot.play_gesture_on_use = true
 	slot.is_wanted = func() -> bool:
 		var player := get_tree().get_first_node_in_group(&"player")
-		return (player.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.TOKEN) > 0
+		return (player.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.COUPON) > 0
 	slot.used.connect(_on_used)
 	add_child(slot)
 
 
 func _on_used(player: CharacterBody3D) -> void:
-	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.TOKEN) == null:
-		return
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
-	records.pay_in(player.get_actor_id(), IrisRecords.FARES.token_worth)
-	_sign.say("+%d   %d" % [IrisRecords.FARES.token_worth, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
+	if records.refuses(player.get_actor_id()):
+		_sign.say("EYE SHUT", IrisAccess.BAD)
+		_sign.trigger_scan(player, IrisAccess.BAD)
+		return
+	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.COUPON) == null:
+		return
+	records.note_reading(player.get_actor_id(), global_position)
+	records.pay_in(player.get_actor_id(), IrisRecords.FARES.coupon_worth)
+	_sign.say("+%d   %d" % [IrisRecords.FARES.coupon_worth, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
 	_sign.trigger_scan(player, IrisAccess.GOOD)
 
 

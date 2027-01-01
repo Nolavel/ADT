@@ -1246,7 +1246,7 @@ stream = ExtResource("notice_low_3")
 script = ExtResource("line")
 id = &"notice_low_4"
 speaker = "LINE"
-text = "Tokens are given out at the machine. Tokens do not remember you."
+text = "Coupons are changed at the machine. Coupons do not remember you."
 stream = ExtResource("notice_low_4")
 
 [sub_resource type="Resource" id="line_notice_low_5"]

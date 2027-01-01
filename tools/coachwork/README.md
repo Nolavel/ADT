@@ -182,11 +182,24 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-26 in Godot
+## pipilazio ordinata PO-27 in Godot
 
-**Open `res://tools/ordinata/ordinata_preview.tscn` and press F6** in Godot 4.8.
-You start on the connecting walk at the Belt 14 berth. Walk around with the normal
-on-foot controls. Stand beside a door to raise it and unfold its tread. At the
+**F5** starts the city. Climb the feeder lane from spawn, staying left of the pump.
+Look right past the 01 CALDERA bridge by the shutters. Walk around the nose to
+the door on the wall side. The nearest coupe is about 36 m from spawn.
+Blackrock is still on the lane. All five coupes use `world/ways/ordinata/ordinata.tscn`.
+They stay where you park them during play and reset with the world.
+
+| Berth | World X, Y, Z at the floor (m) |
+|---|---|
+| Caldera | 201.79, 138.74, -110.20 |
+| Lower Row | 388.51, 124.60, -300.68 |
+| Belt 14 | 67.80, 99.78, 1098.82 |
+| Ring Promenade east | 1626.41, 82.48, -23.97 |
+| Sky Axis Gate | 791.30, 1547.48, -1342.70 |
+
+For a walkaround open `res://tools/ordinata/ordinata_preview.tscn` with F6.
+You start on the connecting walk at Belt 14. Use the normal on-foot controls. Stand beside a door to raise it and unfold its tread. At the
 open left door hold F. Let the yoke extend and the doors close. Hold Space to
 lift clear of the deck before flying away. W adds thrust, S brakes then reverses,
 A and D steer. Mouse looks around, V switches between chase and cockpit and
@@ -194,7 +207,7 @@ holding C looks behind in chase view. Release Space to hold altitude. The blue
 instrument shows km/h, horizon and metres above the world datum. The amber
 instrument shows nozzle direction and pan travel. Stop over a clear deck, descend with
 Ctrl, wait for the pan and hold F to get out. Leave room on the left.
-F8 stops the scene. F5 runs the usual game with Blackrock.
+F8 stops the scene.
 
 Once both leaves are shut, use the five pilot commands in `input_map.md`.
 The lock and HOLD show captured horizontal km/h. The same number lights up
@@ -204,7 +217,10 @@ Shift, S, a collision, touchdown or loss of control drops the target.
 
 J turns the selector below the horizon through AUTO, LOW, HI and OFF.
 AUTO+ means the low beam is active. The car checks city lights, fog and
-overhead cover four times a second. One spotlight covers the two lamps.
+overhead cover four times a second. Two shadow-casting projectors sit at the
+main lens slits. LOW throws a wide dipped fan, HI raises the hot centre. The
+32 m and 76 m ranges are light limits. Only the nearer 14 m and 24 m carry
+visible haze. Both volumes use scene depth, axial obstacle checks and fog density.
 N flashes the front lower lamps and the ends of the rear ribbon together.
 The centre still shows braking with hazards or blackout selected.
 U cycles AUTO, INT, RUN and OFF. Dense stratum mist wets the windscreen.
@@ -212,10 +228,10 @@ The automatic wiper responds to that film. The linked blade finishes its
 return stroke when turned off. There is no rain simulation in this test.
 Y holds the two-diaphragm horn. The city mixes it at the nose of the vehicle.
 
-The preview inherits the real world, finds the pad in WayMap, puts the origin
-300 mm above the deck and starts the normal player facing the nose. It substitutes
-a save system that refuses reads and writes to game slots. Only this scene loads
-the coupe. One guarded pan retracts 304 mm in 0.54 s. Its linked blades
+The preview inherits the city and disables all slot reads and writes.
+AirTraffic uses vacant pads after the regular parking pass. Deck markers can
+include hover clearance. A floor ray places the origin 300 mm above the deck.
+One guarded pan retracts 304 mm in 0.54 s. Its linked blades
 keep their length. One pin slides along each slot. The lid and four overlapping
 shields nest up against the belly. The four 240 × 468 mm rubber patches on the pan
 are the only contacts. The motors carry no load. All sixteen corners must be level
@@ -233,18 +249,26 @@ A short volume under each outlet follows rotor load while hovering. Four
 world-space strips join these outlets at speed, including during a slide.
 The visual rig does not feed forces back into HoverDrive.
 
+At low altitude each outlet traces up to 3.25 m along its current exhaust axis.
+The hit normal defines the fan. Metal and concrete shed low grit, the island
+and gravel kick up dust, ice lifts powder and shallow water throws spray.
+Rotor load, closing speed and standoff control the emission. A missed ray
+does not emit. The pool is created on boarding and capped at 288 quads per
+flown car. Existing motes settle independently of the car.
+
 The exit needs a floor and capsule room all the way across the left tread.
 
 The hull and engine collision shapes are approximate. The moving leaves and
 treads are visual. Only the pilot can board. The city supplies Sitting and
 SitPose with hand targets on the moving yoke. The custom PO-22 pilot take,
-pack test and iris sequence stay in Blender. No taxi charge in this scene.
+pack test and iris sequence stay in Blender. The coupe takes no fare.
 
 From the project root, after import, run the check with or without images.
 
 ```sh
 godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent
-OUT="$PWD/../PO26" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
+godot --headless --fixed-fps 30 -s res://tools/ordinata/check_ordinata.gd -- --silent --city
+OUT="$PWD/../PO27" godot --windowed --fixed-fps 30 --disable-render-loop -s res://tools/ordinata/check_ordinata.gd -- --silent
 ```
 
 Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
@@ -254,7 +278,8 @@ The first command also tests a short ledge, a blocked bay, pilot boarding, mid-s
 pins and shields, cancelled lift, takeoff, landing, a blocked step, exit timing and
 the nozzle axes in acceleration, braking and both turns. It also checks lighting
 under a test roof, manual modes, hazard phase, horn tap, wiper parking, four jets,
-speed capture, brake release and contact with a temporary wall. The second command needs a display.
+speed capture, brake release and contact with a temporary wall. The city check visits all five cars
+with the same pilot and exercises takeoff, wash, landing and exit. The final command needs a display.
 Use a fresh output directory
 for each revision. Player uses the game camera. Front, Rear, Side, Roof, Nose,
 Quarter, Right, FenderL, FenderR, Gear, Profile, Open and Entry use fixed cameras relative

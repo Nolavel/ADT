@@ -37,10 +37,10 @@ class_name NPCArchetypeData
 ## "Worth taking?" — does this archetype carry anything worth robbing: whether
 ## `pocket` is worth the risk, SearchComponent finds out.
 @export var worth_taking: bool = false
-## Tokens in their pocket, the least and the most, in Doggerland. Higher up nobody has any.
+## Coupons in their pocket, the least and the most, in Doggerland. Higher up nobody has any.
 @export var pocket: Vector2i = Vector2i.ZERO
 ## The city has an account for this one and they pay by looking. Without it they pay in
-## tokens, at the slot.
+## coupons, at the slot.
 @export var pays_by_eye: bool = true
 ## "Watching me?" — alert vs absorbed. Drives the Attention channel exports
 ## below; kept as its own bool so the archetype's declared intent stays

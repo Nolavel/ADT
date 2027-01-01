@@ -18,6 +18,29 @@ touched, and — where relevant — which parallel track it came from.
 
 *Кэш LOD-уровней `Copies` на диск (`user://lod_cache_v1.bin` + опционально запечённый `res://data/lod_cache.bin`): повторный запуск не гоняет 1 657 вызовов `ImporterMesh.generate_lods()` заново, а `bake_lods_cli.gd` позволяет запечь банк заранее.*
 
+## 2027-01-01 — Ordinata in the city (PO-27, codex/ordinata-berths)
+
+AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
+Paired projectors cast overlapping beams. Four moving exhausts lift grit, dust, ice or spray.
+The city check boards, launches, parks and dismounts at each berth and checks camera clearance at Caldera.
+*Пять купе в обычной игре, раздельные фары и раздув под каждым соплом в зависимости от покрытия.*
+
+## 2027-01-01 — The eye is refused, and somebody sells others
+
+`EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.
+He learns it at the first door. M1, M2 and the bus let him pass and tell, and the BRPD waits on the platform where he gets off. In Doggerland nobody looks into anything and coupons leave no trace.
+`NewEyes`: behind a repair dock, where a small eye glows, 25 coupons buy another name with nothing on it. The sign NEW EYES is gone from the Manifold, it is forbidden. `Blackout` carries `BroughtIn` too.
+
+*Машины помнят, где и когда прочитали твой глаз. Два раза рядом с делом – и город знает имя: верх закрыт, токены заморожены. Метро и автобус пускают, но на выходе ждут. Внизу можно жить на талоны или за 25 талонов купить новые глаза: другое имя, пустой счёт. Но лицо остаётся твоё.*
+
+## 2027-01-01 — Who he is, and whether they look for him
+
+Stan: one does not know who one is and how one stands. The Votive has a card of him now (`StandingCard`): the name in his eye, his tokens, and one line in one colour, nobody looks for him, not
+known to be him, or it is him, by what and for how many hours. It unfolds on `X`, on coming into the city and whenever it changes, also when it is over. `IrisRecords` keeps a name to each eye.
+Money is called what it is: **tokens** on the eye everywhere, **coupons** in Doggerland, a printed slip instead of a coin (item `coupon`, was `token`). His name is **Syd Fortune** (Stan, 2027-01-01); no document had it, now `docs/core_loop.md` §1 does.
+
+*Votive показывает, кто ты сейчас: имя, токены и одну строку – никто не ищет, ищут кого-то другого или ищут тебя, по чему и сколько часов ещё. По X и само при каждой перемене. Токены теперь на глазу у всех, а внизу в Доггерленде талоны, как в войну. Зовут его Сид Форчун.*
+
 ## 2027-01-01 — They take his picture
 
 What the city shows of him is no drawing any more: the witness's Votive flashes and clicks, and that photograph goes on the air (`VotiveCamera`). Out of their eyes, with the place and the one on the ground; coarse from afar,
@@ -329,6 +352,13 @@ from Dry Dock, Open Bay and Maruyama South. Blackrock remains the playable car.
 
 > *Водитель опирается на поручень. Кисти и пальцы проверяются наравне с остальной
 > моделью. Жёсткий рюкзак упирается в кресло. Перед посадкой его нужно снять.*
+## 2026-12-30 - First measurement on the low-end target (`docs/low-end-startup-cost`)
+
+Measured on an i3-7020U (2c/4t, 2.3 GHz) + Intel HD 620 under Godot 4.8: ~1 min to a playable world, ~3 FPS in game; CPU-bound.
+Disabling runtime LOD generation (`Copies.get_coarser()`) saves only ~10–12 s, so LODs are not the main cost. No code changed. Numbers,
+the method and the false hypothesis are in `docs/postmortems/low_end_startup_cost.md`; linked from `CLAUDE.md` (Renderer) and `docs/NOW.md`.
+
+> *Первый замер на слабом железе: запуск около минуты, в игре около 3 FPS, упираемся в процессор. LOD — лишь ~10 с, не главная причина.*
 
 ## 2026-12-30 - The game closes when it is told to (`clean-exit`)
 

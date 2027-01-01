@@ -1,7 +1,7 @@
 # =============================================================================
 # purse_readout.gd — PurseReadout: what one has, when it matters.
 #
-# The credit on the eye and the tokens in the pocket, for a few seconds after either
+# The tokens on the eye and the coupons in the pocket, for a few seconds after either
 # changed or when asked for (the status key). It never stands there for good: the body
 # speaks up at a threshold, not all the time (docs/core_loop.md §3). What the city
 # holds against one is not on it, that one learns at the gate.
@@ -23,7 +23,7 @@ var _inventory: InventoryComponent = null
 var _left: float = 0.0
 ## What came or went since it was last put away.
 var _credit_by: int = 0
-var _tokens_by: int = 0
+var _coupons_by: int = 0
 
 
 func _ready() -> void:
@@ -52,8 +52,8 @@ func open() -> void:
 
 
 func _on_item(item: ItemResource, _total: int, by: int) -> void:
-	if item.id == FareGates.TOKEN:
-		_tokens_by += by
+	if item.id == FareGates.COUPON:
+		_coupons_by += by
 		open()
 
 
@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		visible = false
 		_credit_by = 0
-		_tokens_by = 0
+		_coupons_by = 0
 
 
 func _draw() -> void:
@@ -73,10 +73,10 @@ func _draw() -> void:
 		return
 	var middle := HEIGHT * 0.5
 	var credit := _records.get_credit(_player.get_actor_id())
-	var tokens := _inventory.get_count(FareGates.TOKEN)
-	var wide := 84.0 + _measure(credit, _credit_by) + _measure(tokens, _tokens_by)
+	var coupons := _inventory.get_count(FareGates.COUPON)
+	var wide := 84.0 + _measure(credit, _credit_by) + _measure(coupons, _coupons_by)
 	draw_rect(Rect2(0.0, 0.0, wide, HEIGHT), PLATE)
-	## An eye, and a coin with a hole in it.
+	## An eye, and a slip of card with a line of print on it.
 	var lids := PackedVector2Array()
 	for i in 17:
 		var turn := TAU * i / 16.0
@@ -84,8 +84,9 @@ func _draw() -> void:
 	draw_polyline(lids, IrisAccess.EYE, 1.6, true)
 	draw_circle(Vector2(13.0, middle), 2.8, IrisAccess.EYE)
 	var x := _write(32.0, credit, _credit_by)
-	draw_arc(Vector2(x + 26.0, middle), 6.5, 0.0, TAU, 20, IrisAccess.BRASS, 3.0, true)
-	_write(x + 42.0, tokens, _tokens_by)
+	draw_rect(Rect2(x + 17.0, middle - 6.0, 19.0, 12.0), IrisAccess.BRASS, false, 1.8)
+	draw_line(Vector2(x + 21.0, middle - 1.5), Vector2(x + 32.0, middle - 1.5), IrisAccess.BRASS, 1.8)
+	_write(x + 42.0, coupons, _coupons_by)
 
 
 func _measure(count: int, by: int) -> float:
