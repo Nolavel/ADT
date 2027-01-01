@@ -345,11 +345,12 @@ func put_in_pocket(tokens: int) -> void:
 	_pocket = maxi(_pocket, 0) + tokens
 
 
-## What they carried, the first time.
+## What they carried, the first time. Above Doggerland nobody takes tokens, so nobody has any.
 func empty_pocket() -> int:
 	var found := _pocket
 	if found < 0:
-		found = randi_range(archetype.pocket.x, archetype.pocket.y) if archetype else 0
+		var has_any := archetype != null and global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP
+		found = randi_range(archetype.pocket.x, archetype.pocket.y) if has_any else 0
 	_pocket = 0
 	return found
 

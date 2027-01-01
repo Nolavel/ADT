@@ -65,11 +65,11 @@ func _add(shop: Shop) -> void:
 	_cells.get_or_add(_get_cell(shop.foot.origin), []).append(shop)
 
 
-## One hears and sees it count, if one is near enough for there to be a box.
-func pay_out(foot: Transform3D, tokens: int) -> void:
+## One sees it read the eye and count, if one is near enough for there to be a box.
+func pay_out(foot: Transform3D, credit: int, to: Node3D) -> void:
 	for shop in _open:
 		if shop.pays and shop.foot.origin.is_equal_approx(foot.origin):
-			shop.counter.pay_out(tokens)
+			shop.counter.pay_out(credit, to)
 
 
 func get_shops() -> Array[Shop]:

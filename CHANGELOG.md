@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Tokens are the small change of the bottom
+
+Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night
+a thug may lean at a stall of Doggerland and rob somebody who walks off alone (`StallCrowd`). `Brawl`: a pursuer took a walking mark for an obstacle and zigzagged, he
+keeps up now; only for money does anybody run.
+
+*Жетоны – мелочь низа. Наверху платят глазом: в карманах пусто, зарплата приходит на глаз. Ночью у лавок Доггерленда бандит высматривает, у кого есть жетоны. Вор теперь догоняет, а от ударенного по-прежнему можно уйти.*
+
 ## 2027-01-01 — The street hits back
 
 `Brawl`: whoever is knocked down gets up and runs, or comes at the one who did it. Thugs and patrolmen always do, a mechanic or a cook sometimes. Guard, wind-up, counter-blow;

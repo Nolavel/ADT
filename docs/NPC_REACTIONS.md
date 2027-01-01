@@ -230,8 +230,9 @@ ticket inspector, and walking on was never the right answer.
 - **A guard holds one fist.** Half of it goes through, and the answer comes at once, so hammering costs something. The next blow goes through the guard. A shot does not ask.
 - **Two of the BRPD are two.** Who strikes one has both of them.
 - **Fists do not kill the player.** Below 43 % it is decided, while his legs still carry him. A thug takes his tokens and runs, and can be caught with them. Patrolmen leave it at that.
-- **On payday thugs work too** (`ShiftCrowd`): one or two lean by the boxes before the hour and go after somebody who walks off alone. What they took they carry. Who
+- **At night thugs work too** (`StallCrowd`): in Doggerland one may lean among those who eat at a stall and go after somebody who walks off alone. What he took he carries. Who
   sees it is startled; nothing is filed, because the record could only name the player and the bottom does not report the bottom.
+- **Only for money does anybody run.** Who was struck comes after the one who did it at a walk, and lets somebody go who walks off.
 
 Not decided: whether others take a side, whether a thug remembers and comes back (§8), what the BRPD does with somebody it has beaten.
 
