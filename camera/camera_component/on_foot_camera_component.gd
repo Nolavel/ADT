@@ -443,14 +443,14 @@ func _handle_tps_follow(delta: float) -> void:
 	_tps_pitch_deg -= rad_to_deg(look.y) * look_sensitivity_y * sens_mul * TPS_PITCH_SENSITIVITY_RATIO * y_sign
 	_tps_pitch_deg = clamp(_tps_pitch_deg, tps_pitch_min_deg, tps_pitch_max_deg)
 
-	# --- Lock-on (combat state overrides yaw only when locked) ---
+	# --- Lock-on (combat state owns yaw while LOCKED and during TRANSITION -> LOCKED) ---
 	if InputSystems.is_lock_on_just_pressed():
 		_tps_combat.try_toggle_lock(target)
 
 	var result := _tps_combat.update(delta, target, camera_target_yaw)
 	_tps_pitch_offset_deg = result.pitch_offset_deg
-	if _tps_combat.state == TpsCombatCameraState.TpsState.LOCKED:
-		camera_target_yaw = result.yaw
+	if bool(result.get("apply_yaw", false)):
+		camera_target_yaw = wrapf(float(result.yaw), -PI, PI)
 	_tps_lock_distance_override = result.distance_override
 
 

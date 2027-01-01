@@ -30,11 +30,29 @@ const TEXT: Color = Color(0.94, 0.89, 0.78, 0.92)
 const MUTED: Color = Color(0.78, 0.73, 0.63, 0.56)
 
 
+var _sliders: Dictionary = {}
+var _value_labels: Dictionary = {}
+var _btn_written: Button = null
+var _btn_said: Button = null
+
+
 func _ready() -> void:
 	add_theme_constant_override(&"separation", 24)
 	for part: SoundSystems.Part in TITLES:
 		_add_row(part)
 	_add_subtitles()
+
+
+func refresh_from_settings() -> void:
+	for part: SoundSystems.Part in _sliders:
+		var slider: HSlider = _sliders[part] as HSlider
+		var number: Label = _value_labels[part] as Label
+		var value: float = SoundSystems.get_volume(part)
+		if slider != null:
+			slider.set_value_no_signal(value)
+		if number != null:
+			number.text = "%d%%" % roundi(value * 100.0)
+	_refresh_subtitles_choice(SoundSystems.has_subtitles)
 
 
 func _add_row(part: SoundSystems.Part) -> void:
@@ -43,6 +61,8 @@ func _add_row(part: SoundSystems.Part) -> void:
 	var title := _make_label(TITLES[part], LABEL_WIDTH, HORIZONTAL_ALIGNMENT_RIGHT, TEXT, UiTheme.font_mono(), 15)
 	var number := _make_label("", VALUE_WIDTH, HORIZONTAL_ALIGNMENT_LEFT, FULL, UiTheme.font_body_bold(), 16)
 	var slider := make_ink_slider(0.0, 1.0, 0.05, SoundSystems.get_volume(part), SLIDER_WIDTH)
+	_sliders[part] = slider
+	_value_labels[part] = number
 	var show_it := func(value: float) -> void: number.text = "%d%%" % roundi(value * 100.0)
 	show_it.call(slider.value)
 	var hint_text: String = HINTS[part]
@@ -66,31 +86,35 @@ func _add_subtitles() -> void:
 	choice_box.add_theme_constant_override(&"separation", 20)
 	choice_box.custom_minimum_size.x = SLIDER_WIDTH + VALUE_WIDTH + 20.0
 
-	var btn_written := make_flat_choice("WRITTEN")
-	var btn_said := make_flat_choice("ONLY SAID")
-	var refresh := func(is_on: bool) -> void:
-		style_flat_choice(btn_written, is_on)
-		style_flat_choice(btn_said, not is_on)
-	refresh.call(SoundSystems.has_subtitles)
+	_btn_written = make_flat_choice("WRITTEN")
+	_btn_said = make_flat_choice("ONLY SAID")
+	_refresh_subtitles_choice(SoundSystems.has_subtitles)
 
-	btn_written.pressed.connect(func() -> void:
+	_btn_written.pressed.connect(func() -> void:
 		SoundSystems.has_subtitles = true
 		SoundSystems.play(&"menu_tick")
-		refresh.call(true)
+		_refresh_subtitles_choice(true)
 		hint_requested.emit(hint_text))
-	btn_said.pressed.connect(func() -> void:
+	_btn_said.pressed.connect(func() -> void:
 		SoundSystems.has_subtitles = false
 		SoundSystems.play(&"menu_tick")
-		refresh.call(false)
+		_refresh_subtitles_choice(false)
 		hint_requested.emit(hint_text))
-	for ctrl: Control in [row, btn_written, btn_said]:
+	for ctrl: Control in [row, _btn_written, _btn_said]:
 		ctrl.mouse_entered.connect(func() -> void: hint_requested.emit(hint_text))
 
-	choice_box.add_child(btn_written)
-	choice_box.add_child(btn_said)
+	choice_box.add_child(_btn_written)
+	choice_box.add_child(_btn_said)
 	row.add_child(_make_label("VOICES", LABEL_WIDTH, HORIZONTAL_ALIGNMENT_RIGHT, TEXT, UiTheme.font_mono(), 15))
 	row.add_child(choice_box)
 	add_child(row)
+
+
+func _refresh_subtitles_choice(is_on: bool) -> void:
+	if _btn_written != null:
+		style_flat_choice(_btn_written, is_on)
+	if _btn_said != null:
+		style_flat_choice(_btn_said, not is_on)
 
 
 static func make_ink_slider(min_v: float, max_v: float, step_v: float, value_v: float, width: float = SLIDER_WIDTH) -> HSlider:

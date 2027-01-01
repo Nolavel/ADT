@@ -187,9 +187,11 @@ set back to `TPS_DISTANCE` restores the original behaviour exactly.
 
 ### Carried over from the camera migration
 
-- **CONFLICT-1** — `TpsCombatCameraState` computes a blended yaw during
-  `TRANSITION` but the caller applies it only while `LOCKED`, so the blend is
-  discarded. Untouched by the migration on purpose. Not scheduled.
+- **CONFLICT-1 (resolved 2027-01-01)** — `TpsCombatCameraState` now latches
+  entry yaw and exposes `apply_yaw` (`true` while `LOCKED` or `TRANSITION ->
+  LOCKED`, `false` on `EXPLORE` and `TRANSITION -> EXPLORE`), honored by
+  `OnFootCameraComponent` so lock-on blends cleanly without snapping or
+  fighting free-look on unlock.
 - **`TargetIndicator`'s move-destination API** (`show_at_position()`,
   `show_invalid_click()`, `set_player_reference()`, and the ring and arrow
   they drive) is now unreached — the decal_only candidate role is the only

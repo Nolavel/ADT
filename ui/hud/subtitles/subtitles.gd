@@ -21,6 +21,15 @@ func _ready() -> void:
 	alignment = BoxContainer.ALIGNMENT_END
 	add_theme_constant_override(&"separation", 8)
 	SoundSystems.line_begun.connect(_on_line_begun)
+	SoundSystems.subtitles_changed.connect(_on_subtitles_changed)
+
+
+func _on_subtitles_changed(enabled: bool) -> void:
+	if enabled:
+		return
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
 
 
 func _on_line_begun(line: VoiceLine, seconds: float) -> void:
