@@ -70,6 +70,10 @@ func _ready() -> void:
 			_build_fittings(_built[FITTINGS])
 		_built[FITTINGS].furnish(self).visibility_range_end = DETAIL_RANGE
 	if is_in_a_wall():
+		AirScreens.offer(self, Vector3(-1.75, 2.2, FRONT + 0.62), 0.62, 0.35)
+	else:
+		AirScreens.offer(self, Vector3(0.0, 3.35, FRONT))
+	if is_in_a_wall():
 		## Under its awning there is no room for much.
 		_steam = Steam.new(Vector2(0.8, 0.95), 0.5, 0.42, Vector2(26.0, 44.0), Color(0.86, 0.76, 0.64))
 		_steam.position = Vector3(-0.12, COUNTER + 0.1, FRONT - 0.5)
@@ -153,12 +157,25 @@ func _add_spot(at: Vector3, is_wanted: Callable, on_used: Callable) -> void:
 	_spots.append(spot)
 
 
+## The cook has seen on the air who that is, and cooks for him no longer.
+func _is_sent_away(sign_that_says_so: IrisAccess) -> bool:
+	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
+	if not is_minded or air.get_price_on_player(WitnessReport.ObservationLevel.FACE) < StallCrowd.COOK.shies_at:
+		return false
+	sign_that_says_so.say("NOT YOU", IrisAccess.BAD)
+	return true
+
+
 func _on_eye(player: CharacterBody3D) -> void:
+	if _is_sent_away(_reader):
+		return
 	if not is_minded or _reader.read(player) == IrisRecords.Answer.PASS:
 		_feed(player)
 
 
 func _on_bowl(player: CharacterBody3D) -> void:
+	if _is_sent_away(_bowl):
+		return
 	if not is_minded:
 		_feed(player)
 	elif _get_inventory(player).take(FareGates.TOKEN) != null:

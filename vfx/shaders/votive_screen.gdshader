@@ -18,6 +18,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 // - Respects Lens.CLEAR..FULL (0.7..1.7 m) camera proximity fade.
 // =============================================================================
 
+#include "res://vfx/shaders/air_notice.gdshaderinc"
+
 uniform sampler2D content_atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 calm_glass_tint : source_color = vec4(0.24, 0.56, 0.68, 1.0);
 uniform vec4 alert_tint : source_color = vec4(1.0, 0.14, 0.08, 1.0);
@@ -60,6 +62,12 @@ float compute_deploy(float t, float seed, float mode_val, float man_val, float a
 vec4 sample_channel(float idx, vec2 uv_in, float t, float seed) {
 	float ci = floor(mod(idx, 16.0));
 	vec2 u = uv_in;
+
+	// Whom the city looks for takes four of the fifteen channels while it does.
+	if (air_is_on > 0.5 && ci < 14.5 && mod(ci, 4.0) < 0.5) {
+		vec2 on_air = air_notice(u, dFdx(u), dFdy(u));
+		return vec4(1.0, 0.34, 0.20, clamp(on_air.r + on_air.g * 0.35, 0.0, 1.0));
+	}
 
 	// Live GPU vertical scroll on continuous feed/chat/ledger/wire channels (0, 2, 6, 13)
 	bool is_scroll = (abs(ci - 0.0) < 0.5) || (abs(ci - 2.0) < 0.5)

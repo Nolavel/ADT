@@ -144,16 +144,14 @@ func on_world_ready(context: WorldContext) -> void:
 	_game_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_player = context.player
 	if _player and _player.has_signal(&"punch_landed"):
-		_player.connect(&"punch_landed", _on_punch_landed)
-	## The ranged twin, wired the same duck-typed way and landing in the same
-	## record: both are Kind.ASSAULT, and the registry has no reason to care
-	## which limb or which tool delivered it. Two signals rather than one
-	## because the player states what happened truthfully; collapsing them
-	## into "punch_landed" would make this file's own header a lie.
+		_player.connect(&"punch_landed", _on_struck)
+	## The ranged twin, wired the same duck-typed way. Two signals rather than
+	## one because the player states what happened truthfully, and a shot costs
+	## more than a fist (OnAir.PRICES).
 	if _player and _player.has_signal(&"shot_landed"):
-		_player.connect(&"shot_landed", _on_punch_landed)
+		_player.connect(&"shot_landed", _on_shot)
 	if _player and _player.has_signal(&"run_over"):
-		_player.connect(&"run_over", _on_punch_landed)
+		_player.connect(&"run_over", _on_struck)
 	if _player and _player.has_signal(&"robbed"):
 		_player.connect(&"robbed", _on_robbed)
 
@@ -172,7 +170,8 @@ func report(
 		perpetrator_id: StringName,
 		kind: Incident.Kind,
 		position: Vector3,
-		source: Incident.Source = Incident.Source.DIRECT
+		source: Incident.Source = Incident.Source.DIRECT,
+		is_on_police: bool = false
 	) -> void:
 	var incident := Incident.new()
 	incident.perpetrator_id = perpetrator_id
@@ -180,6 +179,7 @@ func report(
 	incident.position = position
 	incident.timestamp = _now()
 	incident.source = source
+	incident.is_on_police = is_on_police
 	_incidents.append(incident)
 	_prune()
 	incident_reported.emit(incident)
@@ -245,6 +245,7 @@ func get_save_data() -> Dictionary:
 			"position": [incident.position.x, incident.position.y, incident.position.z],
 			"timestamp": incident.timestamp,
 			"source": int(incident.source),
+			"is_on_police": incident.is_on_police,
 		})
 	return {"incidents": saved_incidents}
 
@@ -276,16 +277,27 @@ func load_save_data(data: Dictionary) -> void:
 		## path, so bumping over a field that degrades this cleanly would
 		## throw away working saves for nothing.
 		incident.source = int(entry.get("source", Incident.Source.DIRECT)) as Incident.Source
+		incident.is_on_police = bool(entry.get("is_on_police", false))
 		_incidents.append(incident)
 	_prune()
 	incidents_restored.emit()
 
 
-func _on_punch_landed(position: Vector3) -> void:
-	if not (_player and _player.has_method(&"get_actor_id")):
-		push_warning("[IncidentRegistry] player has no get_actor_id() — punch not reported")
-		return
-	report(StringName(_player.call(&"get_actor_id")), Incident.Kind.ASSAULT, position)
+func _on_struck(victim: Node3D) -> void:
+	_report_deed(victim, Incident.Kind.ASSAULT)
+
+
+func _on_shot(victim: Node3D) -> void:
+	_report_deed(victim, Incident.Kind.SHOOTING)
+
+
+## Whatever it was, if they do not get up again it was a killing.
+func _report_deed(victim: Node3D, kind: Incident.Kind) -> void:
+	var body := victim as NPCBase
+	if body != null and body.get_health() <= 0.0:
+		kind = Incident.Kind.KILLING
+	var is_police := body != null and body.archetype != null and body.archetype.responds_by_approaching
+	report(StringName(_player.call(&"get_actor_id")), kind, victim.global_position, Incident.Source.DIRECT, is_police)
 
 
 func _on_robbed(position: Vector3) -> void:

@@ -193,6 +193,7 @@ func _put_up_gate(to: MassBuilder, plan: QuarterPlan, gate: int) -> void:
 	to.box(Vector3(half * 2.0 + 0.7, 0.28, 0.34), Vector3(0.0, GATE_HEIGHT, 0.0), RUST_DARK)
 	to.box(Vector3(half * 2.0 - 0.3, 0.86, 0.16), Vector3(0.0, GATE_HEIGHT + 0.62, 0.0), STEEL.darkened(0.3))
 	to.box(Vector3(half * 2.0 + 0.1, 0.1, 0.3), Vector3(0.0, GATE_HEIGHT + 1.1, 0.0), RUST)
+	AirScreens.offer(body, Vector3(0.0, GATE_HEIGHT + 3.1, 0.0), 2.6)
 	for side: float in [-1.0, 1.0]:
 		to.lamp(Vector3(half * 2.0 - 0.6, 0.06, 0.07), Vector3(0.0, GATE_HEIGHT + 0.2, side * 0.14), WARM, 5.0)
 		_write(body, plan.gate_titles[gate], 0.44, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(0.0, GATE_HEIGHT + 0.62, side * 0.09)))

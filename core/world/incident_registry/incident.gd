@@ -11,8 +11,8 @@
 # actor lived in has been streamed out. This is designed for WitnessSystem
 # later, where the reporter may be any actor with something to say, not only
 # the player — see actor_base.gd's own actor_id for where the id comes from.
-# `kind` has exactly one value today (ASSAULT) — no placeholder values ahead
-# of a producer that needs them, see CONTRIBUTING.md on not designing for
+# `kind` holds only what somebody reports — no placeholder values ahead of a
+# producer that needs them, see CONTRIBUTING.md on not designing for
 # hypothetical requirements.
 #
 # `timestamp` is game hours (GameClockSystem.total_game_hours), stamped by
@@ -25,7 +25,8 @@ class_name Incident
 
 ## What happened. Only kinds somebody reports — see the file header. Saved as a number:
 ## a new one goes to the end. A THEFT makes no noise, only whoever sees it knows of it.
-enum Kind { ASSAULT, THEFT }
+## A SIGHTING is no deed: somebody the city pays for (OnAir) has been seen here.
+enum Kind { ASSAULT, THEFT, SHOOTING, KILLING, SIGHTING }
 
 ## HOW the city came to know, which is a different question from what
 ## happened and from who did it. DIRECT is the act itself entering the
@@ -48,6 +49,8 @@ enum Source { DIRECT, WITNESS_REPORT }
 var perpetrator_id: StringName = &""
 ## What happened.
 var kind: Kind = Kind.ASSAULT
+## One of the BRPD was at the other end of it.
+var is_on_police: bool = false
 ## Where it happened, world space.
 var position: Vector3 = Vector3.ZERO
 ## When it happened, game hours (GameClockSystem.total_game_hours) — set by
