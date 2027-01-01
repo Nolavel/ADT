@@ -531,6 +531,33 @@ def make_shutter() -> np.ndarray:
     return fade(out + 0.07 * np.sin(2.0 * np.pi * (2600.0 * t + 2100.0 * t * t)) * np.minimum(t * 20.0, 1.0) * np.exp(-6.0 * t), 0.0005, 0.08)
 
 
+def make_watcher_turns() -> np.ndarray:
+    """An eye of the city turns to him: something small that runs on oil, and stops."""
+    t = np.arange(count(0.55)) / SR
+    note = 2.0 * np.pi * np.cumsum(190.0 + 240.0 * np.sin(np.pi * np.minimum(t / 0.42, 1.0))) / SR
+    run = np.sin(note) + 0.5 * np.sin(2.01 * note) + 0.22 * np.sin(5.03 * note)
+    return fade(unit(run * np.sin(np.pi * np.minimum(t / 0.5, 1.0)) ** 0.7) * 0.7, 0.01, 0.08)
+
+
+def make_watcher_has_him() -> np.ndarray:
+    """It has what it wanted: a glass that is struck, and the same a little higher."""
+    return fade(unit(tune([(0.0, 1174.7), (0.11, 1396.9)], 1.3, 1.0)), 0.002, 0.2)
+
+
+def make_watcher_breaks() -> np.ndarray:
+    """One is put out: a bulb, its pieces on the floor, and a note that runs down."""
+    n = count(1.3)
+    t = np.arange(n) / SR
+    out = 1.4 * unit(burst(1.3, 0.0005, [(300, -12.0), (2500, 0.0), (7000, 2.0), (15000, -8.0)], 11, 16.0))[:n]
+    roll = np.random.default_rng(12)
+    for at in np.sort(roll.uniform(0.05, 0.75, 22)):
+        ring = bell(float(roll.uniform(2400.0, 6800.0)), 0.25, 0.8)
+        first = count(float(at))
+        out[first:first + len(ring)] += 0.30 * (1.0 - at) * unit(ring)[:n - first]
+    down = np.sin(2.0 * np.pi * np.cumsum(620.0 * np.exp(-2.6 * t) + 40.0) / SR) * np.exp(-3.0 * t)
+    return fade(out + 0.5 * down, 0.0005, 0.2)
+
+
 def make_knows() -> np.ndarray:
     """Somebody has seen that face before: one short low stroke."""
     return fade(unit(tune([(0.0, 155.6), (0.05, 220.0)], 0.7, 0.9)), 0.002, 0.1)
@@ -694,6 +721,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
+    "sign/watcher_turns": make_watcher_turns, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

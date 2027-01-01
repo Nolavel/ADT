@@ -13,6 +13,9 @@ minutes one is hungry. Stan's by eye: the tubes on all three strata, taxi boardi
 **People** (`docs/architecture/people.md`): new bodies, clothes and 277 movements for everybody, all
 free, taken by Stan. His by eye: the colours of each role, how it feels, the frame rate.
 
+**Cameras** (`docs/architecture/watchers.md`): six kinds, one of them at nearly every tower door of the Glare. Stan's by
+ear and eye: whether one notices that amber means hurry, and whether the Glare is too full of them.
+
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight across the pump, the night
 desk, Commuter3 passing under the gallery and the three Manifold transfers. The tubes: stand under the
 gold bell behind CALDERA 01. Press ] for diagnostics and daytime streaming colours.

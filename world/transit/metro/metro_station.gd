@@ -28,6 +28,7 @@ const BENCH_SOLID: float = StepClimber.MAX_STEP + 0.12
 const GATES_AT: float = 38.1
 const GATES_CLEAR: float = 1.8
 const DETAIL_RANGE: float = 700.0
+const WATCHED: Array[String] = ["EAST ICE", "SOUTH-WEST", "AXIS GATE"]
 const SIGN_RANGE: float = 90.0
 ## The board is worked out again this often, seconds.
 const BOARD_TIME: float = 1.0
@@ -139,6 +140,9 @@ func _add_gates() -> void:
 	gates = FareGates.new(fare, takes_coupons)
 	gates.transform = _slice(-GATES_AT)
 	add_child(gates)
+	## Where lifts go up, an old one is left over from the time when somebody still cared who comes.
+	if takes_coupons and title in WATCHED:
+		Watchers.offer(gates, Watcher.Kind.LID, Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(2.3, ROOF - 0.02, 1.3)))
 	if takes_coupons:
 		var machine := ExchangeMachine.new()
 		machine.transform = get_place(SCREEN - 0.34, -GATES_AT - 2.7) * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)

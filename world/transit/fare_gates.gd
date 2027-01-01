@@ -93,6 +93,9 @@ func _ready() -> void:
 	for i in kinds.size():
 		_lanes.append(_add_lane(kinds[i], (i - 2) * PITCH, walls))
 	AirScreens.offer(self, Vector3(0.0, 3.5, 0.0))
+	if not _takes_coupons:
+		for side: float in [-1.0, 1.0]:
+			Watchers.offer(self, Watcher.Kind.REED, Transform3D(Basis.IDENTITY, Vector3(side * 2.9, 0.0, 1.9)))
 	if _takes_coupons:
 		var slot := HoldSpot.new()
 		slot.name = "Slot"

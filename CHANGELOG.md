@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The city has eyes of its own
+
+`Watchers`, and none of the six is a box: a lamp that is a flower and opens, a ball of glass on a stem, a brass reed with a slit, an ochre post as tall as a man whose head turns, an insect's eye over a door, and below
+an old one whose lid falls shut. Many in the Glare, few in the Manifold, three in Doggerland, none where he starts. What he does before one it keeps for 7, 18 or 60 s and then it is on the air like a witness's picture. Put out before
+that, it has sent nothing, but that it is silent is noticed above. Near by it reads the eye. Shots and fists find them (`player.gd`). Modelled by `tools/watcher_kit/build.py`, contract in `docs/architecture/watchers.md`.
+
+*Камеры: шесть видов, и ни одной коробки. Увидела преступление – держит снимок несколько секунд (горит жёлтым) и отправляет. Успел разбить – снимка нет, но наверху на замолчавшее место прилетят. Вблизи читает глаз.*
+
 ## 2027-01-01 — Fast money: he pawns himself
 
 Stan: a sign and nobody behind it, one pays with oneself. Under `PAWN` in the Manifold hang five hooks (`PawnCounter`): run, blow, colour, sleep, taste. Paid at once on the eye, half as much again to get it back.

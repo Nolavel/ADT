@@ -121,7 +121,7 @@ the robot holds the side slot, and either member falls back to solo behaviour
 while the other is missing or down. Police drones patrol independently as
 separate BRPD units.
 
-What is missing from BRPD is **cameras** — static sensors with no patrol and no
+**Cameras** (built 2027-01-01: `Watchers`, `docs/architecture/watchers.md`) — static sensors with no patrol and no
 reaction, whose only output is that they saw. A camera is the cheapest possible
 BRPD unit and the one that makes surveillance density a real gradient rather
 than a word.
@@ -237,7 +237,7 @@ walking `HUMAN + ROBOT` Patrolman pairs described in §0/§2.
 **Not decided, deliberately:** how many synthetics are in a crowd; what a device looks like (that is
 `docs/3D_ART_BIBLE.md`, not this); whether a credential can be borrowed or
 forged; whether passing a door reads you and whether that reaches a record;
-whether cameras are `ActorBase` or something lighter; where an authority's own record lives, or whether it needs one beyond
+where an authority's own record lives, or whether it needs one beyond
 `IncidentRegistry`; what a Marshal does when it resolves a person; whether the
 player can hold a forged or borrowed credential; how an authority's reaction is
 funded against the FPS target. None of these are answerable before there is a
