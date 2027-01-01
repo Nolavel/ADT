@@ -4,11 +4,15 @@
 # People turn off the way beside it, wait at the counter for their turn, take their bowl
 # to one side and eat on their feet or on their heels. How many goes by the hour. The
 # cook keeps behind the counter; whoever drives them off has the pots to himself.
+#
+# Below, where one pays with tokens, one sees here who has any. At night a thug who comes past
+# may stay and lean among the others, and go after somebody who walks off alone (Brawl).
 # =============================================================================
 extends CrowdVenue
 class_name StallCrowd
 
 const COOK: NPCArchetypeData = preload("res://data/npc_archetypes/cook.tres")
+const THUG: NPCArchetypeData = preload("res://data/npc_archetypes/thug.tres")
 ## Seen from the stall. The ends of the counter are left to the player.
 const TURNS: Array[Vector3] = [Vector3(0.05, 0.0, 1.12), Vector3(0.62, 0.0, 1.2)]
 const PLACES: Array[Vector3] = [
@@ -33,6 +37,17 @@ const SQUATS: float = 0.4
 const TALKS: float = 0.6
 const POSTURES: Array[PersonManner.Posture] = [PersonManner.Posture.EAT, PersonManner.Posture.EAT, PersonManner.Posture.STAND]
 
+## When that is, by the clock of the city, and how long one of them hangs about.
+const NIGHT: Vector2 = Vector2(19.0, 5.0)
+const LURKS: Vector2 = Vector2(90.0, 170.0)
+## So often one stands there already.
+const LURKS_ALREADY: float = 0.5
+## How far off they pick somebody, and how near others may be to that one. The player counts as a friend.
+const SEES_A_MARK: float = 12.5
+const ALONE: float = 5.0
+## Farther from the player a body may be taken back in the middle of it (CrowdSystem).
+const IN_VIEW: float = 17.0
+
 var stall: Stall
 
 var _promenade: Promenade
@@ -40,6 +55,9 @@ var _cook: Citizen = null
 var _turns: Dictionary[int, Citizen] = {}
 var _places: Dictionary[int, Citizen] = {}
 var _is_open: bool = false
+var _thief: Citizen = null
+## Who has just walked off.
+var _gone: Array[Citizen] = []
 
 
 func _init(of_crowd: CrowdSystem, at: Stall, promenade: Promenade) -> void:
@@ -54,6 +72,8 @@ func look_after(now: float) -> void:
 	if not _promenade.has_in_view(stall.global_position):
 		dismiss_all()
 		_cook = null
+		_thief = null
+		_gone.clear()
 		_is_open = false
 		stall.is_minded = false
 		return
@@ -68,7 +88,13 @@ func look_after(now: float) -> void:
 			if not _give_place(guest, true):
 				crowd.dismiss(guest)
 				break
+		if _is_time_for_thieves() and crowd.random.randf() < LURKS_ALREADY:
+			var thief := crowd.make_somebody(THUG)
+			welcome(thief)
+			if not _lurk(thief, true):
+				crowd.dismiss(thief)
 	stall.is_minded = _is_at_the_pots(now)
+	_rob(now)
 
 
 func direct(citizen: Citizen, _now: float) -> void:
@@ -109,6 +135,8 @@ func _get_wanted() -> int:
 
 ## Somebody who came past smells it.
 func _come(citizen: Citizen) -> bool:
+	if _is_open and citizen.archetype == THUG and _thief == null and _is_time_for_thieves():
+		return _lurk(citizen, false)
 	if not _is_open or not stall.is_minded or _get_guests() >= _get_wanted():
 		return false
 	var turn := _find_free(_turns, TURNS.size())
@@ -129,13 +157,7 @@ func _give_place(citizen: Citizen, at_once: bool) -> bool:
 	var place := _find_free(_places, PLACES.size())
 	if place < 0:
 		return false
-	_places[place] = citizen
-	var where := PLACES_IN_AN_ARCADE[place] if stall.is_in_a_wall() else PLACES[place]
-	var at := _at(where)
-	if at_once:
-		citizen.place_at(at, 0.0, crowd.get_now())
-	else:
-		citizen.go(_at(Vector3(where.x * 0.7, 0.0, 1.7))).go(at)
+	_go_to_place(citizen, place, at_once)
 	citizen.then(_eat)
 	var posture: PersonManner.Posture = PersonManner.Posture.STAND
 	if stall.feeds():
@@ -144,6 +166,15 @@ func _give_place(citizen: Citizen, at_once: bool) -> bool:
 			posture, _get_yaw() + crowd.random.randf_range(-0.7, 0.7))
 	citizen.then(func(_who: Citizen) -> void: _places.erase(place))
 	return true
+
+
+func _go_to_place(citizen: Citizen, place: int, at_once: bool) -> void:
+	_places[place] = citizen
+	var where := PLACES_IN_AN_ARCADE[place] if stall.is_in_a_wall() else PLACES[place]
+	if at_once:
+		citizen.place_at(_at(where), 0.0, crowd.get_now())
+	else:
+		citizen.go(_at(Vector3(where.x * 0.7, 0.0, 1.7))).go(_at(where))
 
 
 ## Over a bowl one gets talking.
@@ -160,6 +191,10 @@ func _find_free(taken: Dictionary[int, Citizen], count: int) -> int:
 
 
 func _leave(citizen: Citizen) -> void:
+	if citizen == _thief:
+		_thief = null
+	elif _thief != null and citizen.archetype.worth_taking:
+		_gone.append(citizen)
 	for taken: Dictionary[int, Citizen] in [_turns, _places]:
 		for i: int in taken.keys():
 			if taken[i] == citizen:
@@ -170,6 +205,57 @@ func _leave(citizen: Citizen) -> void:
 		here.x = stall.way_in
 	citizen.go(_at(Vector3(here.x, 0.0, OUT_IN_FRONT)))
 	citizen.then(func(who: Citizen) -> void: _promenade.take_over(who))
+
+
+# -- Who else looks on ------------------------------------------------------
+
+func _is_time_for_thieves() -> bool:
+	var hour := crowd.get_hour()
+	return stall.global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP and (hour >= NIGHT.x or hour < NIGHT.y)
+
+
+## With no bowl, and looking the other way.
+func _lurk(thief: Citizen, at_once: bool) -> bool:
+	var place := _find_free(_places, PLACES.size())
+	if place < 0:
+		return false
+	welcome(thief)
+	_thief = thief
+	_go_to_place(thief, place, at_once)
+	thief.wait(crowd.random.randf_range(LURKS.x, LURKS.y), PersonManner.Posture.READY, _get_yaw())
+	return true
+
+
+func _rob(now: float) -> void:
+	_gone = _gone.filter(func(who: Citizen) -> bool: return not crowd.is_far(who.get_position(now), IN_VIEW * 2.0))
+	if _thief == null or _thief.venue != self or _thief.body == null or _thief.body.is_knocked_down():
+		return
+	var controller := _thief.body.get_node(^"IdleNPCController") as IdleNPCController
+	if controller.is_reacting():
+		return
+	var mark := _find_mark(_thief.body)
+	if mark != null:
+		_gone.erase(mark)
+		controller.start_fight(mark.body, true)
+
+
+## Somebody who has been here, on the way and with nobody beside them.
+func _find_mark(thief: NPCBase) -> Citizen:
+	if crowd.is_far(thief.global_position, IN_VIEW):
+		return null
+	var best: Citizen = null
+	var nearest := SEES_A_MARK
+	for citizen in _gone:
+		if citizen.body == null or citizen.body.is_knocked_down() or citizen.body.get_pocket() == 0 or not citizen.is_walking():
+			continue
+		var at := citizen.body.global_position
+		var distance := at.distance_to(thief.global_position)
+		if distance < nearest and absf(at.y - thief.global_position.y) < 1.5 and crowd.player.global_position.distance_to(at) > ALONE \
+				and not crowd.get_bodies_out().any(func(other: NPCBase) -> bool:
+					return other != citizen.body and other != thief and other.global_position.distance_to(at) < ALONE * 0.5):
+			best = citizen
+			nearest = distance
+	return best
 
 
 func _at(inside: Vector3) -> Vector3:

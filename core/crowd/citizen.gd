@@ -439,14 +439,6 @@ func give_body_back(now: float) -> NPCBase:
 	return given
 
 
-## Something more in it, whoever has it at the moment.
-func put_in_pocket(tokens: int) -> void:
-	if body != null:
-		body.put_in_pocket(tokens)
-	else:
-		pocket = maxi(pocket, 0) + tokens
-
-
 ## Not seen again: whatever they held is free.
 func vanish() -> void:
 	_hide()

@@ -36,8 +36,9 @@ const PLAYER_HAD_ENOUGH: float = 0.43
 ## A guard that was broken through is up again after so many seconds.
 const GUARD_BACK: float = 2.6
 const EARSHOT: float = 12.0
-## Somebody in the way: after so long without getting nearer one goes round them for a moment.
+## Somebody in the way: who has not got so far in so long goes round them for a moment.
 const STUCK: float = 0.45
+const GETS_AHEAD: float = 0.3
 const GOES_ROUND: float = 0.7
 
 var foe: CharacterBody3D
@@ -51,7 +52,7 @@ var _left: float = 0.0
 var _quiet: float = 0.0
 var _guard_in: float = 0.0
 var _is_countering: bool = false
-var _nearest: float = INF
+var _was_at: Vector3 = Vector3.INF
 var _stuck: float = 0.0
 var _round: float = 0.0
 var _side: float = 1.0
@@ -99,13 +100,19 @@ func step(delta: float) -> End:
 			if apart < REACH and is_level:
 				_beat = Beat.GUARD
 				_left = randf_range(BETWEEN_BLOWS.x, BETWEEN_BLOWS.y) * 0.5
+				## Somebody of the crowd walks on and knows of nothing. The player gets to see it come.
+				if is_robbery and foe is NPCBase:
+					_left = 0.0
+					_is_countering = true
 				_npc.set_move_intent(Vector3.ZERO, 0.0)
 			else:
 				var way := _way.steer_to(foe.global_position)
 				if way == Vector3.ZERO:
 					way = to.normalized()
-				way = _go_round(way, apart, delta)
-				_npc.set_move_intent(way, 1.0 if apart > RUNS_FROM else 0.75, true, apart > RUNS_FROM)
+				way = _go_round(way, delta)
+				## After money one runs. After somebody who has had enough and walks off, nobody does.
+				var runs := is_robbery and apart > RUNS_FROM
+				_npc.set_move_intent(way, 1.0 if apart > RUNS_FROM else 0.75, true, runs)
 		Beat.GUARD:
 			if apart > LANDS_WITHIN or not is_level:
 				_beat = Beat.CLOSING
@@ -116,7 +123,11 @@ func step(delta: float) -> End:
 				_npc.swing()
 			_npc.set_move_intent(Vector3.ZERO, 0.0)
 		Beat.DRAWS_BACK:
-			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			## Along with somebody who walks on. The player can step out of it.
+			if is_robbery and foe is NPCBase and apart > REACH * 0.7:
+				_npc.set_move_intent(to.normalized(), 0.75, true)
+			else:
+				_npc.set_move_intent(Vector3.ZERO, 0.0)
 			if _left <= 0.0:
 				_beat = Beat.RECOVERS
 				_left = RECOVERS
@@ -130,18 +141,16 @@ func step(delta: float) -> End:
 	return End.NOT_YET
 
 
-func _go_round(way: Vector3, apart: float, delta: float) -> Vector3:
+func _go_round(way: Vector3, delta: float) -> Vector3:
 	_round -= delta
-	if apart < _nearest - 0.1:
-		_nearest = apart
+	_stuck += delta
+	if _npc.global_position.distance_to(_was_at) > GETS_AHEAD:
+		_was_at = _npc.global_position
 		_stuck = 0.0
-	else:
-		_stuck += delta
-		if _stuck > STUCK and _round <= 0.0:
-			_round = GOES_ROUND
-			_side = -_side
-			_stuck = 0.0
-			_nearest = INF
+	elif _stuck > STUCK and _round <= 0.0:
+		_round = GOES_ROUND
+		_side = -_side
+		_stuck = 0.0
 	return way if _round <= 0.0 else (way * 0.35 + way.cross(Vector3.UP) * _side).normalized()
 
 

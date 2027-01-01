@@ -191,7 +191,7 @@ It is written down here so it does not get flattened by accident.
 
 | Stage | Built | Missing |
 |---|---|---|
-| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens out of pockets, fullest when a shift ends (`docs/architecture/money.md`) | Food one carries, another place to sleep |
+| NEED | `HealthComponent` with three bands; hunger and want of sleep that speak up at a threshold and lower the stamina (`docs/architecture/needs.md`); stalls to eat at, a bed that costs and heals; money, as credit on the eye and as tokens out of pockets in Doggerland (`docs/architecture/money.md`) | Food one carries, another place to sleep |
 | MOVE | Walk, run, jump, PEACE/COMBAT stance; hover; pneumatic tubes; metro, lifts, a bus and cars one walks into, sits in and drives, with other people in them; world streaming; day and night; a price for every ride | — |
 | OBSERVE | A crowd that lives by the clock, told apart by colour and posture (`docs/architecture/crowd.md`); `PerceptionComponent` on NPCs; `InteractComponent` — focus, object type and properties; HUD with status bar and key hints | Silhouette, clothing, whether they carry anything. See §8 |
 | DECIDE | — | Nothing to choose between while passers-by are indistinguishable |
