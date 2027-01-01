@@ -13,7 +13,12 @@
 extends Node
 class_name OnAir
 
+## Somebody has told of a deed that the city did not know of, or has told it better.
+signal told(deed: Incident)
+
 const GROUP: StringName = &"on_air"
+## For an eye that is shut, to whatever reads eyes.
+const FOR_THE_EYE: int = 100
 const PRICES: Dictionary[Incident.Kind, int] = {
 	Incident.Kind.THEFT: 10, Incident.Kind.ASSAULT: 20, Incident.Kind.SHOOTING: 50, Incident.Kind.KILLING: 100,
 }
@@ -72,6 +77,8 @@ func on_world_ready(context: WorldContext) -> void:
 	_news.follow(_player)
 	_news.write_card = _write_card
 	_records = context.get_system(IrisRecords) as IrisRecords
+	_records.refused.connect(_news.show_card.unbind(1))
+	_records.eyes_changed.connect(_news.show_card.unbind(1))
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 
 
@@ -114,6 +121,7 @@ func file(report: WitnessReport, deed: Incident) -> void:
 	notice.done_at = deed.timestamp
 	notice.place = deed.position
 	_notices.append(notice)
+	told.emit(deed)
 	if _notices.size() > MOST:
 		_notices.pop_front()
 	_look()
@@ -141,7 +149,7 @@ func has_room() -> bool:
 
 
 func is_quiet() -> bool:
-	return _notices.is_empty()
+	return _notices.is_empty() and not _records.is_shut(_player.get_actor_id())
 
 
 func get_notices() -> Array[AirNotice]:
@@ -187,6 +195,8 @@ func _look() -> void:
 	var dearest: AirNotice = null
 	for level in _on_player.size():
 		_on_player[level] = get_price_on(looks, level as WitnessReport.ObservationLevel, height) if not _notices.is_empty() else 0
+	if _records.is_shut(_player.get_actor_id()):
+		_on_player[WitnessReport.ObservationLevel.IRIS] += FOR_THE_EYE
 	var is_new := false
 	for notice in _notices:
 		if not _is_known(notice, height):
@@ -218,7 +228,7 @@ func _write_card(card: StandingCard) -> void:
 				standing = StandingCard.Standing.HIM
 				known = notice.get_known()
 				hours = notice.get_hours_left(now)
-	card.write(_records.get_holder(who), _records.get_credit(who), standing, known, hours)
+	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), standing, known, hours)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

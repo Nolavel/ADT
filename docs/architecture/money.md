@@ -56,6 +56,25 @@ doors, stand in line at a pay box, it reads the eye, says `+24` (`Fares.shift_pa
 **So Syd earns below.** Whoever has coupons is in Doggerland, and at a stall at night one sees who: they have just paid there. He is not the only one who looks.
 Between 19 and 5 o'clock a thug may lean among those who eat and go after somebody who walks off alone (`StallCrowd`, `NPC_REACTIONS.md` §4b). What he took is on him.
 
+## The eye is refused
+
+People remember a face, and that is on the air. Machines know a name and say nothing (`EyeLog`, `core/world/eye_log/`).
+
+- **Whatever reads an eye writes down where and when**, paid or not. When a witness has told of a deed (`OnAir.told`), the city looks whose eye was read within 120 m and three minutes after it.
+  Once is chance, **twice at two deeds is a name** (Stan, 2027-01-01: two, for now). It takes three hours of the city in the Manifold, seconds in the Glare; what is told of in Doggerland nobody looks into.
+  A coupon, a walk or a far door leaves nothing. A machine of the BRPD within 3 m of him while he does it knows at once, anywhere.
+- **Then that eye is shut** (`IrisRecords.shut()`), and nobody tells him. The first door says `EYE SHUT`, and his card says it from then on. Lifts, tubes, M3, halls, counters, cabs and the
+  `ExchangeMachine` are closed and what is on the eye is frozen. The bed is not: there one saves.
+- **M1, M2 and the bus let him pass for nothing and tell** (`IrisAccess.tells`, `IrisRecords.tip_off()`). Where he gets off the pair of the BRPD stands and looks at the platform (`Inspection`), and once he is through
+  the gates the place is reported (`Incident.Kind.SIGHTING`). The robot has to read his eye, from in front and within 3 m. With a coupon nobody knows he is there.
+- It does not wear off. Being brought in settles the face and not the name.
+
+## Another pair of eyes
+
+Forbidden everywhere. Only in Doggerland there are some, half engineer and half surgeon, who do it (Stan, 2027-01-01): behind the side door of a hover repair dock, where a small eye glows and nothing is
+written (`NewEyes`). 25 coupons, six hours, and he has another name and nothing on it. The old eye stays shut in the book. A face that is on the air stays there.
+The names one may get (`Fares.other_holders`) were made up by an agent.
+
 ## Contracts
 
 - **`HoldSpot`** (`core/components/hold_spot/`) is a place where F is held: a slot, a machine, a
@@ -83,6 +102,4 @@ Between 19 and 5 o'clock a thug may lean among those who eat and go after somebo
 ## Not decided
 
 What there is to take from somebody above Doggerland: their money is on the eye, and that stays where it is.
-Whether the city keeps where and when it read one.
-Whether credit is cut off for somebody it is looking for: shops turn him away from a price of 125 on (`OnAir`), gates and buses do not. The quick money that is paid for in
-dependence.
+The quick money that is paid for in dependence. Whose eyes they are that one buys.

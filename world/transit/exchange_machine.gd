@@ -46,9 +46,14 @@ func _ready() -> void:
 
 
 func _on_used(player: CharacterBody3D) -> void:
+	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	if records.refuses(player.get_actor_id()):
+		_sign.say("EYE SHUT", IrisAccess.BAD)
+		_sign.trigger_scan(player, IrisAccess.BAD)
+		return
 	if (player.get_node(^"InventoryComponent") as InventoryComponent).take(FareGates.COUPON) == null:
 		return
-	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	records.note_reading(player.get_actor_id(), global_position)
 	records.pay_in(player.get_actor_id(), IrisRecords.FARES.coupon_worth)
 	_sign.say("+%d   %d" % [IrisRecords.FARES.coupon_worth, records.get_credit(player.get_actor_id())], IrisAccess.GOOD)
 	_sign.trigger_scan(player, IrisAccess.GOOD)

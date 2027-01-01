@@ -153,6 +153,7 @@ func _serve_player() -> void:
 			dodged.emit()
 		_has_paid = false
 	elif was.z <= 0.0 and at.z > 0.0:
+		IncidentRegistry.say_he_got_off(_player)
 		_has_paid = false
 		has_ticket = false
 
@@ -289,6 +290,7 @@ func _add_lane(kind: Kind, x: float, walls: StaticBody3D) -> Lane:
 	var facing := Basis(Vector3.UP, PI if kind == Kind.OUT else 0.0)
 	lane.reader = IrisAccess.new()
 	lane.reader.price = _price
+	lane.reader.tells = kind == Kind.EYE and _takes_coupons
 	lane.reader.idle_text = ["EYE   %d" % _price, "COUPON", "OUT"][kind]
 	lane.reader.idle_color = [IrisAccess.EYE, IrisAccess.BRASS, Color("d6dee2")][kind]
 	if kind == Kind.EYE:

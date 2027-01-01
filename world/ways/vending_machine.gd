@@ -211,6 +211,8 @@ func purchase(player: CharacterBody3D, item: ItemResource, consume_now: bool) ->
 	var ans: IrisRecords.Answer = _reader.read(player)
 	if ans == IrisRecords.Answer.NO_CREDIT:
 		return {"ok": false, "reason": "NEED %d TOKENS" % price}
+	if ans == IrisRecords.Answer.SHUT:
+		return {"ok": false, "reason": "YOUR EYE IS SHUT"}
 	if ans == IrisRecords.Answer.OWES:
 		var rec := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 		var owed: int = rec.get_owed(player.get_actor_id()) if rec != null else 0

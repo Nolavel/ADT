@@ -185,6 +185,16 @@ func report(
 	incident_reported.emit(incident)
 
 
+## The eye of whoever plays is shut, and a gate let him on all the same (IrisRecords.tip_off()). Where he gets off
+## they are told.
+static func say_he_got_off(player: CharacterBody3D) -> void:
+	var records := player.get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	if records.take_tip(player.get_actor_id()) == Vector3.INF:
+		return
+	var registry := player.get_tree().get_first_node_in_group(GROUP_INCIDENT_REGISTRY) as IncidentRegistry
+	registry.report(&"", Incident.Kind.SIGHTING, player.global_position, Incident.Source.WITNESS_REPORT)
+
+
 ## True if perpetrator_id has an incident on record within the last
 ## within_hours GAME hours (see the file header on the unit). Read-only
 ## query — does not prune; report() keeps the list bounded on its own

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "../../assets/textures/signs"); FONT = os.path.join(HERE, "../../assets/fonts/BlackRock/BlackRock-Regular.ttf")
 WORDS = ["NIGHT SHIFT", "HANDS WANTED", "WELDERS", "DOUBLE SHIFT", "BEDS BY THE HOUR", "SLEEP", "HOT BATHS", "HEAT",
          "BROTH", "NOODLES", "FRIED FISH", "TEA", "LOANS", "TOKENS", "PAWN", "PAY LATER",
-         "CLEAN AIR", "LUNGS", "TEETH", "NEW EYES", "REPAIRS", "BATTERIES", "BOLTS", "PIPES",
+         "CLEAN AIR", "LUNGS", "TEETH", "NEW HANDS", "REPAIRS", "BATTERIES", "BOLTS", "PIPES",
          "RADIO", "LAUNDRY", "BARBER", "BOOTS", "LIVE ABOVE", "WHITE WALLS", "GO UP", "TOMORROW"]
 BOARDS = ["WORK", "BED", "BOWL", "EYE", "AIR", "ABOVE", "LOAN", "SHIFT", "HEAT", "UP", "FISH", "PLAIN"]
 

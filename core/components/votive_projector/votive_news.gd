@@ -66,7 +66,7 @@ func _ready() -> void:
 	_card.top_level = true
 	_card.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_card)
-	InputSystems.status_pressed.connect(func() -> void: _card_waits = true)
+	InputSystems.status_pressed.connect(show_card)
 	set_process(false)
 
 
@@ -86,12 +86,17 @@ func tell(is_on_air: bool, is_new: bool, can_be_known: bool) -> void:
 		_get_votive().set_on_air(can_be_known)
 		if not can_be_known:
 			SoundSystems.play(&"off_air")
-	if (_waits or _card_waits) and not InputSystems.has_ui_overlay() and not BroughtIn.is_going_on() and not _player.is_dead():
+	if (_waits or _card_waits) and not InputSystems.has_ui_overlay() and not Blackout.is_going_on() and not _player.is_dead():
 		if _waits:
 			SoundSystems.play(&"on_air")
 		_waits = false
 		_card_waits = false
 		_unfold()
+
+
+## As soon as he can see it.
+func show_card() -> void:
+	_card_waits = true
 
 
 func is_unfolded() -> bool:
