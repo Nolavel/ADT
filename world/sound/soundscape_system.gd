@@ -46,6 +46,7 @@ const TOP_SPEED: Dictionary[StringName, float] = {
 var _player: CharacterBody3D
 var _clock: GameClockSystem
 var _crowd: CrowdSystem
+var _weather: WeatherSystem = null
 var _listener := AudioListener3D.new()
 var _surroundings := Surroundings.new()
 var _beds := CityBeds.new()
@@ -100,6 +101,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
+	_weather = context.get_system(WeatherSystem) as WeatherSystem
 	_ear = _player.global_position + Vector3.UP * EAR_HEIGHT
 	_listener.make_current()
 
@@ -129,7 +131,8 @@ func _process(delta: float) -> void:
 			if voice.def != null:
 				voice.move(delta, _ear, _ear_velocity)
 	_surroundings.update(delta, SoundSystems.cabin != null)
-	_beds.update(delta, _ear, _surroundings.get_openness(), _surroundings.get_depth(), fposmod(_clock.total_game_hours, 24.0))
+	var wind_scale: float = _weather.get_wind_audio_scale(_ear) if _weather != null else 1.0
+	_beds.update(delta, _ear, _surroundings.get_openness(), _surroundings.get_depth(), fposmod(_clock.total_game_hours, 24.0), wind_scale)
 	_shut_the_city_out(delta)
 
 

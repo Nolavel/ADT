@@ -48,7 +48,8 @@ func step(now: float) -> void:
 		_gone.clear()
 		return
 	var from := crowd.player.global_position
-	for citizen in crowd.get_people():
+	## As near as that everybody has a body, or gets one within a moment.
+	for citizen in crowd.get_embodied():
 		if not _minds_him(citizen, from, now):
 			_dawns.erase(citizen)
 			continue

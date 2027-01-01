@@ -472,8 +472,8 @@ func get_bodies_out() -> Array[NPCBase]:
 	return out
 
 
-func get_people() -> Array[Citizen]:
-	return _people
+func get_embodied() -> Array[Citizen]:
+	return _embodied
 
 
 func get_now() -> float:
