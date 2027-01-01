@@ -339,6 +339,13 @@ from Dry Dock, Open Bay and Maruyama South. Blackrock remains the playable car.
 
 > *Водитель опирается на поручень. Кисти и пальцы проверяются наравне с остальной
 > моделью. Жёсткий рюкзак упирается в кресло. Перед посадкой его нужно снять.*
+## 2026-12-30 - First measurement on the low-end target (`docs/low-end-startup-cost`)
+
+Measured on an i3-7020U (2c/4t, 2.3 GHz) + Intel HD 620 under Godot 4.8: ~1 min to a playable world, ~3 FPS in game; CPU-bound.
+Disabling runtime LOD generation (`Copies.get_coarser()`) saves only ~10–12 s, so LODs are not the main cost. No code changed. Numbers,
+the method and the false hypothesis are in `docs/postmortems/low_end_startup_cost.md`; linked from `CLAUDE.md` (Renderer) and `docs/NOW.md`.
+
+> *Первый замер на слабом железе: запуск около минуты, в игре около 3 FPS, упираемся в процессор. LOD — лишь ~10 с, не главная причина.*
 
 ## 2026-12-30 - The game closes when it is told to (`clean-exit`)
 
