@@ -381,7 +381,11 @@ decks; this is everybody else, some five thousand hovers at the busiest hour.
   its contact plane in the first physics tick. They share the imported geometry and keep
   independent controls. No fare, taxi dispatcher or saved car position. The F6 test scene
   walks the pilot to the same Belt 14 instance and isolates the save slots.
-  Hold F at the raised left door. The yoke follows steering and climb. A stopped vehicle
+  Hold F at the raised left door. On the right, F opens the luggage well after the back
+  folds. An empty coupe with shut doors settles on the same four contact patches. The
+  boarding stroke follows the more open door so a reversal cannot drop a moving tread.
+  With a pilot, the body stays at the flight-ready height through pan retraction and landing.
+  The yoke follows steering and climb. A stopped vehicle
   checks the space beneath the belly and probes the four corners of each rubber
   pad before lowering a single rigid pan. The drive waits until the pan has folded.
   Three floor and capsule checks protect the path from the step to the exit.

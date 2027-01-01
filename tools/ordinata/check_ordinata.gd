@@ -66,7 +66,7 @@ func _run() -> void:
 		quit(1 if _failed else 0)
 		return
 	var spawn := _car.to_local(_player.global_position)
-	_check(absf(spawn.y + 0.30) < 0.03 and spawn.length() < 4.0, "Player missed the pad")
+	_check(absf(spawn.y + 0.16) < 0.03 and spawn.length() < 4.0, "Player missed the pad")
 	_check(_car.get_node("Model").find_children("Leaf*", "", false, false).size() == 2,
 			"Expected exactly two leaves")
 	for panel in ["Coach", "LeafL", "LeafR"]:
@@ -85,7 +85,7 @@ func _run() -> void:
 		_check((duct.basis * axis).is_equal_approx(Vector3.UP), "Duct not level " + end)
 	var pan := _car.get_node("Model/Keel") as MeshInstance3D
 	var feet := pan.transform * pan.get_aabb()
-	_check(absf(feet.position.y + 0.30) < 0.001 and _car.supported(), "Feet above or below deck")
+	_check(absf(feet.position.y + 0.16) < 0.001 and _car.supported(), "Feet above or below deck")
 	# Resolve scripts after the autoloads exist in --script mode.
 	var save := get_first_node_in_group(&"save_system")
 	var probe: Script = load("res://tools/ordinata/ordinata_preview.gd")
@@ -116,11 +116,14 @@ func _check_city() -> void:
 	_check(current_scene.get_node("StreamContainer/HoverTest").get_script() == load(
 			"res://world/ways/hover_car.gd"), "Lost starter taxi")
 	for car: Node3D in cars:
-		var pad := car.global_transform
+		var pad := car.global_transform.translated_local(Vector3.UP * 0.14)
 		var label := str(car.name) + " "
 		if car.name == &"OrdinataCaldera":
 			_check(start.distance_to(pad.origin) < 40.0, "Starter too far from lane")
-		_player.teleport_to(car.to_global(Vector3(-2.08, -0.20, 0.06)))
+		await _check_well(car, label)
+		if _failed:
+			return
+		_player.teleport_to(car.to_global(Vector3(-2.08, -0.06, 0.06)))
 		await _wait(ceili(1.55 * hz))
 		_check(car.supported() and car.driver_seat.accessible, label + "no footing or door")
 		_check(car._wash == null and car.driver_seat.caption == "ORDINATA",
@@ -167,21 +170,81 @@ func _check_city() -> void:
 		print("[Ordinata] PASS ", label, pad.origin, " board, lift, park and leave")
 
 
+## Reach the actual right ledge at every berth. Run against the shipped UI,
+## then round-trip the same primitive records as SaveSystem without touching a slot.
+func _check_well(car: Node3D, label: String) -> void:
+	var hz := Engine.physics_ticks_per_second
+	var well := car.get_node("Luggage")
+	var pack := _player.get_node("InventoryComponent")
+	var sheet := root.find_child("InventorySheet", true, false)
+	var traffic := current_scene.get_node("AirTraffic")
+	var bag := car.get_node("Model/Holdall") as MeshInstance3D
+	var item := load("res://data/items/kelp_crumb.tres")
+	var old_count: int = pack.get_count(item.id)
+	var ground := car.global_position.y - 0.16
+	_player.teleport_to(car.to_global(Vector3(1.96, -0.05, 0.15)))
+	await _wait(ceili(1.5 * hz))
+	print("[Ordinata] ", label, "right ", car.to_local(_player.global_position),
+			" ready ", well.accessible, " claimed ", well._claimed)
+	_check(well.accessible and well._claimed and not bag.visible and _player.is_on_floor(),
+			label + "missed right door")
+	_check(absf(car.global_position.y - ground - 0.30) < 0.003, label + "boarding lift")
+	_check(car.get_node("Model/FoldR").rotation_degrees.x < -40.0, label + "seat back")
+	if _failed:
+		return
+	pack.try_add(item)
+	well.on_interact_claimed()
+	well.on_interact_held(0.4)
+	_check(sheet.is_open() and sheet._cargo == well, label + "no luggage sheet")
+	if _failed:
+		return
+	for i in sheet._entries.size():
+		if sheet._entries[i].item_id == item.id:
+			sheet._trigger_primary(i)
+			break
+	_check(bag.visible and well.get_count(item.id) == 1 and pack.get_count(item.id) == old_count,
+			label + "stow failed")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(traffic.get_save_data()))
+	traffic.load_missing_save_data()
+	_check(not bag.visible and well.get_count(item.id) == 0, label + "old save retained luggage")
+	traffic.load_save_data(data)
+	for other in traffic.luggage():
+		_check(other.get_count(item.id) == (1 if other == well else 0), label + "crossed holds")
+	sheet._switch_side()
+	var limit: float = pack.max_carry_weight
+	pack.max_carry_weight = 0.0
+	sheet._trigger_primary(0)
+	_check(well.get_count(item.id) == 1, label + "lost item on overweight")
+	pack.max_carry_weight = limit
+	sheet._trigger_primary(0)
+	_check(not bag.visible and well.get_count(item.id) == 0
+			and pack.get_count(item.id) == old_count + 1, label + "retrieve failed")
+	sheet.close_overlay()
+	pack.take(item.id)
+	_player.teleport_to(car.to_global(Vector3(-1.35, -0.18, -3.34)))
+	await _wait(ceili(hz * 1.5))
+	_check(not well.accessible and not well.transfer(pack, item, false)
+			and absf(car.global_position.y - ground - 0.16) < 0.003, label + "did not settle")
+
+
 func _check_door(side: int) -> void:
 	var letter := "L" if side < 0 else "R"
 	var leaf := _car.get_node("Model/Leaf" + letter) as Node3D
 	var other := _car.get_node("Model/Leaf" + ("R" if side < 0 else "L")) as Node3D
-	var step := _car.get_node("Model/Step" + letter) as Node3D
+	var step := _car.get_node("Model/Step" + letter) as MeshInstance3D
 	var rest := step.transform
 	var arms := _car.get_node("Model").find_children("Link" + letter + "*", "MeshInstance3D", false, false)
 	_check(arms.size() == 4, "Missing tread arms " + letter)
 	var start := _player.global_position
 	_player.teleport_to(_car.to_global(Vector3(side * 2.25, -0.2, 0.0)))
+	var deck := _car.global_position.y - 0.16
 	var half := roundi(0.58 * Engine.physics_ticks_per_second)
 	await _wait(half)
 	_check(absf(leaf.rotation_degrees.z * side - 51.0) < 9.0, "Door mid-travel " + letter)
 	_check(step.position.x * side < 0.88, "Tread swung out before the door " + letter)
-	await _wait(half + 10)
+	for tick in half + 10:
+		await physics_frame
+		_check_tread(step, deck)
 	_check(absf(_car.to_local(_player.global_position).y + 0.3) < 0.03, "No floor at " + letter)
 	_check(absf(leaf.rotation_degrees.z * side - 102.0) < 0.1, "Door lift " + letter)
 	_check(is_zero_approx(other.rotation.z), "Both doors opened")
@@ -190,11 +253,21 @@ func _check_door(side: int) -> void:
 	for arm: Node3D in arms:
 		_check(absf(arm.rotation_degrees.z * side - 161.55) < 0.1, "Tread arm " + arm.name)
 	_player.teleport_to(start)
-	await _wait(2 * half + 10)
+	for tick in 2 * half + 10:
+		await physics_frame
+		_check_tread(step, deck)
 	for arm: Node3D in arms:
 		_check(is_zero_approx(arm.rotation.z), "Arm did not stow " + arm.name)
 	_check(is_zero_approx(leaf.rotation.z) and step.transform.is_equal_approx(rest),
 			"Failed to stow " + letter)
+
+
+func _check_tread(step: MeshInstance3D, deck: float) -> void:
+	var bottom := (step.global_transform * step.get_aabb()).position.y
+	_check(bottom - deck > 0.052, "Tread lost ground clearance")
+	var pan := _car.get_node("Model/Keel") as MeshInstance3D
+	var rubber := (pan.global_transform * pan.get_aabb()).position.y
+	_check(absf(rubber - deck) < 0.001, "Pads moved with the body")
 
 
 func _fixture(at: Vector3, size: Vector3, layer: int) -> StaticBody3D:
@@ -213,17 +286,18 @@ func _fixture(at: Vector3, size: Vector3, layer: int) -> StaticBody3D:
 func _check_landing_and_exit() -> void:
 	var pad := _car.global_transform
 	_car.global_position.y += 10.0
-	var ledge := _fixture(Vector3(0, -0.35, -0.8), Vector3(2, 0.1, 2.2), CollisionLayers.FLOOR)
+	var ledge := _fixture(Vector3(0, -0.21, -0.8), Vector3(2, 0.1, 2.2), CollisionLayers.FLOOR)
 	await _wait(4)
 	_check(not _car.supported(), "A deck under the front of the pan alone allowed parking")
 	ledge.queue_free()
 	_car.global_transform = pad
-	var stop := _fixture(Vector3(0, -0.24, 0), Vector3(0.10, 0.12, 0.12), CollisionLayers.WALL)
+	var stop := _fixture(Vector3(0, -0.10, 0), Vector3(0.10, 0.12, 0.12), CollisionLayers.WALL)
 	await _wait(3)
 	_check(not _car.supported(), "A block between the pads did not inhibit the pan")
 	stop.queue_free()
 	await _wait(3)
 	_check(_car.supported(), "Empty bay stayed blocked")
+	pad = pad.translated_local(Vector3.UP * 0.14)
 	var seat := _car.get_node("DriverSeat")
 	var component := _player.get_node("SeatComponent")
 	var sitting := _player.get_node("Sitting")

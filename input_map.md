@@ -199,6 +199,9 @@ exclusive, so the bindings do not conflict at runtime.
 Go uphill to the left of the pump. Past the 01 CALDERA bridge look right by the shutters.
 Look for ORDINATA at the open left door and hold F. Leaving needs a full
 stop on all four feet and a clear walk off the driver's step.
+At the open right door hold F for LUGGAGE. R / RMB (pad X or Y) switches between the pack
+and the well. A / D moves focus across items and pages. LMB / Enter (pad A) moves one item.
+Esc or I closes it. Use and drop are disabled during the exchange.
 
 Only the seated **Ordinata** pilot has the following controls. Use them once both doors seal.
 

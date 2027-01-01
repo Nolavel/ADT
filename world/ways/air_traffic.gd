@@ -82,6 +82,36 @@ var _board_wait: float = 0.0
 var _clock: GameClockSystem
 ## Cars nobody drives at this hour, with the lane they belong to.
 var _garage: Array[Flyer] = []
+var _wells: Dictionary[String, OrdinataCargo] = {}
+var _absent: Dictionary = {}
+
+
+## Stable berth keys follow the cars on the map. Never persist an in-flight pose.
+func luggage() -> Array[OrdinataCargo]:
+	return _wells.values()
+
+
+func get_save_key() -> StringName:
+	return &"ordinata_luggage"
+
+
+func get_save_data() -> Dictionary:
+	var saved := _absent.duplicate(true)
+	for key in _wells:
+		saved[key] = _wells[key].get_save_data()
+	return saved
+
+
+func load_save_data(data: Dictionary) -> void:
+	# Preserve a temporarily unavailable berth without giving its contents to a neighbour.
+	_absent = data.duplicate(true)
+	for key in _wells:
+		_wells[key].load_save_data(data.get(key, {}))
+		_absent.erase(key)
+
+
+func load_missing_save_data() -> void:
+	load_save_data({})
 
 
 func _ready() -> void:
@@ -360,7 +390,7 @@ func _park_cars(context: WorldContext) -> void:
 			along += 9.0
 	# Keep the stock parking seed, colours and vehicle names intact.
 	var berths := preload("res://world/ways/ordinata/ordinata_berths.gd")
-	berths.park(self, context, vacant)
+	_wells = berths.park(self, context, vacant)
 
 
 ## Neither where a bus comes down nor where somebody eats.

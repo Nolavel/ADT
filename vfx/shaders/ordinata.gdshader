@@ -57,6 +57,11 @@ void fragment() {
 			tint *= 1.0 + 0.22 * thread + 0.44 * tooth;
 			ROUGHNESS = 0.87 + 0.085 * thread;
 			SPECULAR = 0.09;
+		} else if (code == 85.0) {
+			// Olive waxed canvas, with warmer wear on the folds and dark webbing.
+			tint = mix(vec3(0.052, 0.068, 0.042), vec3(0.138, 0.126, 0.074), wear);
+			tint *= 0.94 + 0.46 * tooth;
+			ROUGHNESS = 0.82 - 0.18 * wear;
 		} else if (code == 70.0 || code == 80.0) {
 			// Saddle hide on the grips, dark vinyl bolsters, polished high spots.
 			bool grip = code == 70.0;

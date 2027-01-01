@@ -163,6 +163,9 @@ func load_from_slot(slot: int = 0) -> bool:
 		var key := String(system.call(&"get_save_key"))
 		if systems_payload.has(key):
 			system.call(&"load_save_data", systems_payload[key])
+		elif system.has_method(&"load_missing_save_data"):
+			# Opt-in only: a live slot change may predate this system entirely.
+			system.call(&"load_missing_save_data")
 	return true
 
 

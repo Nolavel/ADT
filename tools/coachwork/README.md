@@ -182,13 +182,18 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-27 in Godot
+## pipilazio ordinata PO-29 in Godot
 
 **F5** starts the city. Climb the feeder lane from spawn, staying left of the pump.
 Look right past the 01 CALDERA bridge by the shutters. Walk around the nose to
 the door on the wall side. The nearest coupe is about 36 m from spawn.
 Blackrock is still on the lane. All five coupes use `world/ways/ordinata/ordinata.tscn`.
-They stay where you park them during play and reset with the world.
+They stay where you park them during play and reset with the world. The contents of
+each luggage well follow its original berth across saves. At the open right door
+hold F for luggage. R or RMB switches sides. A/D changes selection and crosses
+pages. Click or press Enter to move one unit. Esc closes the sheet. Only loose
+stacks move, subject to the receiving inventory's weight limit. The folded
+passenger back clears the right side of the well. No passenger boarding.
 
 | Berth | World X, Y, Z at the floor (m) |
 |---|---|
@@ -230,7 +235,10 @@ Y holds the two-diaphragm horn. The city mixes it at the nose of the vehicle.
 
 The preview inherits the city and disables all slot reads and writes.
 AirTraffic uses vacant pads after the regular parking pass. Deck markers can
-include hover clearance. A floor ray places the origin 300 mm above the deck.
+include hover clearance. A floor ray establishes boarding height, 300 mm above
+the deck. Unoccupied, with both doors closed, the origin sits at 160 mm.
+The pan stays on the floor. Either door raises the hull over its first 56%
+of travel, ahead of the tread's low point. A pilot holds the upper position.
 One guarded pan retracts 304 mm in 0.54 s. Its linked blades
 keep their length. One pin slides along each slot. The lid and four overlapping
 shields nest up against the belly. The four 240 × 468 mm rubber patches on the pan
@@ -274,6 +282,8 @@ OUT="$PWD/../PO27" godot --windowed --fixed-fps 30 --disable-render-loop -s res:
 Require `[Ordinata] PASS` and check the log for errors. The script checks the floor
 at spawn and on each side, one open leaf at a time, travel and stowage, three
 glass surfaces, level ducts, pan contacts, impeller pivots and the save replacement.
+The city run checks both sides of each car, loaded and empty wells, weight refusal,
+a JSON round trip, old-save reset, and isolation across berths.
 The first command also tests a short ledge, a blocked bay, pilot boarding, mid-stroke
 pins and shields, cancelled lift, takeoff, landing, a blocked step, exit timing and
 the nozzle axes in acceleration, braking and both turns. It also checks lighting
@@ -300,7 +310,7 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 108,684 triangles in 37 pieces before engine LODs. The two live
+The export has 111,816 triangles in 39 pieces before engine LODs. The two live
 instrument faces are separate runtime quads. The export groups fixed parts,
 keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.

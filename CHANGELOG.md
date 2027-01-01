@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Ordinata PO-29, low stance and luggage (Codex)
+The empty coupe settles 140 mm on shorter side guards. Both treads keep their boarding height.
+AirTraffic saves loose cargo by berth. Hold F at the right door to use the folding seat and inventory rail.
+*Купе приседает на парковке. Справа открывается доступ к багажнику, у каждой машины свои вещи.*
+
 ## 2027-01-01 — A day is two hours long
 
 It was 48 minutes, the pace of games where the time of day is scenery. An hour of the city is five minutes now (`GameClockSystem.REAL_MINUTES_PER_GAME_DAY`), as in The Long Dark. What he feels while he is out keeps its minutes and so
