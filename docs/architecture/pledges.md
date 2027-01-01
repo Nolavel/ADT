@@ -13,7 +13,7 @@
 | `SLEEP` | 30 | 45 | A night and a rest are worth half |
 | `TASTE` | 20 | 30 | A meal is worth half |
 
-- Prices, the factor 1.5 and the 72 hours of the city are in `Fares`. Saved with the player.
+- Prices, the factor 1.5 and the 48 hours of the city are in `Fares`. Saved with the player.
 - His card on the Votive says what is gone and for how many hours it can be had back.
 - **The colours are in the eye.** With other eyes (`NewEyes`) he sees them again, and nobody can ask him for what he owes on the old ones.
 
@@ -24,7 +24,7 @@ about blood nor whose face that is, but they read the eye, and a shut one they r
 
 ## When it is sold (`PledgeBuyer`)
 
-After the 72 hours nobody sells it back. Somebody in the Glare has it: while he is up there one of those round him wears a thin pink ring over the head. Whoever lies on the floor can be searched, and so he gets it
+After the 48 hours nobody sells it back. Somebody in the Glare has it: while he is up there one of those round him wears a thin pink ring over the head. Whoever lies on the floor can be searched, and so he gets it
 back. That is a robbery like any other, in the place where a robbery is known in seconds. Bodies are lent, so if that one is gone it is somebody else; one at a time, in the order they were pawned.
 
 ## Not built

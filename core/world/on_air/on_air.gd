@@ -25,7 +25,7 @@ const PRICES: Dictionary[Incident.Kind, int] = {
 const FOR_THE_POLICE: int = 2
 const IN_THE_GLARE: int = 2
 ## Hours of the city until a notice is there, by stratum: the slower of the two counts.
-const TAKES: Array[float] = [4.0, 1.2, 0.05]
+const TAKES: Array[float] = [1.6, 0.5, 0.02]
 ## One in so many reports out of Doggerland never arrives.
 const LOST_BELOW: float = 0.4
 ## From that price on no shop reads the eye of somebody who looks like that.

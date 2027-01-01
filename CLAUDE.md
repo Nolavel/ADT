@@ -190,6 +190,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/people.md` | What a body is, wears and moves by: frames, looks, dyes, manners, `PersonRig`, `tools/people_kit/` |
 | `docs/architecture/transit.md` | `Carriage`, seats and sitting, `StepClimber`, the metro and its lifts |
 | `docs/architecture/money.md` | Tokens on the eye, coupons in the pocket, what reads, remembers and refuses |
+| `docs/architecture/time.md` | How long a day is, why, and everything that is counted in its hours |
 | `docs/architecture/needs.md` | Hunger and sleep, stalls, what a night does |
 | `docs/architecture/wounds.md` | Blood on the clothes, wounds, who minds them, what mends them |
 | `docs/architecture/pledges.md` | What of himself he can pawn, and how he gets it back |

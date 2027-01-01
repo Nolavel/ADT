@@ -3,7 +3,7 @@
 #
 # He has no things worth money, so what the Manifold takes is a part of him: his run, his blow, the
 # colours, his sleep, the taste of food. Paid at once, and it costs half as much again to get it back
-# (docs/core_loop.md §3: fast and safe money is paid for in dependence). After three days it
+# (docs/core_loop.md §3: fast and safe money is paid for in dependence). After two days it
 # has been sold, and somebody in the Glare has it. Nobody sells that back: it is taken (PledgeBuyer).
 # =============================================================================
 extends Node

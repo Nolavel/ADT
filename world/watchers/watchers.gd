@@ -21,7 +21,7 @@ const ONE_IN: int = 4
 ## Seconds until somebody comes for one that says nothing, by stratum. Below zero: never.
 const MISSED_AFTER: Array[float] = [-1.0, 40.0, 14.0]
 ## Hours of the city until it has been seen to.
-const MENDED_AFTER: float = 12.0
+const MENDED_AFTER: float = 5.0
 ## Of one deed no more than that many pictures are taken.
 const PICTURES: int = 2
 const BEAMS: int = 2

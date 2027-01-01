@@ -33,8 +33,8 @@
 # saved and restored (see its own get_save_data()), so pruning against it
 # stays correct across a reload. This does mean max_incident_age and
 # has_recent_incident_by()'s within_hours are in GAME hours now, not real
-# seconds — at the default REAL_MINUTES_PER_GAME_DAY (48) and time_scale
-# 1.0, 1 game hour = 120 real seconds. max_incident_age's own doc comment
+# seconds — at the default REAL_MINUTES_PER_GAME_DAY (120) and time_scale
+# 1.0, 1 game hour = 300 real seconds. max_incident_age's own doc comment
 # below has the current reasoning for its value; see the "pruning-on-load"
 # paragraph further down for why an earlier value here (0.25, converted
 # from a real-seconds figure that was never this field's to convert from)
@@ -100,7 +100,7 @@ signal incidents_restored()
 ## is not read here). This is a retention window: a fact must outlive a
 ## normal play session and an ordinary walk to the next district to be worth
 ## recording at all, or nothing durable is actually being kept. 24.0 (one
-## full in-game day, itself 48 real minutes at the default
+## full in-game day, itself two real hours at the default
 ## REAL_MINUTES_PER_GAME_DAY and time_scale 1.0) was chosen as a value long
 ## enough that no ordinary session or errand expires a record by accident,
 ## short enough that this still reads as an aging log and not the

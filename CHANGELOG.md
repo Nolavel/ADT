@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — A day is two hours long
+
+It was 48 minutes, the pace of games where the time of day is scenery. An hour of the city is five minutes now (`GameClockSystem.REAL_MINUTES_PER_GAME_DAY`), as in The Long Dark. What he feels while he is out keeps its minutes and so
+got other hours: hunger, cold, bleeding, what the city makes of a reading, how long people remember. What is called a day stays a day: sleep, the lenders, a face on the air. The game begins at 17:00.
+Why, and the table to go through before anybody changes it again: `docs/architecture/time.md`.
+
+*Сутки теперь два часа, а не 48 минут. Час города – пять минут. Есть хочется каждые пять часов, спать – к одиннадцати вечера, как у людей. Сколько минут до голода, холода и погони – почти как раньше.*
+
 ## 2027-01-01 — In debt, and his own Votive belongs to them
 
 `LOANS` and `PAY LATER` in the Manifold have a smile on the wall now and nobody behind it (`LoanCounter`): 60 tokens without a pledge, or a bowl, heat and new skin at once. Half as much again goes back, and until then half of whatever
