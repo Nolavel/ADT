@@ -12,6 +12,19 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Ordinata PO-26 pilot controls and exhaust
+
+The F6 coupe captures horizontal speed through turns, with a lock on the HUD and
+a setpoint on the service tube. Its four moving ducts now emit short jets and
+trails. The on-board selector, beam, brake ribbon, hazards, linked wiper and
+spatial two-tone horn follow the pilot. Added seat-specific hints, original
+sound synthesis and regression checks. Blackrock remains the F5 vehicle.
+
+*В купе на F6 добавлены круиз на Shift, индикатор HOLD и повторитель в кабине.
+Свет переключается на J, аварийка на N, дворник на U, гудок на Y.
+Стоп-сигнал реагирует и на замедление после обгона.
+Струи следуют за четырьмя двигателями. На F5 остался Blackrock.*
+
 ## 2027-01-01 — No honest money
 
 Stan: he is not in the city legally and is good for one thing, hurting people. The work under green signs, added the day before, is gone again (`Job`, `Shift`), and so are the

@@ -227,6 +227,11 @@ one is how this file drifted four times.
   as one piece. Check its swept volume and all four contact pads on a level deck.
   The ducts follow acceleration and turn rate in the banked hull frame. Level them
   when parked. Check the driver's path before exit.
+  Only the sealed pilot seat accepts equipment commands. Keep the cruise setpoint
+  horizontal through bank and climb. Brake, collision and touchdown must disarm it.
+  Attach jet roots to all four moving outlets. Running lights, brake and hazards
+  share the lenses but the centre stop strip remains independent. Keep preview
+  hints off Blackrock and use the city sound bank for the horn.
   Keep duct rings circular at export and check clearance through the tilt range.
   The dressed driver take and iris sequence stay in Blender. The capture script keeps
   the player's camera and UI for the first view and uses a separate camera for cuts.

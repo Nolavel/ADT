@@ -24,5 +24,7 @@ class_name SoundDef
 ## No more of it at a time, and no sooner after the last one, seconds.
 @export var most: int = 4
 @export var gap: float = 0.0
+## Attack and release in seconds for a sustained sound. Contacts need faster edges than ambience.
+@export var envelope: Vector2 = Vector2(0.35, 0.45)
 ## Something one can be inside of. There one hears that from inside, and not this.
 @export var is_vehicle: bool = false

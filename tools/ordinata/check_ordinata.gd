@@ -169,6 +169,7 @@ func _check_landing_and_exit() -> void:
 	var yoke := _car.get_node("Model/Yoke") as Node3D
 	_check(is_zero_approx(leaf.rotation.z) and absf(yoke.position.z + 0.268) < 0.001,
 			"Door not shut or yoke out of reach")
+	await _check_switches()
 	# Step the normal drive demand on a fixed frame so this also works headless.
 	_car.set_physics_process(false)
 	for tick in 16:
@@ -188,6 +189,7 @@ func _check_landing_and_exit() -> void:
 			absf(pan.position.y - 0.304) < 0.001 and absf(shield.position.y - 0.2432) < 0.001,
 			"Flight allowed dismount or gear failed to retract")
 	_check(not _car.get_node("DeckContact").visible, "Deck contact followed the car into flight")
+	await _check_governor()
 	_car.set_physics_process(false)
 	for tick in 120:
 		_car._advance(Vector3.DOWN, 1.0 / 60.0)
@@ -214,6 +216,82 @@ func _check_landing_and_exit() -> void:
 	if not _failed:
 		print("[Ordinata] PASS edge, blocked pan, cancelled lift, pilot, landing, blocked step and exit")
 	_check_vectoring()
+
+
+## Exercise the same one-tick edges as the pilot. Keep physical input in InputSystems.
+func _tap(action: StringName) -> void:
+	root.get_node("InputSystems")._latch_edge(action)
+	await _wait(4)
+
+
+func _check_switches() -> void:
+	var kit: RefCounted = _car.equipment
+	var hz := Engine.physics_ticks_per_second
+	_check(kit.sky != null and _car.get_pilot_hints().entries.size() == 5, "Missing clock or hints")
+	await _tap(&"sprint")
+	_check(_car.cruise_speed == 0.0, "Cruise engaged on the pad")
+	var roof := _fixture(Vector3.UP * 4.0, Vector3(4, 0.2, 6), CollisionLayers.FLOOR)
+	await _wait(ceili(0.42 * hz))
+	_check(kit.beam.visible and kit.lamps == 0, "No automatic light below a deck")
+	roof.queue_free()
+	await _tap(&"hover_lamps")
+	var dipped: float = kit.beam.spot_range
+	_check(kit.lamps == 1 and kit.beam.visible, "No low beam")
+	await _tap(&"hover_lamps")
+	_check(kit.lamps == 2 and kit.beam.spot_range > dipped, "No long throw")
+	await _tap(&"hover_lamps")
+	_check(kit.lamps == 3 and not kit.beam.visible, "Manual blackout ignored")
+	await _tap(&"hover_hazards")
+	_check(kit.flashing, "Dark hazard switch")
+	await _wait(ceili(0.39 * hz))
+	_check(not kit.flashing and kit.hazards, "Flasher stuck")
+	await _tap(&"hover_hazards")
+	await _tap(&"hover_lamps")
+	await _tap(&"hover_horn")
+	_check(kit.horn, "A short horn tap vanished")
+	await _wait(ceili(0.25 * hz))
+	_check(not kit.horn, "Horn stuck")
+	await _tap(&"hover_wiper")
+	await _tap(&"hover_wiper")
+	await _tap(&"hover_wiper")
+	_check(kit.wiper.mode == 3 and kit.wiper.position > 0.0, "Blade stopped mid-stroke")
+	await _wait(ceili(1.32 * hz))
+	_check(kit.wiper.position == 0.0, "Blade did not park")
+	await _tap(&"hover_wiper")
+	kit.wiper.advance(0.55, 1.0, true)
+	_check(kit.wiper.wet > 0.21 and kit.wiper.position > 0.8, "Condensation ignored")
+	if not _failed:
+		print("[Ordinata] PASS cover, lamps, hazards, horn, wiper modes and moisture")
+
+
+func _check_governor() -> void:
+	var origin := _car.global_transform
+	var forward: Vector3 = _car._drive.get_forward()
+	_check(_car._trail.engines.size() == 4, "Missing nozzle roots")
+	for end in ["FL", "FR", "RL", "RR"]:
+		var jet := _car.get_node("Model/Duct" + end + "/Jet") as MeshInstance3D
+		_check(jet.visible, "Hover without exhaust " + end)
+	_car._drive.speed = 15.0
+	_car.velocity = forward * 15.0
+	await _tap(&"sprint")
+	var captured: float = _car.cruise_speed
+	await _wait(8)
+	_check(captured > 10.0 and absf(_car.indicated_speed() - captured) < 0.01, "Speed drift")
+	await _tap(&"move_backward")
+	_check(_car.cruise_speed == 0.0 and _car.equipment.brake > 0.0, "Brake did not release hold")
+	await _tap(&"sprint")
+	_check(_car.cruise_speed > 0.0, "Could not engage again")
+	var wall := _fixture(Vector3(0, 0, -3.6), Vector3(7, 7, 0.4), CollisionLayers.WALL)
+	await _wait(ceili(0.42 * Engine.physics_ticks_per_second))
+	_check(_car.cruise_speed == 0.0, "Held throttle against a wall")
+	wall.queue_free()
+	# Put the vehicle above the original pads for the separate landing and exit run.
+	_car._drive.speed = 0.0
+	_car.velocity = Vector3.ZERO
+	_car.global_transform = origin
+	_car.reset_physics_interpolation()
+	if not _failed:
+		print("[Ordinata] PASS four jets, cruise, brake and collision release")
 
 
 func _check_cassette() -> void:

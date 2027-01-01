@@ -3,6 +3,8 @@ render_mode cull_disabled;
 #include "res://vfx/shaders/ordinata_sky.gdshaderinc"
 
 // The coach is in vehicle coordinates. Parts with moving pivots use their own zone.
+// Headlamp power, rear running strip, brake circuit, hazard phase.
+uniform vec4 signals = vec4(0.0);
 uniform bool cabin = false;
 uniform bool machinery = false;
 varying vec3 local_point;
@@ -75,7 +77,23 @@ void fragment() {
 	ALBEDO = tint;
 	CLEARCOAT = enamel ? 0.42 : 0.0;
 	CLEARCOAT_ROUGHNESS = 0.2;
-	float power = code == 140.0 ? 5.5 : (code == 160.0 ? 4.6 : (code == 120.0 ? 1.75 : 0.0));
+	float power = code == 120.0 ? 1.75 : 0.0;
+	if (code == 140.0 || code == 160.0) {
+		bool rear = code == 160.0;
+		bool flasher = rear ? abs(local_point.x) > 0.75 : local_point.y < 0.51;
+		if (flasher && signals.w < -0.5) {
+			power = 0.0;
+		} else if (flasher && signals.w > 0.5) {
+			tint = vec3(1.0, 0.165, 0.003);
+			power = OUTPUT_IS_SRGB ? 1.95 : 6.2;
+		} else if (rear) {
+			tint = vec3(1.0, 0.005, 0.002);
+			power = (OUTPUT_IS_SRGB ? 0.51 : 0.79) * signals.y + (OUTPUT_IS_SRGB ? 2.6 : 8.0) * signals.z;
+		} else {
+			power = signals.x;
+		}
+		ALBEDO = tint * 0.14;
+	}
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
 	float up = (mat3(INV_VIEW_MATRIX) * NORMAL).y;
@@ -115,6 +133,20 @@ void fragment() {
 		float lip = smoothstep(1.84, 2.28, -local_point.z);
 		float catch_light = clamp(0.32 + 0.50 * up + 0.63 * edge + 0.14 * low, 0.08, 1.0);
 		bounce += vec3(0.045, 0.080, 0.122) * day * lip * catch_light;
+	}
+	// Reflected light close to the flush rear ribbon. Its centreline follows
+	// the rear haunches in Coach space rather than a screen-space halo.
+	if (local_point.z > 1.76 && side < 1.03 && !cabin && !machinery) {
+		float u = side * side;
+		float stripe = 0.5752 + u * (0.0497 - 0.0036 * u);
+		float depth = 2.2877 - u * (0.3296 + 0.132 * u);
+		float rim = abs(local_point.y - stripe);
+		float body = (1.0 - smoothstep(0.02, 0.085, abs(local_point.z - depth))) * (1.0 - smoothstep(0.97, 1.03, side));
+		float amber = max(signals.w, 0.0) * smoothstep(0.74, 0.77, side);
+		vec3 spill = mix(vec3(1.0, 0.006, 0.002) * (0.015 * signals.y + 0.74 * signals.z),
+				vec3(0.76, 0.187, 0.002), amber);
+		if (signals.w < -0.5 && side > 0.75) spill = vec3(0.0);
+		bounce += spill * body * (exp(-rim * 83.0) + 0.14 * exp(-rim * 24.0));
 	}
 	// The Compatibility framebuffer takes sRGB. The authored reflection is linear.
 	vec3 fill = bounce + sheen;
