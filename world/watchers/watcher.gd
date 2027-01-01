@@ -420,18 +420,19 @@ func _throw_sparks() -> void:
 
 # -- For whoever wants to hit it ------------------------------------------
 
-## The one nearest to that line, no farther from it than `aside` degrees, with nothing before it. Null for none.
-static func find_on_line(tree: SceneTree, from: Vector3, way: Vector3, reach: float, aside: float) -> Watcher:
+## The one nearest to the middle of the `view`, no farther from it than `aside` degrees, with nothing between it and the
+## `muzzle`. Null for none.
+static func find_under_sight(tree: SceneTree, view: Transform3D, muzzle: Vector3, reach: float, aside: float) -> Watcher:
 	var best: Watcher = null
 	var least := aside
 	for node in tree.get_nodes_in_group(GROUP):
 		var watcher := node as Watcher
-		var to := watcher.get_eye() - from
-		if watcher.state == State.BLIND or to.length() > reach:
+		var eye := watcher.get_eye()
+		if watcher.state == State.BLIND or eye.distance_to(muzzle) > reach or (eye - muzzle).dot(-view.basis.z) < 0.0:
 			continue
-		var off := rad_to_deg(way.angle_to(to))
+		var off := rad_to_deg((-view.basis.z).angle_to(eye - view.origin))
 		if off < least:
-			var query := PhysicsRayQueryParameters3D.create(from, watcher.global_transform * EYES[watcher.kind], CollisionLayers.SIGHT)
+			var query := PhysicsRayQueryParameters3D.create(muzzle, watcher.global_transform * EYES[watcher.kind], CollisionLayers.SIGHT)
 			if watcher.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
 				least = off
 				best = watcher

@@ -1736,11 +1736,13 @@ func _resolve_shot() -> void:
 	var origin := _shot_origin()
 	var direction := _shot_direction(origin)
 	var target := _find_shot_target(origin, direction, shot_range, shot_angle_deg)
-	## Something that looks (Watcher), and he aimed at it rather than at somebody.
+	## Something that looks (Watcher), and he aimed at it rather than at somebody. The ray of the aim goes past so small a
+	## thing to the wall behind it, and the barrel is beside the eye: so it goes by what lies under the sight.
+	var view := get_viewport().get_camera_3d().global_transform
 	var aside := shot_angle_deg * 0.5
 	if target != null:
-		aside = minf(aside, rad_to_deg(direction.angle_to(target.get_shot_target_point() - origin)))
-	var watcher := Watcher.find_on_line(get_tree(), origin, direction, shot_range, aside)
+		aside = minf(aside, rad_to_deg((-view.basis.z).angle_to(target.get_shot_target_point() - view.origin)))
+	var watcher := Watcher.find_under_sight(get_tree(), view, origin, shot_range, aside)
 	if watcher != null:
 		target = null
 		watcher.put_out()
