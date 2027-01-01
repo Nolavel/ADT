@@ -62,6 +62,7 @@ var _nothing: ImageTexture = null
 var _shown: Texture2D = null
 var _dearest: AirNotice = null
 var _records: IrisRecords = null
+var _pattern: Pattern = null
 
 
 func _ready() -> void:
@@ -80,6 +81,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_news.follow(_player)
 	_news.write_card = _write_card
 	_records = context.get_system(IrisRecords) as IrisRecords
+	_pattern = context.get_system(Pattern) as Pattern
 	_records.refused.connect(_news.show_card.unbind(1))
 	_records.eyes_changed.connect(_news.show_card.unbind(1))
 	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_news.show_card)
@@ -187,6 +189,9 @@ func may_tell() -> bool:
 
 ## One of those below sees that he can neither run nor hit back. Not all of them at once, and not all the time.
 func may_rob() -> bool:
+	## One they know by his ways they leave alone, however he looks.
+	if _pattern.get_band() != Pattern.Band.QUIET:
+		return false
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _robbed < ROBBED_EVERY:
 		return false

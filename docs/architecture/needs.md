@@ -56,7 +56,7 @@ a task.
 - **`Service`** says what there is, what it costs and what it does. Nobody is offered what the body has no use for.
 - **The Manifold serves itself.** The word on a shop sign is what is sold there (`ShopCounters.BY_WORD`): amber feeds, violet has beds by the
   hour, baths and heat. 351 of the 1402 fronts sell something. Six `ShopCounter`s stand at whichever are nearest; the rest is only drawn.
-- **An hour in a bed** (`HourAsleep`): the eyes close, the clock goes on an hour, and it is a night's sleep in small: it takes back 2.2 hours
+- **An hour in a bed** (`Night`, `pattern.md`): the eyes close, the clock goes on an hour, and it is a night's sleep in small: it takes back 2.2 hours
   awake and saves the game. Not with one's fists up. Unlike the lodging by the spawn it is not given to whoever cannot pay.
 - **The Glare serves whoever sits down** (`GlareHall`, 24 of them). To the hungry a dinner is brought; in an armchair an hour goes by. Whoever
   wants neither may just sit there. `HallCrowd` puts people at the other tables, and never changes them while one looks.

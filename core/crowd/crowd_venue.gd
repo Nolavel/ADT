@@ -13,6 +13,9 @@ const FACE_TO_FACE: float = 1.0
 ## Seconds one of them speaks before the other does.
 const SPEAKS: Vector2 = Vector2(3.0, 7.5)
 
+## Whoever has turned their back on somebody once does so again only after that, seconds.
+const TURNS_AGAIN: float = 12.0
+
 var crowd: CrowdSystem
 var people: Array[Citizen] = []
 
@@ -87,6 +90,31 @@ func _take_turns(who: Citizen, other: Citizen, turns: PackedFloat32Array, yaw: f
 		who.talk(other, turns[i],
 				PersonManner.Posture.TALK if begins == (i % 2 == 0) else PersonManner.Posture.LISTEN, yaw)
 	who.then(func(_who: Citizen) -> void: who.company = 0)
+
+
+## He whom the street knows has come near (Hush): with their back to him for a moment, and away
+## from there if there is anywhere to go. Whoever waits for something only turns round. Seconds
+## until they are asked again.
+func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
+	if not citizen.is_idle():
+		return 1.5
+	citizen.before_that(now, func() -> void:
+		citizen.wait(crowd.hush.get_pause() * 2.0, PersonManner.Posture.STAND, get_back_to(citizen, from, now)))
+	return TURNS_AGAIN
+
+
+## Which way one looks to have him behind one.
+func get_back_to(citizen: Citizen, from: Vector3, now: float) -> float:
+	var away := citizen.get_position(now) - from
+	return atan2(away.x, away.z) + crowd.random.randf_range(-0.5, 0.5)
+
+
+## Drops what they are at and stands there with their back to him. What comes next is the venue's.
+func break_off(citizen: Citizen, from: Vector3, now: float) -> void:
+	citizen.drop_plans(now)
+	if citizen.is_seated():
+		citizen.rise()
+	citizen.wait(crowd.hush.get_pause(), PersonManner.Posture.STAND, get_back_to(citizen, from, now))
 
 
 func welcome(citizen: Citizen) -> void:

@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — The way he acts, and where he sleeps
+`Pattern`: one hidden number, louder when he goes first and when he kills, never quite silent again. In Doggerland people stop talking, turn
+their backs and leave, the cook too (`Hush`); at the worst they lie down before he does anything. Every bed is a `Night` now: lines in the dark,
+a lock that turns, half the rest. One can sleep on a bench and is robbed; whoever sleeps in the Glare wakes in the new `Precinct` of the
+Manifold, with a fine. The crowd walks round a player who stands still. Contract: `docs/architecture/pattern.md`.
+*Почерк: улица замолкает и расходится, на пике ложится сама. Сон перестал быть безопасным, спать можно на лавке, а за сон в Глэре
+просыпаешься в участке Манифолда.*
+
 ## 2027-01-01 — Legible luggage rail (Codex)
 Increase load and item callout size in exchange mode. Restore the normal glass on inventory open.
 *Увеличены цифры веса и подписи обмена у правой двери.*

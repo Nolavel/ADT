@@ -42,6 +42,7 @@ const MANNERS_TICKS: int = 4
 ## that one waits.
 const ELBOW_ROOM: float = 1.05
 const TOO_CLOSE: float = 0.5
+const ROUND_HIM: float = 1.9
 ## The player pushes people aside from that near, and that fast.
 const PUSH_RANGE: float = 1.0
 const PUSH_SPEED: float = 1.7
@@ -82,6 +83,7 @@ var _far_figures: Figures
 var _venues: Array[CrowdVenue] = []
 var doors: DoorsCrowd
 var inspection: Inspection
+var hush: Hush
 var _promenades: Array[Promenade] = []
 var _platforms: Array[PlatformCrowd] = []
 var _rides: Dictionary[Carriage, Ride] = {}
@@ -106,6 +108,7 @@ var _talk_share: float = 0.0
 var _talkers: float = 0.0
 var _talk_at: Vector3
 var _talk_loudness: float = 0.0
+var _talk_left: float = 1.0
 ## What they are on board of, or null.
 var _talk_room: Carriage = null
 var _next_id: int = 1
@@ -137,6 +140,7 @@ func on_world_ready(context: WorldContext) -> void:
 	for node in get_tree().get_nodes_in_group(&"lockable"):
 		if node is NPCBase and not _bodies.has(node):
 			_placed.append(node)
+	hush = Hush.new(self, context.get_system(Pattern) as Pattern)
 	_wayside = Wayside.new(self)
 	_venues.append(_wayside)
 	_ground = GroundHeight.new(get_tree())
@@ -172,6 +176,8 @@ func _physics_process(delta: float) -> void:
 	if tick % MANNERS_TICKS == 1:
 		_mind_each_other(MANNERS_TICKS * delta)
 		_make_way_for_the_player(MANNERS_TICKS * delta)
+	if tick % Hush.EVERY_TICKS == 4:
+		hush.step(_now)
 	if tick % VENUE_TICKS == 3:
 		_look_who_rides()
 	if tick % VENUE_TICKS == 9:
@@ -441,9 +447,11 @@ func tell(heard: Heard) -> void:
 			_talk_at = _talk / maxf(_talk_share, 0.001)
 			_talk_loudness = sqrt(clampf(_talkers / 14.0, 0.0, 1.0))
 			_forget_talk()
-	if _talk_loudness > 0.2:
+	## Where he comes whom they know, it takes a second or two until nobody talks (Hush).
+	_talk_left = move_toward(_talk_left, hush.get_talk(), 0.12)
+	if _talk_loudness * _talk_left > 0.2:
 		heard.hum(0, &"murmur", ride * _talk_at + Vector3.UP * 1.5,
-				heard.ear_velocity if room != null else Vector3.ZERO, _talk_loudness)
+				heard.ear_velocity if room != null else Vector3.ZERO, _talk_loudness * _talk_left)
 
 
 func _forget_talk() -> void:
@@ -462,6 +470,10 @@ func get_bodies_out() -> Array[NPCBase]:
 		if is_instance_valid(body):
 			out.append(body)
 	return out
+
+
+func get_people() -> Array[Citizen]:
+	return _people
 
 
 func get_now() -> float:
@@ -637,7 +649,7 @@ func _let_the_placed_sleep() -> void:
 func _mind_each_other(seconds: float) -> void:
 	var about: Array[Citizen] = _embodied.duplicate()
 	for citizen in about:
-		citizen.haste = 1.0
+		citizen.haste = hush.get_haste(citizen)
 		citizen.sidestep = Vector3.ZERO
 		var way := citizen.get_way()
 		if way == Vector3.ZERO:
@@ -663,6 +675,7 @@ func _mind_each_other(seconds: float) -> void:
 				var right := way.cross(Vector3.UP)
 				var side := 1.0 if theirs != Vector3.ZERO or to.dot(right) <= 0.0 else -1.0
 				citizen.sidestep = right * side * 0.7 * (1.0 - distance / ELBOW_ROOM + 0.3)
+		_go_round_the_player(citizen, way, seconds)
 		var waited: float = _waited.get(citizen, 0.0)
 		waited = waited + seconds if citizen.haste < 0.3 else maxf(waited - seconds, 0.0)
 		_waited[citizen] = waited
@@ -672,6 +685,23 @@ func _mind_each_other(seconds: float) -> void:
 	for citizen: Citizen in _waited.keys():
 		if citizen.body == null:
 			_waited.erase(citizen)
+
+
+## He stands there and does not move: they walk round him and not into him. Where he fills the only way
+## through, they squeeze past after a while.
+func _go_round_the_player(citizen: Citizen, way: Vector3, seconds: float) -> void:
+	var to := player.global_position - citizen.body.global_position
+	if absf(to.y) > 1.0:
+		return
+	to.y = 0.0
+	var distance := to.length()
+	if distance > ROUND_HIM or to.dot(way) < distance * 0.2:
+		return
+	var right := way.cross(Vector3.UP)
+	var side := -1.0 if to.dot(right) > 0.0 else 1.0
+	citizen.sidestep = right * side * (1.5 if distance < ELBOW_ROOM else 0.8)
+	if distance < PUSH_RANGE and Vector2(citizen.body.velocity.x, citizen.body.velocity.z).length() < 0.25:
+		_press(citizen.body, seconds)
 
 
 ## Nobody of the crowd stands in the player's way for long: they step aside, and are
@@ -693,16 +723,20 @@ func _make_way_for_the_player(seconds: float) -> void:
 			var right := wish.cross(Vector3.UP)
 			var side := signf(to.dot(right)) if absf(to.dot(right)) > 0.05 else 1.0
 			citizen.shove = (right * side + wish * 0.6).normalized() * PUSH_SPEED
-			_pressed[body] = _pressed.get(body, 0.0) + seconds
-			if _pressed[body] > PUSH_PATIENCE:
-				player.add_collision_exception_with(body)
-				body.add_collision_exception_with(player)
+			_press(body, seconds)
 		else:
 			citizen.shove = Vector3.ZERO
-			if _pressed.has(body) and to.length() > PUSH_RANGE * 0.8:
+			if _pressed.has(body) and to.length() > PUSH_RANGE:
 				_pressed.erase(body)
 				player.remove_collision_exception_with(body)
 				body.remove_collision_exception_with(player)
+
+
+func _press(body: NPCBase, seconds: float) -> void:
+	_pressed[body] = _pressed.get(body, 0.0) + seconds
+	if _pressed[body] > PUSH_PATIENCE:
+		player.add_collision_exception_with(body)
+		body.add_collision_exception_with(player)
 
 
 func _get_owner(body: NPCBase) -> Citizen:

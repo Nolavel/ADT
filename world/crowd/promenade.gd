@@ -94,7 +94,7 @@ func expect_turn_off(at: Vector3, take: Callable) -> void:
 func take_over(citizen: Citizen) -> void:
 	welcome(citizen)
 	citizen.along = way.find(citizen.get_position(crowd.get_now()))
-	citizen.way = 1 if crowd.random.randf() < 0.5 else -1
+	citizen.way = crowd.hush.pick_way(way, citizen.along)
 	citizen.aside = crowd.random.randf_range(-STAGGER, STAGGER)
 	citizen.go(_place(citizen))
 
@@ -147,8 +147,19 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 func find_way_back(citizen: Citizen, now: float) -> void:
 	citizen.along = way.find(citizen.get_position(now))
-	citizen.way = 1 if crowd.random.randf() < 0.5 else -1
+	citizen.way = crowd.hush.pick_way(way, citizen.along)
 	direct(citizen, now)
+
+
+## Whoever walks past him walks on. Whoever comes towards him turns round.
+func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
+	citizen.along = way.find(citizen.get_position(now))
+	var ahead := _get_between(way.find(from), citizen.along)
+	if ahead * citizen.way > 0.0:
+		return 1.0
+	break_off(citizen, from, now)
+	citizen.way = 1 if ahead >= 0.0 else -1
+	return 3.0
 
 
 func is_on_ground() -> bool:

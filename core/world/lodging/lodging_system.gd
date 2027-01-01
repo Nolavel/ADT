@@ -42,7 +42,8 @@ const GROUP_LODGING_SYSTEM: StringName = &"lodging"
 
 ## Somebody has slept, for so many hours, and the clock says so already. Rooms come and
 ## go with their blocks; whoever the night means something to listens here.
-signal slept(room_id: StringName, hours: float)
+## `rest` is how much of those hours was worth anything, `is_outside` that nothing kept him warm.
+signal slept(room_id: StringName, hours: float, rest: float, is_outside: bool)
 
 ## Sentinel for "never slept in this room" — distinct from any real
 ## GameClockSystem.total_game_hours reading, which only ever counts up from
@@ -87,10 +88,10 @@ func get_room_record(room_id: StringName) -> Dictionary:
 ## otherwise has zero use for. See this session's own report for the
 ## alternative considered (on_world_ready() resolving GameClockSystem
 ## directly) and why it was rejected.
-func notify_slept(room_id: StringName, slept_at_game_hours: float, hours: float) -> void:
+func notify_slept(room_id: StringName, slept_at_game_hours: float, hours: float, rest: float = 1.0, is_outside: bool = false) -> void:
 	var record := get_room_record(room_id)
 	record["last_slept_game_hours"] = slept_at_game_hours
-	slept.emit(room_id, hours)
+	slept.emit(room_id, hours, rest, is_outside)
 
 
 ## SaveSystem's key for this system's payload — stable independent of the

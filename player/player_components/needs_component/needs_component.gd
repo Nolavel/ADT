@@ -31,6 +31,8 @@ signal ate
 ## An hour asleep takes back so many awake, and costs so much of an hour's hunger.
 @export var hour_of_sleep: float = 2.2
 @export var hunger_asleep: float = 0.5
+## An hour asleep in the open counts for so much of one in the cold.
+@export var cold_asleep: float = 0.7
 ## What is left of the stamina: wanting something, and failing for want of it.
 @export var capacity: Vector2 = Vector2(0.75, 0.45)
 
@@ -110,12 +112,14 @@ func warm_up() -> void:
 	_set_hours(Need.WARMTH, 0.0)
 
 
-## The clock has been put forward by so many hours, spent asleep.
-func sleep(hours: float) -> void:
+## The clock has been put forward by so many hours, spent asleep. `rest`: how well.
+func sleep(hours: float, rest: float = 1.0, is_outside: bool = false) -> void:
 	_counted = _clock.total_game_hours
-	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * hour_of_sleep * sleep_is_worth, 0.0))
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * rest * hour_of_sleep * sleep_is_worth, 0.0))
 	_set_hours(Need.FOOD, _hours[Need.FOOD] + hours * hunger_asleep)
-	_set_hours(Need.WARMTH, 0.0)
+	## On a bench it gets into one's bones, but nobody freezes to death in his sleep.
+	_set_hours(Need.WARMTH, clampf(_hours[Need.WARMTH] + hours * cold_asleep, 0.0, maxf(_hours[Need.WARMTH], lerpf(cold_hours.x, cold_hours.y, 0.6)))
+			if is_outside else 0.0)
 
 
 func get_band(need: Need) -> Band:
