@@ -130,11 +130,33 @@ func _run() -> void:
 		return
 
 	var map_atlas: Node = root.find_child("StrataMapAtlas", true, false)
+	var map_pois: int = 0
 	if map_atlas != null:
 		await _tap_action(&"map", player)
 		await _step_physics(15, player)
+		if map_atlas.has_method(&"is_open") and not bool(map_atlas.call(&"is_open")):
+			_fail("StrataMapAtlas failed to open on 'map' action")
+			return
+		if map_atlas.has_method(&"get_poi_count"):
+			map_pois = int(map_atlas.call(&"get_poi_count"))
+			if map_pois <= 0:
+				_fail("StrataMapAtlas discovered 0 survival POIs")
+				return
+		if map_atlas.has_method(&"set_waypoint") and map_atlas.has_method(&"has_waypoint"):
+			map_atlas.call(&"set_waypoint", Vector2(200.0, -300.0), 0, "TEST PIN")
+			if not bool(map_atlas.call(&"has_waypoint")):
+				_fail("StrataMapAtlas waypoint did not activate")
+				return
 		await _tap_action(&"map", player)
 		await _step_physics(15, player)
+		if map_atlas.has_method(&"is_open") and bool(map_atlas.call(&"is_open")):
+			_fail("StrataMapAtlas failed to close on second 'map' action")
+			return
+		if map_atlas.has_method(&"clear_waypoint"):
+			map_atlas.call(&"clear_waypoint")
+			if bool(map_atlas.call(&"has_waypoint")):
+				_fail("StrataMapAtlas waypoint did not clear")
+				return
 
 	# 4. Needs cycle (FOOD + WARMTH) — verify thresholds drop stamina capacity and recovery restores it.
 	var needs: Node = player.get_node_or_null(^"NeedsComponent")
@@ -208,9 +230,9 @@ func _run() -> void:
 	var pos_delta: float = player.global_position.distance_to(saved_pos)
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
-			_mode, _moved_distance,
+			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,
 			warmth_before, warmth_after_wait, warmth_recovered,
 			cap_when_needy, pos_delta, elapsed_s,

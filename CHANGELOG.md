@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Living Strata Map `[M]`: survival POIs, per-stratum `OnAir` heat & waypoint compass (Antigravity)
+
+Upgraded [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd), [`StrataMapCanvas`](ui/strata_map/strata_map_canvas.gd), and [`StrataProfileRail`](ui/strata_map/strata_profile_rail.gd) into an actionable survival chart without modifying any world systems: passively discovers and renders food stalls/automats/dining halls, lodgings/beds/quiet halls, clinics/Veils, `NEW EYES`, and `PAWN` counters across all three strata (clustered cleanly in the Manifold) with hover distance callouts; reads `OnAir` and `IrisRecords` passively to flag hot strata (`ON AIR <price>` / `EYE REFUSED`) on the tabs, chart, and vertical altitude rail; and adds RMB snap-to-POI / custom waypoints (`[C]` clears) backed by a quiet top-center [`WaypointCompass`](ui/strata_map/waypoint_compass.gd) hairline that auto-clears on arrival. Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with map POI and waypoint regression assertions.
+
+*Карта `[M]` стала рабочим инструментом выживания: показывает койки, лавки/автоматы/залы еды, клиники/Завесы, `NEW EYES` и `PAWN` на всех трёх стратах с подсказкой дистанции по наведению, подсвечивает статус розыска `OnAir` и отказ глаза по этажам, а правый клик ставит путевую метку (`[C]` сброс) с тихим компасным ориентиром вверху экрана и автосбросом по прибытии.*
+
 ## 2027-01-01 — Settings `VIDEO`: display controls, GPU knobs & Low-End preset (Antigravity)
 
 Expanded [`GameSettings`](core/ui/game_settings.gd), [`EnvironmentLightingSystem`](core/world/world_environment_systems/environment_lighting_system.gd), and the `VIDEO` tab in [`setting.gd`](ui/settings/setting.gd) with live display and low-end GPU controls persisted to `user://ui_settings.cfg`: window mode (`BORDERLESS`/`FULLSCREEN`/`WINDOWED`), VSync (`ON`/`ADAPTIVE`/`OFF`), FPS cap (`UNLIMITED`/`60`/`45`/`30`), shadow range (`FULL`/`NEAR`/`OFF`), mesh LOD detail (`Viewport.mesh_lod_threshold`: `1.0`/`2.0`/`4.0`), bloom/glow toggle, and one-click `LOW-END` / `BALANCED` / `HIGH` presets in a scrollable `VIDEO` sheet. Display calls no-op safely in headless runs.
