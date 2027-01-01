@@ -65,6 +65,7 @@ var _fade_tween: Tween = null
 
 var _waypoint_active: bool = false
 var _waypoint_xz: Vector2 = Vector2.ZERO
+var _waypoint_y: float = NAN
 var _waypoint_stratum: int = 0
 var _waypoint_label: String = "PIN"
 var _wanted_prices: Array[int] = [0, 0, 0]
@@ -267,6 +268,7 @@ func _on_canvas_waypoint_changed(active: bool, xz: Vector2, stratum: int, label:
 	_waypoint_xz = xz
 	_waypoint_stratum = clampi(stratum, 0, 2)
 	_waypoint_label = label if not label.is_empty() else "PIN"
+	_waypoint_y = _resolve_waypoint_y(_waypoint_xz, _waypoint_stratum) if active else NAN
 	_sync_live_state()
 	_update_compass_visibility()
 
@@ -348,11 +350,12 @@ func get_poi_count() -> int:
 	return _cached_pois.size()
 
 
-func set_waypoint(xz: Vector2, stratum: int, label: String = "PIN") -> void:
+func set_waypoint(xz: Vector2, stratum: int, label: String = "PIN", world_y: float = NAN) -> void:
 	_waypoint_active = true
 	_waypoint_xz = xz
 	_waypoint_stratum = clampi(stratum, 0, 2)
 	_waypoint_label = label if not label.is_empty() else "PIN"
+	_waypoint_y = world_y if not is_nan(world_y) else _resolve_waypoint_y(_waypoint_xz, _waypoint_stratum)
 	if _canvas != null:
 		_canvas.set_waypoint(_waypoint_xz, _waypoint_stratum, _waypoint_label, false)
 	if not _is_open:
@@ -364,6 +367,7 @@ func set_waypoint(xz: Vector2, stratum: int, label: String = "PIN") -> void:
 
 func clear_waypoint() -> void:
 	_waypoint_active = false
+	_waypoint_y = NAN
 	if _canvas != null:
 		_canvas.clear_waypoint(false)
 	_update_compass_visibility()
@@ -487,28 +491,63 @@ func _update_compass_visibility() -> void:
 		set_process(true)
 
 
+func _resolve_waypoint_y(xz: Vector2, stratum: int) -> float:
+	var best_y: float = NAN
+	var best_d2: float = 16.0 # within 4 m of a known POI
+	for poi: Dictionary in _cached_pois:
+		if int(poi.get("stratum", -1)) != stratum:
+			continue
+		if not poi.has("y"):
+			continue
+		var pxz: Vector2 = poi["xz"] as Vector2
+		var d2: float = pxz.distance_squared_to(xz)
+		if d2 < best_d2:
+			best_d2 = d2
+			best_y = float(poi["y"]) + 2.0
+	return best_y
+
+
 func _update_waypoint_compass() -> void:
 	_update_compass_visibility()
 	if _compass == null or not _compass.visible or _player == null or not is_instance_valid(_player):
 		return
-	var p_pos: Vector3 = _player.global_position
+	var in_hover: bool = (PlayerState.mode == PlayerState.Mode.HOVER)
+	var observer: Node3D = _player
+	if in_hover and PlayerState.current_hover != null and is_instance_valid(PlayerState.current_hover):
+		observer = PlayerState.current_hover
+	var p_pos: Vector3 = observer.global_position
 	var p_xz := Vector2(p_pos.x, p_pos.z)
-	var p_stratum: int = _compute_player_stratum()
+	var p_stratum: int = _stratum_for_y(p_pos.y)
 	var delta_xz: Vector2 = _waypoint_xz - p_xz
 	var dist_m: float = delta_xz.length()
-	if p_stratum == _waypoint_stratum and dist_m <= WAYPOINT_ARRIVAL_M:
+	var arrival_m: float = 32.0 if in_hover else WAYPOINT_ARRIVAL_M
+	if p_stratum == _waypoint_stratum and dist_m <= arrival_m:
 		SoundSystems.play(&"menu_tick")
 		clear_waypoint()
 		return
 
+	var cam: Camera3D = _camera if (_camera != null and is_instance_valid(_camera)) else get_viewport().get_camera_3d()
 	var fwd := Vector2(0.0, -1.0)
-	if _camera != null and is_instance_valid(_camera):
-		var cf: Vector3 = -_camera.global_transform.basis.z
+	if cam != null and is_instance_valid(cam):
+		var cf: Vector3 = -cam.global_transform.basis.z
 		if Vector2(cf.x, cf.z).length_squared() > 0.0001:
 			fwd = Vector2(cf.x, cf.z).normalized()
+	var heading_deg: float = fposmod(rad_to_deg(atan2(fwd.x, -fwd.y)), 360.0)
 	var to_dir: Vector2 = delta_xz.normalized() if dist_m > 0.001 else fwd
 	var bearing: float = fwd.angle_to(to_dir)
-	_compass.update_bearing(bearing, dist_m, _waypoint_label, p_stratum, _waypoint_stratum)
+
+	var target_y: float = _waypoint_y
+	if is_nan(target_y):
+		target_y = (p_pos.y + 2.0) if (p_stratum == _waypoint_stratum) else STRATUM_SAMPLE_Y[_waypoint_stratum]
+	var wp_world := Vector3(_waypoint_xz.x, target_y, _waypoint_xz.y)
+	var in_front: bool = false
+	var scr_pos := Vector2.ZERO
+	if cam != null and is_instance_valid(cam):
+		in_front = not cam.is_position_behind(wp_world)
+		if in_front:
+			scr_pos = cam.unproject_position(wp_world)
+
+	_compass.update_navigation(heading_deg, bearing, dist_m, _waypoint_label, p_stratum, _waypoint_stratum, in_front, scr_pos, in_hover)
 
 
 ## Passively collects live survival POIs across all three strata without modifying world systems.
@@ -530,6 +569,7 @@ func _refresh_pois() -> void:
 					"kind": StrataMapCanvas.PoiKind.FOOD,
 					"stratum": st,
 					"xz": Vector2(pos.x, pos.z),
+					"y": pos.y,
 					"label": "STALL",
 				})
 
@@ -559,7 +599,7 @@ func _refresh_pois() -> void:
 			var cell := Vector3i(floori(pos.x / MANIFOLD_CLUSTER_M), floori(pos.z / MANIFOLD_CLUSTER_M), kind * 4 + stratum)
 			if not cluster_seen.has(cell):
 				cluster_seen[cell] = true
-				result.append({"kind": kind, "stratum": stratum, "xz": Vector2(pos.x, pos.z), "label": label})
+				result.append({"kind": kind, "stratum": stratum, "xz": Vector2(pos.x, pos.z), "y": pos.y, "label": label})
 
 	# 3. Scene-tree scan for LodgingRoom, VendingMachine, NewEyes, GlareHall, Veil, and Doggerland clinics
 	var scene_root: Node = get_tree().current_scene
@@ -572,15 +612,15 @@ func _refresh_pois() -> void:
 				continue
 			if node is LodgingRoom:
 				var p: Vector3 = (node as Node3D).global_position
-				result.append({"kind": StrataMapCanvas.PoiKind.BED, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "label": "LODGING"})
+				result.append({"kind": StrataMapCanvas.PoiKind.BED, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "y": p.y, "label": "LODGING"})
 				continue
 			if node is VendingMachine:
 				var p: Vector3 = (node as Node3D).global_position
-				result.append({"kind": StrataMapCanvas.PoiKind.FOOD, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "label": "AUTOMAT"})
+				result.append({"kind": StrataMapCanvas.PoiKind.FOOD, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "y": p.y, "label": "AUTOMAT"})
 				continue
 			if node is NewEyes:
 				var p: Vector3 = (node as Node3D).global_position
-				result.append({"kind": StrataMapCanvas.PoiKind.SPECIAL, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "label": "NEW EYES"})
+				result.append({"kind": StrataMapCanvas.PoiKind.SPECIAL, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "y": p.y, "label": "NEW EYES"})
 				continue
 			if node is GlareHall:
 				var hall: GlareHall = node as GlareHall
@@ -590,6 +630,7 @@ func _refresh_pois() -> void:
 					"kind": StrataMapCanvas.PoiKind.FOOD if is_tables else StrataMapCanvas.PoiKind.BED,
 					"stratum": _stratum_for_y(p.y),
 					"xz": Vector2(p.x, p.z),
+					"y": p.y,
 					"label": "DINING HALL" if is_tables else "QUIET HALL",
 				})
 				# GlareHall also contains Veil children — continue traversing its children.
@@ -599,13 +640,13 @@ func _refresh_pois() -> void:
 				var vcell := Vector3i(floori(p.x / VEIL_CLUSTER_M), floori(p.z / VEIL_CLUSTER_M), 90 + st)
 				if not cluster_seen.has(vcell):
 					cluster_seen[vcell] = true
-					result.append({"kind": StrataMapCanvas.PoiKind.MED, "stratum": st, "xz": Vector2(p.x, p.z), "label": "VEIL"})
+					result.append({"kind": StrataMapCanvas.PoiKind.MED, "stratum": st, "xz": Vector2(p.x, p.z), "y": p.y, "label": "VEIL"})
 				continue
 			elif node is ShopCounter and not (node.get_parent() is ShopCounters):
 				var sc: Node3D = node as Node3D
 				if sc.visible:
 					var p: Vector3 = sc.global_position
-					result.append({"kind": StrataMapCanvas.PoiKind.MED, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "label": "CLINIC"})
+					result.append({"kind": StrataMapCanvas.PoiKind.MED, "stratum": _stratum_for_y(p.y), "xz": Vector2(p.x, p.z), "y": p.y, "label": "CLINIC"})
 				continue
 			for child: Node in node.get_children():
 				stack.append(child)
