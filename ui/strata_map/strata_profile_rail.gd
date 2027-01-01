@@ -19,11 +19,17 @@ const COL_PAPER := Color(0.94, 0.89, 0.78, 0.90)
 const COL_PAPER_MUTED := Color(0.84, 0.79, 0.69, 0.48)
 const COL_BRASS := Color(0.86, 0.72, 0.42, 1.0)
 const COL_BRASS_BRIGHT := Color(0.98, 0.88, 0.62, 1.0)
+const COL_BRICK := Color(0.90, 0.30, 0.22, 0.98)
+const COL_PIN := Color(0.96, 0.68, 0.30, 0.98)
 const COL_DECK := Color(0.94, 0.89, 0.78, 0.24)
 const COL_SPINE := Color(0.94, 0.89, 0.78, 0.20)
 
 var selected_stratum: int = 0
 var player_altitude_m: float = 90.0
+var wanted_prices: Array[int] = [0, 0, 0]
+var eye_is_shut: bool = false
+var waypoint_active: bool = false
+var waypoint_stratum: int = 0
 
 
 func _ready() -> void:
@@ -31,9 +37,23 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func set_state(selected: int, altitude_m: float) -> void:
+func set_state(
+		selected: int,
+		altitude_m: float,
+		prices: Array[int] = [],
+		eye_shut: bool = false,
+		wp_active: bool = false,
+		wp_stratum: int = 0
+) -> void:
 	selected_stratum = clampi(selected, 0, 2)
 	player_altitude_m = clampf(altitude_m, 0.0, MAX_ALT_M)
+	if prices.size() == 3:
+		wanted_prices = [prices[0], prices[1], prices[2]]
+	else:
+		wanted_prices = [0, 0, 0]
+	eye_is_shut = eye_shut
+	waypoint_active = wp_active
+	waypoint_stratum = clampi(wp_stratum, 0, 2)
 	queue_redraw()
 
 
@@ -89,19 +109,39 @@ func _draw() -> void:
 	for deck_y: float in [y_upper, y_lower]:
 		draw_dashed_line(Vector2(spine_x - 4.0, deck_y), Vector2(size.x - 4.0, deck_y), COL_DECK, 1.2, 4.0)
 
-	# Stratum band titles
+	# Stratum band titles + live OnAir heat / eye refusal cue
 	var bands: Array[Dictionary] = [
 		{"level": 2, "name": "GLARE", "alt": "2.5-4 KM", "mid": (y_top + y_upper) * 0.5},
 		{"level": 1, "name": "MANIFOLD", "alt": "1-2.5 KM", "mid": (y_upper + y_lower) * 0.5},
 		{"level": 0, "name": "DOGGER", "alt": "0-1 KM", "mid": (y_lower + y_bot) * 0.5},
 	]
 	for b: Dictionary in bands:
-		var active: bool = int(b["level"]) == selected_stratum
+		var lvl: int = int(b["level"])
+		var active: bool = lvl == selected_stratum
 		var col: Color = COL_BRASS_BRIGHT if active else COL_PAPER_MUTED
 		var mid_y: float = float(b["mid"])
 		draw_string(mono, Vector2(spine_x + 9.0, mid_y - 2.0), String(b["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, col)
 		var sf: Font = num_font if num_font != null else mono
 		draw_string(sf, Vector2(spine_x + 9.0, mid_y + 13.0), String(b["alt"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 11, COL_PAPER_MUTED)
+
+		var price: int = wanted_prices[lvl] if lvl < wanted_prices.size() else 0
+		var shut_here: bool = eye_is_shut and lvl > 0
+		if price > 0 or shut_here:
+			var alert_txt: String = "ON AIR %d" % price if price > 0 else "EYE SHUT"
+			draw_circle(Vector2(spine_x + 12.0, mid_y + 24.0), 2.8, COL_BRICK)
+			draw_string(mono, Vector2(spine_x + 18.0, mid_y + 28.0), alert_txt, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10, COL_BRICK)
+
+		if waypoint_active and lvl == waypoint_stratum:
+			var wp_at := Vector2(size.x - 10.0, mid_y - 5.0)
+			var r: float = 4.6
+			var wp_poly := PackedVector2Array([
+				wp_at + Vector2(0.0, -r),
+				wp_at + Vector2(r, 0.0),
+				wp_at + Vector2(0.0, r),
+				wp_at + Vector2(-r, 0.0),
+			])
+			draw_colored_polygon(wp_poly, COL_PIN)
+			draw_polyline(PackedVector2Array([wp_poly[0], wp_poly[1], wp_poly[2], wp_poly[3], wp_poly[0]]), Color(0.018, 0.014, 0.010, 0.95), 1.4, true)
 
 	# Live player elevation needle
 	var py: float = _alt_to_y(player_altitude_m)
