@@ -71,14 +71,15 @@ func _init(npc: NPCBase, way: NavigationComponent, against: CharacterBody3D, bec
 func step(delta: float) -> End:
 	if not is_instance_valid(foe):
 		return End.LOST_SIGHT
-	if _is_done_for(foe):
-		return End.WON
 	if _npc.get_health() < HAD_ENOUGH * 100.0:
 		return End.BEATEN
 	var to := foe.global_position - _npc.global_position
 	var is_level := absf(to.y) < 1.5
 	to.y = 0.0
 	var apart := to.length()
+	## Somebody who could not go on in the first place has to be reached as well.
+	if _is_done_for(foe) and (foe is NPCBase or apart < LANDS_WITHIN and is_level):
+		return End.WON
 	_quiet += delta
 	if apart > LETS_GO_AT or _quiet > PATIENCE or _is_out_of_reach(foe):
 		return End.LOST_SIGHT

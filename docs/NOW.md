@@ -1,9 +1,9 @@
 # NOW
-Last updated: 2027-01-01 (`main`: UI/Votive + `QuickWheel` + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `weak-machine` + `codex/ordinata-systems`)
+Last updated: 2027-01-01 (`main`: UI/Votive + `QuickWheel` + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `weak-machine` + `codex/ordinata-berths`)
 
 ## Current task
 **UI, QuickWheel, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + elastic 2-tier Hold-`[Tab]` `QuickWheel` (`0.25×` slow-mo) + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment landed & verified (`0` errors). **`[I]` is now a hybrid 3D diegetic inventory** (temple Votive ledger + physical 3D item array, `ui/inventory/`); layout polish pending Stan's eye.
-pipilazio ordinata PO-26 has four moving jets, a folding belly pan and pilot controls. Shift holds speed, J lights, N hazards, U wiper, Y horn. Run `tools/ordinata/ordinata_preview.tscn` with F6. Hold F at the open left door, Space to climb, Ctrl to descend, V to change view. Stop over a clear level deck with room on the left and wait for the pan before holding F to exit. F5 retains Blackrock. Passenger boarding, baggage, iris scan and the custom PO-22 boarding take remain open. See `tools/coachwork/README.md` for the flight and body checks.
+Pipilazio Ordinata PO-27 is in F5 alongside Blackrock. Keep left of the pump on the climb and look right past the 01 CALDERA bridge. Other berths are Lower Row, Belt 14, Ring Promenade east and Sky Axis Gate. Hold F at the raised left door, Space to climb, Ctrl to descend, V to change view. Wait for the pan on a clear level deck before holding F to exit. Shift holds speed, J lights, N hazards, U wiper, Y horn. F6 at `tools/ordinata/ordinata_preview.tscn` uses the same Belt 14 car. Passenger boarding, baggage, iris scan and the custom PO-22 boarding take remain open. See `tools/coachwork/README.md` for tests.
 **A city without wheels** (`docs/living_city_plan.md`; contracts in `docs/architecture/transit.md`, `crowd.md`, `money.md`, `needs.md`). From the spawn down the lane: metro M2, below it people on the ground, docks of bus B1 and, 50 m on under the arch, **Lower Doggerland**: 19 houses, counters, workshops, taxis on the roofs, 200 people by day. By the stop West Foot of B1 a second one, **West Shore**: a street round a
 greenhouse. The layout of each is one table (`QuarterPlan` in `transit.md`). Above the market the **Bimini Line**: the first
 130 m of the streets of the island, drawn in Blender (`docs/island_streets_plan.md`); from its end Darwin's Gate goes through the rim to a terrace over the ice, the Shelf 500 m along the slope and the belt round the whole island with ten places on it carriages that fly round it both ways, and three ways from it into the caldera: river, slit, stair (`docs/island_belt_plan.md`). West of the ring the Chutes, a yard between two towers (`docs/tower_feet_plan.md`): rough drafts that wait for Stan's walk. Over the ice decks, bridges, B2, landing pads, stalls. Overhead the
@@ -47,6 +47,9 @@ Relay Three sits at `(1535.72, 82.5, 285.38)`. Counters and camera positions in 
 
 ## Found, not fixed
 
+- **On the low-end target (i3-7020U + HD 620) a launch takes ~1 min and the game runs at ~3 FPS.**
+  Runtime LODs are only ~10 s of that; the rest is the `world.tscn` load and initial streaming.
+  Read `docs/postmortems/low_end_startup_cost.md` before any performance work.
 - **The hand-placed crowd never streams out** — `DoggerlandCrowdBlock` is
   authored in `world.tscn` though it sits inside `StreamContainer`, so nothing
   frees it. It sleeps when the player is far away.

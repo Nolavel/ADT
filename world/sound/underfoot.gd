@@ -28,7 +28,11 @@ static func get_step(body: CollisionObject3D) -> StringName:
 			CollisionLayers.CAMERA_OCCLUSION)
 	query.exclude = [body.get_rid()]
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
-	var under: Node = hit.get("collider")
+	return surface_of(hit.get("collider"))
+
+
+## Shared surface tags for footsteps and jet wash. Untagged city floors are decks.
+static func surface_of(under: Node) -> StringName:
 	while under != null:
 		if under.has_meta(META):
 			return under.get_meta(META)

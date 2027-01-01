@@ -3,8 +3,9 @@ extends RefCounted
 # The coupe owns its switches. No polling, lights or wear on the street fleet.
 enum Light { AUTO, LOW, HIGH, OFF }
 
-const Wiper := preload("res://tools/ordinata/ordinata_wiper.gd")
-const Rig := preload("res://tools/ordinata/ordinata_rig.gd")
+const Optics := preload("res://world/ways/ordinata/ordinata_optics.gd")
+const Wiper := preload("res://world/ways/ordinata/ordinata_wiper.gd")
+const Rig := preload("res://world/ways/ordinata/ordinata_rig.gd")
 const LAMPS := ["AUTO", "LOW", "HI", "OFF"]
 const WASH := ["AUTO", "INT", "RUN", "OFF"]
 const HORN_AT := Vector3(0, 0.55, -1.77)
@@ -17,7 +18,7 @@ var flashing := false
 var brake := 0.0
 var horn := false
 var wiper: Wiper
-var beam := SpotLight3D.new()
+var optics: Optics
 var _auto_low := false
 var _sense_in := 0.0
 var _mist := 0.0
@@ -28,11 +29,7 @@ var _last_beam := -1
 
 
 func _init(body: HoverBase, rig: Rig) -> void:
-	beam.name = "RoadLight"
-	beam.position = Vector3(0, 0.62, -2.26)
-	beam.light_color = Color("daecff")
-	beam.visible = false
-	body.add_child(beam)
+	optics = Optics.new(body)
 	wiper = Wiper.new(body.get_node("Model"), rig.glass)
 
 
@@ -88,13 +85,8 @@ func update(body: HoverBase, rig: Rig, occupied: bool, slowing: bool, delta: flo
 		level = Light.OFF
 	if level != _last_beam:
 		_last_beam = level
-		var high := level == Light.HIGH
-		beam.visible = level != Light.OFF
-		beam.rotation.x = -0.042 if high else -0.16
-		beam.spot_range = 76.0 if high else 32.0
-		beam.spot_angle = 21.0 if high else 34.0
-		beam.light_energy = 13.0 if high else 6.0
-		beam.spot_attenuation = 0.85 if high else 1.0
+		optics.switch(level != Light.OFF, level == Light.HIGH)
+	optics.scatter(body, _mist, delta)
 	if hazards:
 		_clock = fmod(_clock + delta, FLASH_PERIOD)
 	flashing = hazards and _clock < FLASH_PERIOD * 0.5
@@ -106,7 +98,7 @@ func update(body: HoverBase, rig: Rig, occupied: bool, slowing: bool, delta: flo
 	rig.signals(Vector4(beam_power, float(occupied and lamps != Light.OFF),
 			float(brake > 0.0), 1.0 if flashing else (-1.0 if hazards else 0.0)), lamps, body.cruise_speed)
 	var mode: String = LAMPS[lamps]
-	if lamps == Light.AUTO and beam.visible:
+	if lamps == Light.AUTO and level != Light.OFF:
 		mode += "+"
 	body.equipment_readout = "LGT %s  WIP %s%s" % [mode, WASH[wiper.mode], "  HAZ" if hazards else ""]
 

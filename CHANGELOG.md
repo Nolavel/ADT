@@ -21,6 +21,13 @@ light, and behind the door with the eye they staple. The sign sheets are made an
 
 *Кровь остаётся на одежде и видна дальше лица: в Глэре за неё забирают, в Манифолде не пускают в лавку, внизу всем всё равно, но хромого грабят. Раны кровоточат, перелом не даёт бежать. Лечат по-разному: завеса света в Глэре (и она знает, чья это кровь), рукав в стене Манифолда и клиника внизу, скобы и пена за дверью с глазом.*
 
+## 2027-01-01 — Ordinata in the city (PO-27, codex/ordinata-berths)
+
+AirTraffic parks five pilotable coupes alongside Blackrock. F6 reuses the Belt 14 car.
+Paired projectors cast overlapping beams. Four moving exhausts lift grit, dust, ice or spray.
+The city check boards, launches, parks and dismounts at each berth and checks camera clearance at Caldera.
+*Пять купе в обычной игре, раздельные фары и раздув под каждым соплом в зависимости от покрытия.*
+
 ## 2027-01-01 — The eye is refused, and somebody sells others
 
 `EyeLog`: whatever reads an eye notes where and when. Read twice close by two deeds somebody told of, or by a machine beside the deed, that eye is shut: lifts, tubes, shops, cabs, all he has on it.
@@ -348,6 +355,13 @@ from Dry Dock, Open Bay and Maruyama South. Blackrock remains the playable car.
 
 > *Водитель опирается на поручень. Кисти и пальцы проверяются наравне с остальной
 > моделью. Жёсткий рюкзак упирается в кресло. Перед посадкой его нужно снять.*
+## 2026-12-30 - First measurement on the low-end target (`docs/low-end-startup-cost`)
+
+Measured on an i3-7020U (2c/4t, 2.3 GHz) + Intel HD 620 under Godot 4.8: ~1 min to a playable world, ~3 FPS in game; CPU-bound.
+Disabling runtime LOD generation (`Copies.get_coarser()`) saves only ~10–12 s, so LODs are not the main cost. No code changed. Numbers,
+the method and the false hypothesis are in `docs/postmortems/low_end_startup_cost.md`; linked from `CLAUDE.md` (Renderer) and `docs/NOW.md`.
+
+> *Первый замер на слабом железе: запуск около минуты, в игре около 3 FPS, упираемся в процессор. LOD — лишь ~10 с, не главная причина.*
 
 ## 2026-12-30 - The game closes when it is told to (`clean-exit`)
 
