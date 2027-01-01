@@ -92,6 +92,7 @@ func _ready() -> void:
 	]
 	for i in kinds.size():
 		_lanes.append(_add_lane(kinds[i], (i - 2) * PITCH, walls))
+	AirScreens.offer(self, Vector3(0.0, 3.5, 0.0))
 	if _takes_tokens:
 		var slot := HoldSpot.new()
 		slot.name = "Slot"
@@ -255,7 +256,7 @@ func _is_taken(lane: Lane) -> bool:
 
 
 func _on_incident_reported(incident: Incident) -> void:
-	if incident.kind != Incident.Kind.ASSAULT:
+	if incident.kind == Incident.Kind.THEFT or incident.kind == Incident.Kind.SIGHTING:
 		return
 	var at := global_transform.affine_inverse() * incident.position
 	if absf(at.y) > 3.0 or absf(at.x) > 6.0 or at.z > 8.0 or at.z < -MetroStation.HALF_LENGTH * 2.0:

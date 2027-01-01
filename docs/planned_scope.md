@@ -118,7 +118,7 @@ is the layer that lets **player components** reach a save.
 
 - Whether story flags live in their own durable store or as a section of the
   save payload.
-- Whether the durable wanted record is `IncidentRegistry` or a separate
+- (Decided 2027-01-01: separate, `OnAir`.) Whether the durable wanted record is `IncidentRegistry` or a separate
   object (retention: current `max_incident_age` is far too short).
 - Event orchestration (system) vs the flags it reads/writes (data) — keep
   them separate.
