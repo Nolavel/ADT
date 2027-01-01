@@ -221,21 +221,64 @@ func _run() -> void:
 		_fail("Glare must stay strictly warm and clear with zero snow/chill (%s)" % str(w_glr))
 		return
 
-	# 5. Save / load round-trip on isolated slot 99.
+	# 5. Atomic save / .bak rotation / corruption recovery round-trip on isolated slot 99.
+	var save_cls: Variant = save_sys.get_script()
+	var prev_active_slot: int = int(save_cls.get(&"active_slot"))
 	var saved_hour: float = float(clock.get(&"total_game_hours"))
 	var saved_pos: Vector3 = player.global_position
+	save_cls.call(&"delete_slot", TEST_SAVE_SLOT)
+
 	var did_save: bool = bool(save_sys.call(&"save_to_slot", TEST_SAVE_SLOT))
 	if not did_save:
+		_cleanup_test_save()
 		_fail("SaveSystem.save_to_slot(%d) returned false" % TEST_SAVE_SLOT)
 		return
+	var tmp_p: String = String(save_cls.call(&"temp_path", TEST_SAVE_SLOT))
+	if FileAccess.file_exists(tmp_p):
+		_cleanup_test_save()
+		_fail("Atomic save left stray .tmp file behind")
+		return
+	var after_active_slot: int = int(save_cls.get(&"active_slot"))
+	if after_active_slot != prev_active_slot:
+		_cleanup_test_save()
+		_fail("Isolated test slot %d mutated SaveSystem.active_slot (%d -> %d)" % [TEST_SAVE_SLOT, prev_active_slot, after_active_slot])
+		return
 
-	clock.set(&"total_game_hours", saved_hour + 2.5)
+	# Advance clock and save a second time so the first snapshot rotates into .bak.
+	clock.set(&"total_game_hours", saved_hour + 1.25)
+	if not bool(save_sys.call(&"save_to_slot", TEST_SAVE_SLOT)):
+		_cleanup_test_save()
+		_fail("Second SaveSystem.save_to_slot(%d) returned false" % TEST_SAVE_SLOT)
+		return
+	var bak_p: String = String(save_cls.call(&"backup_path", TEST_SAVE_SLOT))
+	if not FileAccess.file_exists(bak_p):
+		_cleanup_test_save()
+		_fail("Second save to slot %d did not rotate previous primary into .bak" % TEST_SAVE_SLOT)
+		return
+
+	# Corrupt primary .json and verify SaveSystem transparently recovers from .bak.
+	var primary_p: String = String(save_cls.call(&"slot_path", TEST_SAVE_SLOT))
+	var corrupt_file := FileAccess.open(primary_p, FileAccess.WRITE)
+	if corrupt_file == null:
+		_cleanup_test_save()
+		_fail("Could not write simulated corrupt save for slot %d" % TEST_SAVE_SLOT)
+		return
+	corrupt_file.store_string("{truncated_corrupt_json")
+	corrupt_file.close()
+
+	var probe: Dictionary = save_cls.call(&"read_slot_payload", TEST_SAVE_SLOT)
+	if not bool(probe.get("ok", false)) or not bool(probe.get("from_backup", false)) or not bool(probe.get("primary_corrupt", false)):
+		_cleanup_test_save()
+		_fail("read_slot_payload(%d) did not report backup recovery (%s)" % [TEST_SAVE_SLOT, str(probe)])
+		return
+
+	clock.set(&"total_game_hours", saved_hour + 4.5)
 	await _hold_action(&"move_backward", 25, player)
 
 	var did_load: bool = bool(save_sys.call(&"load_from_slot", TEST_SAVE_SLOT))
 	if not did_load:
 		_cleanup_test_save()
-		_fail("SaveSystem.load_from_slot(%d) returned false" % TEST_SAVE_SLOT)
+		_fail("SaveSystem.load_from_slot(%d) failed to recover from .bak" % TEST_SAVE_SLOT)
 		return
 
 	await _step_physics(15, player)
@@ -243,7 +286,7 @@ func _run() -> void:
 	_cleanup_test_save()
 
 	if absf(loaded_hour - saved_hour) > 0.15:
-		_fail("Save/load clock mismatch (saved=%.2f loaded=%.2f)" % [saved_hour, loaded_hour])
+		_fail("Backup-recovered clock mismatch (expected first save %.2f, loaded %.2f)" % [saved_hour, loaded_hour])
 		return
 	if not _check_player_invariants(player, "post-load"):
 		return
@@ -251,7 +294,7 @@ func _run() -> void:
 	var pos_delta: float = player.global_position.distance_to(saved_pos)
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok save_bak=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
 			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,
@@ -335,9 +378,10 @@ func _check_player_invariants(player: Node3D, stage: String) -> bool:
 
 
 func _cleanup_test_save() -> void:
-	var path: String = "user://saves/slot_%d.json" % TEST_SAVE_SLOT
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	for suffix: String in ["", ".bak", ".tmp"]:
+		var path: String = "user://saves/slot_%d.json%s" % [TEST_SAVE_SLOT, suffix]
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _fail(reason: String) -> void:
