@@ -47,6 +47,8 @@ var _drag := DragHandleController.new()
 var _active_tab: Tab = Tab.VIEW
 var _ink_mats: Array[ShaderMaterial] = []
 var _fade_tween: Tween
+var _rebinding_action: StringName = &""
+var _rebind_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -73,12 +75,55 @@ func _ready() -> void:
 	_switch_tab(Tab.VIEW, false)
 
 
+func _exit_tree() -> void:
+	_cancel_rebind(false)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _rebinding_action == &"":
+		return
+	if event is InputEventKey:
+		var ke := event as InputEventKey
+		if not ke.pressed or ke.echo:
+			return
+		get_viewport().set_input_as_handled()
+		if ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE:
+			_cancel_rebind(true)
+			return
+		_apply_rebind(_rebinding_action, ke)
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			return
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			return
+		get_viewport().set_input_as_handled()
+		_apply_rebind(_rebinding_action, mb)
+		return
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _rebinding_action != &"":
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_trigger_back()
+		return
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if not jb.pressed:
+			return
+		match jb.button_index:
+			JOY_BUTTON_B:
+				get_viewport().set_input_as_handled()
+				_trigger_back()
+			JOY_BUTTON_LEFT_SHOULDER:
+				get_viewport().set_input_as_handled()
+				_switch_tab((posmod(int(_active_tab) - 1, 4)) as Tab)
+			JOY_BUTTON_RIGHT_SHOULDER:
+				get_viewport().set_input_as_handled()
+				_switch_tab((posmod(int(_active_tab) + 1, 4)) as Tab)
 
 
 func _collect_ink_materials() -> void:
@@ -122,6 +167,7 @@ func _style_toss_target(btn: DragTargetButton, idle_c: Color, near_c: Color, act
 
 
 func _on_target_interacted(target: DragTargetButton) -> void:
+	_cancel_rebind(false)
 	match target.name:
 		"btn_back":
 			_trigger_back()
@@ -129,19 +175,21 @@ func _on_target_interacted(target: DragTargetButton) -> void:
 			SoundSystems.play(&"menu_tick")
 			GameSettings.reset_defaults()
 			_rebuild_tab()
-			_set_hint("Defaults restored — saved automatically.")
+			_set_hint("Defaults & bindings restored — saved automatically.")
 			_drag.reset_handle(false)
 		_:
 			push_warning("settings_controller: unhandled target %s" % target.name)
 
 
 func _trigger_back() -> void:
+	_cancel_rebind(false)
 	GameSettings.save()
 	_drag.set_locked(true)
 	back_requested.emit()
 
 
 func _switch_tab(tab: Tab, play_sound: bool = true) -> void:
+	_cancel_rebind(false)
 	_active_tab = tab
 	if play_sound:
 		SoundSystems.play(&"menu_tick")
@@ -288,7 +336,8 @@ func _rebuild_tab() -> void:
 				"How large the street is drawn; lettering stays sharp. AUTO draws less on integrated GPUs."
 			)
 		Tab.CONTROLS:
-			_set_hint("Mouse sensitivity and axis apply live; press [H] in-game for full key hints.")
+			_rebind_buttons.clear()
+			_set_hint("Click any binding to rebind (Esc cancels). Gamepad switches glyphs automatically.")
 			_add_slider_row(
 				"MOUSE LOOK",
 				0.3, 2.5, 0.05, GameSettings.mouse_sensitivity,
@@ -296,7 +345,25 @@ func _rebuild_tab() -> void:
 				func(v: float) -> void:
 					GameSettings.mouse_sensitivity = v
 					_commit_setting(),
-				"Look sensitivity multiplier for both on-foot exploration and hover flight."
+				"Mouse look sensitivity multiplier for on-foot exploration and hover flight."
+			)
+			_add_slider_row(
+				"GAMEPAD LOOK",
+				0.3, 2.5, 0.05, GameSettings.gamepad_sensitivity,
+				func(v: float) -> String: return "%.2fx" % v,
+				func(v: float) -> void:
+					GameSettings.gamepad_sensitivity = v
+					_commit_setting(),
+				"Right thumbstick look speed multiplier."
+			)
+			_add_slider_row(
+				"STICK DEADZONE",
+				0.05, 0.35, 0.01, GameSettings.gamepad_deadzone,
+				func(v: float) -> String: return "%d%%" % roundi(v * 100.0),
+				func(v: float) -> void:
+					GameSettings.gamepad_deadzone = v
+					_commit_setting(),
+				"Inner deadzone for right-stick camera and QuickWheel selection."
 			)
 			_add_choice_row(
 				"INVERT Y",
@@ -305,16 +372,105 @@ func _rebuild_tab() -> void:
 				func(idx: int) -> void:
 					GameSettings.invert_y = (idx == 1)
 					_commit_setting(),
-				"Flips vertical camera pitch direction."
+				"Flips vertical camera pitch direction for mouse and gamepad."
 			)
 			var sep := ColorRect.new()
 			sep.custom_minimum_size = Vector2(0.0, 1.0)
 			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sep.color = Color(0.94, 0.89, 0.78, 0.12)
+			sep.color = Color(0.94, 0.89, 0.78, 0.14)
 			_dynamic_rows.add_child(sep)
-			_add_key_row("MOVE / SPRINT", "W A S D  ·  SHIFT  ·  SPACE")
-			_add_key_row("ACT / WEAPON", "F  ·  TAB  ·  T STANCE  ·  R RELOAD")
-			_add_key_row("VIEW / HINTS", "Z SHOULDER  ·  V FRAME  ·  X STATUS  ·  H KEYS")
+			_add_rebind_scroll_list()
+
+
+func _add_rebind_scroll_list() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 196.0)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override(&"separation", 6)
+	scroll.add_child(list)
+
+	for entry: Array in GameSettings.REBINDABLE_ACTIONS:
+		var action: StringName = entry[0] as StringName
+		var label_txt: String = String(entry[1])
+		_add_rebind_row(list, action, label_txt)
+
+	_dynamic_rows.add_child(scroll)
+
+
+func _add_rebind_row(parent: VBoxContainer, action: StringName, title: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 18)
+
+	var lbl := Label.new()
+	lbl.text = title
+	lbl.custom_minimum_size.x = VolumeRows.LABEL_WIDTH
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	UiTheme.apply_label_style(lbl, UiTheme.font_mono(), 13, COL_PAPER_MUTED)
+	row.add_child(lbl)
+
+	var btn := VolumeRows.make_flat_choice(GameSettings.format_action_label(action, false))
+	btn.custom_minimum_size = Vector2(148.0, 26.0)
+	VolumeRows.style_flat_choice(btn, false)
+	btn.pressed.connect(func() -> void: _begin_rebind(action))
+	btn.mouse_entered.connect(func() -> void:
+		if _rebinding_action == &"":
+			_set_hint("Click to rebind %s — press any key or mouse button (Esc cancels)." % title))
+	row.add_child(btn)
+	_rebind_buttons[action] = btn
+
+	var pad_txt: String = GameSettings.format_action_label(action, true)
+	var pad_lbl := Label.new()
+	pad_lbl.text = ("PAD: " + pad_txt) if pad_txt != "—" else ""
+	pad_lbl.custom_minimum_size.x = 104.0
+	UiTheme.apply_label_style(pad_lbl, UiTheme.font_mono(), 12, Color(0.86, 0.72, 0.42, 0.72))
+	row.add_child(pad_lbl)
+
+	parent.add_child(row)
+
+
+func _begin_rebind(action: StringName) -> void:
+	_cancel_rebind(false)
+	_rebinding_action = action
+	InputSystems.is_rebinding = true
+	SoundSystems.play(&"menu_tick")
+	var btn := _rebind_buttons.get(action) as Button
+	if is_instance_valid(btn):
+		btn.text = "[ PRESS KEY... ]"
+		VolumeRows.style_flat_choice(btn, true)
+	_set_hint("Listening for %s — press a key or mouse button (Esc cancels)." % String(action).to_upper())
+
+
+func _apply_rebind(action: StringName, event: InputEvent) -> void:
+	_rebinding_action = &""
+	InputSystems.is_rebinding = false
+	if GameSettings.rebind_action(action, event):
+		SoundSystems.play(&"menu_tick")
+		var label_s: String = GameSettings.format_action_label(action, false)
+		var btn := _rebind_buttons.get(action) as Button
+		if is_instance_valid(btn):
+			btn.text = label_s
+			VolumeRows.style_flat_choice(btn, false)
+		_set_hint("Bound %s to [%s] — saved automatically." % [String(action).to_upper(), label_s])
+	else:
+		_cancel_rebind(true)
+
+
+func _cancel_rebind(play_sound: bool) -> void:
+	if _rebinding_action != &"":
+		var prev: StringName = _rebinding_action
+		_rebinding_action = &""
+		var btn := _rebind_buttons.get(prev) as Button
+		if is_instance_valid(btn):
+			btn.text = GameSettings.format_action_label(prev, false)
+			VolumeRows.style_flat_choice(btn, false)
+		if play_sound:
+			SoundSystems.play(&"menu_tick")
+			_set_hint("Rebind cancelled.")
+	InputSystems.is_rebinding = false
 
 
 func _commit_setting() -> void:
@@ -390,23 +546,6 @@ func _add_slider_row(
 
 	row.add_child(slider)
 	row.add_child(val_lbl)
-	_dynamic_rows.add_child(row)
-
-
-func _add_key_row(title: String, keys: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 20)
-	var lbl := Label.new()
-	lbl.text = title
-	lbl.custom_minimum_size.x = VolumeRows.LABEL_WIDTH
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UiTheme.apply_label_style(lbl, UiTheme.font_mono(), 13, COL_PAPER_MUTED)
-	var key_lbl := Label.new()
-	key_lbl.text = keys
-	key_lbl.custom_minimum_size.x = VolumeRows.SLIDER_WIDTH + VolumeRows.VALUE_WIDTH + 20.0
-	UiTheme.apply_label_style(key_lbl, UiTheme.font_mono(), 13, COL_BRASS)
-	row.add_child(lbl)
-	row.add_child(key_lbl)
 	_dynamic_rows.add_child(row)
 
 

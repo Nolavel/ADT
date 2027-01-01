@@ -248,6 +248,32 @@ the input map; removed at the next review if still unread.
 
 ---
 
+## 8. Key remapping and gamepad (`GameSettings` + `InputSystems`)
+
+Keyboard and mouse bindings for the 19 core actions can be rebound live in
+**Settings → CONTROLS** and are persisted to `user://ui_settings.cfg`
+(`[bindings]`). `Reset` restores all defaults.
+
+Default gamepad bindings are registered on `InputMap` at startup by
+`GameSettings.ensure_loaded()`, and `InputSystems` switches `using_gamepad`
+automatically on the last active device so `KeyHintsPanel` and `HoldPrompt`
+update live:
+
+| Control | Action |
+|---|---|
+| Left stick | `move_forward` / `move_backward` / `move_left` / `move_right` |
+| Right stick | Camera look (`InputSystems.get_right_stick_vector()`, `QuickWheel` sector aim) |
+| `L3` / `R3` | `sprint` / `switch_shoulder` |
+| `A` / `B` | `jump` (`hover_up`) / `hover_down` (menu back / close overlay) |
+| `X` / `Y` | `interact` / `weapon_reload` |
+| `LB` / `RB` | `draw_holster` (tap: cycle, hold: `QuickWheel`) / `toggle_stance` |
+| `LT` / `RT` | `mouse_right_button` (aim) / `mouse_left_button` (punch / fire) |
+| `D-Up` / `D-Dn` | `toggle_view` (`lodging_hours_up`) / `look_behind` (`lodging_hours_down`) |
+| `D-Left` / `D-Right` | `status` / `map` |
+| `View` / `Menu` | `inventory` / `pause` |
+
+---
+
 ## Notes
 
 - `status` is bound with `device: 0` while every other action uses `-1`

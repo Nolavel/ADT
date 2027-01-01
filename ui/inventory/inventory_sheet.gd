@@ -306,6 +306,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _focused_idx >= 0 and _focused_idx < _entries.size():
 					_trigger_drop(_focused_idx)
 				get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if not jb.pressed:
+			return
+		match jb.button_index:
+			JOY_BUTTON_B, JOY_BUTTON_BACK:
+				close_overlay()
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_DPAD_LEFT:
+				_step_focus(-1)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_DPAD_RIGHT:
+				_step_focus(1)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_DPAD_UP:
+				_step_focus(-3)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_DPAD_DOWN:
+				_step_focus(3)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_A:
+				if _focused_idx >= 0 and _focused_idx < _entries.size():
+					_trigger_primary(_focused_idx)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_X, JOY_BUTTON_Y:
+				if _focused_idx >= 0 and _focused_idx < _entries.size():
+					_trigger_drop(_focused_idx)
+				get_viewport().set_input_as_handled()
 
 
 func _step_focus(delta_idx: int) -> void:

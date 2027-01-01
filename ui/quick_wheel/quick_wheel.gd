@@ -177,6 +177,12 @@ func _process(_delta: float) -> void:
 	_last_tick_usec = now_usec
 
 	_step_slowmo(real_dt)
+	if _is_open and not _debug_pointer_override:
+		var stick: Vector2 = InputSystems.get_right_stick_vector()
+		if stick.length() > 0.22:
+			var max_r: float = BASE_MAX_POINTER_R * _ui_scale()
+			_pointer_offset = stick * max_r
+			_update_selection_from_pointer(true)
 	_step_springs(real_dt)
 	_update_backdrop_shader()
 	if _wheel_draw != null:
