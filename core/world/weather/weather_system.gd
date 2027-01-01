@@ -7,14 +7,17 @@
 #     SNOW, and driving BLIZZARD; boosts Warmth chill, thickens winter haze,
 #     and raises open-air wind.
 #   - Manifold (1000..2500 m): industrial draughts & light frost-mist squalls
-#     (22% precipitation scale, mild chill boost, brisk gusts).
+#     (28% precipitation scale, mild chill boost, brisk gusts).
 #   - Glare (y >= 2500 m): heated, warm, sunlit clear air — strictly ZERO snow,
 #     ZERO fog thickening, ZERO cold penalty, calm gentle breeze, and subtle
 #     rising golden thermal dust motes.
 #
-# Visuals use ONE MultiMeshInstance3D (1 draw call, GPU-wrapped around the
-# camera, 0 per-particle CPU work) and duck cleanly near sheltered roofs/cabins.
-# Persists cleanly through SaveSystem ("weather").
+# Physical sky occlusion: a rolling 28x28 world-space height grid (1.1 m cells,
+# ~30.8 m span, uploaded as a 3 KB RFloat ImageTexture) traces downward along
+# the incoming snow slope from the sky above the street/plaza. Flakes only
+# exist above the highest blocking roof, awning, skybridge, canyon wall, or
+# pavement surface, and narrow sheltered back-alleys automatically calm down
+# local wind/streak intensity compared to open plazas and the frozen sea.
 # =============================================================================
 class_name WeatherSystem
 extends Node3D
@@ -27,8 +30,17 @@ const GROUP: StringName = &"weather_system"
 const PRECIP_SHADER: Shader = preload("res://vfx/shaders/weather_precip.gdshader")
 const PARTICLE_COUNT: int = 2600
 const BLEND_HALF_HEIGHT: float = 220.0
-const SHELTER_CHECK_INTERVAL: float = 0.25
-const SHELTER_RAY_HEIGHT: float = 7.5
+
+## Rolling top-down sky-occlusion grid (covers 30.8 x 30.8 m around the active precipitation box).
+const OCC_RES: int = 28
+const OCC_CELL_M: float = 1.1
+const OCC_SPAN_M: float = OCC_RES * OCC_CELL_M
+const OCC_SKY_HEIGHT_M: float = 220.0
+const OCC_FLOOR_BELOW_M: float = 12.0
+const OCC_RAYS_PER_TICK_DIRTY: int = 96
+const OCC_RAYS_PER_TICK_STEADY: int = 12
+const OCC_UNBLOCKED_Y: float = -10000.0
+const OCC_DEFAULT_BLOCKED_Y: float = 10000.0
 
 ## Current global lower-atmosphere storm front intensity [0.0..1.0].
 ## Never causes precipitation in Glare (y >= 2500 m).
@@ -41,19 +53,30 @@ var _mmi: MultiMeshInstance3D = null
 var _mat: ShaderMaterial = null
 var _seed_offset: float = 17.3
 var _now: float = 0.0
-var _shelter_timer: float = 0.0
-var _sheltered: float = 0.0
 var _last_emitted_intensity: float = -1.0
 
 var _override_active: bool = false
 var _override_intensity: float = 0.0
 
+## Rolling sky-occlusion state (uploaded to GPU only when modified).
+var _occ_img: Image = null
+var _occ_tex: ImageTexture = null
+var _occ_origin_cell: Vector2i = Vector2i(999999, 999999)
+var _occ_dirty: PackedByteArray = PackedByteArray()
+var _occ_dirty_count: int = 0
+var _occ_sweep_idx: int = 0
+var _occ_ready: bool = false
+var _occ_anchor_y: float = 130.0
+var _open_sky_share: float = 0.5
+
 
 func _ready() -> void:
 	name = "WeatherSystem"
 	add_to_group(GROUP)
+	_init_occlusion_map()
 	_build_particle_field()
 	set_process(true)
+	set_physics_process(true)
 
 
 func on_world_ready(context: WorldContext) -> void:
@@ -64,11 +87,23 @@ func on_world_ready(context: WorldContext) -> void:
 	_evaluate_front()
 
 
+func _init_occlusion_map() -> void:
+	_occ_img = Image.create(OCC_RES, OCC_RES, false, Image.FORMAT_RF)
+	_occ_img.fill(Color(OCC_DEFAULT_BLOCKED_Y, 0.0, 0.0, 1.0))
+	_occ_tex = ImageTexture.create_from_image(_occ_img)
+	_occ_dirty.resize(OCC_RES * OCC_RES)
+	_occ_dirty.fill(1)
+	_occ_dirty_count = OCC_RES * OCC_RES
+
+
 func _build_particle_field() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	_mat = ShaderMaterial.new()
 	_mat.shader = PRECIP_SHADER
+	_mat.set_shader_parameter(&"roof_height_map", _occ_tex)
+	_mat.set_shader_parameter(&"occ_span_m", OCC_SPAN_M)
+	_mat.set_shader_parameter(&"occ_enabled", 1.0)
 	quad.material = _mat
 
 	var mm := MultiMesh.new()
@@ -97,6 +132,138 @@ func _build_particle_field() -> void:
 	add_child(_mmi)
 
 
+func _physics_process(_delta: float) -> void:
+	if get_tree().paused or _player == null or not is_instance_valid(_player):
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var cam_pos: Vector3 = cam.global_position
+	# No roof occlusion rays needed up in warm clear Glare (zero precipitation).
+	if cam_pos.y >= WorldSystems.STRATUM_MANIFOLD_TOP + BLEND_HALF_HEIGHT:
+		return
+	var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
+	if space == null:
+		return
+
+	var cam_fwd: Vector3 = -cam.global_transform.basis.z
+	var anchor: Vector3 = cam_pos + cam_fwd * 6.5
+	_recenter_occlusion_grid(anchor)
+	_step_occlusion_rays(space, cam_pos.y)
+
+
+func _recenter_occlusion_grid(anchor: Vector3) -> void:
+	var half_cells: int = OCC_RES / 2
+	var new_origin := Vector2i(
+		floori(anchor.x / OCC_CELL_M) - half_cells,
+		floori(anchor.z / OCC_CELL_M) - half_cells
+	)
+	var y_jumped: bool = absf(anchor.y - _occ_anchor_y) > 40.0
+	_occ_anchor_y = anchor.y
+
+	if new_origin == _occ_origin_cell and not y_jumped:
+		return
+
+	var delta_c: Vector2i = new_origin - _occ_origin_cell
+	if y_jumped or abs(delta_c.x) >= OCC_RES or abs(delta_c.y) >= OCC_RES or _occ_origin_cell.x > 900000:
+		_occ_origin_cell = new_origin
+		_occ_img.fill(Color(OCC_DEFAULT_BLOCKED_Y, 0.0, 0.0, 1.0))
+		_occ_dirty.fill(1)
+		_occ_dirty_count = OCC_RES * OCC_RES
+		_occ_sweep_idx = 0
+		_occ_ready = false
+		return
+
+	# Shift valid cells in-place so walking only invalidates the newly entered edge row/column.
+	var shifted := Image.create(OCC_RES, OCC_RES, false, Image.FORMAT_RF)
+	var next_dirty := PackedByteArray()
+	next_dirty.resize(OCC_RES * OCC_RES)
+	var dirty_n: int = 0
+	for gz: int in range(OCC_RES):
+		var old_z: int = gz + delta_c.y
+		for gx: int in range(OCC_RES):
+			var old_x: int = gx + delta_c.x
+			var dst_idx: int = gz * OCC_RES + gx
+			if old_x >= 0 and old_x < OCC_RES and old_z >= 0 and old_z < OCC_RES:
+				shifted.set_pixel(gx, gz, _occ_img.get_pixel(old_x, old_z))
+				var d: int = _occ_dirty[old_z * OCC_RES + old_x]
+				next_dirty[dst_idx] = d
+				dirty_n += d
+			else:
+				shifted.set_pixel(gx, gz, Color(OCC_DEFAULT_BLOCKED_Y, 0.0, 0.0, 1.0))
+				next_dirty[dst_idx] = 1
+				dirty_n += 1
+	_occ_img = shifted
+	_occ_dirty = next_dirty
+	_occ_dirty_count = dirty_n
+	_occ_origin_cell = new_origin
+
+
+func _step_occlusion_rays(space: PhysicsDirectSpaceState3D, ref_y: float) -> void:
+	var total_cells: int = OCC_RES * OCC_RES
+	var budget: int = OCC_RAYS_PER_TICK_DIRTY if _occ_dirty_count > 0 else OCC_RAYS_PER_TICK_STEADY
+	var updated: bool = false
+
+	# Slight upwind ray slant (~14 deg in blizzard, ~4 deg in light snow) so upwind canyon walls cast real wind shadows.
+	var slant: float = lerpf(0.06, 0.24, storm_intensity)
+	var sky_offset := Vector3(-wind_direction.x * OCC_SKY_HEIGHT_M * slant, OCC_SKY_HEIGHT_M, -wind_direction.y * OCC_SKY_HEIGHT_M * slant)
+	var origin_x: float = float(_occ_origin_cell.x) * OCC_CELL_M
+	var origin_z: float = float(_occ_origin_cell.y) * OCC_CELL_M
+	var base_y: float = ref_y - OCC_FLOOR_BELOW_M
+
+	var done: int = 0
+	var scanned: int = 0
+	while done < budget and scanned < total_cells:
+		var idx: int = _occ_sweep_idx
+		_occ_sweep_idx = (_occ_sweep_idx + 1) % total_cells
+		scanned += 1
+		if _occ_dirty_count > 0 and _occ_dirty[idx] == 0:
+			continue
+
+		var gx: int = idx % OCC_RES
+		var gz: int = idx / OCC_RES
+		var wx: float = origin_x + (float(gx) + 0.5) * OCC_CELL_M
+		var wz: float = origin_z + (float(gz) + 0.5) * OCC_CELL_M
+		var to_pt := Vector3(wx, base_y, wz)
+		var from_pt := Vector3(wx, ref_y, wz) + sky_offset
+
+		var query := PhysicsRayQueryParameters3D.create(from_pt, to_pt, CollisionLayers.CAMERA_OCCLUSION)
+		var hit: Dictionary = space.intersect_ray(query)
+		var blocked_y: float = (hit["position"] as Vector3).y if not hit.is_empty() else OCC_UNBLOCKED_Y
+		_occ_img.set_pixel(gx, gz, Color(blocked_y, 0.0, 0.0, 1.0))
+		if _occ_dirty[idx] != 0:
+			_occ_dirty[idx] = 0
+			_occ_dirty_count -= 1
+		updated = true
+		done += 1
+
+	if updated:
+		_occ_tex.update(_occ_img)
+		if _occ_dirty_count == 0:
+			_occ_ready = true
+		_recompute_open_sky_share(ref_y)
+
+
+func _recompute_open_sky_share(ref_y: float) -> void:
+	# Sample central 10x10 region around the player/street to measure local canyon sky exposure.
+	var open_cells: int = 0
+	var sampled: int = 0
+	var head_ceiling: float = ref_y + 2.8
+	var c0: int = OCC_RES / 2 - 5
+	var c1: int = OCC_RES / 2 + 5
+	for gz: int in range(c0, c1):
+		for gx: int in range(c0, c1):
+			var by: float = _occ_img.get_pixel(gx, gz).r
+			if by >= OCC_DEFAULT_BLOCKED_Y * 0.5:
+				continue
+			sampled += 1
+			if by <= head_ceiling:
+				open_cells += 1
+	if sampled > 0:
+		var target_open: float = float(open_cells) / float(sampled)
+		_open_sky_share = lerpf(_open_sky_share, target_open, 0.35)
+
+
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
@@ -115,11 +282,6 @@ func _process(delta: float) -> void:
 		_mmi.visible = false
 		return
 
-	_shelter_timer -= delta
-	if _shelter_timer <= 0.0:
-		_shelter_timer = SHELTER_CHECK_INTERVAL
-		_update_shelter(cam_pos)
-
 	var sample: Dictionary = get_weather_at(cam_pos)
 	var precip: float = float(sample["precipitation"])
 	var motes: float = float(sample["warm_motes"])
@@ -128,14 +290,15 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 
-	var wind_mag: float = float(sample["wind"])
-	var streak: float = clampf((precip - 0.35) / 0.65, 0.0, 1.0)
-	var fall_speed: float = lerpf(2.4, 8.6, streak)
-	var horiz_speed: float = lerpf(1.6, 11.5, wind_mag * maxf(precip, 0.35))
+	# Deep sheltered alleys calm gusts and thin out snow compared to open plazas and the frozen sea;
+	# roofs, awnings, and skybridges already hard-cut snow underneath via roof_height_map.
+	var sky_exp: float = clampf(_open_sky_share * 1.25, 0.0, 1.0)
+	var local_precip: float = precip * lerpf(0.30, 1.0, sky_exp)
+	var wind_mag: float = float(sample["wind"]) * lerpf(0.28, 1.0, sky_exp)
+	var streak: float = clampf((local_precip - 0.32) / 0.68, 0.0, 1.0) * lerpf(0.22, 1.0, sky_exp)
+	var fall_speed: float = lerpf(2.0, 7.6, streak)
+	var horiz_speed: float = lerpf(0.6, 10.8, wind_mag * maxf(local_precip, 0.25))
 	var wind_vel := Vector3(wind_direction.x * horiz_speed, -fall_speed, wind_direction.y * horiz_speed)
-
-	# Keep flakes clear of the lens; widen clearance under low roofs so street snow remains visible outside.
-	var near_clear: float = lerpf(1.35, 4.8, _sheltered)
 
 	# Subtle warm lamp catch at night vs crisp overcast white by day in Doggerland.
 	var hour: float = _clock.get_hour_of_day() if _clock != null else 17.0
@@ -143,33 +306,18 @@ func _process(delta: float) -> void:
 	night = clampf(night, 0.0, 1.0)
 	var flake_col: Color = Color(0.92, 0.94, 0.97, 1.0).lerp(Color(0.86, 0.80, 0.70, 1.0), night * 0.55)
 
+	var occ_origin_xz := Vector2(float(_occ_origin_cell.x) * OCC_CELL_M, float(_occ_origin_cell.y) * OCC_CELL_M)
 	_mat.set_shader_parameter(&"anchor_pos", anchor)
 	_mat.set_shader_parameter(&"cam_pos", cam_pos)
 	_mat.set_shader_parameter(&"now", _now)
-	_mat.set_shader_parameter(&"precip_amount", precip)
+	_mat.set_shader_parameter(&"precip_amount", local_precip)
 	_mat.set_shader_parameter(&"warm_mote_amount", motes)
 	_mat.set_shader_parameter(&"streak_factor", streak)
 	_mat.set_shader_parameter(&"wind_velocity", wind_vel)
 	_mat.set_shader_parameter(&"flake_color", flake_col)
-	_mat.set_shader_parameter(&"near_clear", near_clear)
-
-
-func _update_shelter(_from: Vector3) -> void:
-	if _player == null or not is_instance_valid(_player):
-		_sheltered = 0.0
-		return
-	var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
-	if space == null:
-		return
-	var probe_origin: Vector3 = _player.global_position + Vector3.UP * 1.4
-	var query := PhysicsRayQueryParameters3D.create(
-		probe_origin,
-		probe_origin + Vector3.UP * SHELTER_RAY_HEIGHT,
-		CollisionLayers.CAMERA_OCCLUSION
-	)
-	var hit: Dictionary = space.intersect_ray(query)
-	var target: float = 1.0 if not hit.is_empty() else 0.0
-	_sheltered = lerpf(_sheltered, target, 0.45)
+	_mat.set_shader_parameter(&"near_clear", 1.35)
+	_mat.set_shader_parameter(&"occ_origin_xz", occ_origin_xz)
+	_mat.set_shader_parameter(&"occ_enabled", 1.0)
 
 
 func _evaluate_front() -> void:
@@ -205,6 +353,10 @@ func set_weather_override(intensity: float, wind_dir: Vector2 = Vector2.ZERO) ->
 func clear_weather_override() -> void:
 	_override_active = false
 	_evaluate_front()
+
+
+func get_open_sky_share() -> float:
+	return _open_sky_share
 
 
 ## Returns altitude-resolved atmospheric conditions at world position `at`:

@@ -3,17 +3,17 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 // =============================================================================
 // weather_precip.gdshader — Single-draw-call GPU-wrapped atmospheric particle
-// volume for WeatherSystem (core/world/weather/weather_system.gd).
+// volume with real-time sky-occlusion height map (WeatherSystem).
 //
 // Each MultiMesh instance carries a stable random seed in INSTANCE_CUSTOM:
 //   r, g, b = normalized [0..1) initial position inside the repeating box
 //   a       = per-flake size / speed / density threshold seed [0..1)
 //
-// Two mutually blended atmospheric regimes (driven by altitude in WeatherSystem):
-//   1. precip_amount > 0 (Doggerland snow/blizzard & Manifold frost-draughts):
-//      Wind-driven flakes & slanted blizzard streaks anchored in world space.
-//   2. warm_mote_amount > 0 (Glare >= 2500 m, heated clear air):
-//      Delicate warm golden sunlit dust motes drifting slowly upward in thermals.
+// Sky occlusion (`roof_height_map`, RFloat world-space Y of the highest solid
+// roof / awning / skybridge / building / floor hit from the sky above each
+// cell): precipitation particles strictly exist ONLY where `world_pos.y` is
+// above `blocked_y`, so snow never materializes beneath awnings, under bridges,
+// inside covered back-alleys, or through solid buildings and pavement.
 // =============================================================================
 
 uniform vec3 anchor_pos = vec3(0.0);
@@ -27,6 +27,11 @@ uniform vec3 wind_velocity = vec3(2.2, -3.2, 0.8);
 uniform vec3 flake_color : source_color = vec3(0.90, 0.92, 0.95);
 uniform vec3 warm_mote_color : source_color = vec3(1.0, 0.90, 0.62);
 uniform float near_clear = 1.4;
+
+uniform sampler2D roof_height_map : filter_nearest, repeat_disable;
+uniform vec2 occ_origin_xz = vec2(0.0);
+uniform float occ_span_m = 30.8;
+uniform float occ_enabled = 0.0;
 
 varying float v_alpha;
 varying float v_is_mote;
@@ -58,7 +63,7 @@ void vertex() {
 		} else {
 			// Doggerland / Manifold: wind-driven snowfall with gentle organic turbulence.
 			float sway_t = now * (1.35 + fract(s * 7.1) * 0.9) + s * 37.0;
-			float sway_amp = mix(0.75, 0.25, streak_factor);
+			float sway_amp = mix(0.65, 0.22, streak_factor);
 			vel = wind_velocity * speed_mul + vec3(sin(sway_t) * sway_amp, 0.0, cos(sway_t * 0.87) * sway_amp);
 		}
 
@@ -66,32 +71,50 @@ void vertex() {
 		vec3 wrapped = fract(seed_xyz + (vel * now - anchor_pos) / box_size) - 0.5;
 		vec3 world_pos = anchor_pos + wrapped * box_size;
 
-		// Smooth boundary fade so particles never pop at box walls or clip into the lens/shelter.
-		vec3 edge_d = 0.5 - abs(wrapped);
-		float box_fade = smoothstep(0.0, 0.12, min(edge_d.x, min(edge_d.y, edge_d.z)));
-		float cam_dist = length(world_pos - cam_pos);
-		float near_fade = smoothstep(near_clear, near_clear + 1.8, cam_dist);
-		float far_fade = 1.0 - smoothstep(14.0, 21.0, cam_dist);
+		// Physical sky-occlusion gate: snow only exists above the highest blocking roof/bridge/wall/floor.
+		float sky_vis = 1.0;
+		if (!is_mote && occ_enabled > 0.5) {
+			vec2 occ_uv = (world_pos.xz - occ_origin_xz) / occ_span_m;
+			if (occ_uv.x < 0.0 || occ_uv.x > 1.0 || occ_uv.y < 0.0 || occ_uv.y > 1.0) {
+				sky_vis = 0.0;
+			} else {
+				float blocked_y = texture(roof_height_map, occ_uv).r;
+				// Smooth 0.45 m cushion above the hit surface so flakes dissolve cleanly on roofs/pavement.
+				sky_vis = smoothstep(blocked_y + 0.05, blocked_y + 0.55, world_pos.y);
+			}
+		}
 
-		// Soft density ramp on the threshold edge so newly activated flakes fade in smoothly.
-		float thresh_fade = smoothstep(density, max(density - 0.10, 0.0), s);
+		if (sky_vis <= 0.01) {
+			v_alpha = 0.0;
+			POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+		} else {
+			// Smooth boundary fade so particles never pop at box walls or clip into the lens.
+			vec3 edge_d = 0.5 - abs(wrapped);
+			float box_fade = smoothstep(0.0, 0.12, min(edge_d.x, min(edge_d.y, edge_d.z)));
+			float cam_dist = length(world_pos - cam_pos);
+			float near_fade = smoothstep(near_clear, near_clear + 1.8, cam_dist);
+			float far_fade = 1.0 - smoothstep(14.0, 21.0, cam_dist);
 
-		// Project velocity into view space so blizzard streaks tilt authentically with the wind.
-		vec3 view_pos = (VIEW_MATRIX * vec4(world_pos, 1.0)).xyz;
-		vec2 v_dir = (mat3(VIEW_MATRIX) * vel).xy;
-		float v_len = length(v_dir);
-		vec2 axis_y = v_len > 0.05 ? (v_dir / v_len) : vec2(0.0, -1.0);
-		vec2 axis_x = vec2(-axis_y.y, axis_y.x);
+			// Soft density ramp on the threshold edge so newly activated flakes fade in smoothly.
+			float thresh_fade = smoothstep(density, max(density - 0.10, 0.0), s);
 
-		float base_size = is_mote
-				? mix(0.040, 0.075, fract(s * 23.17))
-				: mix(0.052, 0.102, fract(s * 19.31)) * mix(1.0, 0.78, streak_factor);
-		float stretch = is_mote ? 1.0 : mix(1.15, 5.6, streak_factor);
-		vec2 quad_off = axis_x * (VERTEX.x * base_size) + axis_y * (VERTEX.y * base_size * stretch);
+			// Project velocity into view space so blizzard streaks tilt authentically with the wind.
+			vec3 view_pos = (VIEW_MATRIX * vec4(world_pos, 1.0)).xyz;
+			vec2 v_dir = (mat3(VIEW_MATRIX) * vel).xy;
+			float v_len = length(v_dir);
+			vec2 axis_y = v_len > 0.05 ? (v_dir / v_len) : vec2(0.0, -1.0);
+			vec2 axis_x = vec2(-axis_y.y, axis_y.x);
 
-		POSITION = PROJECTION_MATRIX * vec4(view_pos + vec3(quad_off, 0.0), 1.0);
-		float peak_alpha = is_mote ? 0.44 : mix(0.72, 0.86, streak_factor);
-		v_alpha = peak_alpha * box_fade * near_fade * far_fade * thresh_fade;
+			float base_size = is_mote
+					? mix(0.040, 0.075, fract(s * 23.17))
+					: mix(0.048, 0.094, fract(s * 19.31)) * mix(1.0, 0.78, streak_factor);
+			float stretch = is_mote ? 1.0 : mix(1.12, 5.2, streak_factor);
+			vec2 quad_off = axis_x * (VERTEX.x * base_size) + axis_y * (VERTEX.y * base_size * stretch);
+
+			POSITION = PROJECTION_MATRIX * vec4(view_pos + vec3(quad_off, 0.0), 1.0);
+			float peak_alpha = is_mote ? 0.44 : mix(0.70, 0.84, streak_factor);
+			v_alpha = peak_alpha * sky_vis * box_fade * near_fade * far_fade * thresh_fade;
+		}
 	}
 }
 
