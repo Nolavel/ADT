@@ -64,8 +64,8 @@ The order of work:
   bus and they are your passengers. Crowd and traffic follow the clock. All of it together with
   Jolt costs less than the 36 people of the lane did before.
 - [x] **5. What a ride costs** (2026-12-25, `docs/architecture/money.md`). Credit on the eye and
-  tokens out of pockets. Gates in the metro, an eye at the front door of a bus and a box at the
-  rear one, a meter in the car. Drivers got wages until 2027-01-01: nobody pays Sid (`core_loop.md` §1).
+  coupons out of pockets. Gates in the metro, an eye at the front door of a bus and a box at the
+  rear one, a meter in the car. Drivers got wages until 2027-01-01: nobody pays Syd (`core_loop.md` §1).
 - [x] **5a. Who gets thrown off** (2026-12-25). A pair of BRPD goes through the metro from car to
   car and reads eyes. Not on buses yet.
 - [x] **5b. What it is all for** (2026-12-25, `docs/architecture/needs.md`). Hunger and sleep that

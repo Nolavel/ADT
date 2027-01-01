@@ -1,8 +1,6 @@
 extends "res://world/world.gd"
 
-# F6 only. Use the actual deck, clock, player, camera, lighting and streaming. Do not put a
-# preview vehicle or its materials on the normal startup path, or save this test spawn.
-const PAD := Vector3(67.80026, 99.78151, 1098.822)
+# F6 walks up to the same car as F5, with all slot access disabled.
 const APPROACH := Vector3(-1.25, 0.12, -3.68)
 
 
@@ -23,13 +21,11 @@ func _init_world() -> void:
 	super._init_world()
 	var player := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
 	var camera := get_viewport().get_camera_3d()
-	var pad := _find_pad()
-	$Ordinata.global_transform = pad.translated_local(Vector3.UP * 0.30)
-	$Ordinata.visitor = player
-	for system in _systems:
-		if system is EnvironmentLightingSystem:
-			$Ordinata.equipment.sky = system
-			break
+	var car := get_node_or_null("AirTraffic/OrdinataBelt14") as Node3D
+	if car == null:
+		push_error("Belt 14 lost its coupe berth.")
+		return
+	var pad := car.global_transform.translated_local(Vector3.DOWN * car.CLEARANCE)
 	player.teleport_to(pad * APPROACH)
 	var towards := pad.origin - player.global_position
 	player.rotation.y = atan2(towards.x, towards.z)
@@ -39,13 +35,3 @@ func _init_world() -> void:
 	# Aim at the shoulder line of the coupe instead of the skyline for the first frame.
 	foot._tps_pitch_deg = -6.5
 	foot.camera_current_pitch = -6.5
-
-
-func _find_pad() -> Transform3D:
-	for plates in WayMap.get_all_plates():
-		for i in plates.places.size():
-			var place: Transform3D = plates.places[i]
-			if plates.kinds[i] == DeckPlates.Kind.PAD and place.origin.distance_to(PAD) < 0.1:
-				return place
-	push_error("Ordinata preview pad moved. Check the walkaround in WayMap.")
-	return Transform3D(Basis.IDENTITY, PAD)

@@ -7,7 +7,7 @@
 #    via a soft additive optical fan — EYE credits, pack weight/items, HEALTH /
 #    FOOD / REST telemetry, and current stratum.
 # 2. Physical 3D Gear & Pack Array (mid-right): real 3D models (held_mesh for
-#    firearms/tools, authentic Doggerland 3D miniatures for provisions & tokens)
+#    firearms/tools, authentic Doggerland 3D miniatures for provisions & coupons)
 #    suspended in world space with hairline brass ticks and zero text walls.
 #    Hovering or navigating lifts the 3D object forward into a warm brass
 #    corner bracket and displays ONE crisp 3D callout card beneath the rail
@@ -612,7 +612,7 @@ func _rebuild_physical_items() -> void:
 					"is_drawn": false,
 				})
 
-	# 3. Physical pack stacks (rations, drinks, tokens, loose items)
+	# 3. Physical pack stacks (rations, drinks, coupons, loose items)
 	if _inventory != null:
 		for st: Dictionary in _inventory.get_stacks():
 			if _entries.size() >= MAX_DISPLAY_ITEMS:
@@ -763,7 +763,7 @@ func _refresh_votive_ledger() -> void:
 	# Header
 	var top := HBoxContainer.new()
 	vbox.add_child(top)
-	top.add_child(_mk_lbl("VOTIVE // IRIS LEDGER", UiTheme.font_body_bold(), 26, COL_ICE, true))
+	top.add_child(_mk_lbl((_iris_records.get_holder(_player.call(&"get_actor_id")) if _iris_records != null and _player != null else ""), UiTheme.font_body_bold(), 26, COL_ICE, true))
 	top.add_child(_mk_lbl(stratum_name, UiTheme.font_body_bold(), 25, COL_BRASS_BRIGHT, false))
 
 	vbox.add_child(_mk_rule(Color(0.58, 0.88, 0.96, 0.55)))
@@ -777,7 +777,7 @@ func _refresh_votive_ledger() -> void:
 	eye_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	eye_box.add_theme_constant_override(&"separation", 2)
 	stats.add_child(eye_box)
-	eye_box.add_child(_mk_lbl("IRIS CREDIT", UiTheme.font_body_bold(), 21, COL_PAPER_SOFT))
+	eye_box.add_child(_mk_lbl("TOKENS", UiTheme.font_body_bold(), 21, COL_PAPER_SOFT))
 	var eye_row := HBoxContainer.new()
 	eye_row.add_theme_constant_override(&"separation", 12)
 	eye_box.add_child(eye_row)

@@ -73,7 +73,7 @@ money is needed, so who here can be taken. The body drives the cycle, not a
 quest log.
 
 The narrow verb set is a property of the character, not a poverty of design.
-Sid is street-level, bottom rung; violence and improvised force are his
+Syd Fortune (Stan, 2027-01-01) is street-level, bottom rung; violence and improvised force are his
 entire language. Widening that list means rewriting the character.
 
 **He is not in the city legally, and he has no honest income** (Stan, 2027-01-01). The one thing he is good
@@ -132,7 +132,8 @@ it is what identifies you.
 It is a key to a cloud record, not a store. Access can be revoked remotely,
 and the holder finds out at the door that did not open. Direct consequence
 for OBSERVE: the player cannot check their own standing. They learn it from
-a refusal. Whether the city looks for him is another matter: that is on the air for everybody, and so on his own Votive (`NPC_REACTIONS.md` §5).
+a refusal. Whether the city looks for him is another matter: that is on the air for everybody, and so on his own Votive (`NPC_REACTIONS.md` §5),
+together with the name in his eye: he always knows who he is at the moment.
 
 ---
 

@@ -250,7 +250,7 @@ var _own_walk_speed: float = 0.0
 var _own_run_speed: float = 0.0
 var _move_running: bool = false
 
-## Tokens on them. -1 until somebody looks.
+## Coupons on them. -1 until somebody looks.
 var _pocket: int = -1
 
 
@@ -341,11 +341,11 @@ func get_pocket() -> int:
 	return _pocket
 
 
-func put_in_pocket(tokens: int) -> void:
-	_pocket = maxi(_pocket, 0) + tokens
+func put_in_pocket(coupons: int) -> void:
+	_pocket = maxi(_pocket, 0) + coupons
 
 
-## What they carried, the first time. Above Doggerland nobody takes tokens, so nobody has any.
+## What they carried, the first time. Above Doggerland nobody takes coupons, so nobody has any.
 func empty_pocket() -> int:
 	var found := _pocket
 	if found < 0:
