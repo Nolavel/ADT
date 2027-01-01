@@ -16,6 +16,9 @@ const STAYS_IN_A_FIGHT: float = 3.4
 ## After a blow so long, and not again for so long.
 const AFTER_A_BLOW: float = 0.25
 const SPARES: float = 16.0
+## One has to see whom one is fighting.
+const SOLID: float = 0.86
+const SOLID_IN_A_FIGHT: float = 0.52
 ## Hours before the time at which they remind him, once.
 const REMINDS: float = 4.0
 const LOOK_TICKS: int = 12
@@ -121,7 +124,7 @@ func _on_blow() -> void:
 
 func _show(says: PackedStringArray, at: Vector2, high: float, stays: float, line: StringName) -> void:
 	_has_asked = says == SURE
-	_ad.unfold(_player, says, at, high, stays)
+	_ad.unfold(_player, says, at, high, stays, SOLID_IN_A_FIGHT if at == IN_THE_WAY else SOLID)
 	SoundSystems.play(&"lender_jingle")
 	if line != &"":
 		_speaker.be_quiet()

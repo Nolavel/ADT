@@ -7,6 +7,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, blen
 
 const vec3 PINK = vec3(1.0, 0.16, 0.52);
 uniform float ratio = 1.78;
+/// How much of what is behind it one does not see.
+uniform float solid = 0.86;
 /// Out of a line across, 0 to 1.
 uniform float deploy : hint_range(0.0, 1.0) = 0.0;
 
@@ -28,5 +30,5 @@ void fragment() {
 	vec2 seen = smile((uv - vec2(0.5, 0.30)) * vec2(ratio, 1.0), 0.50, open);
 	float row = 0.92 + 0.08 * cos((UV.y * 70.0 + TIME * 1.5) * 6.28318);
 	ALBEDO = (PINK * (0.10 + 0.16 * uv.y + edge * 1.2 + seen.y * 1.5) + mix(PINK, vec3(1.0), 0.8) * seen.x * 1.3) * row;
-	ALPHA = clamp(0.86 + edge + seen.x, 0.0, 0.98);
+	ALPHA = clamp(solid + edge + seen.x, 0.0, 0.98);
 }

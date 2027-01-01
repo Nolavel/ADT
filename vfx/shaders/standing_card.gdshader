@@ -25,5 +25,5 @@ void fragment() {
 	float lit = max(max(edge * 0.8, bar), rule * 0.7);
 	float row = 0.90 + 0.10 * cos((UV.y * 60.0 + TIME * 1.5) * 6.28318);
 	ALBEDO = (tint.rgb * 0.07 + tint.rgb * lit * 1.5) * row;
-	ALPHA = clamp(0.80 + lit, 0.0, 0.97);
+	ALPHA = clamp(0.88 + lit, 0.0, 0.97);
 }

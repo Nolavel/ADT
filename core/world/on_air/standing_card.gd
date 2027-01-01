@@ -13,7 +13,7 @@ enum Standing { NOBODY, NOT_LIKE_HIM, HIM }
 
 const SIZE: Vector2 = Vector2(0.60, 0.205)
 ## It grows by that for each line on what he has pawned and what he owes.
-const ROOM: float = 0.03
+const ROOM: float = 0.032
 const SHADER: Shader = preload("res://vfx/shaders/standing_card.gdshader")
 const COLORS: Dictionary[Standing, Color] = {
 	Standing.NOBODY: Color(0.45, 0.88, 0.94), Standing.NOT_LIKE_HIM: Color(1.0, 0.68, 0.24), Standing.HIM: Color(1.0, 0.24, 0.14),
@@ -49,10 +49,10 @@ func _ready() -> void:
 	_standing_line = _add_line(-0.029, 0.00041, UiTheme.font_body_bold())
 	_reason_line = _add_line(-0.073, 0.00030, UiTheme.font_body_bold())
 	_pledge_line = _add_line(-SIZE.y * 0.5 - ROOM * 0.5 + 0.011, 0.00030, UiTheme.font_body_bold())
-	_pledge_line.modulate = PledgeBuyer.PINK
+	_pledge_line.modulate = PledgeBuyer.PINK.lerp(Color.WHITE, 0.3)
 	_pledge_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_pledge_line.position.y = -SIZE.y * 0.5 + 0.005
-	_pledge_line.line_spacing = 14.0
+	_pledge_line.position.y = -SIZE.y * 0.5 + 0.012
+	_pledge_line.line_spacing = -20.0
 	VotiveCamera.keep_out(self)
 	set_deploy(0.0)
 

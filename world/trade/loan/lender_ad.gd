@@ -53,8 +53,9 @@ func _ready() -> void:
 	set_process(false)
 
 
-## `at` and `high` are parts of the picture.
-func unfold(player: CharacterBody3D, says: PackedStringArray, at: Vector2, high: float, stays: float) -> void:
+## `at` and `high` are parts of the picture, `solid` how much of what is behind it one does not see.
+func unfold(player: CharacterBody3D, says: PackedStringArray, at: Vector2, high: float, stays: float, solid: float) -> void:
+	_look.set_shader_parameter(&"solid", solid)
 	_player = player
 	_at = at
 	_high = high
