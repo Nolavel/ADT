@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — A face on the air, and a price
+
+`OnAir`: a report that gets through puts on the air what the witness made out and a price, over stalls and gates, on boards and on every Votive. People compare for themselves and each has a price of
+their own: some step back, a clerk calls, a cook turns him away, thugs, patrolmen and in the end anybody come for him. Caught he loses his tokens and wakes up below, and has paid (`BroughtIn`).
+He learns of it from his own Votive: it unfolds red by itself, and its lens burns red while he is looked for where he stands (`VotiveNews`). News is quick in the Glare and slow in Doggerland. Shots and killings are deeds of their own now (`Incident.Kind`).
+
+*Тебя узнали: город голограммами показывает то, что разглядел свидетель, и назначает цену. Твой Votive сам вспыхивает красным и показывает то же, линза у виска красная, пока ищут. Прохожие отступают, повар не кормит, бандиты и патруль идут за наградой. Поймали – жетоны забрали, сбросили вниз, расплатился. Наверху новость доходит за секунды, внизу за часы.*
+
 ## 2027-01-01 — Tokens are the small change of the bottom
 
 Stan: the eye is the money, tokens stay below. Above Doggerland nobody has any on them, pay boxes of the Manifold read the eye (`+24`) and the thieves of payday are gone. At night

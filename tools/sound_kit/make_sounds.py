@@ -506,6 +506,24 @@ def make_refused() -> np.ndarray:
     return buzz * gate
 
 
+def make_on_air() -> np.ndarray:
+    """His own Votive, and it is about him: two notes that do not agree, twice, and something that hums under it."""
+    notes = tune([(0.0, 466.2), (0.17, 329.6), (0.52, 466.2), (0.69, 311.1)], 1.9, 0.7)
+    t = np.arange(len(notes)) / len(notes)
+    under = sum(np.sin(2.0 * np.pi * hz * 1.9 * t) * level for hz, level in ((77.8, 1.0), (78.6, 0.8), (116.5, 0.5), (155.6, 0.25)))
+    return fade(0.9 * unit(notes) + 0.45 * unit(under) * np.minimum(t * 12.0, 1.0) * (1.0 - t) ** 1.4, 0.004, 0.12)
+
+
+def make_off_air() -> np.ndarray:
+    """It lets go of him: one breath out and up."""
+    return fade(0.8 * unit(tune([(0.0, 392.0), (0.19, 587.3)], 1.4, 0.35)), 0.01, 0.2)
+
+
+def make_knows() -> np.ndarray:
+    """Somebody has seen that face before: one short low stroke."""
+    return fade(unit(tune([(0.0, 155.6), (0.05, 220.0)], 0.7, 0.9)), 0.002, 0.1)
+
+
 def make_votive(seed: int) -> np.ndarray:
     """What a Votive says to another: talk as fast as light through a hair."""
     talk = take("scifi", "computerNoise_00%d.ogg" % seed)
@@ -663,6 +681,7 @@ ONCE = {
     "sign/bus": lambda: tuned([(0.0, 587.3), (0.22, 440.0)], 1.1),
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
+    "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

@@ -62,6 +62,7 @@ static func get_tables() -> Array[Vector3]:
 
 func _ready() -> void:
 	add_child(seats)
+	AirScreens.offer(self, Vector3(0.0, 3.7, -4.1), 1.7)
 	seats.taken.connect(_on_taken)
 	seats.left.connect(func(_place: int, _body: CharacterBody3D) -> void: _dish.hide())
 	_reader.label = IrisAccess.make_sign("", 0.0014, 14.0)

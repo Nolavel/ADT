@@ -552,6 +552,8 @@ transmission cost something to the player, and therefore the first thing
 that makes suppressing a witness mid-transmission a decision rather than a
 curiosity.
 
+**Since 2027-01-01 it also puts a picture and a price on the air**, and that one does go by how good the look was (`NPC_REACTIONS.md` §5). What follows is about the units that fly to the place.
+
 It is deliberately *not* yet differentiated by observation quality.
 `observation_level` is still resolved, carried on the `WitnessReport`, and
 read by nobody — the responders come, but they come the same way for a

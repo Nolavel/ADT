@@ -30,6 +30,8 @@ accent = Color(0.8392, 0.6784, 0.3412, 1)
 [resource]
 script = ExtResource("1_archdata")
 archetype_name = "Mechanic"
+takes_at = 100
+shies_at = 25
 worth_taking = true
 pocket = Vector2i(2, 5)
 pays_by_eye = false

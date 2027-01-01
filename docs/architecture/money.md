@@ -82,5 +82,5 @@ Between 19 and 5 o'clock a thug may lean among those who eat and go after somebo
 
 What there is to take from somebody above Doggerland: their money is on the eye, and that stays where it is.
 Whether the city keeps where and when it read one.
-Whether credit is cut off for somebody it is looking for. The quick money that is paid for in
+Whether credit is cut off for somebody it is looking for: shops turn him away from a price of 125 on (`OnAir`), gates and buses do not. The quick money that is paid for in
 dependence.

@@ -27,6 +27,12 @@ class_name NPCArchetypeData
 ## branched on in code. The fields below are what behaviour actually reads.
 @export var archetype_name: String = ""
 
+@export_group("Somebody the city pays for (NPC_REACTIONS.md §5)")
+## From that price on this one goes for him, 0: never.
+@export var takes_at: int = 0
+## From that price on they keep away from him, and those who call things in say that he is here. 0: it is all one to them.
+@export var shies_at: int = 0
+
 @export_group("Two axes (§1)")
 ## "Worth taking?" — does this archetype carry anything worth robbing: whether
 ## `pocket` is worth the risk, SearchComponent finds out.
