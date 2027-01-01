@@ -15,7 +15,10 @@ const BY_WORD: Dictionary[int, Service.Kind] = {
 	16: Service.Kind.CLEAN, 17: Service.Kind.MEND, 18: Service.Kind.MEND, 19: Service.Kind.MEND, 25: Service.Kind.CLEAN,
 	8: Service.Kind.BROTH, 9: Service.Kind.BROTH, 10: Service.Kind.BROTH, 11: Service.Kind.TEA,
 }
+## Takes a part of whoever has nothing else (PawnCounter).
+const PAWN: int = 14
 const COUNTERS: int = 8
+const PAWNSHOPS: int = 2
 const NEAR: float = 26.0
 const CELL: float = 30.0
 const EVERY_TICKS: int = 20
@@ -25,13 +28,15 @@ class Shop:
 	var foot: Transform3D
 	var kind: Service.Kind
 	var pays: bool = false
-	var counter: ShopCounter = null
+	var pawns: bool = false
+	var counter: Node3D = null
 
 
 var _player: Node3D = null
 var _shops: Array[Shop] = []
 var _cells: Dictionary[Vector2i, Array] = {}
 var _counters: Array[ShopCounter] = []
+var _pawn_counters: Array[PawnCounter] = []
 var _open: Array[Shop] = []
 
 
@@ -41,15 +46,20 @@ func on_world_ready(context: WorldContext) -> void:
 		var counter := ShopCounter.new()
 		add_child(counter)
 		_counters.append(counter)
+	for i in PAWNSHOPS:
+		var counter := PawnCounter.new()
+		add_child(counter)
+		_pawn_counters.append(counter)
 
 
 ## A front has been put up, with this word over it.
 func add(foot: Transform3D, word: int) -> void:
-	if not BY_WORD.has(word):
+	if not BY_WORD.has(word) and word != PAWN:
 		return
 	var shop := Shop.new()
 	shop.foot = foot
-	shop.kind = BY_WORD[word]
+	shop.pawns = word == PAWN
+	shop.kind = BY_WORD.get(word, Service.Kind.BROTH)
 	_add(shop)
 
 
@@ -70,7 +80,7 @@ func _add(shop: Shop) -> void:
 func pay_out(foot: Transform3D, credit: int, to: Node3D) -> void:
 	for shop in _open:
 		if shop.pays and shop.foot.origin.is_equal_approx(foot.origin):
-			shop.counter.pay_out(credit, to)
+			(shop.counter as ShopCounter).pay_out(credit, to)
 
 
 func get_shops() -> Array[Shop]:
@@ -95,11 +105,20 @@ func _physics_process(_delta: float) -> void:
 	for shop: Shop in _open.duplicate():
 		if not near.has(shop):
 			shop.counter.close()
-			_counters.append(shop.counter)
+			if shop.pawns:
+				_pawn_counters.append(shop.counter)
+			else:
+				_counters.append(shop.counter)
 			shop.counter = null
 			_open.erase(shop)
 	for shop in near:
-		if shop.counter == null:
+		if shop.counter == null and shop.pawns:
+			if _pawn_counters.is_empty():
+				continue
+			shop.counter = _pawn_counters.pop_back()
+			shop.counter.open(shop.foot, _player)
+			_open.append(shop)
+		elif shop.counter == null:
 			shop.counter = _counters.pop_back()
 			if shop.pays:
 				shop.counter.open_pay_box(shop.foot)

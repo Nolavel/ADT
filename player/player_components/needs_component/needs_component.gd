@@ -34,6 +34,10 @@ signal ate
 ## What is left of the stamina: wanting something, and failing for want of it.
 @export var capacity: Vector2 = Vector2(0.75, 0.45)
 
+## Less than 1 for whoever has pawned the taste of it, or his sleep (PledgesComponent).
+var meal_is_worth: float = 1.0
+var sleep_is_worth: float = 1.0
+
 var _hours: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0])
 var _bands: PackedInt32Array = PackedInt32Array([Band.FINE, Band.FINE, Band.FINE])
 var _clock: GameClockSystem = null
@@ -67,7 +71,7 @@ func _count() -> void:
 
 ## A meal, or a part of one: `worth` is how many hours without food it makes up for.
 func eat(worth: float = INF) -> void:
-	_set_hours(Need.FOOD, maxf(_hours[Need.FOOD] - worth, 0.0))
+	_set_hours(Need.FOOD, maxf(_hours[Need.FOOD] - minf(worth, _hours[Need.FOOD]) * meal_is_worth, 0.0))
 	_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] - hot_meal, 0.0))
 	ate.emit()
 
@@ -76,7 +80,7 @@ func eat(worth: float = INF) -> void:
 func rest(worth: float) -> void:
 	if worth <= 0.0:
 		return
-	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - worth, 0.0))
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - worth * sleep_is_worth, 0.0))
 	ate.emit()
 
 
@@ -109,7 +113,7 @@ func warm_up() -> void:
 ## The clock has been put forward by so many hours, spent asleep.
 func sleep(hours: float) -> void:
 	_counted = _clock.total_game_hours
-	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * hour_of_sleep, 0.0))
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP] - hours * hour_of_sleep * sleep_is_worth, 0.0))
 	_set_hours(Need.FOOD, _hours[Need.FOOD] + hours * hunger_asleep)
 	_set_hours(Need.WARMTH, 0.0)
 

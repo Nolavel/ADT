@@ -55,7 +55,11 @@ func _find_somebody() -> NPCBase:
 
 
 func _can_be_searched(body: NPCBase) -> bool:
-	return is_instance_valid(body) and body.is_knocked_down() and body.has_unsearched_pocket()
+	return is_instance_valid(body) and body.is_knocked_down() and (body.has_unsearched_pocket() or _get_buyer().has_it(body))
+
+
+func _get_buyer() -> PledgeBuyer:
+	return (_player.get_node(^"PledgesComponent") as PledgesComponent).buyer
 
 
 func _get_distance(body: NPCBase) -> float:
@@ -65,8 +69,11 @@ func _get_distance(body: NPCBase) -> float:
 func _on_searched(player: CharacterBody3D) -> void:
 	if not _can_be_searched(_body):
 		return
-	var found := _body.empty_pocket()
+	var is_his := _get_buyer().has_it(_body)
+	var found := _body.empty_pocket() if _body.has_unsearched_pocket() else 0
+	if is_his:
+		_get_buyer().take_back()
 	var inventory := player.get_node(^"InventoryComponent") as InventoryComponent
 	for i in found:
 		inventory.try_add(COUPON)
-	player.finish_search(_body.global_position, found)
+	player.finish_search(_body.global_position, found + int(is_his))
