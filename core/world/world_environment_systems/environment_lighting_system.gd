@@ -130,10 +130,14 @@ func _on_game_settings_changed() -> void:
 
 
 func _apply_picture() -> void:
+	GameSettings.apply_display_settings()
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if GameSettings.ssaa_enabled else Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.scaling_3d_scale = GameSettings.get_render_scale(get_window().size.y)
+		vp.mesh_lod_threshold = GameSettings.get_mesh_lod_threshold()
+	if _world_env != null and _world_env.environment != null:
+		_world_env.environment.glow_enabled = GameSettings.glow_enabled
 
 
 func _process(delta: float) -> void:
@@ -399,7 +403,11 @@ func _apply_lighting(hour_of_day: float, anchor_y: float) -> void:
 	_moon.visible = moon_energy > 0.005
 
 	# Strict SINGLE shadow caster invariant across sunset/moonrise handoff.
-	if _settings.shadows_enabled and GameSettings.shadows_enabled:
+	var shadow_scale: float = GameSettings.get_shadow_distance_scale()
+	var shadow_dist: float = _settings.shadow_max_distance * maxf(shadow_scale, 0.25)
+	_sun.directional_shadow_max_distance = shadow_dist
+	_moon.directional_shadow_max_distance = shadow_dist
+	if _settings.shadows_enabled and shadow_scale > 0.0:
 		if sun_alt >= -1.0:
 			_sun.shadow_enabled = true
 			_sun.shadow_opacity = _smoothstep01(-1.0, 3.0, sun_alt)
