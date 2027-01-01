@@ -3,7 +3,7 @@
 #
 # They come from the way beside it and wait, on the bench or on their feet. When a bus
 # stands open they get in at the front while others get off behind and walk away.
-# Whoever pays with a token gets in behind as well, after them (FareBox).
+# Whoever pays with a coupon gets in behind as well, after them (FareBox).
 # =============================================================================
 extends CrowdVenue
 class_name StopCrowd
@@ -144,7 +144,7 @@ func _exchange(bus: BusFlyer) -> void:
 						who.enter(null)
 						_walk_off(who))
 			delay += APART
-	## At the front by eye. Behind, once the others are out, with a token.
+	## At the front by eye. Behind, once the others are out, with a coupon.
 	var next := PackedFloat32Array([0.8, delay + 0.8])
 	for citizen: Citizen in people.duplicate():
 		if ride.people.size() + _get_boarding(next, delay) >= FULL:

@@ -1,7 +1,7 @@
 # =============================================================================
 # brought_in.gd — BroughtIn: somebody has earned the price on his head (OnAir).
 #
-# They take his tokens, and he is thrown down to where what nobody needs ends up. With that he
+# They take his coupons, and he is thrown down to where what nobody needs ends up. With that he
 # has paid: the city shows him no longer. What he owes on the eye he owes.
 # =============================================================================
 extends CanvasLayer
@@ -52,7 +52,7 @@ func _ready() -> void:
 func _throw_down() -> void:
 	if not is_instance_valid(_player) or _player.is_dead():
 		return
-	_player.lose_tokens()
+	_player.lose_coupons()
 	(get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir).clear()
 	(get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours += HOURS
 	var where := _find_place(_player.global_position)

@@ -52,6 +52,8 @@ var _news := VotiveNews.new()
 var _camera := VotiveCamera.new()
 var _nothing: ImageTexture = null
 var _shown: Texture2D = null
+var _dearest: AirNotice = null
+var _records: IrisRecords = null
 
 
 func _ready() -> void:
@@ -68,6 +70,8 @@ func _ready() -> void:
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_news.follow(_player)
+	_news.write_card = _write_card
+	_records = context.get_system(IrisRecords) as IrisRecords
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 
 
@@ -191,8 +195,30 @@ func _look() -> void:
 		notice.is_told = true
 		if dearest == null or notice.get_price(now) > dearest.get_price(now):
 			dearest = notice
+	_dearest = dearest
 	_show(dearest)
 	_news.tell(dearest != null, is_new, get_price_on_player(WitnessReport.ObservationLevel.FACE) > 0)
+
+
+## Who he is and how he stands, for the card on his Votive.
+func _write_card(card: StandingCard) -> void:
+	var who: StringName = _player.get_actor_id()
+	var standing := StandingCard.Standing.NOBODY
+	var known := AirNotice.Known.SOMEBODY
+	var hours := 0.0
+	if _dearest != null:
+		var now := _clock.total_game_hours
+		var looks: AppearanceSignature = _player.get_appearance()
+		standing = StandingCard.Standing.NOT_LIKE_HIM
+		known = _dearest.get_known()
+		hours = _dearest.get_hours_left(now)
+		for notice in _notices:
+			if _is_known(notice, _player.global_position.y) and notice.fits(looks, WitnessReport.ObservationLevel.FACE) \
+					and (standing != StandingCard.Standing.HIM or notice.get_hours_left(now) > hours):
+				standing = StandingCard.Standing.HIM
+				known = notice.get_known()
+				hours = notice.get_hours_left(now)
+	card.write(_records.get_holder(who), _records.get_credit(who), standing, known, hours)
 
 
 ## On all boards and Votives at once: they ask for these two (vfx/shaders/air_notice.gdshaderinc).

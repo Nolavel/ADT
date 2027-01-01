@@ -61,6 +61,10 @@ func get_price(now: float) -> int:
 	return roundi(price * WORTH[get_known()] * clampf(1.0 - (now - made) / LASTS[level], 0.0, 1.0))
 
 
+func get_hours_left(now: float) -> float:
+	return LASTS[level] - (now - made)
+
+
 func is_over(now: float) -> bool:
 	return now - made >= LASTS[level]
 

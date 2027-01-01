@@ -5,13 +5,13 @@
 # their feet a few seconds after a fall unless they are dead, so one has to be quick.
 # Nobody hears it, but whoever sees it has seen a theft (Incident.Kind.THEFT).
 #
-# Tokens go into the inventory like any other thing. The credit on their eye stays
+# Coupons go into the inventory like any other thing. The credit on their eye stays
 # where it is: it is not in the pocket (docs/architecture/money.md).
 # =============================================================================
 extends Node
 class_name SearchComponent
 
-const TOKEN: ItemResource = preload("res://data/items/token.tres")
+const COUPON: ItemResource = preload("res://data/items/coupon.tres")
 const HOLD: float = 0.9
 const REACH: float = 1.7
 const LOOK_TICKS: int = 6
@@ -68,5 +68,5 @@ func _on_searched(player: CharacterBody3D) -> void:
 	var found := _body.empty_pocket()
 	var inventory := player.get_node(^"InventoryComponent") as InventoryComponent
 	for i in found:
-		inventory.try_add(TOKEN)
+		inventory.try_add(COUPON)
 	player.finish_search(_body.global_position, found)

@@ -5,7 +5,7 @@
 # to one side and eat on their feet or on their heels. How many goes by the hour. The
 # cook keeps behind the counter; whoever drives them off has the pots to himself.
 #
-# Below, where one pays with tokens, one sees here who has any. At night a thug who comes past
+# Below, where one pays with coupons, one sees here who has any. At night a thug who comes past
 # may stay and lean among the others, and go after somebody who walks off alone (Brawl).
 # =============================================================================
 extends CrowdVenue
