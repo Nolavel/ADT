@@ -10,7 +10,9 @@ const PADS := {
 }
 
 
-static func park(parent: Node3D, context: WorldContext, vacant: Array[Transform3D]) -> void:
+static func park(parent: Node3D, context: WorldContext, vacant: Array[Transform3D]) \
+		-> Dictionary[String, OrdinataCargo]:
+	var wells: Dictionary[String, OrdinataCargo] = {}
 	var places: Dictionary[String, Transform3D] = {}
 	var lane := context.stream_container.get_node_or_null("FeederLane")
 	if lane != null:
@@ -28,3 +30,5 @@ static func park(parent: Node3D, context: WorldContext, vacant: Array[Transform3
 		coupe.name = "Ordinata" + key
 		parent.add_child(coupe)
 		coupe.park_at(places[key], context)
+		wells[key] = coupe.cargo
+	return wells

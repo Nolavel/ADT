@@ -7,6 +7,7 @@ const Equipment := preload("res://world/ways/ordinata/ordinata_systems.gd")
 const Rig := preload("res://world/ways/ordinata/ordinata_rig.gd")
 const CONTACT := preload("res://vfx/shaders/ordinata_contact.gdshader")
 const CLEARANCE := 0.30
+const PARK_DROP := 0.14
 const EXIT := Vector3(-2.08, -CLEARANCE, 0.06)
 const SEAT := Vector3(-0.365, 0.2595, 0.082)
 const PAD_X := 0.5
@@ -16,6 +17,7 @@ const GEAR_TIME := 0.54
 
 var visitor: CharacterBody3D
 var driver_seat: PilotSeat
+var cargo: OrdinataCargo
 var _drive: HoverDrive
 var _rig: Rig
 var equipment: Equipment
@@ -24,6 +26,8 @@ var _contact_finish := ShaderMaterial.new()
 var _pan: CollisionShape3D
 var _pilot: CharacterBody3D
 var _stowed := 0.0
+var _drop := 0.0
+var _boarding_y := 0.0
 var _align_to_deck := false
 var _wash: Wash
 var _trail: HoverTrail
@@ -78,6 +82,9 @@ func _ready() -> void:
 	_exit_probe.radius = 0.36
 	_bay_probe.size = Vector3(1.29, 0.29, 2.83)
 	_rig = Rig.new($Model)
+	cargo = OrdinataCargo.new()
+	add_child(cargo)
+	cargo.bind($Model/Holdall)
 	equipment = Equipment.new(self, _rig)
 	add_to_group(Heard.GROUP)
 	_contact = _make_contact()
@@ -133,10 +140,11 @@ func _physics_process(delta: float) -> void:
 		var at_floor := _deck_height(Vector3.DOWN * CLEARANCE, 0.15)
 		if is_finite(at_floor):
 			global_position.y = at_floor + CLEARANCE
+			_set_drop(PARK_DROP)
 			reset_physics_interpolation()
 	var driving := _pilot != null
-	if not driving and not equipment.hazards and _stowed == 0.0 and global_position.distance_squared_to(
-			visitor.global_position) > 3600.0:
+	if not driving and _rig.sealed() and not equipment.hazards and _stowed == 0.0 \
+			and global_position.distance_squared_to(visitor.global_position) > 3600.0:
 		return
 	var at := to_local(visitor.global_position)
 	var door := 0.0
@@ -148,6 +156,9 @@ func _physics_process(delta: float) -> void:
 		if absf(at.x) < 2.75 and absf(at.z) < 1.12 and absf(at.y) < 1.3:
 			door = signf(at.x)
 	_rig.doors(door, delta)
+	if not driving and _stowed == 0.0:
+		_set_drop(PARK_DROP * (1.0 - _rig.boarding_lift()))
+	cargo.focus(visitor, door > 0.0 and _rig.open_right() and not driving)
 	driver_seat.accessible = not driving and _rig.open_left()
 	driver_seat.door_ready = _rig.open_left()
 	var demand := Vector3.ZERO
@@ -241,6 +252,21 @@ func _advance(demand: Vector3, delta: float, hold := 0.0) -> void:
 			_drive.is_flying, delta)
 
 
+# Parked compression is not a takeoff. The pan, sole colliders and contact
+# shadow stay on the same deck while the closed, unoccupied hull settles.
+func _set_drop(amount: float) -> void:
+	if _drop == amount:
+		return
+	# Avoid accumulating per-frame float error high above the ice.
+	if _drop == 0.0:
+		_boarding_y = global_position.y
+	global_position.y = _boarding_y - amount
+	_drop = amount
+	_set_cassette(amount / Rig.STOW)
+	_contact.position.y = -CLEARANCE + 0.018 + amount
+	_contact_finish.set_shader_parameter(&"extension", 1.0)
+
+
 func _set_cassette(travel: float) -> void:
 	var height := Rig.STOW * travel
 	_rig.cassette(height)
@@ -263,14 +289,14 @@ func _support_plane() -> float:
 	bay.shape = _bay_probe
 	bay.collision_mask = CollisionLayers.ON_FOOT
 	bay.exclude = [get_rid(), _pilot.get_rid()] if _pilot != null else [get_rid()]
-	bay.transform = global_transform.translated_local(Vector3.DOWN * 0.145)
+	bay.transform = global_transform.translated_local(Vector3.DOWN * (0.145 - _drop))
 	if not get_world_3d().direct_space_state.intersect_shape(bay, 1).is_empty():
 		return INF
 	var height := 0.0
 	var lowest := INF
 	var highest := -INF
 	for sole in _soles:
-		var centre := Vector3(sole.position.x, -CLEARANCE, sole.position.z)
+		var centre := Vector3(sole.position.x, -CLEARANCE + _drop, sole.position.z)
 		# Use the enclosing rectangle so a chamfer cannot hang off the edge.
 		for x: float in [-SOLE.x * 0.5, SOLE.x * 0.5]:
 			for z: float in [-SOLE.z * 0.5, SOLE.z * 0.5]:
