@@ -3,7 +3,8 @@
 # fronts of the Manifold sell something, and the few counters that stand where the player is.
 #
 # The sign over a front says what is behind it, and it is so: amber feeds, violet has beds by
-# the hour, baths and heat (docs/manifold_plan.md). The other trades are shut for now.
+# the hour, baths and heat (docs/manifold_plan.md). Green pays whoever works there (ShiftCrowd)
+# and nobody else. The other trades are shut for now.
 # =============================================================================
 extends Node3D
 class_name ShopCounters
@@ -13,7 +14,7 @@ const BY_WORD: Dictionary[int, Service.Kind] = {
 	4: Service.Kind.BED, 5: Service.Kind.BED, 6: Service.Kind.BATH, 7: Service.Kind.HEAT,
 	8: Service.Kind.BROTH, 9: Service.Kind.BROTH, 10: Service.Kind.BROTH, 11: Service.Kind.TEA,
 }
-const COUNTERS: int = 6
+const COUNTERS: int = 8
 const NEAR: float = 26.0
 const CELL: float = 30.0
 const EVERY_TICKS: int = 20
@@ -22,6 +23,7 @@ const EVERY_TICKS: int = 20
 class Shop:
 	var foot: Transform3D
 	var kind: Service.Kind
+	var pays: bool = false
 	var counter: ShopCounter = null
 
 
@@ -47,8 +49,27 @@ func add(foot: Transform3D, word: int) -> void:
 	var shop := Shop.new()
 	shop.foot = foot
 	shop.kind = BY_WORD[word]
+	_add(shop)
+
+
+## A pay box under a green sign.
+func add_pay_box(foot: Transform3D) -> void:
+	var shop := Shop.new()
+	shop.foot = foot
+	shop.pays = true
+	_add(shop)
+
+
+func _add(shop: Shop) -> void:
 	_shops.append(shop)
-	_cells.get_or_add(_get_cell(foot.origin), []).append(shop)
+	_cells.get_or_add(_get_cell(shop.foot.origin), []).append(shop)
+
+
+## One hears and sees it count, if one is near enough for there to be a box.
+func pay_out(foot: Transform3D, tokens: int) -> void:
+	for shop in _open:
+		if shop.pays and shop.foot.origin.is_equal_approx(foot.origin):
+			shop.counter.pay_out(tokens)
 
 
 func get_shops() -> Array[Shop]:
@@ -79,7 +100,10 @@ func _physics_process(_delta: float) -> void:
 	for shop in near:
 		if shop.counter == null:
 			shop.counter = _counters.pop_back()
-			shop.counter.open(shop.foot, shop.kind)
+			if shop.pays:
+				shop.counter.open_pay_box(shop.foot)
+			else:
+				shop.counter.open(shop.foot, shop.kind)
 			_open.append(shop)
 
 

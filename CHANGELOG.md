@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-01 — Payday
+
+People work under the green signs of the Manifold, and at 6, 14 and 22 o'clock they are paid (`ShiftCrowd`, 121 pay boxes, 121 benches). Before the hour their pockets
+are empty, after it each carries 6 to 10 tokens home. Nothing marks them. Nobody looks into the windows of green fronts any more, they work there.
+
+*Получка: в 6, 14 и 22 часа рабочие Манифолда выходят со смены, стоят в очереди к кассе и несут домой полные карманы. Кто из них при деньгах, надо увидеть самому.*
+
 ## 2027-01-01 — No honest money
 
 Stan: he is not in the city legally and is good for one thing, hurting people. The work under green signs, added the day before, is gone again (`Job`, `Shift`), and so are the

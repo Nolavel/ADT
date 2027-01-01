@@ -329,6 +329,10 @@ func get_pocket() -> int:
 	return _pocket
 
 
+func put_in_pocket(tokens: int) -> void:
+	_pocket = maxi(_pocket, 0) + tokens
+
+
 ## What they carried, the first time.
 func empty_pocket() -> int:
 	var found := _pocket
