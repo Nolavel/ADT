@@ -36,8 +36,9 @@ var _is_on_air: bool = false
 var _can_be_known: bool = false
 ## Something has come in while he could not see it.
 var _waits: bool = false
-## The card is to be shown: he has just come, or nobody looks for him any more.
-var _card_waits: bool = true
+## The card is shown alongside active VotiveNews photo broadcasts; calm [X] / boot
+## status checks live in PlayerHUD's unified IdentityDossier.
+var _card_waits: bool = false
 ## Writes the card, see OnAir.
 var write_card: Callable
 
@@ -66,7 +67,6 @@ func _ready() -> void:
 	_card.top_level = true
 	_card.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_card)
-	InputSystems.status_pressed.connect(show_card)
 	set_process(false)
 
 
@@ -79,7 +79,6 @@ func follow(player: CharacterBody3D) -> void:
 func tell(is_on_air: bool, is_new: bool, can_be_known: bool) -> void:
 	## Coming to where he is known already is news as well.
 	_waits = (_waits or is_new or not _is_on_air) and is_on_air
-	_card_waits = _card_waits or _is_on_air and not is_on_air
 	_is_on_air = is_on_air
 	if can_be_known != _can_be_known:
 		_can_be_known = can_be_known
