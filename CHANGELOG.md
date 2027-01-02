@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Steady: what an independent review by Codex found
+Clothes stay with the person and not with the body they were lent, through a saved game as well, and Syd can get his own hood back. Blood no longer passes to whoever gets that body next. The first evening waits until he really sees the worker, with nothing between them,
+and is used up only once somebody lies there. Both timers of `Respite` are saved. The seven lives say `PASS`, `PARTIAL` or `FAIL`, count every help, and the climber rides up and down for real. No new systems, no numbers changed.
+*Проход по ревью Codex. Одежда держится за человеком, а не за телом, и переживает загрузку, свою толстовку можно вернуть. Кровь не достаётся чужому. Первое ограбление ждёт, пока Сид правда увидит рабочего.
+Передышка сохраняется целиком. Семь жизней честно говорят, дошли ли до цели и сколько им помогли.*
+
 ## 2027-01-02 — Up and back
 A reason to go up, a way down, and somebody else's clothes. Once people below are afraid of him they leave their coupons at home, so he has to go where nobody knows him. Whoever lies there can be undressed and wakes in Syd's things.
 In the Glare they turn round for a hood and have him shown out after a minute, in a clerk's suit nobody looks. Below a suit is worth robbing. The lift down takes everybody for nothing. Clothes hide no face, they only make whoever holds a picture against him hesitate.

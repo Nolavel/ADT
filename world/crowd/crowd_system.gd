@@ -853,7 +853,7 @@ func get_save_data() -> Dictionary:
 
 func _write_down(citizen: Citizen, at: Vector3, hour: float, id: StringName = citizen.actor_id) -> Dictionary:
 	return {"id": String(id), "role": citizen.archetype.resource_path, "who": citizen.who, "nature": int(citizen.nature),
-			"at": [at.x, at.y, at.z], "hour": hour}
+			"at": [at.x, at.y, at.z], "hour": hour, "clothes": citizen.get_clothes_to_save()}
 
 
 func load_save_data(data: Dictionary) -> void:
@@ -874,6 +874,7 @@ func load_save_data(data: Dictionary) -> void:
 		citizen.last_at = Vector3(at[0], at[1], at[2])
 		citizen.last_hour = float(entry["hour"])
 		citizen.last_seen = -INF
+		citizen.left_with = PersonClothes.from_save_data(entry.get("clothes", {}))
 		_known.append(citizen)
 	for citizen: Citizen in _embodied.duplicate():
 		if citizen.venue != null and (citizen.body.is_knocked_down() or (citizen.body.get_node(^"IdleNPCController") as IdleNPCController).is_reacting()):

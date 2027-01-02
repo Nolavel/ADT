@@ -59,6 +59,12 @@ var actor_id: StringName = &""
 var health: float = 100.0
 ## Coupons on them, -1 while nobody has looked.
 var pocket: int = -1
+## Somebody else's clothes they have on, or null (ClothesComponent). `look` and `dye` are then those, for the picture.
+var left_with: PersonClothes = null:
+	set(clothes):
+		left_with = clothes
+		look = clothes.look if clothes != null else archetype.get_look(who, nature)
+		dye = clothes.dye if clothes != null else archetype.get_dye(who)
 ## On the clock of the crowd, for whoever may be met again.
 var last_seen: float = 0.0
 ## And where and at which hour of the city that was.
@@ -407,6 +413,10 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	body = new_body
 	body.nature = nature
 	body.become(archetype, who, actor_id, health, pocket)
+	if left_with != null:
+		body.dress_in(left_with)
+		## Nobody undresses the dead twice.
+		body.is_undressed = health <= 0.0
 	body.set_posture(get_posture(), fposmod(_part + now / _get_timing(get_posture()).z, 1.0))
 	body.global_position = frame.global_transform * _at if frame != null else _at
 	body.global_rotation = Vector3(0.0, _yaw + _get_frame_yaw(), 0.0)
@@ -432,6 +442,8 @@ func give_body_back(now: float) -> NPCBase:
 	actor_id = body.actor_id
 	health = body.get_health()
 	pocket = body.get_pocket()
+	if left_with != body.left_with:
+		left_with = body.left_with
 	if frame is Carriage:
 		(frame as Carriage).release(body)
 	Sitting.of(body).fall_off()
@@ -447,6 +459,12 @@ func give_body_back(now: float) -> NPCBase:
 	_ends = maxf(_ends, now) if _step != null and _step.kind == Kind.WAIT else now
 	_show(now)
 	return given
+
+
+## Empty when they have their own on.
+func get_clothes_to_save() -> Dictionary:
+	var clothes := body.left_with if body != null else left_with
+	return clothes.to_save_data() if clothes != null else {}
 
 
 ## Not seen again: whatever they held is free.

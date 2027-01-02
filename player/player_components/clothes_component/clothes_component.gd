@@ -35,14 +35,12 @@ const FORGOTTEN_AFTER: float = 1.5
 ## Blood on the clothes of a dead man.
 const FROM_THE_DEAD: float = 0.35
 
-## Of whom they are, NPCArchetypeData.archetype_name. Empty: his own.
-var role: StringName = &""
+## What he has on.
+var worn: PersonClothes = null
 
 var _player: CharacterBody3D = null
 var _rig: PersonRig = null
-var _look: PersonLook = OWN
-var _dye: PersonDye = null
-var _own_dye: PersonDye = null
+var _own: PersonClothes = null
 var _spot := HoldSpot.new()
 var _body: NPCBase = null
 var _starers: Dictionary[int, bool] = {}
@@ -54,8 +52,8 @@ var _clock: GameClockSystem = null
 func _ready() -> void:
 	_player = get_parent() as CharacterBody3D
 	_rig = _player.get_node(^"Rig") as PersonRig
-	_own_dye = _rig.dye
-	_dye = _own_dye
+	_own = PersonClothes.new(&"", OWN, _rig.dye)
+	worn = _own
 	_spot.name = "Clothes"
 	_spot.reach = SearchComponent.REACH
 	_spot.hold_time = HOLD
@@ -83,50 +81,47 @@ func _can_be_undressed(node: Variant) -> bool:
 		return false
 	var body := node as NPCBase
 	return body.is_knocked_down() and not body.has_unsearched_pocket() and body.nature == ActorBase.Nature.HUMAN \
-			and body.archetype != null and BELONGS.has(StringName(body.archetype.archetype_name)) and not body.is_undressed \
+			and body.archetype != null and BELONGS.has(body.get_clothes().role) and not body.is_undressed \
 			and body.rig.look.frame == OWN.frame
 
 
 func take_from(body: NPCBase) -> void:
 	if not _can_be_undressed(body):
 		return
-	var his_look := body.archetype.get_look(body.get_who(), body.nature)
-	var his_dye := body.archetype.get_dye(body.get_who())
+	var his := body.get_clothes()
 	var wounds := _player.get_node(^"WoundsComponent") as WoundsComponent
-	var was_bloody := wounds.blood
+	worn.blood = wounds.blood
+	body.dress_in(worn)
 	body.is_undressed = true
-	body.rig.wear(PersonOutfit.make(_look, his_look), _dye)
-	body.rig.body.set_instance_shader_parameter(WoundsComponent.BLOOD, was_bloody)
-	role = StringName(body.archetype.archetype_name)
-	_look = his_look
-	_dye = his_dye
+	worn = his
 	wounds.clean()
-	if body.is_dead():
-		wounds.soak(FROM_THE_DEAD)
+	if body.is_dead() or his.blood > 0.0:
+		wounds.soak(maxf(his.blood, FROM_THE_DEAD if body.is_dead() else 0.0))
+	his.blood = 0.0
 	_put_on()
 	_player.finish_search(body.global_position, 1)
 
 
 func _put_on() -> void:
 	_starers.clear()
-	_rig.wear(OWN if _look == OWN else PersonOutfit.make(_look, SKIN), _dye)
+	_rig.wear(OWN if worn.look == OWN else PersonOutfit.make(worn.look, SKIN), worn.dye)
 	changed.emit()
 
 
 ## For AppearanceSignature.worn: these and no others, or nothing for his own.
 func get_id() -> StringName:
-	return &"" if role == &"" else StringName("%s %s" % [_look.resource_path.get_file().get_basename(), _dye.upper.to_html(false)])
+	return &"" if worn.role == &"" else worn.get_id()
 
 
 func get_cold() -> float:
-	return COLD.get(role, 1.0)
+	return COLD.get(worn.role, 1.0)
 
 
 # -- Where he belongs -----------------------------------------------------
 
 ## Above 0: so many strata higher than these clothes. Below 0: they are too good for the place.
 func get_misfit() -> int:
-	var fits := BELONGS[role]
+	var fits := BELONGS[worn.role]
 	var stratum: int = WorldSystems.get_stratum_by_height(_player.global_position.y)
 	return maxi(stratum - fits.y, 0) + mini(stratum - fits.x, 0)
 
@@ -170,27 +165,12 @@ func get_save_key() -> StringName:
 
 
 func get_save_data() -> Dictionary:
-	return {
-		"role": String(role), "look": _look.resource_path.get_file().get_basename(),
-		"dye": [_dye.upper.to_html(false), _dye.lower.to_html(false), _dye.accent.to_html(false)],
-	}
+	return worn.to_save_data()
 
 
 func load_save_data(data: Dictionary) -> void:
-	var path := "res://data/people/%s.tres" % String(data.get("look", ""))
-	role = StringName(String(data.get("role", "")))
-	_look = OWN
-	_dye = _own_dye
-	if role == &"" or not BELONGS.has(role) or not ResourceLoader.exists(path):
-		role = &""
-	else:
-		_look = load(path) as PersonLook
-		var colours: Array = data.get("dye", [])
-		_dye = PersonDye.new()
-		if colours.size() == 3:
-			_dye.upper = Color(String(colours[0]))
-			_dye.lower = Color(String(colours[1]))
-			_dye.accent = Color(String(colours[2]))
+	var saved := PersonClothes.from_save_data(data)
+	worn = saved if saved != null and saved.role != &"" and BELONGS.has(saved.role) else _own
 	_put_on()
 
 

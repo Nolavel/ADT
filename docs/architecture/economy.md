@@ -8,7 +8,7 @@ revision was accepted by Stan on 2027-01-02. What money is: `money.md`. What the
 - **`tools/playtest/ledger_cli.gd`** counts: doors, drawers, pockets, prices and hours from where the game has them, and then asks whether the rules below hold. It takes ten seconds, its exit code is 1 if one does
   not. **Whoever changes a price, a pocket, a drawer, a tip or a need runs it.**
 - **`tools/playtest/lives_cli.gd`** lives: `--life=homeless|pickpocket|fugitive|debtor|burglar|climber|loser`, `--minutes=`. On foot by the navmesh, with the keys a player has. It says what it found, where it got
-  stuck and who beat it. What it does not play itself it says as `SKIPS`. About 2.3 minutes of play in one.
+  stuck and who beat it. Each life has something it is after, and the last line says what became of that: `RESULT=PASS`, reached with the keys alone, `PARTIAL`, reached with help from the script, `FAIL`, not reached. Every help is in the log as `FORCED` and counted, and so is every metre he was put over (`moved`, `metres`). Exit code 0, 2, 1. About 2.3 minutes of play in one.
 
 ## The rules (`ledger_cli.gd`)
 

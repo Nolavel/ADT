@@ -177,6 +177,7 @@ func get_save_data() -> Array:
 				"kind": citizen.archetype.resource_path.get_file().get_basename(), "who": citizen.who, "id": String(citizen.body.actor_id if is_out else citizen.actor_id),
 				"health": citizen.body.get_health() if is_out else citizen.health, "pocket": citizen.body.get_pocket() if is_out else citizen.pocket,
 				"at": [at.x, at.y, at.z], "yaw": citizen.body.global_rotation.y if is_out else citizen._yaw,
+				"clothes": citizen.get_clothes_to_save(),
 			})
 
 
@@ -186,6 +187,7 @@ func load_save_data(data: Array) -> void:
 		citizen.actor_id = StringName(str(entry["id"]))
 		citizen.health = float(entry["health"])
 		citizen.pocket = int(entry["pocket"])
+		citizen.left_with = PersonClothes.from_save_data(entry.get("clothes", {}))
 		welcome(citizen)
 		var at: Array = entry["at"]
 		citizen.place_at(_room.global_transform * Vector3(at[0], at[1], at[2]), float(entry["yaw"]), crowd.get_now())

@@ -3,7 +3,7 @@
 Why: beaten, robbed and tired he sits over a bowl, and in the same second a hover blows it away, an advertisement unfolds and a thug picks him. Each of them is good, all of them together are a farce. From
 the revision by Codex that Stan accepted on 2027-01-02, after the pauses in Left 4 Dead. There is no director: nothing is made to happen, some of it only waits.
 
-`Respite` (`core/world/respite/`) is a world system with one number, saved.
+`Respite` (`core/world/respite/`) is a world system with two numbers, both saved: how long the rest still lasts, and how long ago something began.
 
 - **After a defeat nothing new begins:** 300 s after a knockout, 240 s after he was brought in (`Respite.give()`). Nor in the first 300 s of a new game: a bot that ran until he was out of breath lay on the
   ground after 68.

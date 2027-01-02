@@ -67,12 +67,12 @@ func get_save_key() -> StringName:
 
 
 func get_save_data() -> Dictionary:
-	return {"left": _left}
+	return {"left": _left, "since": minf(_since, APART)}
 
 
 func load_save_data(data: Dictionary) -> void:
 	_left = float(data.get("left", 0.0))
-	_since = APART
+	_since = float(data.get("since", APART))
 
 
 func load_missing_save_data() -> void:

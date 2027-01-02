@@ -1,6 +1,6 @@
 # Up and back: clothes, where one belongs, and why one goes up at all
 
-Why: the climb cost money and nothing else, and he had enough of it at the start: after 50 s he was in the Glare with 6 tokens, and could neither eat nor come down (`docs/postmortems/seven_lives.md`). And nothing below ever sent him up. From the
+Why: the climb cost money and nothing else, and he had enough of it at the start: after 50 s he was in the Glare, and what he had left was a bowl or the way down, not both (`docs/postmortems/seven_lives.md`). And nothing below ever sent him up. From the
 revision by Codex that Stan accepted on 2027-01-02: **the higher, the more comfortable, and the less he is free there.** Below he can be nobody. Above he has to look as if he belonged.
 
 ## The round
@@ -20,7 +20,9 @@ revision by Codex that Stan accepted on 2027-01-02: **the higher, the more comfo
 - **Syd keeps his face and his hands.** `PersonOutfit` takes skin from one picture and cloth from the other. Out of the hood he has the head of `man_denim`, the nearest there is to the face in it. That is a stopgap.
 - Blood stays on what he leaves behind. The clothes of a dead man have some of their own.
 - Whoever sees it has seen a theft, and has seen what he wears now.
-- His own he does not get back, unless he finds the man.
+- **They are with the person and not with the body** (`PersonClothes`, `Citizen.left_with`): bodies are lent, and whoever comes by again has on what he was left with, from afar as well. Saved with those who live behind a door
+  (`RoomCrowd`) and with those who remember him (`CrowdSystem`). Found by Codex, 2027-01-02: before, a new body had the old clothes on again.
+- Once a time down. Struck down again he can be undressed again, of what he has on by then. So his own hood Syd gets back from the man who has it, and from nobody else.
 
 ## Where one belongs
 

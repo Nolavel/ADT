@@ -23,8 +23,28 @@ Measured 2027-01-02 with `tools/playtest/ledger_cli.gd` and `lives_cli.gd` (`doc
 | Fugitive | 7 min | Told of once, 19 on his face, and waits it out behind a door. This was before the fix above: in the life after it nobody told of him, so that he can sleep there now is not shown yet |
 | Debtor | 2 min | Told of a flat, had 14 from the mechanic in it, who got up and knocked him out. Nothing on him, and he owes the den its 7 |
 | Burglar | 2 min | A workshop with two at work: no sleep there. An empty flat: he slept in the bed. Two doors he did not reach |
-| Climber | 1 min | In the Glare after 50 s, with 6 of his 30 tokens. A dinner is 12 and the way down 12: he can neither eat nor leave |
+| Climber | 1 min | In the Glare after 50 s. **The 6 tokens and "he can neither eat nor leave" were wrong**, see below |
 | Loser | 9 min | Knocked out at the start, then 23 drawers, 4 coupons, never weak from hunger |
+
+## What the bot itself had wrong (found by Codex, 2027-01-02)
+
+- **The climber paid the lift twice.** It goes from the ground to the Glare in one ride, for 12. The script put him before the gate of the Manifold and had him pay again, and wrote "stratum 1" without looking. He has 18 tokens left and not 6: a bowl or the way down, not both.
+- **That he can come down was written there and not played.** Now he walks to the lift, 240 m along the slope and over the ridge onto the deck, goes into a room of the Glare, walks back and rides down.
+- He was put over what he could not find the way round, his debt and his defeat were given to him, and the script ended well whatever had happened. Now each life says what it was after and whether it got there.
+
+6 minutes each, 2027-01-02, two to four of each. Still stories and no averages:
+
+| Life | Result | Helps | |
+|---|---|---|---|
+| Homeless | PASS, twice of two | 0 | 19 drawers, 1 to 3 coupons, 980 m, nobody laid a hand on him |
+| Pickpocket | PASS three times of four, FAIL once | 0 | Ten coupons from 4 people in a minute and a half. Once he was too rough with the second one: pattern 0.56, everybody was afraid, and 7 more gave him 2 |
+| Fugitive | PASS, twice of two | 0 | Told of, hid behind a door and slept until nobody looked for him |
+| Debtor | PARTIAL twice of three, FAIL once | 2 | Comes back with 8 to 14 and gives half. Once the man ran, and the second time he was not alone |
+| Burglar | PASS, twice of two | 0 | Slept in a stranger's flat, or came out with something |
+| Climber | PASS, twice of two | 0 | 52 s to the Glare, a minute up there, down for nothing. On foot, both ways |
+| Loser | PASS, twice of two | 0 | Struck a thug, let his hands hang, his eyes went dark, came to in a room with 0 coupons, got out, ate for 3 tokens |
+
+`PARTIAL` for the debtor: an empty eye and a bed on credit are still given to him.
 
 ## To think about
 

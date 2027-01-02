@@ -64,7 +64,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _follow(at: StallCrowd, scene: Robbery) -> void:
-	if scene.phase != Robbery.Phase.WAITS and scene.phase != Robbery.Phase.OVER and not is_over:
+	## Not before somebody lies there: what has come to nothing may still happen at the next stall.
+	if scene.phase == Robbery.Phase.RUNS_OFF and not is_over:
 		is_over = true
 		## At the other stalls they are people like any others.
 		for other: StallCrowd in _scenes.keys():
