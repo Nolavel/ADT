@@ -15,6 +15,8 @@ signal entered(door: RoomDoor, room: Room)
 signal left()
 
 const GROUP: StringName = &"rooms"
+## Somebody else has something behind that door (NewEyes), and there is no room of ours.
+const NOT_OURS: StringName = &"door_of_its_own"
 const SQUARE: float = 40.0
 ## Doors that take the key at a time, and from how near.
 const SPOTS: int = 3
@@ -37,10 +39,6 @@ const SLEEPS: float = 4.0
 const COMES_HOME: float = 0.5
 const FAR: float = 40.0
 
-const COUPON: ItemResource = preload("res://data/items/coupon.tres")
-const FOOD: Array[ItemResource] = [preload("res://data/items/kelp_crumb.tres"), preload("res://data/items/spark_chew.tres"),
-	preload("res://data/items/volt_sludge.tres"), preload("res://data/items/thermo_udon.tres")]
-const DELICACIES: Array[ItemResource] = [preload("res://data/items/abyssal_tuna.tres"), preload("res://data/items/vermilion_syrup.tres")]
 
 ## The one he is in, or null.
 static var current: Room = null
@@ -83,8 +81,11 @@ func on_world_ready(context: WorldContext) -> void:
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_tips = context.get_system(Tips) as Tips
+	var taken := get_tree().get_nodes_in_group(NOT_OURS).map(func(other: Node3D) -> Vector3: return other.global_position)
 	for plates in WayMap.get_all_plates():
 		for place in plates.doors:
+			if taken.any(func(at: Vector3) -> bool: return at.distance_to(place.origin) < 2.5):
+				continue
 			var door := RoomDoor.new(place)
 			var cell := _get_cell(place.origin)
 			if not _cells.has(cell):
@@ -336,15 +337,13 @@ func has_something(door: RoomDoor, drawer: int) -> bool:
 func look_inside(player: CharacterBody3D, door: RoomDoor, drawer: int, at: Transform3D) -> void:
 	_emptied["%s/%d" % [door.key, drawer]] = _clock.total_game_hours + STAYS_SO
 	player.play_pickup_gesture(at * Vector3(0.0, 0.8, -0.5))
-	var found := 0
-	if door.stratum == WorldSystems.Stratum.DOGGERLAND and randf() < 0.55:
-		for i in randi_range(1, 3):
-			found += int((player.get_node(^"InventoryComponent") as InventoryComponent).try_add(COUPON))
-	found += _tips.take_out_of(door, drawer)
+	var found := _tips.take_out_of(door, drawer)
+	var in_it := RoomLoot.open(door.kind, door.stratum)
 	## Who has just been beaten and robbed finds something to eat.
-	if randf() < (0.5 if door.belongs_to_somebody() else 0.3) or found == 0 and Respite.of(get_tree()).is_on():
-		var what := DELICACIES if door.stratum == WorldSystems.Stratum.GLARE else FOOD
-		found += int(player.store_item(what.pick_random()))
+	if in_it.is_empty() and Respite.of(get_tree()).is_on():
+		in_it.append(RoomLoot.KELP)
+	for item in in_it:
+		found += int(player.store_item(item))
 	player.finish_search(at.origin, found, door.belongs_to_somebody())
 
 

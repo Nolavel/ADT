@@ -29,6 +29,7 @@ var _says := IrisAccess.new()
 
 
 func _ready() -> void:
+	add_to_group(Rooms.NOT_OURS)
 	name = "NewEyes"
 	var glows := MeshInstance3D.new()
 	glows.mesh = _get_eye()

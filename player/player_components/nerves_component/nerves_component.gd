@@ -132,12 +132,15 @@ func is_anybody_after_him() -> bool:
 	for body in _crowd.get_bodies_out():
 		if body.is_knocked_down() or body.global_position.distance_to(here) > AFTER_HIM:
 			continue
+		## Behind a door he is out of it for whoever is in the street over his head.
+		if Rooms.is_inside() and not Rooms.current.has_point(body.global_position):
+			continue
 		var head := body.get_node(^"IdleNPCController") as IdleNPCController
 		if head.get_foe() == _player or head.has_active_witness_report():
 			return true
 	for node in get_tree().get_nodes_in_group(ActorBase.GROUP_PERCEIVED_ACTOR):
 		var drone := node as DroneBase
-		if drone != null and not drone.is_destroyed() and drone.global_position.distance_to(here) < AFTER_HIM:
+		if drone != null and not Rooms.is_inside() and not drone.is_destroyed() and drone.global_position.distance_to(here) < AFTER_HIM:
 			for part in drone.get_children():
 				if part is PatrolDroneController and (part as PatrolDroneController).is_spotlight_active():
 					return true
