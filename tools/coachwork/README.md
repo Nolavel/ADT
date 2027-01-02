@@ -182,7 +182,7 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-29 in Godot
+## pipilazio ordinata PO-30 in Godot
 
 **F5** starts the city. Climb the feeder lane from spawn, staying left of the pump.
 Look right past the 01 CALDERA bridge by the shutters. Walk around the nose to
@@ -310,12 +310,15 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 111,816 triangles in 39 pieces before engine LODs. The two live
+The export has 112,936 triangles in 39 pieces before engine LODs. The two live
 instrument faces are separate runtime quads. The export groups fixed parts,
 keeps moving pivots and transfers the original panel normals. Vertex RGB
 carries the swatch. Alpha stores a finish code for the shared body shader.
 Inserts, bolsters, grips, worn metal, switches and rubber have separate responses.
 Local coordinates keep grain and weave attached to each moving piece.
+On the holdall, codes 85–88 distinguish waxed canvas, webbing, leather pockets and the zip flap.
+The six side strips ride the same pivots as the corner guards. Their inner ends
+clear the stowed treads and their outer ends stop before the innermost return.
 The inner links and intermediate guards drop from view beyond 38 m.
 The windscreen and backlight share one surface and each leaf has its own glass.
 Sort the inward faces before the outward faces on all three. Sorting by object

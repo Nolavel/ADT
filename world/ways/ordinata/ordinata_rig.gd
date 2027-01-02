@@ -87,6 +87,9 @@ func _init(model: Node3D) -> void:
 		elif part.mesh.get_surface_count() > 1:
 			finish = _coat
 		part.set_surface_override_material(0, finish)
+		if part in _shields:
+			# The four moving guards are exported in coach space, 62 mm apart.
+			part.set_instance_shader_parameter(&"guard_bottom", -0.272 + 0.062 * (1 + _shields.find(part)))
 		if part.mesh.get_surface_count() > 1:
 			# Delay simplification at the roof, glass and both curved door reveals.
 			part.lod_bias = 4.0

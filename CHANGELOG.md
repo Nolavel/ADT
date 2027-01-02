@@ -12,6 +12,16 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Early exit during streaming (Codex)
+Collect remaining block requests on reset and exit, including when the player disappears during loading.
+Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.
+*Убрана утечка при выходе во время загрузки кварталов. Уточнены ткань сумки и кромки кожухов.*
+
+## 2027-01-02 — Ordinata PO-30 and world teardown (Codex)
+Shield the lift links, separate rubber contact from lamp spill and finish the holdall in canvas, leather and webbing.
+Create dishes only at tables and payment readers only at food stalls. Check orphan counts after the five-berth drive.
+*Прикрыты рычаги, уточнены тени и материалы сумки. Устранена утечка узлов при выгрузке города.*
+
 ## 2027-01-01 — Tech debt cleanup: CONFLICT-1 lock-on yaw, live subtitles/sound reset & `_packed_cache` LRU eviction (Antigravity)
 
 Resolved three tracked defects across camera, audio settings, and streaming without touching any parallel-track systems: (1) closed **CONFLICT-1** in [`TpsCombatCameraState`](camera/tps_combat_camera_state.gd) and [`OnFootCameraComponent`](camera/camera_component/on_foot_camera_component.gd) by latching transition start yaw and exposing an explicit `apply_yaw` ownership flag so `TRANSITION → LOCKED` smoothsteps cleanly without snapping and `TRANSITION → EXPLORE` hands yaw back to free-look immediately; (2) added `SoundSystems.subtitles_changed`, immediate caption clearing in [`Subtitles`](ui/hud/subtitles/subtitles.gd), debounced-write flush on exit/back (`SoundSystems.save_settings_now()`), and full `SoundSystems.reset_defaults()` + [`VolumeRows`](ui/settings/volume_rows.gd) refresh when hitting Settings `RESET` in [`setting.gd`](ui/settings/setting.gd); (3) replaced unbounded `_packed_cache` growth in [`StreamingSystems`](core/world/streaming_systems.gd) with pinned-safe LRU eviction (`MAX_PACKED_CACHE_SIZE = 48`, never evicting paths referenced by `QUEUED`/`LOADING`/`READY`/`ACTIVE` cells). Added regression checks to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

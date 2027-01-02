@@ -292,7 +292,28 @@ def landing_cassette():
         y = 1.286 + .020*i
         edge = .910 + .024*i
         base = -.272 + .062*i
+        metal = 'Anodized' if i in (0,5) else 'Moulded elastomer'
         for d in (-1,1):
+            # Recess the side blind behind the corner pads. Each strip rides its
+            # matching guard, outside the 443 mm pin tips. Leave the centre open
+            # for drainage, tapering that opening towards the fixed upper lip.
+            for s in (-1,1):
+                face = .462 + .012*i
+                stop = .892  # Short of the innermost return at .910, even at full stow.
+                start = .468 - .009*i
+                def strip(z, inset, cut):
+                    a, b = start + cut, stop - inset
+                    w = face - inset
+                    corners = ((w,a+.018),(w,b),(w-.006,b),(w-.006,a))
+                    return [(s*u,d*v,z) for u,v in (corners if s*d > 0 else reversed(corners))]
+                shell(group,metal,[strip(base,.002,.026),strip(base+.005,0,.024),
+                                   strip(base+.062,0,.003),strip(base+.070,.002,0)])
+                if i in (0,5):
+                    bevel(group,'Black chrome',s*(face+.001),d*.682,.001,.158,
+                          base+.017,base+.037,.0008)
+                    bevel(group,'Satin bronze',s*(face+.0025),d*.578,.0005,.031,
+                          base+.024,base+.030,.0004)
+
             def guard(z, offset):
                 w, l = x+offset, y+offset
                 side = [(w,edge), (w,1.209+.010*i+offset), (w-.028,1.253+.012*i+offset),
@@ -302,7 +323,6 @@ def landing_cassette():
                 path = side + [(-a,b) for a,b in reversed(side)]
                 path += [(-a,b) for a,b in inner] + list(reversed(inner))
                 return [(a,d*b,z) for a,b in (path if d > 0 else reversed(path))]
-            metal = 'Anodized' if i in (0,5) else 'Moulded elastomer'
             shell(group,metal,[guard(base,-.004),guard(base+.006,0),guard(base+.063,0),
                                guard(base+.071,-.004)])
             shell(group,'Oiled steel' if i == 5 else 'Black chrome',
@@ -401,7 +421,11 @@ def batch(name, pieces):
             rgb = list(mat.diffuse_color[:3])
             finish = FINISH.get(mat.name, 255)
             if name == 'Holdall':
-                finish = {'Waxed canvas': 85, 'Herringbone': 80}.get(mat.name, finish)
+                finish = {'Waxed canvas': 85, 'Herringbone': 86}.get(mat.name, finish)
+                if obj.name.startswith('Patch pocket'):
+                    finish = 87
+                elif obj.name.startswith('Zip flap'):
+                    finish = 88
             palette.append((rgb + [finish/255], mat.name == 'Glazing study'))
         vertex_normals = [(transform @ n.vector).normalized() for n in mesh.corner_normals]
         skin = [wing_normal(matrix @ v.co) for v in mesh.vertices] if obj.name == 'Pressing Fixed' else []
