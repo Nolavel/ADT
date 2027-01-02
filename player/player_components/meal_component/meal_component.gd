@@ -29,6 +29,7 @@ func _ready() -> void:
 	_pouch.mesh = PersonProps.get_mesh(&"pouch")
 	_pouch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pouch.hide()
+	(_player.rig as PersonRig).right_grip.add_child(_pouch)
 	set_process(false)
 
 
@@ -89,8 +90,5 @@ func _finish() -> void:
 func _hold() -> void:
 	var rig: PersonRig = _player.rig
 	var hand := rig.right_grip if _player.get_drawn_firearm() == null else rig.left_grip
-	if _pouch.get_parent() == hand:
-		return
-	if _pouch.get_parent() != null:
-		_pouch.get_parent().remove_child(_pouch)
-	hand.add_child(_pouch)
+	if _pouch.get_parent() != hand:
+		_pouch.reparent(hand, false)
