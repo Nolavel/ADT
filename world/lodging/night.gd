@@ -143,6 +143,7 @@ func _get_up() -> void:
 		_player.set_movement_enabled(true)
 	if _band != Pattern.Band.QUIET:
 		get_tree().call_group(DamageVignette.GROUP, &"throb", THROBS)
+		get_tree().call_group(GrainEffect.GROUP, &"throb", THROBS)
 	if _is_poorer:
 		_player.find_pockets_empty()
 	if _after.is_valid():

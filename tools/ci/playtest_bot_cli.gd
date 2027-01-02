@@ -1011,6 +1011,51 @@ func _check_canon_systems(player: Node3D) -> bool:
 		_fail("LooseThings.get_save_data() missing 'things' payload")
 		return false
 
+	# 10. GrainEffect physiological vignette: sleep exhaustion contracts radius,
+	#     cold activates frost channel, and nerves beat pulses grain.
+	var grain: Node = get_first_node_in_group(&"grain_effect")
+	var needs_node: Node = player.get_node_or_null("NeedsComponent")
+	if grain == null or needs_node == null:
+		_fail("GrainEffect or NeedsComponent missing for physiological vignette check")
+		return false
+	var needs_snap: Dictionary = needs_node.call(&"get_save_data") as Dictionary
+	grain.set(&"_fade_in_progress", 1.0)
+	needs_node.call(&"load_save_data", {"food": 4.0, "sleep": 10.0, "warmth": 0.0})
+	grain.set(&"_throb_seconds", 0.0)
+	grain.set(&"_hit_pulse", 0.0)
+	grain.call(&"force_refresh_physiology", true)
+	var rest_state: Dictionary = grain.call(&"get_physiology_state") as Dictionary
+
+	needs_node.call(&"load_save_data", {"food": 4.0, "sleep": 34.0, "warmth": 0.0})
+	grain.call(&"force_refresh_physiology", true)
+	var tired_state: Dictionary = grain.call(&"get_physiology_state") as Dictionary
+
+	needs_node.call(&"load_save_data", {"food": 4.0, "sleep": 10.0, "warmth": 5.0})
+	grain.call(&"force_refresh_physiology", true)
+	var cold_state: Dictionary = grain.call(&"get_physiology_state") as Dictionary
+
+	grain.call(&"beat", 0.9)
+	grain.call(&"force_refresh_physiology", true)
+	var beat_state: Dictionary = grain.call(&"get_physiology_state") as Dictionary
+
+	needs_node.call(&"load_save_data", needs_snap)
+	grain.set(&"_throb_seconds", 0.0)
+	grain.call(&"force_refresh_physiology", true)
+
+	if float(tired_state.get("fatigue", 0.0)) < 0.75 \
+			or float(tired_state.get("effective_radius", 1.0)) >= float(rest_state.get("effective_radius", 0.0)) - 0.15 \
+			or float(tired_state.get("effective_darkness", 0.0)) <= float(rest_state.get("effective_darkness", 1.0)) + 0.15:
+		_fail("GrainEffect sleep exhaustion did not contract vignette (rest=%s tired=%s)" % [
+			str(rest_state), str(tired_state)
+		])
+		return false
+	if float(cold_state.get("cold", 0.0)) < 0.75:
+		_fail("GrainEffect hypothermia cold channel did not activate (cold=%s)" % str(cold_state))
+		return false
+	if float(beat_state.get("pulse", 0.0)) < 0.25:
+		_fail("GrainEffect heartbeat beat() did not pulse grain (beat=%s)" % str(beat_state))
+		return false
+
 	return true
 
 

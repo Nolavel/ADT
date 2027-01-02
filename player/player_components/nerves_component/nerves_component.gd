@@ -168,6 +168,7 @@ func _beat(delta: float) -> void:
 	_until_beat = lerpf(BEATS.x, BEATS.y, much)
 	SoundSystems.play(&"heart_beats")
 	get_tree().call_group(DamageVignette.GROUP, &"beat", lerpf(0.5, 0.95, much))
+	get_tree().call_group(GrainEffect.GROUP, &"beat", lerpf(0.5, 0.95, much))
 
 
 func _on_blow() -> void:

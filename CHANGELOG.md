@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Physiological GrainEffect vignette (Antigravity)
+
+- Wired [`GrainEffect`](vfx/grain_effect/grain_effect.gd) and [`grain_effect.gdshader`](vfx/shaders/grain_effect.gdshader) to `NeedsComponent`, `HealthComponent`, `NervesComponent`, and `Night` via `on_world_ready()`: sleep exhaustion contracts the clear vignette radius inward with heavier dark-soot print grain, damage/bleeding/nerves trigger a synchronized double-knock systolic grain pulse (`beat()`/`throb()`), and Doggerland cold raises a pale brittle frost-ash rim at the outer corners.
+- Unified startup fade-in and pause transitions through blend factors so pausing still frames menus cleanly while unpausing restores live physiological state; zero shader writes while resting. Added deterministic assertions in [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) and verified all four states in Forward+.
+- *Физиологическая виньетка зерна: усталость сна сужает обзор тёмной каймой, урон/кровотечение/нервы пульсируют зерном в такт сердцу, а холод Доггерленда даёт бледный иней по углам кадра.*
+
 ## 2027-01-02 — Late witnesses and pistol ammunition
 
 - Revisit a silhouette when a second witness supplies the face. Keep the original eye count.
