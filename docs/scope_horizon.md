@@ -99,7 +99,7 @@ photographs, `FACE`/`CARBINE`/`SOMEBODY` labels, bounty prices, temple red
 lens) now live in `main`, the active gameplay steps are:
 
 1. ~~Eye reading log, cameras, and `IrisAccess` refusals in the upper strata.~~ Built (`EyeLog`, `Watchers`).
-2. Field wounds & clothing (bandages, taking another garment off a body).
+2. Skin Seal, work jacket and taking clothes from a body are playable. Check field balance.
 3. ~~Quick money paid for in dependence (`core_loop.md` §3).~~ Built: pawn, loans, pay later.
 4. Tuning `OnAir` bounty prices and crowd response through play.
 
@@ -110,8 +110,7 @@ lens) now live in `main`, the active gameplay steps are:
 2. Diegetic `[I]` inventory polish (`WARMTH` gauge, overlay HUD hiding, 720p
    legibility).
 3. Headless playtest bot in GitHub Actions CI.
-4. Key remapping and gamepad support (`Settings` → `CONTROLS`, `InputSystems`,
-   live glyph switching in `KeyHintsPanel` / `HoldPrompt`).
+4. Check controller coverage and glyph switching against existing rebinds and gamepad defaults.
 
 ### 3. Ordinata coupe flight & coachwork (`tools/ordinata/`, `tools/coachwork/`)
 
@@ -124,10 +123,7 @@ trials — kept isolated from F5 Blackrock startup until ready.
 
 ### H7. Persistent entity state
 
-Doors, named NPCs, dropped items and downed drones that survive block unload
-and save/load. Requires classifying every world object into Ephemeral /
-Persistent / Simulated / Global. Cost of deferring rises with every object
-added before the registry exists.
+Rooms and LooseThings persist door state and dropped objects. Named NPCs and downed drones still need coverage.
 
 ### H3 / H4 refinement
 

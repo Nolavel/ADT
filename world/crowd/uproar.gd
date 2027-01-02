@@ -223,6 +223,7 @@ func _tell(outbreak: Outbreak, body: NPCBase, citizen: Citizen, now: float) -> v
 	if citizen != null and citizen.venue != null and citizen.venue.hides(citizen):
 		controller.give_up()
 	elif controller.panic(outbreak.at, RUN_AS_FAR):
+		SoundSystems.play_at(&"cry", body.global_position + Vector3.UP * 1.5)
 		_drop_a_case(outbreak, body, citizen)
 
 

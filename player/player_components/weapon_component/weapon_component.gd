@@ -21,9 +21,7 @@
 #
 # TWO numbers per weapon, not one: the magazine, and the reserve behind it
 # (ItemResource.reserve_capacity). A reload moves rounds from the second to
-# the first and is REFUSED when the second is empty. The reserve is finite
-# and nothing restores it — that is the point of having one, and when it
-# starts to bite the answer is an ammunition pickup, not a bigger number.
+# the first. Only a sealed pack can replenish the reserve.
 #
 # Reached by the save file through PlayerPersistenceSystem, which walks the
 # player's direct children — so this must stay a direct child of Player.
@@ -137,6 +135,16 @@ func consume_round(item_id: StringName) -> bool:
 	return true
 
 
+## Reject a whole sealed pack if it would waste even one round.
+func add_pack(item_id: StringName, rounds: int) -> bool:
+	var reserve := get_reserve(item_id)
+	if rounds <= 0 or reserve + rounds > get_reserve_capacity(item_id):
+		return false
+	_reserves[item_id] = reserve + rounds
+	ammo_changed.emit(item_id, get_rounds(item_id), get_capacity(item_id), reserve + rounds)
+	return true
+
+
 ## Move rounds from the reserve into the magazine. Returns false when there
 ## is nothing to do — already full, nothing left in reserve, or not a
 ## magazine weapon at all — so the caller can refuse the GESTURE too. A
@@ -148,9 +156,6 @@ func consume_round(item_id: StringName) -> bool:
 ## reserve puts three in and reports true. Refusing that would strand the
 ## last of the ammunition permanently.
 ##
-## Nothing restores the reserve — see ItemResource.reserve_capacity. When it
-## reaches zero the weapon is spent, and an ammunition pickup is what fixes
-## that, not a change here.
 func reload(item_id: StringName) -> bool:
 	var capacity := get_capacity(item_id)
 	if capacity <= 0:

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+[ext_resource type="ArrayMesh" path="res://data/items/meshes/pocket_pistol.obj" id="2_mesh"]
+[ext_resource type="Script" path="res://core/items/held_fit.gd" id="3_fit"]
+
+[sub_resource type="Resource" id="grip"]
+script = ExtResource("3_fit")
+rotation_deg = Vector3(-19.93388, 172.3209, 90.0435)
+
+[resource]
+script = ExtResource("1_item")
+id = &"pistol"
+display_name = "Pocket Pistol"
+weight = 0.8
+can_use_in_hands = true
+size_class = 0
+readability = 2
+held_mesh = ExtResource("2_mesh")
+held_fit = SubResource("grip")
+ranged_damage = 48.0
+magazine_size = 6
+reserve_capacity = 12
+muzzle_offset = Vector3(0.158, 0.075, 0)

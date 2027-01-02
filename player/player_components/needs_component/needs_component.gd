@@ -103,10 +103,56 @@ func rest(worth: float) -> void:
 	ate.emit()
 
 
-## Applies a consumable ItemResource's physiological effects to the owning actor.
+const CARTONS := {&"pistol_pack": &"pistol", &"carbine_pack": &"carbine"}
+
+
+## Run before charging the eye or taking the item from a stack.
+func use_refusal(item: ItemResource) -> String:
+	match item.id:
+		&"seal_kit":
+			var hp := get_parent().get_node(^"HealthComponent") as HealthComponent
+			if hp.is_dead() or (hp.get_ratio() >= 0.5 and not hp.has_condition(HealthComponent.Condition.BLEEDING)):
+				return "NO OPEN WOUND"
+		&"carbine_pack", &"pistol_pack":
+			var weapon := get_parent().get_node(^"WeaponComponent") as WeaponComponent
+			var gun: StringName = CARTONS[item.id]
+			var rounds := weapon.get_capacity(gun)
+			if weapon.get_reserve_capacity(gun) - weapon.get_reserve(gun) < rounds:
+				return "NEED ROOM FOR %d" % rounds
+		&"work_jacket", &"hoodie":
+			var clothes := get_parent().get_node(^"ClothesComponent") as ClothesComponent
+			if not clothes.can_exchange(item):
+				return "NEED OWN OUTFIT"
+	return ""
+
+
+func use_from_pack(item: ItemResource, pack: InventoryComponent) -> bool:
+	if not use_refusal(item).is_empty() or pack.take(item.id) == null:
+		return false
+	if item.consume_verb == "WEAR":
+		var clothes := get_parent().get_node(^"ClothesComponent") as ClothesComponent
+		if clothes.exchange(item, pack):
+			return true
+	elif consume_item(item):
+		return true
+	pack.try_add(item)
+	return false
+
+
 func consume_item(item: ItemResource, owner_node: Node = null) -> bool:
 	if item == null or item.consume_verb.is_empty():
 		return false
+	if not use_refusal(item).is_empty() or item.consume_verb == "WEAR":
+		return false
+	if CARTONS.has(item.id):
+		var weapon := get_parent().get_node(^"WeaponComponent") as WeaponComponent
+		var gun: StringName = CARTONS[item.id]
+		return weapon.add_pack(gun, weapon.get_capacity(gun))
+	if item.id == &"seal_kit":
+		var patient := get_parent().get_node(^"HealthComponent") as HealthComponent
+		patient.remove_condition(HealthComponent.Condition.BLEEDING)
+		patient.heal(item.health_restore, patient.max_health * 0.5)
+		return true
 	if item.food_restore_hours > 0.0:
 		eat(item.food_restore_hours)
 	if item.rest_restore_hours > 0.0:

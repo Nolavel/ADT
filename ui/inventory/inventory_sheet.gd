@@ -476,12 +476,8 @@ func _trigger_drop(idx: int) -> void:
 func _consume_pack_item(item: ItemResource) -> void:
 	if _inventory == null or _player == null or item == null:
 		return
-	var taken: ItemResource = _inventory.take(item.id)
-	if taken == null:
-		return
-	SoundSystems.play(&"menu_tick")
-	if _needs != null:
-		_needs.consume_item(taken, _player)
+	if _needs != null and _needs.use_from_pack(item, _inventory):
+		SoundSystems.play(&"menu_tick")
 	_rebuild_all()
 
 
@@ -1005,7 +1001,8 @@ func _refresh_callout() -> void:
 		stat_txt = _pack_stat_line(item)
 		sub_txt = item.vending_tagline.to_upper() if (item != null and not item.vending_tagline.is_empty()) else "CARRIED IN PACK"
 		if item != null and not item.consume_verb.is_empty():
-			act1_txt = "[LMB] %s" % item.consume_verb.to_upper()
+			var reason := _needs.use_refusal(item) if _needs != null else ""
+			act1_txt = "[LMB] %s" % item.consume_verb.to_upper() if reason.is_empty() else reason
 		act2_txt = "[R] DROP"
 
 	var root := Control.new()

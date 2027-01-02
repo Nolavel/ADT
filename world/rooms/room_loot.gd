@@ -71,6 +71,21 @@ static func open(kind: RoomKit.Kind, stratum: WorldSystems.Stratum) -> Array[Ite
 		found.append(drawer.foods.pick_random())
 	if randf() < drawer.case:
 		found.append(CASE)
+	# A separate roll keeps the food, coupons and cases independent.
+	match kind:
+		RoomKit.Kind.FLAT:
+			if randf() < 0.18:
+				found.append(preload("res://data/items/seal_kit.tres"))
+		RoomKit.Kind.WORKSHOP:
+			if randf() < 0.22:
+				found.append(preload("res://data/items/carbine_pack.tres"))
+			if randf() < 0.16:
+				found.append(preload("res://data/items/work_jacket.tres"))
+		RoomKit.Kind.RESIDENCE, RoomKit.Kind.OFFICE:
+			if randf() < 0.09:
+				found.append(preload("res://data/items/pistol.tres"))
+			if randf() < 0.14:
+				found.append(preload("res://data/items/pistol_pack.tres"))
 	return found
 
 

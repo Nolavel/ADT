@@ -15,6 +15,7 @@ class_name OnAir
 
 ## Somebody has told of a deed that the city did not know of, or has told it better.
 signal told(deed: Incident)
+signal face_added(notice: AirNotice)
 ## Identity, standing, eye refusal, loan/pledge, or tip changed for the player dossier.
 signal dossier_changed()
 
@@ -168,6 +169,8 @@ func file(report: WitnessReport, deed: Incident) -> void:
 				other.seen = report.seen
 				other.picture = report.picture
 				other.is_told = false
+				if level == WitnessReport.ObservationLevel.FACE:
+					face_added.emit(other)
 			return
 	var notice := AirNotice.new()
 	notice.stratum = WorldSystems.get_stratum_by_height(deed.position.y)

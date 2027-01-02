@@ -53,4 +53,4 @@ The numbers are an agent's, and so are the rules that people carry less, that do
 
 ## Not built
 
-Clothes to buy. Carrying a second set. Women's. His own hood back. Anybody who is taken for him because he has his clothes on. A head of his own without the hood.
+Clothes to buy. Carrying what was taken off somebody (a work jacket and his own hood fit into the pack, `docs/planned_scope.md`). Women's. His own hood back. Anybody who is taken for him because he has his clothes on. A head of his own without the hood.

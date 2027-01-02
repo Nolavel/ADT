@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"pistol_pack"
+display_name = "Pistol x6"
+weight = 0.18
+max_stack = 3
+consume_verb = "UNPACK"
+vending_tagline = "6 ROUNDS / RESERVE ONLY"

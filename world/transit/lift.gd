@@ -149,6 +149,8 @@ func _travel(delta: float) -> void:
 		new_guests = 0
 		for body in _cabin.get_passengers():
 			_came[body.get_instance_id()] = true
+			if _floor > 0 and body.has_method(&"get_actor_id") and body.call(&"get_actor_id") == &"player":
+				SoundSystems.play(&"upper")
 	else:
 		_height += signf(goal - _height) * _speed * delta
 
