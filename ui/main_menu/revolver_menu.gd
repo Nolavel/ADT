@@ -86,10 +86,20 @@ var _dragging: bool = false
 var _drag_start_y: float = 0.0
 var _drag_start_rotation: float = 0.0
 
+const TRACER_INTERVAL: float = 2.35
+const TRACER_DURATION: float = 0.72
+
 ## RU: Сколько Esc уже удерживают, сек. Отрицательное — не удерживают.
 var _esc_held: float = -1.0
 ## RU: Удержание уже сработало — отпускание не должно ещё и сбросить барабан.
 var _esc_consumed: bool = false
+
+var _hammer_hovered: bool = false
+var _hammer_pulled: bool = false
+var _tracer_cooldown: float = 0.65
+var _tracer_progress: float = -1.0
+var _socket_bloom: float = 0.0
+var _guide_alpha: float = 0.0
 
 
 func _ready() -> void:
@@ -101,9 +111,13 @@ func _ready() -> void:
 	## Optional glyph on the hammer — absent is the ordinary case, and the
 	## controller treats null as "no morph" rather than an error.
 	_hammer_controller.setup(_hammer, _front_chamber_center, MorphIcon.find_in(_hammer))
+	_hammer_controller.pulled.connect(_on_hammer_pulled)
+	_hammer_controller.phase_changed.connect(_on_hammer_phase_changed)
 	_hammer_controller.aim_changed.connect(_on_hammer_aim_changed)
 	_hammer_controller.struck.connect(_on_hammer_struck)
 	add_child(_hammer_controller)   ## RU: обязательно — контроллеру нужен _process
+	_hammer.mouse_entered.connect(_on_hammer_mouse_entered)
+	_hammer.mouse_exited.connect(_on_hammer_mouse_exited)
 
 	## RU: Центр барабана и дом курка зависят от size — пересобираем при ресайзе.
 	resized.connect(_on_resized)
@@ -113,7 +127,7 @@ func _ready() -> void:
 	if default_index > 0:
 		_rotation_deg = -float(default_index) * _step_deg
 
-	set_process(false)   ## RU: _process нужен только пока удерживают Esc
+	set_process(true)
 	_render()
 
 
@@ -201,9 +215,12 @@ func _render() -> void:
 	## RU: Проход 2 — смена фронта, если он действительно сменился.
 	if nearest != _focused_index:
 		if _focused_index >= 0:
+			_slots[_focused_index].button.set_energized(false)
 			_slots[_focused_index].set_focused(false)
 		_focused_index = nearest
 		_slots[nearest].set_focused(true)
+		_slots[nearest].button.set_energized(_hammer_hovered or _hammer_pulled)
+		_launch_tracer()
 		slot_focused.emit(nearest, _slots[nearest].button.slot_id)
 
 	## RU: Проход 3 — раскладка. После смены фронта размеры уже пересчитаны.
@@ -219,13 +236,19 @@ func _draw() -> void:
 	var c: Vector2 = _center()
 	var is_quit_focused: bool = (_focused_index >= 0 and _slots[_focused_index].button.slot_id == &"quit")
 	var brass := Color(0.86, 0.72, 0.42, 1.0)
-	var accent := Color(0.82, 0.24, 0.18, 1.0) if is_quit_focused else brass
+	var brass_bright := Color(0.98, 0.89, 0.64, 1.0)
+	var accent := Color(0.86, 0.28, 0.20, 1.0) if is_quit_focused else brass
+	var bright := Color(0.98, 0.48, 0.36, 1.0) if is_quit_focused else brass_bright
 	var paper := Color(0.94, 0.89, 0.78, 1.0)
 
-	# Engraved orbital cylinder arc sitting cleanly outside the front chamber.
-	var arc_r: float = radius + 122.0
+	# Engraved orbital cylinder arcs sitting cleanly outside the front chamber.
+	var arc_r: float = radius + 138.0
 	draw_arc(c, arc_r, 0.0, TAU, 96, Color(paper.r, paper.g, paper.b, 0.14), 1.4, true)
-	draw_arc(c, arc_r - 12.0, 0.0, TAU, 84, Color(brass.r, brass.g, brass.b, 0.18), 1.0, true)
+	draw_arc(c, arc_r - 12.0, 0.0, TAU, 84, Color(brass.r, brass.g, brass.b, 0.20), 1.0, true)
+
+	var hammer_c: Vector2 = _hammer.get_rect().get_center() if _hammer != null else Vector2.ZERO
+	var front_socket: Vector2 = Vector2.ZERO
+	var has_front_socket: bool = false
 
 	for i: int in _slots.size():
 		var slot: RevolverSlot = _slots[i]
@@ -236,42 +259,118 @@ func _draw() -> void:
 			continue
 		var pt: Vector2 = c + Vector2(-cos(rad), -sin(rad)) * arc_r
 		if i == _focused_index:
-			draw_circle(pt, 8.0, Color(0.02, 0.015, 0.01, 0.94))
-			draw_arc(pt, 8.0, 0.0, TAU, 24, accent, 1.8, true)
-			draw_circle(pt, 3.0, accent)
+			front_socket = pt
+			has_front_socket = true
+			var glow: float = maxf(_socket_bloom, 0.42 if (_hammer_hovered or _hammer_pulled) else 0.18)
+			draw_circle(pt, 16.0 + _socket_bloom * 6.0, Color(bright.r, bright.g, bright.b, 0.24 * glow))
+			draw_arc(pt, 15.0 + _socket_bloom * 7.0, 0.0, TAU, 28, Color(bright.r, bright.g, bright.b, 0.56 * glow), 1.25, true)
+			draw_circle(pt, 8.5, Color(0.02, 0.015, 0.01, 0.94))
+			draw_arc(pt, 8.5, 0.0, TAU, 24, bright if glow > 0.35 else accent, 2.0, true)
+			draw_circle(pt, 3.4, bright if glow > 0.35 else accent)
 		else:
 			draw_circle(pt, 4.5, Color(0.02, 0.015, 0.01, 0.88 * alpha))
-			draw_arc(pt, 4.5, 0.0, TAU, 16, Color(paper.r, paper.g, paper.b, 0.36 * alpha), 1.2, true)
+			draw_arc(pt, 4.5, 0.0, TAU, 16, Color(paper.r, paper.g, paper.b, 0.38 * alpha), 1.2, true)
+			if _hammer != null and _guide_alpha > 0.02 and delta <= 72.0:
+				var gcol := Color(brass.r, brass.g, brass.b, 0.28 * alpha * _guide_alpha)
+				TargetContour.draw_ghost_curve(self, hammer_c + Vector2(36.0, 0.0), pt, gcol, 16)
 
-	if _hammer != null and _focused_index >= 0:
-		var hammer_rect: Rect2 = _hammer.get_rect()
-		var front_btn: RevolverSlotButton = _slots[_focused_index].button
-		var front_rect: Rect2 = front_btn.get_rect()
-		var start_pt := Vector2(hammer_rect.end.x + 20.0, hammer_rect.get_center().y)
-		var end_pt := Vector2(front_rect.position.x - front_btn.frame_padding - 12.0, front_rect.get_center().y)
-		if end_pt.x > start_pt.x + 16.0:
-			var ray_col := Color(accent.r, accent.g, accent.b, 0.56)
+	if _hammer != null and has_front_socket:
+		var start_pt := Vector2(hammer_c.x + 42.0, hammer_c.y)
+		var end_pt := Vector2(front_socket.x - 16.0, front_socket.y)
+		if end_pt.x > start_pt.x + 20.0:
+			var ray_alpha: float = 0.54 if (_hammer_hovered or _hammer_pulled) else 0.38
+			var ray_col := Color(accent.r, accent.g, accent.b, ray_alpha)
 			var total_len: float = end_pt.x - start_pt.x
 			var cur: float = 0.0
 			while cur < total_len:
-				var seg_end: float = minf(cur + 6.0, total_len)
-				draw_line(Vector2(start_pt.x + cur, start_pt.y), Vector2(start_pt.x + seg_end, start_pt.y), ray_col, 1.4, true)
-				cur += 12.0
+				var seg_end: float = minf(cur + 8.0, total_len)
+				draw_line(Vector2(start_pt.x + cur, start_pt.y), Vector2(start_pt.x + seg_end, start_pt.y), ray_col, 1.5, true)
+				cur += 16.0
+
+			if _tracer_progress >= 0.0 and _tracer_progress <= 1.0:
+				var energy: float = 1.0 if (_hammer_hovered or _hammer_pulled) else 0.88
+				var tail: float = 132.0 if (_hammer_hovered or _hammer_pulled) else 104.0
+				TargetContour.draw_kinetic_tracer(self, start_pt, end_pt, accent, bright, _tracer_progress, tail, energy)
 
 
 # -----------------------------------------------------------------------------
 # ## RU: Ввод / ENG: Input
 # -----------------------------------------------------------------------------
 
-## RU: Крутится только пока Esc удерживают.
 func _process(delta: float) -> void:
-	if _esc_held < 0.0:
-		set_process(false)
+	if _esc_held >= 0.0:
+		_esc_held += delta
+		if not _esc_consumed and _esc_held >= hold_threshold:
+			_esc_consumed = true
+			_fire_hold_target()
+
+	if not is_visible_in_tree():
 		return
-	_esc_held += delta
-	if not _esc_consumed and _esc_held >= hold_threshold:
-		_esc_consumed = true
-		_fire_hold_target()
+
+	var needs_redraw: bool = false
+	var target_guide: float = 1.0 if (_hammer_hovered or _hammer_pulled or _dragging) else 0.0
+	if absf(_guide_alpha - target_guide) > 0.005:
+		_guide_alpha = lerpf(_guide_alpha, target_guide, minf(1.0, delta * 9.0))
+		needs_redraw = true
+
+	if _socket_bloom > 0.0:
+		_socket_bloom = maxf(_socket_bloom - delta * 2.2, 0.0)
+		needs_redraw = true
+
+	if _tracer_progress >= 0.0:
+		_tracer_progress += delta / TRACER_DURATION
+		needs_redraw = true
+		if _tracer_progress >= 1.0:
+			_tracer_progress = -1.0
+			_socket_bloom = 1.0
+			_tracer_cooldown = TRACER_INTERVAL * (0.62 if _hammer_hovered else 1.0)
+	elif not _busy:
+		_tracer_cooldown -= delta
+		if _tracer_cooldown <= 0.0:
+			_launch_tracer()
+			needs_redraw = true
+
+	if _hammer_pulled:
+		needs_redraw = true
+
+	if needs_redraw:
+		queue_redraw()
+
+
+func _launch_tracer() -> void:
+	_tracer_progress = 0.0
+	_tracer_cooldown = TRACER_INTERVAL
+
+
+func _on_hammer_mouse_entered() -> void:
+	_hammer_hovered = true
+	if _focused_index >= 0 and _focused_index < _slots.size():
+		_slots[_focused_index].button.set_energized(true)
+	if _tracer_progress < 0.0 and not _busy:
+		_launch_tracer()
+	queue_redraw()
+
+
+func _on_hammer_mouse_exited() -> void:
+	_hammer_hovered = false
+	if not _hammer_pulled and _focused_index >= 0 and _focused_index < _slots.size():
+		_slots[_focused_index].button.set_energized(false)
+	queue_redraw()
+
+
+func _on_hammer_pulled() -> void:
+	_hammer_pulled = true
+	if _focused_index >= 0 and _focused_index < _slots.size():
+		_slots[_focused_index].button.set_energized(true)
+	queue_redraw()
+
+
+func _on_hammer_phase_changed(phase: int) -> void:
+	_hammer_pulled = (phase == RevolverHammerController.Phase.PULLED)
+	if phase == RevolverHammerController.Phase.IDLE and not _hammer_hovered:
+		if _focused_index >= 0 and _focused_index < _slots.size():
+			_slots[_focused_index].button.set_energized(false)
+	queue_redraw()
 
 
 ## RU: Стрелки и привязанные действия перехватываем в _shortcut_input, потому
@@ -287,14 +386,12 @@ func _shortcut_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel", false):
 		_esc_held = 0.0
 		_esc_consumed = false
-		set_process(true)
 		accept_event()
 		return
 	if event.is_action_released("ui_cancel"):
 		var was_consumed: bool = _esc_consumed
 		_esc_held = -1.0
 		_esc_consumed = false
-		set_process(false)
 		accept_event()
 		if not was_consumed:
 			reset_to_default()

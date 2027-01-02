@@ -49,27 +49,64 @@ var chamber_state: int = ChamberState.IDLE
 var _dash_offset: float = 0.0
 var _pulse: float = 0.0
 var _strike_flash: float = 0.0
+var _hovered: bool = false
+var _energized: bool = false
+var _hover_mix: float = 0.0
+var _sheen_t: float = 1.4
+var _plate_layer: Control = null
 
 
 func _ready() -> void:
 	if slot_id.is_empty():
 		push_warning("RevolverSlotButton '%s': slot_id не задан — пункт не будет опознан обработчиком." % name)
+	_plate_layer = Control.new()
+	_plate_layer.name = "AaaPlateLayer"
+	_plate_layer.show_behind_parent = true
+	_plate_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plate_layer.draw.connect(_draw_plate_layer)
+	add_child(_plate_layer)
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
 	set_process(false)
 
 
 func _process(delta: float) -> void:
 	_dash_offset = fmod(_dash_offset + delta * 24.0, dash_length + dash_gap)
 	_pulse = (sin(Time.get_ticks_msec() * 0.004) + 1.0) * 0.5
+	var target_hover: float = 1.0 if (_hovered or _energized or chamber_state == ChamberState.ARMED or chamber_state == ChamberState.STRUCK) else 0.0
+	_hover_mix = lerpf(_hover_mix, target_hover, minf(1.0, delta * 14.0))
+	if _sheen_t <= 1.15:
+		_sheen_t += delta * 2.1
 	if _strike_flash > 0.0:
 		_strike_flash = maxf(_strike_flash - delta * 8.5, 0.0)
-	if chamber_state == ChamberState.IDLE and _strike_flash <= 0.005:
+	var settling: bool = absf(_hover_mix - target_hover) > 0.008 or _sheen_t <= 1.15
+	if chamber_state == ChamberState.IDLE and _strike_flash <= 0.005 and not settling and target_hover <= 0.005:
+		_hover_mix = 0.0
 		set_process(false)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
 
 
 func play_strike_flash() -> void:
 	_strike_flash = 1.0
+	_sheen_t = 0.0
 	set_process(true)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
+	queue_redraw()
+
+
+func set_energized(value: bool) -> void:
+	if _energized == value:
+		return
+	_energized = value
+	if value:
+		_sheen_t = 0.0
+	set_process(true)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
 
 
@@ -77,42 +114,83 @@ func set_chamber_state(new_state: int) -> void:
 	if new_state == chamber_state:
 		return
 	chamber_state = new_state
-	set_process(chamber_state != ChamberState.IDLE or _strike_flash > 0.005)
+	if new_state == ChamberState.READY or new_state == ChamberState.ARMED:
+		_sheen_t = 0.0
+	set_process(true)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
+
+
+func _on_mouse_entered() -> void:
+	_hovered = true
+	_sheen_t = 0.0
+	if not disabled:
+		SoundSystems.play(&"menu_tick")
+	set_process(true)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
+	queue_redraw()
+
+
+func _on_mouse_exited() -> void:
+	_hovered = false
+	set_process(true)
 
 
 func _contour_color() -> Color:
 	match chamber_state:
-		ChamberState.READY:  return ready_color
+		ChamberState.READY:  return ready_color.lerp(armed_color, _hover_mix)
 		ChamberState.ARMED:  return armed_color
 		ChamberState.STRUCK: return struck_color
-		_:                   return Color(0, 0, 0, 0)
+		_:                   return ready_color
+
+
+func _plate_rect() -> Rect2:
+	var pad_x: float = frame_padding + 10.0 if chamber_state != ChamberState.IDLE else 10.0
+	var pad_y: float = frame_padding - 2.0 if chamber_state != ChamberState.IDLE else 5.0
+	return Rect2(Vector2(-pad_x, -pad_y), size + Vector2(pad_x * 2.0, pad_y * 2.0))
+
+
+func _draw_plate_layer() -> void:
+	if _plate_layer == null:
+		return
+	if chamber_state == ChamberState.IDLE:
+		if _hover_mix <= 0.02:
+			return
+		var side_r: Rect2 = _plate_rect()
+		var side_col := Color(ready_color.r, ready_color.g, ready_color.b, _hover_mix)
+		TargetContour.draw_aaa_plate(_plate_layer, side_r, side_col, _hover_mix * 0.72, _sheen_t, 0.74 * _hover_mix)
+		return
+
+	var r: Rect2 = _plate_rect()
+	var accent: Color = _contour_color()
+	var energy: float = clampf(0.24 + _hover_mix * 0.76, 0.0, 1.0)
+	TargetContour.draw_aaa_plate(_plate_layer, r, accent, energy, _sheen_t, 0.90)
 
 
 func _draw() -> void:
 	if chamber_state == ChamberState.IDLE and _strike_flash <= 0.005:
 		return
 
-	var r := Rect2(
-		Vector2(-frame_padding, -frame_padding),
-		size + Vector2(frame_padding, frame_padding) * 2.0
-	)
+	var base_r: Rect2 = _plate_rect()
 	var col: Color = _contour_color()
 
 	match chamber_state:
 		ChamberState.READY:
-			col.a *= lerpf(0.45, 0.92, _pulse)
-			TargetContour.draw_dashed_rect(self, r, col, border_width, dash_length, dash_gap, _dash_offset)
+			var reticle_pad: float = lerpf(7.0, 3.8, _hover_mix)
+			var cr: Rect2 = base_r.grow(reticle_pad)
+			var bw: float = lerpf(border_width - 0.1, border_width + 0.5, _hover_mix)
+			col.a = clampf(lerpf(0.72, 1.0, maxf(_hover_mix, _pulse * 0.45)), 0.0, 1.0)
+			TargetContour.draw_corners(self, cr, col, bw, corner_length * 0.85)
 		ChamberState.ARMED:
-			TargetContour.draw_corners(self, r, col, border_width + 1.0, corner_length)
+			var cr: Rect2 = base_r.grow(3.0)
+			TargetContour.draw_corners(self, cr, col, border_width + 1.0, corner_length)
 		ChamberState.STRUCK:
-			TargetContour.draw_frame(self, r, col, border_width + 1.0)
+			TargetContour.draw_frame(self, base_r.grow(2.0), col, border_width + 1.0)
 
 	if _strike_flash > 0.005:
-		var expand: float = (1.0 - _strike_flash) * 12.0
-		var burst := Rect2(
-			Vector2(-(frame_padding + expand), -(frame_padding + expand)),
-			size + Vector2(frame_padding + expand, frame_padding + expand) * 2.0
-		)
+		var expand: float = (1.0 - _strike_flash) * 14.0
+		var burst: Rect2 = base_r.grow(expand + 3.0)
 		var fcol := Color(struck_color.r, struck_color.g, struck_color.b, _strike_flash * 0.95)
 		TargetContour.draw_frame(self, burst, fcol, border_width + 1.6)

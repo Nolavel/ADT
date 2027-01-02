@@ -45,13 +45,27 @@ var _pulse: float = 0.0
 var _corner_tightness: float = 0.0
 var _direct_click_enabled: bool = false
 var _impact_flash: float = 0.0
+var _hovered: bool = false
+var _hover_mix: float = 0.0
+var _sheen_t: float = 1.4
+var _plate_layer: Control = null
 
 
 func _ready() -> void:
 	disabled = not _direct_click_enabled
 	mouse_filter = Control.MOUSE_FILTER_STOP if _direct_click_enabled else Control.MOUSE_FILTER_IGNORE
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pivot_offset = size * 0.5
 	_home_position = position
+	_plate_layer = Control.new()
+	_plate_layer.name = "AaaPlateLayer"
+	_plate_layer.show_behind_parent = true
+	_plate_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plate_layer.draw.connect(_draw_plate_layer)
+	add_child(_plate_layer)
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
 	resized.connect(func() -> void:
 		pivot_offset = size * 0.5
 		if drag_state == DragState.IDLE:
@@ -71,13 +85,36 @@ func refresh_home_position() -> void:
 	_home_position = position
 
 
+func _on_mouse_entered() -> void:
+	_hovered = true
+	_sheen_t = 0.0
+	if not disabled:
+		SoundSystems.play(&"menu_tick")
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
+	queue_redraw()
+
+
+func _on_mouse_exited() -> void:
+	_hovered = false
+
+
 func _process(delta: float) -> void:
-	if drag_state == DragState.IDLE and _impact_flash <= 0.005:
+	var target_hover: float = 1.0 if (_hovered or drag_state == DragState.NEAREST or drag_state == DragState.ACTIVE) else 0.0
+	var hover_changed: bool = absf(_hover_mix - target_hover) > 0.005
+	if hover_changed:
+		_hover_mix = lerpf(_hover_mix, target_hover, minf(1.0, delta * 14.0))
+	if _sheen_t <= 1.15:
+		_sheen_t += delta * 2.1
+		hover_changed = true
+	if drag_state == DragState.IDLE and _impact_flash <= 0.005 and not hover_changed and _hover_mix <= 0.005:
 		return
 	if _impact_flash > 0.0:
 		_impact_flash = maxf(_impact_flash - delta * 9.5, 0.0)
 	_dash_offset = fmod(_dash_offset + delta * 26.0, dash_length + dash_gap)
 	_pulse = (sin(Time.get_ticks_msec() * 0.004) + 1.0) * 0.5
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
 
 
@@ -85,6 +122,9 @@ func _process(delta: float) -> void:
 func play_impact_kick(impulse_dir: Vector2) -> void:
 	var dir: Vector2 = impulse_dir.normalized() if impulse_dir.length() > 0.01 else Vector2.RIGHT
 	_impact_flash = 1.0
+	_sheen_t = 0.0
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
 	var tw: Tween = create_tween()
 	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
@@ -100,7 +140,11 @@ func set_drag_state(new_state: int) -> void:
 	if new_state == drag_state:
 		return
 	drag_state = new_state
+	if new_state == DragState.NEAREST or new_state == DragState.ACTIVE:
+		_sheen_t = 0.0
 	_apply_state(false)
+	if _plate_layer != null:
+		_plate_layer.queue_redraw()
 	queue_redraw()
 
 
@@ -164,9 +208,28 @@ func _apply_state(instant: bool) -> void:
 # ## RU: Отрисовка / ENG: Drawing
 # -----------------------------------------------------------------------------
 
-func _draw() -> void:
-	if drag_state == DragState.IDLE and _impact_flash <= 0.005:
+func _draw_plate_layer() -> void:
+	if _plate_layer == null:
 		return
+	var show_energy: float = _hover_mix
+	if drag_state == DragState.AWAITING:
+		show_energy = maxf(show_energy, 0.18)
+	if show_energy <= 0.02:
+		return
+	var r := Rect2(Vector2(-frame_padding, -4.0), size + Vector2(frame_padding * 2.0, 8.0))
+	var accent: Color = nearest_color.lerp(active_color, show_energy)
+	TargetContour.draw_aaa_plate(_plate_layer, r, accent, show_energy, _sheen_t, 0.84 * clampf(show_energy * 1.4, 0.0, 1.0))
+
+
+func _draw() -> void:
+	if drag_state == DragState.IDLE and _impact_flash <= 0.005 and _hover_mix <= 0.02:
+		return
+
+	if drag_state == DragState.IDLE and _hover_mix > 0.02:
+		var base_r := Rect2(Vector2(-frame_padding, -4.0), size + Vector2(frame_padding * 2.0, 8.0))
+		var cr: Rect2 = base_r.grow(lerpf(6.5, 3.2, _hover_mix))
+		var hcol := Color(nearest_color.r, nearest_color.g, nearest_color.b, _hover_mix * 0.94)
+		TargetContour.draw_corners(self, cr, hcol, border_width + 0.3, corner_length * 0.8)
 
 	var pad: float = lerpf(frame_padding + 10.0, frame_padding, _corner_tightness)
 	var r := Rect2(Vector2(-pad, -pad), size + Vector2(pad, pad) * 2.0)

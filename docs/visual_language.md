@@ -309,14 +309,23 @@ rules:**
     outer-shoulder ink blot, auto-mirrored on `[Z]`, dissolving to `0%` (`SubViewport`
     `UPDATE_DISABLED`) at rest; native `KeyHintsPanel` toggles on `[H]`.
   - **Pause (`ui/ingame_menu/`):** pure live-street 4-way Toss cross shifted clear of
-    the player silhouette (`0.59`), dual-input (`ThreeDotsMorph` flick + direct click + `Esc`).
+    the player silhouette (`0.59`), dual-input (`ThreeDotsMorph` brass reticle medallion
+    with heartbeat ripple + periodic shooting tracer & hover curved path guides + AAA
+    `DragTargetButton` sheen/reticle hover + direct click + `Esc`).
   - **Settings (`ui/settings/`):** double-wash ink sheet right of the player, 4 borderless
     `BlackRock` tabs (`SOUND · VIEW · VIDEO · CONTROLS`), shared `VolumeRows` hairline
-    slider / flat-switch grid, instant auto-save with live 3D preview, bottom Toss `BACK · ••• · RESET`.
+    slider / flat-switch grid, instant auto-save with live 3D preview, bottom Toss `BACK · ••• · RESET`
+    with shared medallion handle, periodic tracer, and AAA hover highlight.
   - **Main Menu (`ui/main_menu/`):** `main_menu_noir.gdshader` backdrop with damped mouse
-    depth parallax, left `BlackRock` title on soft ink wash + single-line Slot 0 status
-    (no card), right 6-chamber ink-brass `RevolverMenu` with direct chamber clicks routing
-    through the hammer strike recoil + brass flash.
+    depth parallax, left `BlackRock` title on soft ink wash + tactile `RUN I–III` tabs
+    and one featured `SaveDossierCard` (`448×136`) showing the real 16:9 last-sleep
+    screenshot (`user://saves/slot_<N>.jpg`, rotated to `slot_<N>_bak.jpg` on overwrite)
+    with stratum stamp, live `IrisRecords` holder name, day/clock, credit/coupons/incidents,
+    and `LAST SLEEP · VERIFIED` / `BACKUP READY` status; center impulsive `ThreeDotsMorph`
+    brass reticle medallion (`PULL OR CLICK` / `RELEASE TO FIRE`) firing a periodic kinetic
+    tracer comet (`2.35 s`, instant on hover/turn) with socket bloom and curved multi-path
+    guides into the right 6-chamber ink-brass `RevolverMenu` with layered AAA hover plates
+    (soot wash, diagonal brass sheen, left spine, tightening corner reticles, and recoil flash).
   - **Inventory & Pockets (`ui/inventory/`) — hybrid 3D diegetic (accepted 2026-12-31):**
     live street, no pause, no 2D table. `[I]` unfurls a curved translucent 3D glass `VOTIVE //
     IRIS LEDGER` out of the hero's right-temple capsule via an optical fan (digital only: `EYE`,
