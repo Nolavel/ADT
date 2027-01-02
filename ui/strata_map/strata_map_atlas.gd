@@ -424,7 +424,9 @@ func _refresh_on_air_state() -> bool:
 	var next_shut: bool = false
 	if _player != null and is_instance_valid(_player):
 		if _iris_records != null and _player.has_method(&"get_actor_id"):
-			next_shut = _iris_records.is_shut(_player.call(&"get_actor_id"))
+			# Canon (core_loop.md §4): the player only learns their eye was shut
+			# after the first door refuses them — never leak an unrefused shut eye.
+			next_shut = _iris_records.knows_it_is_shut(_player.call(&"get_actor_id"))
 		if _on_air != null and _player.has_method(&"get_appearance"):
 			var looks: AppearanceSignature = _player.call(&"get_appearance") as AppearanceSignature
 			if looks != null:
@@ -576,7 +578,7 @@ func _refresh_pois() -> void:
 					"label": "STALL",
 				})
 
-	# 2. Manifold shops & pawn counters from ShopCounters (clustered by MANIFOLD_CLUSTER_M cell per kind)
+	# 2. Manifold shops, pawn & lender fronts from ShopCounters (clustered by MANIFOLD_CLUSTER_M cell per kind)
 	if _shop_counters != null:
 		for shop: ShopCounters.Shop in _shop_counters.get_shops():
 			if shop == null or shop.pays:
@@ -588,6 +590,9 @@ func _refresh_pois() -> void:
 			if shop.pawns:
 				kind = StrataMapCanvas.PoiKind.SPECIAL
 				label = "PAWN"
+			elif shop.lends:
+				kind = StrataMapCanvas.PoiKind.SPECIAL
+				label = "PAY LATER" if shop.is_later else "LOANS"
 			else:
 				match shop.kind:
 					Service.Kind.BED, Service.Kind.BATH, Service.Kind.HEAT:
