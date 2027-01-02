@@ -637,6 +637,18 @@ def make_pouch_lands() -> np.ndarray:
     return fade(unit(unit(slap) * 0.9 + thud * 0.7 + wet * 0.16) * 0.8, 0.001, 0.1)
 
 
+def make_psst() -> np.ndarray:
+    """Breath between teeth, through a door: a stop, and then long and sharp."""
+    t = np.arange(count(0.55)) / SR
+    rng = np.random.default_rng(94)
+    noise = rng.standard_normal(len(t))
+    sharp = noise - np.convolve(noise, np.ones(7) / 7, "same")
+    stop = np.exp(-t * 90.0)
+    hiss = np.clip((t - 0.06) / 0.05, 0.0, 1.0) * np.clip((0.44 - t) / 0.05, 0.0, 1.0)
+    tick = np.exp(-np.maximum(t - 0.47, 0.0) * 110.0) * (t > 0.47)
+    return fade(unit(sharp * (0.55 * stop + 0.8 * hiss + 0.7 * tick)) * 0.7, 0.001, 0.03)
+
+
 def make_night_lines() -> np.ndarray:
     """What goes through a bad sleep: a picture that will not stand still, heard through the wall of one's head."""
     t = np.arange(count(2.7)) / SR
@@ -837,7 +849,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/gust": make_gust, "sign/stall_rattles": make_stall_rattles, "sign/pouch_lands": make_pouch_lands, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
+    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/gust": make_gust, "sign/stall_rattles": make_stall_rattles, "sign/pouch_lands": make_pouch_lands, "sign/psst": make_psst, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

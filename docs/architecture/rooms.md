@@ -52,5 +52,5 @@ The numbers are an agent's.
 
 ## Not built
 
-A mission that happens in one of them: `Rooms` is where it would ask for a door of a kind. The police coming in. Windows one sees out of. People going in at the door he is behind.
+What gives a reason to go through one: `tips.md`. The police coming in. Windows one sees out of. People going in at the door he is behind.
 The rooms are rough: what one can do in there came first.

@@ -11,6 +11,9 @@
 extends Node
 class_name Rooms
 
+signal entered(door: RoomDoor, room: Room)
+signal left()
+
 const GROUP: StringName = &"rooms"
 const SQUARE: float = 40.0
 ## Doors that take the key at a time, and from how near.
@@ -45,6 +48,7 @@ static var current: Room = null
 var _player: CharacterBody3D = null
 var _crowd: CrowdSystem = null
 var _clock: GameClockSystem = null
+var _tips: Tips = null
 var _doors: Array[RoomDoor] = []
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _spots: Array[HoldSpot] = []
@@ -77,6 +81,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
+	_tips = context.get_system(Tips) as Tips
 	for plates in WayMap.get_all_plates():
 		for place in plates.doors:
 			var door := RoomDoor.new(place)
@@ -120,19 +125,55 @@ static func to_street(at: Vector3) -> Vector3:
 	return current._door.place * Vector3(0.0, 0.0, 1.2)
 
 
-# -- At the door -----------------------------------------------------------------
+# -- For whoever knows of a door (Tips) ---------------------------------------------
 
-func _look_for_doors() -> void:
-	var here := _player.global_position
+func get_doors() -> Array[RoomDoor]:
+	return _doors
+
+
+## The one he is behind, or null.
+func get_door() -> RoomDoor:
+	return _door
+
+
+func find_door(key: String) -> RoomDoor:
+	for door in _doors:
+		if door.key == key:
+			return door
+	return null
+
+
+## Those so near, the nearest first.
+func find_doors(here: Vector3, within: float) -> Array[RoomDoor]:
 	var near: Array[RoomDoor] = []
 	var cell := _get_cell(here)
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			for i: int in _cells.get(cell + Vector2i(x, z), PackedInt32Array()):
-				if _doors[i].place.origin.distance_squared_to(here) < NEAR * NEAR:
+				if _doors[i].place.origin.distance_squared_to(here) < within * within:
 					near.append(_doors[i])
 	near.sort_custom(func(a: RoomDoor, b: RoomDoor) -> bool:
 			return a.place.origin.distance_squared_to(here) < b.place.origin.distance_squared_to(here))
+	return near
+
+
+## Whatever he took there before: there is something again.
+func fill_up(door: RoomDoor) -> void:
+	for i in RoomKit.get_plan(door.kind, door.look).drawers.size():
+		_emptied.erase("%s/%d" % [door.key, i])
+
+
+## Somebody has been there already.
+func empty(door: RoomDoor) -> void:
+	for i in RoomKit.get_plan(door.kind, door.look).drawers.size():
+		_emptied["%s/%d" % [door.key, i]] = _clock.total_game_hours + STAYS_SO
+
+
+# -- At the door -----------------------------------------------------------------
+
+func _look_for_doors() -> void:
+	var here := _player.global_position
+	var near := find_doors(here, NEAR)
 	for i in SPOTS:
 		_at_spot[i] = near[i] if i < near.size() else null
 		_spots[i].process_mode = Node.PROCESS_MODE_INHERIT if i < near.size() else Node.PROCESS_MODE_DISABLED
@@ -178,7 +219,8 @@ func _go_in(door: RoomDoor, is_trespass: bool) -> void:
 		current.crowd_of_it.fill(door.stratum, _clock.get_hour_of_day())
 		_stand_him(current.get_entrance(), door.place.basis.get_euler().y + PI)
 		_look.go_inside(current)
-		if is_trespass:
+		entered.emit(door, current)
+		if current.is_trespass:
 			current.crowd_of_it.mind_him()
 		for who in after_him:
 			get_tree().create_timer(randf_range(COME_IN_AFTER.x, COME_IN_AFTER.y), false).timeout.connect(_let_in.bind(who, current))
@@ -239,6 +281,7 @@ func _take_down() -> void:
 	current = null
 	_door = null
 	_look.go_outside()
+	left.emit()
 
 
 func _stand_him(at: Vector3, yaw: float) -> void:
@@ -296,6 +339,7 @@ func look_inside(player: CharacterBody3D, door: RoomDoor, drawer: int, at: Trans
 	if door.stratum == WorldSystems.Stratum.DOGGERLAND and randf() < 0.55:
 		for i in randi_range(1, 3):
 			found += int((player.get_node(^"InventoryComponent") as InventoryComponent).try_add(COUPON))
+	found += _tips.take_out_of(door, drawer)
 	if randf() < (0.5 if door.belongs_to_somebody() else 0.3):
 		var what := DELICACIES if door.stratum == WorldSystems.Stratum.GLARE else FOOD
 		found += int(player.store_item(what.pick_random()))
@@ -309,9 +353,9 @@ func lie_down(player: CharacterBody3D) -> void:
 
 
 func _on_morning(_band: Pattern.Band) -> void:
-	if current != null and _door.kind in [RoomKit.Kind.FLAT, RoomKit.Kind.RESIDENCE] and current.crowd_of_it.people.is_empty() \
+	if current != null and not _tips.is_about(_door) and _door.kind in [RoomKit.Kind.FLAT, RoomKit.Kind.RESIDENCE] and current.crowd_of_it.people.is_empty() \
 			and randf() < COMES_HOME:
-		current.crowd_of_it.come_home(_door.stratum)
+		current.crowd_of_it.come_home(RoomCrowd.RESIDENT if _door.stratum == WorldSystems.Stratum.GLARE else RoomCrowd.COMMUTER)
 
 
 func _is_still(what: Dictionary[String, float], key: String) -> bool:

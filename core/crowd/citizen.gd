@@ -413,6 +413,8 @@ func take_body(new_body: NPCBase, now: float) -> void:
 	if is_seated():
 		seats.let_go(place, self)
 		Sitting.of(body).sit(seats, place, true)
+	if health <= 0.0:
+		body.lie_dead()
 	_is_astray = false
 
 

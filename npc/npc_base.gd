@@ -556,6 +556,14 @@ func set_guard(is_up: bool) -> void:
 
 
 ## On the ground of their own accord (IdleNPCController.give_up()).
+## They were dead before anybody came.
+func lie_dead() -> void:
+	_knocked_down = true
+	_knockdown_phase = KnockdownPhase.DOWN
+	if _animation:
+		_animation.play_lying()
+
+
 func lie_low(is_low: bool) -> void:
 	if _animation:
 		_animation.set_low(is_low)

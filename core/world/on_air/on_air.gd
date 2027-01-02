@@ -62,6 +62,7 @@ var _nothing: ImageTexture = null
 var _shown: Texture2D = null
 var _dearest: AirNotice = null
 var _records: IrisRecords = null
+var _tips: Tips = null
 var _pattern: Pattern = null
 
 
@@ -86,6 +87,8 @@ func on_world_ready(context: WorldContext) -> void:
 	_records.eyes_changed.connect(_news.show_card.unbind(1))
 	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_news.show_card)
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
+	_tips = context.get_system(Tips) as Tips
+	_tips.changed.connect(_news.show_card)
 
 
 func _physics_process(_delta: float) -> void:
@@ -257,8 +260,9 @@ func _write_card(card: StandingCard) -> void:
 				hours = notice.get_hours_left(now)
 	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), \
 			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours, \
-			"\n".join([_get_debt_line(who), (_player.get_node(^"PledgesComponent") as PledgesComponent).get_line()].filter(
+			"\n".join([_tips.get_lines(), _get_debt_line(who), (_player.get_node(^"PledgesComponent") as PledgesComponent).get_line()].filter(
 					func(line: String) -> bool: return not line.is_empty())))
+	card.point(_player, _tips.get_goal())
 
 
 func _get_debt_line(who: StringName) -> String:

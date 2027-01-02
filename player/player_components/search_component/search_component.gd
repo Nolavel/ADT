@@ -70,10 +70,11 @@ func _on_searched(player: CharacterBody3D) -> void:
 	if not _can_be_searched(_body):
 		return
 	var is_his := _get_buyer().has_it(_body)
-	var found := _body.empty_pocket() if _body.has_unsearched_pocket() else 0
-	if is_his:
-		_get_buyer().take_back()
 	var inventory := player.get_node(^"InventoryComponent") as InventoryComponent
+	var found := _body.empty_pocket() if _body.has_unsearched_pocket() else 0
 	for i in found:
 		inventory.try_add(COUPON)
+	found += (get_tree().get_first_node_in_group(Tips.GROUP) as Tips).go_through(_body, found)
+	if is_his:
+		_get_buyer().take_back()
 	player.finish_search(_body.global_position, found + int(is_his))

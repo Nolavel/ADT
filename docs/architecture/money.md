@@ -102,5 +102,5 @@ The names one may get (`Fares.other_holders`) were made up by an agent.
 
 ## Not decided
 
-What there is to take from somebody above Doggerland: their money is on the eye, and that stays where it is.
-The quick money that is paid for in dependence. Whose eyes they are that one buys.
+What there is to take from somebody above Doggerland: their money is on the eye, and that stays where it is, unless the lenders read it through his (`tips.md`, an agent's).
+The quick money that is paid for in dependence: pledges, loans and tips are as far as it goes. Whose eyes they are that one buys.
