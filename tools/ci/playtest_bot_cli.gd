@@ -7,14 +7,15 @@
 #   godot --headless --script res://tools/ci/playtest_bot_cli.gd -- --seconds=120
 #
 # Modes:
-#   pr   — Fast (~25-60 s wall time) PR regression: boots world.tscn, drives
-#          real movement/sprint/jump/stance/overlay inputs, advances game clock
-#          in physics steps until hunger & cold thresholds fire, eats and warms
-#          up, verifies SaveSystem round-trip on slot 99, and checks world/body
-#          invariants throughout.
+#   pr   — Fast (~20-40 s wall time) PR regression: boots world.tscn, verifies
+#          city system liveness, real movement/sprint/jump/stance/overlay inputs,
+#          inventory/equipment/weapon-stance coupling, IrisRecords economy,
+#          Pause menu & GameSettings video presets, hunger/cold/weather strata,
+#          DeathScreen + atomic SaveSystem .bak corruption recovery & revive,
+#          CONFLICT-1 lock-on yaw, live subtitles clearing, and _packed_cache cap.
 #   full — Full 10-minute (600 s) real-time soak test: walks a continuous loop,
-#          cycles stances/overlays, answers hunger & cold when they fire, and
-#          verifies save/load stability over the entire 10-minute session.
+#          periodically cycles stances/views/overlays, answers hunger & cold,
+#          checks _packed_cache bounds, and runs periodic save checkpoints.
 #
 # NOTE: Standalone `--script` files must NOT statically type classes that
 # reference autoloads (Player, InventorySheet, SaveSystem, etc.), or Godot's
@@ -85,6 +86,9 @@ func _run() -> void:
 	if not _check_player_invariants(player, "post-boot"):
 		return
 
+	if not _check_world_systems_liveness():
+		return
+
 	_last_pos = player.global_position
 	_has_last_pos = true
 
@@ -101,64 +105,25 @@ func _run() -> void:
 		return
 
 	# 3. Stance, temple lamp, camera view & live-street UI overlays ([I], [M]).
-	await _tap_action(&"toggle_stance", player)
-	await _step_physics(15, player)
-	await _tap_action(&"toggle_stance", player)
-	await _step_physics(10, player)
-	await _tap_action(&"toggle_votive_light", player)
-	await _step_physics(10, player)
-	await _tap_action(&"toggle_votive_light", player)
-	await _step_physics(10, player)
-	await _tap_action(&"toggle_view", player)
-	await _step_physics(10, player)
-	await _tap_action(&"toggle_view", player)
-	await _step_physics(10, player)
-
-	var inv_sheet: Node = root.find_child("InventorySheet", true, false)
-	if inv_sheet == null:
-		_fail("InventorySheet not found in viewport root")
-		return
-	await _tap_action(&"inventory", player)
-	await _step_physics(15, player)
-	if inv_sheet.has_method(&"is_open") and not bool(inv_sheet.call(&"is_open")):
-		_fail("InventorySheet failed to open on 'inventory' action")
-		return
-	await _tap_action(&"inventory", player)
-	await _step_physics(15, player)
-	if inv_sheet.has_method(&"is_open") and bool(inv_sheet.call(&"is_open")):
-		_fail("InventorySheet failed to close on second 'inventory' action")
+	var map_pois: int = await _check_overlays_and_map(player)
+	if map_pois < 0:
 		return
 
-	var map_atlas: Node = root.find_child("StrataMapAtlas", true, false)
-	var map_pois: int = 0
-	if map_atlas != null:
-		await _tap_action(&"map", player)
-		await _step_physics(15, player)
-		if map_atlas.has_method(&"is_open") and not bool(map_atlas.call(&"is_open")):
-			_fail("StrataMapAtlas failed to open on 'map' action")
-			return
-		if map_atlas.has_method(&"get_poi_count"):
-			map_pois = int(map_atlas.call(&"get_poi_count"))
-			if map_pois <= 0:
-				_fail("StrataMapAtlas discovered 0 survival POIs")
-				return
-		if map_atlas.has_method(&"set_waypoint") and map_atlas.has_method(&"has_waypoint"):
-			map_atlas.call(&"set_waypoint", Vector2(200.0, -300.0), 0, "TEST PIN")
-			if not bool(map_atlas.call(&"has_waypoint")):
-				_fail("StrataMapAtlas waypoint did not activate")
-				return
-		await _tap_action(&"map", player)
-		await _step_physics(15, player)
-		if map_atlas.has_method(&"is_open") and bool(map_atlas.call(&"is_open")):
-			_fail("StrataMapAtlas failed to close on second 'map' action")
-			return
-		if map_atlas.has_method(&"clear_waypoint"):
-			map_atlas.call(&"clear_waypoint")
-			if bool(map_atlas.call(&"has_waypoint")):
-				_fail("StrataMapAtlas waypoint did not clear")
-				return
+	# 4. Inventory, Equipment & weapon-stance coupling invariants.
+	var ps_node := root.get_node_or_null("/root/PlayerState")
+	if ps_node == null:
+		_fail("PlayerState autoload missing")
+		return
+	if not _check_inventory_and_equipment(player, ps_node):
+		return
 
-	# 4. Needs cycle (FOOD + WARMTH) — verify thresholds drop stamina capacity and recovery restores it.
+	# 5. IrisRecords economy & Pause/GameSettings presets round-trip.
+	if not _check_iris_economy(player):
+		return
+	if not await _check_pause_and_settings(ps_node, player):
+		return
+
+	# 6. Needs cycle (FOOD + WARMTH) & altitude-driven weather strata.
 	var needs: Node = player.get_node_or_null(^"NeedsComponent")
 	if needs == null:
 		_fail("NeedsComponent missing on player")
@@ -167,10 +132,10 @@ func _run() -> void:
 	var warmth_before: float = float(needs.call(&"get_ratio", 2))
 
 	if _mode == "full" and _soak_seconds > 0.0:
-		var ok: bool = await _run_realtime_soak(player, needs, _soak_seconds)
+		var ok: bool = await _run_realtime_soak(player, needs, save_sys, _soak_seconds)
 		if not ok:
 			return
-	else:
+	if _mode != "full" or _soak_seconds < 120.0:
 		# Advance game clock in small steps so NeedsComponent processes hunger & Doggerland chill.
 		for _step: int in range(16):
 			clock.set(&"total_game_hours", float(clock.get(&"total_game_hours")) + 0.5)
@@ -188,7 +153,6 @@ func _run() -> void:
 		_fail("NeedsComponent stamina capacity did not drop when hungry/cold (cap=%.2f)" % cap_when_needy)
 		return
 
-	# Close needs (eat + warm up) and confirm recovery.
 	needs.call(&"eat", 14.0)
 	needs.call(&"warm_up")
 	await _step_physics(10, player)
@@ -200,11 +164,303 @@ func _run() -> void:
 		])
 		return
 
-	# 4b. Altitude-driven weather invariants: Doggerland snow/blizzard > Manifold draught > Glare strictly warm & clear.
+	if not _check_weather_strata():
+		return
+
+	# 7. Atomic save + .bak rotation + DeathScreen lethal test + .bak recovery revive + inventory persistence.
+	var pos_delta: float = await _check_save_backup_and_death_revive(player, clock, save_sys)
+	if pos_delta < 0.0:
+		return
+
+	# 8. Tech-debt invariants: CONFLICT-1 lock-on transition yaw, live subtitles clear, _packed_cache bound.
+	if not _check_tech_debt_invariants(player, ps_node):
+		return
+
+	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
+	print(
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d inv_eq=ok iris=ok ui_cfg=ok weather=ok save_bak=ok death=ok debt=ok world_sys=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		% [
+			_mode, _moved_distance, map_pois,
+			food_before, food_after_wait, food_recovered,
+			warmth_before, warmth_after_wait, warmth_recovered,
+			cap_when_needy, pos_delta, elapsed_s,
+		]
+	)
+	quit(0)
+
+
+func _check_world_systems_liveness() -> bool:
+	var required_groups: Array[StringName] = [
+		&"game_clock",
+		&"save_system",
+		&"incident_registry",
+		&"iris_records",
+		&"lodging",
+		&"weather_system",
+	]
+	for grp: StringName in required_groups:
+		if get_first_node_in_group(grp) == null:
+			_fail("Required world system group '%s' missing after boot" % String(grp))
+			return false
+
+	# Verify world.gd instantiated the full city/world systems block (transit, crowd, pattern, etc.).
+	if current_scene == null:
+		_fail("current_scene is null after boot")
+		return false
+	var script_names: Dictionary = {}
+	for child: Node in current_scene.get_children():
+		var scr: Script = child.get_script() as Script
+		if scr != null:
+			script_names[scr.resource_path.get_file().get_basename()] = child
+	var required_systems: Array[String] = [
+		"shaft_system",
+		"tube_system",
+		"hover_metro_system",
+		"air_traffic",
+		"crowd_system",
+		"pattern",
+		"on_air",
+		"player_persistence_system",
+	]
+	for sys_base: String in required_systems:
+		if not script_names.has(sys_base):
+			_fail("Expected world system '%s' not mounted under world root" % sys_base)
+			return false
+	return true
+
+
+func _check_overlays_and_map(player: Node3D) -> int:
+	await _tap_action(&"toggle_stance", player)
+	await _step_physics(15, player)
+	await _tap_action(&"toggle_stance", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_votive_light", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_votive_light", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_view", player)
+	await _step_physics(10, player)
+	await _tap_action(&"toggle_view", player)
+	await _step_physics(10, player)
+
+	var inv_sheet: Node = root.find_child("InventorySheet", true, false)
+	if inv_sheet == null:
+		_fail("InventorySheet not found in viewport root")
+		return -1
+	await _tap_action(&"inventory", player)
+	await _step_physics(15, player)
+	if inv_sheet.has_method(&"is_open") and not bool(inv_sheet.call(&"is_open")):
+		_fail("InventorySheet failed to open on 'inventory' action")
+		return -1
+	await _tap_action(&"inventory", player)
+	await _step_physics(15, player)
+	if inv_sheet.has_method(&"is_open") and bool(inv_sheet.call(&"is_open")):
+		_fail("InventorySheet failed to close on second 'inventory' action")
+		return -1
+
+	var map_atlas: Node = root.find_child("StrataMapAtlas", true, false)
+	var map_pois: int = 0
+	if map_atlas != null:
+		await _tap_action(&"map", player)
+		await _step_physics(15, player)
+		if map_atlas.has_method(&"is_open") and not bool(map_atlas.call(&"is_open")):
+			_fail("StrataMapAtlas failed to open on 'map' action")
+			return -1
+		if map_atlas.has_method(&"get_poi_count"):
+			map_pois = int(map_atlas.call(&"get_poi_count"))
+			if map_pois <= 0:
+				_fail("StrataMapAtlas discovered 0 survival POIs")
+				return -1
+		if map_atlas.has_method(&"set_waypoint") and map_atlas.has_method(&"has_waypoint"):
+			map_atlas.call(&"set_waypoint", Vector2(200.0, -300.0), 0, "TEST PIN")
+			if not bool(map_atlas.call(&"has_waypoint")):
+				_fail("StrataMapAtlas waypoint did not activate")
+				return -1
+		await _tap_action(&"map", player)
+		await _step_physics(15, player)
+		if map_atlas.has_method(&"is_open") and bool(map_atlas.call(&"is_open")):
+			_fail("StrataMapAtlas failed to close on second 'map' action")
+			return -1
+		if map_atlas.has_method(&"clear_waypoint"):
+			map_atlas.call(&"clear_waypoint")
+			if bool(map_atlas.call(&"has_waypoint")):
+				_fail("StrataMapAtlas waypoint did not clear")
+				return -1
+	return map_pois
+
+
+func _check_inventory_and_equipment(player: Node3D, ps_node: Node) -> bool:
+	var inv: Node = player.get_node_or_null(^"InventoryComponent")
+	var eq: Node = player.get_node_or_null(^"EquipmentComponent")
+	if inv == null or eq == null:
+		_fail("InventoryComponent or EquipmentComponent missing on player")
+		return false
+
+	var catalog_cls := load("res://core/items/item_catalog.gd") as GDScript
+	if catalog_cls == null:
+		_fail("Could not load ItemCatalog script")
+		return false
+	var udon: Variant = catalog_cls.call(&"get_item", &"thermo_udon")
+	var carbine: Variant = catalog_cls.call(&"get_item", &"carbine")
+	if udon == null or carbine == null:
+		_fail("ItemCatalog failed to resolve starter test items (thermo_udon / carbine)")
+		return false
+
+	# Inventory add / weight / count / take round-trip.
+	var weight_before: float = float(inv.call(&"get_total_weight"))
+	var count_before: int = int(inv.call(&"get_count", &"thermo_udon"))
+	if not bool(inv.call(&"try_add", udon)):
+		_fail("InventoryComponent.try_add(thermo_udon) returned false")
+		return false
+	if int(inv.call(&"get_count", &"thermo_udon")) != count_before + 1:
+		_fail("InventoryComponent count did not increment after try_add")
+		return false
+	if float(inv.call(&"get_total_weight")) <= weight_before:
+		_fail("InventoryComponent total weight did not increase after try_add")
+		return false
+	var taken: Variant = inv.call(&"take", &"thermo_udon")
+	if taken == null or int(inv.call(&"get_count", &"thermo_udon")) != count_before:
+		_fail("InventoryComponent.take(thermo_udon) did not restore count")
+		return false
+
+	# Equipment starter garments + stow/draw threatening firearm -> COMBAT auto-escalation -> PEACE auto-holster.
+	if StringName(eq.call(&"get_equipped", &"torso")) != &"starter_jumpsuit" \
+			or StringName(eq.call(&"get_equipped", &"feet")) != &"starter_boots":
+		_fail("EquipmentComponent did not equip starter garments on boot")
+		return false
+
+	var prev_stance: int = int(ps_node.get(&"stance"))
+	ps_node.call(&"set_stance", 0) # Stance.PEACE
+	var eq_backup: Dictionary = eq.call(&"get_save_data")
+	var stow_res: int = int(eq.call(&"stow_anywhere", &"carbine"))
+	if stow_res != 0: # Refusal.NONE
+		eq.call(&"load_save_data", eq_backup)
+		ps_node.call(&"set_stance", prev_stance)
+		_fail("EquipmentComponent.stow_anywhere(carbine) refused with code %d" % stow_res)
+		return false
+
+	var carbine_slot: StringName = &""
+	for slot_id: StringName in [&"back_unique", &"back_pack", &"torso", &"legs", &"feet"]:
+		if StringName(eq.call(&"get_equipped", slot_id)) == &"carbine":
+			carbine_slot = slot_id
+			break
+	if carbine_slot == &"":
+		eq.call(&"load_save_data", eq_backup)
+		ps_node.call(&"set_stance", prev_stance)
+		_fail("Could not locate stowed carbine slot on EquipmentComponent")
+		return false
+
+	var draw_res: int = int(eq.call(&"draw", carbine_slot))
+	if draw_res != 0 or StringName(eq.call(&"get_drawn")) != &"carbine":
+		eq.call(&"load_save_data", eq_backup)
+		ps_node.call(&"set_stance", prev_stance)
+		_fail("EquipmentComponent.draw(%s) failed (refusal=%d drawn=%s)" % [String(carbine_slot), draw_res, String(eq.call(&"get_drawn"))])
+		return false
+	if int(ps_node.get(&"stance")) != 1: # Stance.COMBAT
+		eq.call(&"load_save_data", eq_backup)
+		ps_node.call(&"set_stance", prev_stance)
+		_fail("Drawing threatening carbine did not escalate PlayerState.stance to COMBAT")
+		return false
+
+	# Returning to PEACE must auto-holster the drawn firearm.
+	ps_node.call(&"set_stance", 0) # Stance.PEACE
+	if StringName(eq.call(&"get_drawn")) != &"":
+		eq.call(&"load_save_data", eq_backup)
+		ps_node.call(&"set_stance", prev_stance)
+		_fail("Returning to PEACE did not auto-holster drawn carbine")
+		return false
+
+	eq.call(&"load_save_data", eq_backup)
+	ps_node.call(&"set_stance", prev_stance)
+	return true
+
+
+func _check_iris_economy(player: Node3D) -> bool:
+	var iris: Node = get_first_node_in_group(&"iris_records")
+	if iris == null:
+		_fail("IrisRecords missing from scene tree")
+		return false
+	var identity: StringName = player.call(&"get_actor_id")
+	var orig_save: Dictionary = iris.call(&"get_save_data")
+	var orig_credit: int = int(iris.call(&"get_credit", identity))
+
+	if orig_credit >= 1:
+		var ans_pass: int = int(iris.call(&"charge", identity, 1))
+		if ans_pass != 0 or int(iris.call(&"get_credit", identity)) != orig_credit - 1:
+			iris.call(&"load_save_data", orig_save)
+			_fail("IrisRecords.charge(1) did not return PASS / deduct credit (ans=%d)" % ans_pass)
+			return false
+
+	var credit_now: int = int(iris.call(&"get_credit", identity))
+	var ans_poor: int = int(iris.call(&"charge", identity, credit_now + 99999))
+	if ans_poor == 0 or int(iris.call(&"get_credit", identity)) != credit_now:
+		iris.call(&"load_save_data", orig_save)
+		_fail("IrisRecords.charge(unaffordable) unexpectedly passed or altered credit (ans=%d)" % ans_poor)
+		return false
+
+	var owe_ans: int = int(iris.call(&"charge_or_owe", identity, credit_now + 25))
+	if owe_ans == 0 or int(iris.call(&"get_owed", identity)) <= 0:
+		iris.call(&"load_save_data", orig_save)
+		_fail("IrisRecords.charge_or_owe() did not record unpaid debt")
+		return false
+
+	iris.call(&"load_save_data", orig_save)
+	if int(iris.call(&"get_credit", identity)) != orig_credit:
+		_fail("IrisRecords.load_save_data() failed to restore credit")
+		return false
+	return true
+
+
+func _check_pause_and_settings(ps_node: Node, player: Node3D) -> bool:
+	# Pause menu opens -> pauses SceneTree -> closes -> unpauses cleanly.
+	ps_node.call(&"open_menu")
+	await process_frame
+	if not paused or int(ps_node.get(&"mode")) != 2: # Mode.MENU
+		ps_node.call(&"close_menu")
+		_fail("PlayerState.open_menu() did not enter MENU / pause SceneTree")
+		return false
+	ps_node.call(&"close_menu")
+	await _step_physics(4, player)
+	if paused or int(ps_node.get(&"mode")) != 0: # Mode.ON_FOOT
+		_fail("PlayerState.close_menu() did not restore ON_FOOT / unpause SceneTree")
+		return false
+
+	# GameSettings video preset round-trip (restore existing preferences immediately).
+	var gs := load("res://core/ui/game_settings.gd") as GDScript
+	if gs == null:
+		_fail("Could not load GameSettings script")
+		return false
+	gs.call(&"ensure_loaded")
+	var snap := {
+		"render_scale": gs.get(&"render_scale"),
+		"shadow_quality": gs.get(&"shadow_quality"),
+		"shadows_enabled": gs.get(&"shadows_enabled"),
+		"glow_enabled": gs.get(&"glow_enabled"),
+		"mesh_detail": gs.get(&"mesh_detail"),
+		"ssaa_enabled": gs.get(&"ssaa_enabled"),
+		"fog_quality": gs.get(&"fog_quality"),
+		"film_grain_enabled": gs.get(&"film_grain_enabled"),
+		"fps_cap": gs.get(&"fps_cap"),
+	}
+	gs.call(&"apply_video_preset", 0) # VideoPreset.LOW_END
+	var detected: int = int(gs.call(&"detect_video_preset"))
+	var shadow_scale: float = float(gs.call(&"get_shadow_distance_scale"))
+	for k: String in snap:
+		gs.set(StringName(k), snap[k])
+	gs.call(&"save")
+	gs.call(&"notify_changed")
+
+	if detected != 0 or shadow_scale > 0.001:
+		_fail("GameSettings LOW_END preset round-trip failed (detected=%d shadow_scale=%.2f)" % [detected, shadow_scale])
+		return false
+	return true
+
+
+func _check_weather_strata() -> bool:
 	var weather_sys: Node = get_first_node_in_group(&"weather_system")
 	if weather_sys == null:
 		_fail("WeatherSystem missing from scene tree")
-		return
+		return false
 	weather_sys.call(&"set_weather_override", 0.90)
 	var w_dog: Dictionary = weather_sys.call(&"get_weather_at", Vector3(0.0, 120.0, 0.0))
 	var w_man: Dictionary = weather_sys.call(&"get_weather_at", Vector3(0.0, 1550.0, 0.0))
@@ -212,17 +468,32 @@ func _run() -> void:
 	weather_sys.call(&"clear_weather_override")
 	if float(w_dog.get("precipitation", 0.0)) < 0.65 or float(w_dog.get("chill_multiplier", 0.0)) <= 1.25:
 		_fail("Doggerland blizzard did not activate precipitation/chill (%s)" % str(w_dog))
-		return
+		return false
 	if float(w_man.get("precipitation", 1.0)) >= float(w_dog.get("precipitation", 0.0)):
 		_fail("Manifold precipitation should stay below Doggerland (%s)" % str(w_man))
-		return
+		return false
 	if float(w_glr.get("precipitation", 1.0)) > 0.001 or float(w_glr.get("fog_boost", 1.0)) > 0.001 \
 			or float(w_glr.get("chill_multiplier", 1.0)) > 0.001 or not bool(w_glr.get("is_warm_glare", false)):
 		_fail("Glare must stay strictly warm and clear with zero snow/chill (%s)" % str(w_glr))
-		return
+		return false
+	return true
 
-	# 5. Atomic save / .bak rotation / corruption recovery round-trip on isolated slot 99.
+
+func _check_save_backup_and_death_revive(player: Node3D, clock: Node, save_sys: Node) -> float:
 	var save_cls: Variant = save_sys.get_script()
+	var inv: Node = player.get_node_or_null(^"InventoryComponent")
+	var health: Node = player.get_node_or_null(^"HealthComponent")
+	var death_screen: Node = root.find_child("DeathScreen", true, false)
+	var catalog_cls := load("res://core/items/item_catalog.gd") as GDScript
+	if inv == null or health == null or death_screen == null or catalog_cls == null:
+		_fail("Missing InventoryComponent, HealthComponent, DeathScreen, or ItemCatalog for save/death check")
+		return -1.0
+
+	# Put one identifiable item into inventory before snapshot #1 so we verify inventory persistence through .bak.
+	var udon: Variant = catalog_cls.call(&"get_item", &"thermo_udon")
+	var udon_baseline: int = int(inv.call(&"get_count", &"thermo_udon"))
+	inv.call(&"try_add", udon)
+
 	var prev_active_slot: int = int(save_cls.get(&"active_slot"))
 	var saved_hour: float = float(clock.get(&"total_game_hours"))
 	var saved_pos: Vector3 = player.global_position
@@ -232,37 +503,38 @@ func _run() -> void:
 	if not did_save:
 		_cleanup_test_save()
 		_fail("SaveSystem.save_to_slot(%d) returned false" % TEST_SAVE_SLOT)
-		return
+		return -1.0
 	var tmp_p: String = String(save_cls.call(&"temp_path", TEST_SAVE_SLOT))
 	if FileAccess.file_exists(tmp_p):
 		_cleanup_test_save()
 		_fail("Atomic save left stray .tmp file behind")
-		return
+		return -1.0
 	var after_active_slot: int = int(save_cls.get(&"active_slot"))
 	if after_active_slot != prev_active_slot:
 		_cleanup_test_save()
 		_fail("Isolated test slot %d mutated SaveSystem.active_slot (%d -> %d)" % [TEST_SAVE_SLOT, prev_active_slot, after_active_slot])
-		return
+		return -1.0
 
-	# Advance clock and save a second time so the first snapshot rotates into .bak.
+	# Remove item, advance clock, and save a second time so snapshot #1 (with udon & saved_hour) rotates into .bak.
+	inv.call(&"take", &"thermo_udon")
 	clock.set(&"total_game_hours", saved_hour + 1.25)
 	if not bool(save_sys.call(&"save_to_slot", TEST_SAVE_SLOT)):
 		_cleanup_test_save()
 		_fail("Second SaveSystem.save_to_slot(%d) returned false" % TEST_SAVE_SLOT)
-		return
+		return -1.0
 	var bak_p: String = String(save_cls.call(&"backup_path", TEST_SAVE_SLOT))
 	if not FileAccess.file_exists(bak_p):
 		_cleanup_test_save()
 		_fail("Second save to slot %d did not rotate previous primary into .bak" % TEST_SAVE_SLOT)
-		return
+		return -1.0
 
-	# Corrupt primary .json and verify SaveSystem transparently recovers from .bak.
+	# Corrupt primary .json and verify SaveSystem transparently reports backup recovery.
 	var primary_p: String = String(save_cls.call(&"slot_path", TEST_SAVE_SLOT))
 	var corrupt_file := FileAccess.open(primary_p, FileAccess.WRITE)
 	if corrupt_file == null:
 		_cleanup_test_save()
 		_fail("Could not write simulated corrupt save for slot %d" % TEST_SAVE_SLOT)
-		return
+		return -1.0
 	corrupt_file.store_string("{truncated_corrupt_json")
 	corrupt_file.close()
 
@@ -270,33 +542,70 @@ func _run() -> void:
 	if not bool(probe.get("ok", false)) or not bool(probe.get("from_backup", false)) or not bool(probe.get("primary_corrupt", false)):
 		_cleanup_test_save()
 		_fail("read_slot_payload(%d) did not report backup recovery (%s)" % [TEST_SAVE_SLOT, str(probe)])
-		return
+		return -1.0
 
 	clock.set(&"total_game_hours", saved_hour + 4.5)
 	await _hold_action(&"move_backward", 25, player)
 
+	# Exercise HealthComponent lethal damage -> DeathScreen shows and refuses [Esc] dismissal.
+	var dmg_taken: float = float(health.call(&"apply_damage", 30.0))
+	if dmg_taken < 29.0:
+		_cleanup_test_save()
+		_fail("HealthComponent.apply_damage(30) did not reduce health (taken=%.2f)" % dmg_taken)
+		return -1.0
+	health.call(&"apply_damage", 999.0)
+	await _step_physics(4, player)
+	if not bool(player.call(&"is_dead")) or not bool(death_screen.call(&"is_showing")):
+		health.call(&"reset")
+		_cleanup_test_save()
+		_fail("Lethal damage did not trigger player death & DeathScreen")
+		return -1.0
+	death_screen.call(&"close_overlay")
+	if not bool(death_screen.call(&"is_showing")):
+		health.call(&"reset")
+		_cleanup_test_save()
+		_fail("DeathScreen must refuse [Esc] close_overlay() while dead")
+		return -1.0
+
+	# Reload from corrupt primary -> recovers .bak -> revives player & dismisses DeathScreen (DeathScreen._on_last_save sequence).
 	var did_load: bool = bool(save_sys.call(&"load_from_slot", TEST_SAVE_SLOT))
 	if not did_load:
+		health.call(&"reset")
 		_cleanup_test_save()
 		_fail("SaveSystem.load_from_slot(%d) failed to recover from .bak" % TEST_SAVE_SLOT)
-		return
+		return -1.0
+	if float(health.get(&"current_health")) <= 0.0:
+		health.call(&"reset")
+	death_screen.call(&"hide_death_screen")
 
 	await _step_physics(15, player)
 	var loaded_hour: float = float(clock.get(&"total_game_hours"))
+	var udon_restored: int = int(inv.call(&"get_count", &"thermo_udon"))
+	inv.call(&"take", &"thermo_udon")
 	_cleanup_test_save()
 
+	if bool(player.call(&"is_dead")) or bool(death_screen.call(&"is_showing")):
+		_fail("Post-load revive failed (is_dead=%s death_screen=%s)" % [
+			str(player.call(&"is_dead")), str(death_screen.call(&"is_showing"))
+		])
+		return -1.0
+	if udon_restored != udon_baseline + 1:
+		_fail("InventoryComponent did not restore saved item from .bak (expected=%d got=%d)" % [udon_baseline + 1, udon_restored])
+		return -1.0
 	if absf(loaded_hour - saved_hour) > 0.15:
 		_fail("Backup-recovered clock mismatch (expected first save %.2f, loaded %.2f)" % [saved_hour, loaded_hour])
-		return
+		return -1.0
 	if not _check_player_invariants(player, "post-load"):
-		return
+		return -1.0
 
-	# 6. Tech-debt invariants: CONFLICT-1 lock-on transition yaw, live subtitles clear, _packed_cache bound.
-	var ps_node := root.get_node_or_null("/root/PlayerState")
+	return player.global_position.distance_to(saved_pos)
+
+
+func _check_tech_debt_invariants(player: Node3D, ps_node: Node) -> bool:
 	var combat_cam_script := load("res://camera/tps_combat_camera_state.gd") as GDScript
-	if ps_node == null or combat_cam_script == null:
-		_fail("Could not load PlayerState or TpsCombatCameraState for CONFLICT-1 check")
-		return
+	if combat_cam_script == null:
+		_fail("Could not load TpsCombatCameraState for CONFLICT-1 check")
+		return false
 	var combat_cam: Variant = combat_cam_script.new()
 	var prev_stance: int = int(ps_node.get(&"stance"))
 	ps_node.call(&"set_stance", 1) # Stance.COMBAT
@@ -320,10 +629,10 @@ func _run() -> void:
 	ps_node.call(&"set_stance", prev_stance)
 	if not mid_apply or absf(angle_difference(start_yaw, mid_yaw)) < 0.02 or absf(angle_difference(mid_yaw, locked_yaw)) < 0.02:
 		_fail("CONFLICT-1 regression: TRANSITION->LOCKED must smoothstep yaw (apply=%s start=%.3f mid=%.3f locked=%.3f)" % [str(mid_apply), start_yaw, mid_yaw, locked_yaw])
-		return
+		return false
 	if bool(exit_res.get("apply_yaw", true)):
 		_fail("CONFLICT-1 regression: TRANSITION->EXPLORE must release yaw to free-look")
-		return
+		return false
 
 	var sound_node := root.get_node_or_null("/root/SoundSystems")
 	var subs_node: Node = current_scene.find_child("Subtitles", true, false)
@@ -339,12 +648,12 @@ func _run() -> void:
 			if subs_node.get_child_count() < 1:
 				sound_node.set(&"has_subtitles", prev_subs)
 				_fail("Subtitles failed to display caption when enabled")
-				return
+				return false
 			sound_node.set(&"has_subtitles", false)
 			if subs_node.get_child_count() != 0:
 				sound_node.set(&"has_subtitles", prev_subs)
 				_fail("Subtitles failed to clear active captions immediately on toggle off")
-				return
+				return false
 		sound_node.set(&"has_subtitles", prev_subs)
 		sound_node.call(&"save_settings_now")
 
@@ -354,32 +663,46 @@ func _run() -> void:
 		var max_cap: int = int(stream_node.get(&"MAX_PACKED_CACHE_SIZE"))
 		if cache_sz > max_cap:
 			_fail("StreamingSystems _packed_cache exceeded cap (%d > %d)" % [cache_sz, max_cap])
-			return
-
-	var pos_delta: float = player.global_position.distance_to(saved_pos)
-	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
-	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok save_bak=ok debt=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
-		% [
-			_mode, _moved_distance, map_pois,
-			food_before, food_after_wait, food_recovered,
-			warmth_before, warmth_after_wait, warmth_recovered,
-			cap_when_needy, pos_delta, elapsed_s,
-		]
-	)
-	quit(0)
+			return false
+	return true
 
 
-func _run_realtime_soak(player: Node3D, needs: Node, duration_sec: float) -> bool:
+func _run_realtime_soak(player: Node3D, needs: Node, save_sys: Node, duration_sec: float) -> bool:
 	var soak_start: int = Time.get_ticks_msec()
 	var cycle: int = 0
 	var actions: Array[StringName] = [&"move_forward", &"move_right", &"move_backward", &"move_left"]
+	var stream_node := root.get_node_or_null("/root/StreamingSystems")
 	while float(Time.get_ticks_msec() - soak_start) / 1000.0 < duration_sec:
 		var act: StringName = actions[cycle % actions.size()]
 		await _hold_action(act, 90, player)
 		await _step_physics(60, player)
 		if not _check_player_invariants(player, "soak-%d" % cycle):
 			return false
+		# Periodically exercise camera framing, stance, overlays, cache bounds, and checkpoint saves.
+		if cycle % 4 == 1:
+			await _tap_action(&"toggle_view", player)
+			await _step_physics(10, player)
+			await _tap_action(&"toggle_view", player)
+		elif cycle % 4 == 2:
+			await _tap_action(&"map", player)
+			await _step_physics(10, player)
+			await _tap_action(&"map", player)
+		elif cycle % 4 == 3:
+			await _tap_action(&"inventory", player)
+			await _step_physics(10, player)
+			await _tap_action(&"inventory", player)
+		if stream_node != null:
+			var cache_sz: int = int(stream_node.call(&"get_packed_cache_size"))
+			var max_cap: int = int(stream_node.get(&"MAX_PACKED_CACHE_SIZE"))
+			if cache_sz > max_cap:
+				_fail("soak-%d: StreamingSystems _packed_cache exceeded cap (%d > %d)" % [cycle, cache_sz, max_cap])
+				return false
+		if cycle > 0 and cycle % 10 == 0 and save_sys != null:
+			if not bool(save_sys.call(&"save_to_slot", TEST_SAVE_SLOT)):
+				_cleanup_test_save()
+				_fail("soak-%d: periodic SaveSystem.save_to_slot(%d) failed" % [cycle, TEST_SAVE_SLOT])
+				return false
+			_cleanup_test_save()
 		# Keep the player alive across a 10-minute walk while still letting hunger/cold speak up.
 		if float(needs.call(&"get_ratio", 0)) < 0.25:
 			needs.call(&"eat", 8.0)
