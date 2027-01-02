@@ -108,6 +108,9 @@ func setup(text: String, profile: ComicVisualProfile, font_size: int) -> void:
 	# and the theme font only resolves once the node is actually in the tree,
 	# so measuring any earlier would size the panel from the fallback font.
 	visible = false
+	## A saved game that is gone on with may have something to say before the pool is there.
+	if not is_inside_tree():
+		await tree_entered
 	await get_tree().process_frame
 	if not is_instance_valid(self) or not _alive:
 		return

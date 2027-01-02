@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Nothing is wiped by sleeping
+Sleep is the only way to save, and one could lie down with somebody at one's throat: it was all gone on loading. Now nobody sleeps with somebody after him (`NOT NOW`). What a night changes is settled in the
+dark and written down: cameras send what they have, who lay on the floor gets away and tells, somebody comes home. Saved as well: who is in the room he is in, that he broke in, a tip he is waiting on, and what
+lies on the ground (`LooseThings`; the first carbine no longer comes back after each start). `Respite`: after a defeat nothing new begins for a while, and never two things at once.
+*Сон больше ничего не стирает: при погоне не ляжешь, камеры ночью досылают снимки, избитый хозяин уходит и рассказывает. Сохраняются люди в комнате, взлом, ожидание по наводке и вещи на земле.
+После поражения новые беды на время ждут.*
+
 ## 2027-01-02 — Unified `[X]` identity dossier inside torn-ink PlayerHUD (Antigravity)
 
 Integrated the player's identity and city standing directly into [`PlayerHUD`](ui/hud/player_hud/player_hud.gd)'s torn India-ink 2.5D shoulder blot via [`IdentityDossier`](ui/hud/identity_dossier/identity_dossier.gd) (Variant C): remains hidden during normal combat so the HUD stays compact (`390×220`), and expands smoothly on `[X]`, world entry, or `OnAir.dossier_changed` (`NewEyes`, `EyeLog` refusal, `Loans`, `Pledges`, `Tips`, or off-air clear) with holder name (`BlackRock`), standing status, optional notes + live green `Tips` directional needle, hairline divider, body gauges, needs, and upgraded [`PurseReadout`](ui/hud/purse_readout/purse_readout.gd) (`SpecialElite` mono font + slashed coral eye `FROZEN` when `knows_it_is_shut()`). Added shared `OnAir.get_player_standing()` snapshot in [`on_air.gd`](core/world/on_air/on_air.gd), scoped [`VotiveNews`](core/components/votive_projector/votive_news.gd) to active `OnAir` witness broadcasts so `[X]` no longer pops a conflicting rectangular card or duplicates tokens, updated [`docs/visual_language.md`](docs/visual_language.md), and added a `[X]` dossier check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

@@ -222,6 +222,8 @@ func _try_begin_selection() -> void:
 	if not Night.is_possible():
 		_flash_message("Can't sleep ready to fight")
 		return
+	if _is_kept_awake():
+		return
 	if not (_game_clock and _lodging_system and _save_system):
 		_flash_message("Something's wrong with this room")
 		return
@@ -232,6 +234,10 @@ func _try_begin_selection() -> void:
 	_hour_label.visible = true
 
 
+func _is_kept_awake() -> bool:
+	return Night.is_kept_awake(get_tree().get_first_node_in_group(&"player") as CharacterBody3D)
+
+
 ## Re-checks the same two gates _try_begin_selection() did — defence in
 ## depth, not the primary guard: _on_presence_area_body_exited() and
 ## _on_stance_changed() already cancel selection the instant either
@@ -240,6 +246,9 @@ func _try_begin_selection() -> void:
 func _confirm_sleep() -> void:
 	if not _player_inside or PlayerState.stance != PlayerState.Stance.PEACE:
 		_cancel_selection("Can't sleep right now")
+		return
+	if _is_kept_awake():
+		_cancel_selection("Somebody is after you")
 		return
 	if not (_game_clock and _lodging_system and _save_system):
 		_cancel_selection("Something's wrong with this room")

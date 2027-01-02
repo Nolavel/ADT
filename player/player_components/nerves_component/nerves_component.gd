@@ -18,6 +18,8 @@ const LOOKS_EVERY: float = 0.25
 ## Strength a second, of 100: waiting, and with blows going back and forth.
 const WAITS: float = 3.0
 const FIGHTS: float = 1.0
+## So near somebody is after him, metres.
+const AFTER_HIM: float = 45.0
 ## So long after a blow given or taken it is still a fight, seconds.
 const STILL_AT_IT: float = 6.0
 ## The first blow gives so much of all his strength back, if he had been waiting for so long, and not every time.
@@ -119,6 +121,28 @@ func is_near_danger() -> bool:
 			if node is DroneBase and _is_near(here, (node as DroneBase).global_position, NEAR):
 				return true
 	return false
+
+
+## With somebody after him nobody sleeps: whoever fights him, whoever is telling of him this moment, whoever lives
+## here and has him in the room, and those who have come for their half.
+func is_anybody_after_him() -> bool:
+	if _crowd == null and not _find_others():
+		return false
+	var here := _player.global_position
+	for body in _crowd.get_bodies_out():
+		if body.is_knocked_down() or body.global_position.distance_to(here) > AFTER_HIM:
+			continue
+		var head := body.get_node(^"IdleNPCController") as IdleNPCController
+		if head.get_foe() == _player or head.has_active_witness_report():
+			return true
+	for node in get_tree().get_nodes_in_group(ActorBase.GROUP_PERCEIVED_ACTOR):
+		var drone := node as DroneBase
+		if drone != null and not drone.is_destroyed() and drone.global_position.distance_to(here) < AFTER_HIM:
+			for part in drone.get_children():
+				if part is PatrolDroneController and (part as PatrolDroneController).is_spotlight_active():
+					return true
+	return Rooms.is_inside() and Rooms.current.crowd_of_it.is_minding_him() \
+			or (get_tree().get_first_node_in_group(Tips.GROUP) as Tips).are_they_at_him()
 
 
 func _is_near(here: Vector3, at: Vector3, higher: float = SAME_FLOOR) -> bool:

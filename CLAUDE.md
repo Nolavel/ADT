@@ -200,6 +200,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/uproar.md` | The first minute after a blow: who runs, what is left open and for how long, what it is to have stood by |
 | `docs/architecture/gusts.md` | The wind behind a hover that comes over too low: the meal in one's hand, who keeps it, where it ends up |
 | `docs/architecture/rooms.md` | A room behind every door of the city, one at a time: where it hangs, what is in it, who comes in after him |
+| `docs/architecture/respite.md` | What befalls him by chance, and why not all of it at once |
 | `docs/architecture/tips.md` | Who tells him of a door, what there is behind it, and who comes when he keeps it all |
 | `docs/architecture/nerves.md` | What waiting beside somebody dangerous costs, what the first blow gives back, who comes for whoever is spent, the knockout |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `OnAir`, `ComicEffectSystem` |

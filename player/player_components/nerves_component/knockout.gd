@@ -13,14 +13,10 @@ const STAYS_SHUT: float = 2.2
 ## What he wakes with, of his health and his strength.
 const HEALTH: float = 0.4
 const STRENGTH: float = 0.25
-## Who has just been cleaned out is no prey for a while, seconds.
-const LEFT_ALONE: float = 300.0
 ## Nobody carries him only round the corner, nor right across the island, metres.
 const CARRIED: Vector2 = Vector2(60.0, 420.0)
 ## What nobody who robs people with his fists takes along: it is known by its number. It lies where he lay.
-const LEFT_LYING: Dictionary[StringName, PackedScene] = {
-	&"carbine": preload("res://world/interactables/carbine/carbine.tscn"),
-}
+const LEFT_LYING: Array[StringName] = [&"carbine"]
 
 
 ## False if his eyes are shut already.
@@ -38,8 +34,8 @@ static func _carry_him_off(player: CharacterBody3D) -> void:
 	var lost: Array[StringName] = player.lose_everything()
 	for item in lost:
 		if LEFT_LYING.has(item):
-			_leave_lying(LEFT_LYING[item], from, tree)
-	(tree.get_first_node_in_group(OnAir.GROUP) as OnAir).leave_him_alone(LEFT_ALONE)
+			LooseThings.lay(tree, ItemCatalog.get_item(item), Transform3D(Basis.from_euler(Vector3(0.0, randf() * TAU, PI * 0.5)), Rooms.to_street(from) + Vector3.UP * 0.1))
+	Respite.of(tree).give(Respite.BEATEN)
 	var health := player.get_node(^"HealthComponent") as HealthComponent
 	health.heal(health.max_health, health.max_health * HEALTH)
 	(player.get_node(^"NeedsComponent") as NeedsComponent).exhaust()
@@ -61,11 +57,3 @@ static func _carry_him_off(player: CharacterBody3D) -> void:
 	await tree.create_timer(TubeFlight.GETS_UP, false).timeout
 	if not lost.is_empty() and is_instance_valid(player):
 		player.find_pockets_empty()
-
-
-static func _leave_lying(what: PackedScene, at: Vector3, tree: SceneTree) -> void:
-	var thing := what.instantiate() as RigidBody3D
-	thing.freeze = true
-	tree.current_scene.add_child(thing)
-	thing.global_position = at + Vector3.UP * 0.1
-	thing.rotation = Vector3(0.0, randf() * TAU, PI * 0.5)

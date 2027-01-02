@@ -174,11 +174,6 @@ func pay_back(identity: StringName) -> int:
 	return get_lent(identity)
 
 
-## They count something of it as paid (Tips).
-func take_off(identity: StringName, sum: int) -> void:
-	_change_lent(identity, -mini(sum, get_lent(identity)))
-
-
 ## Hours of the city until they want it all back. Below zero he is late.
 func get_hours_to_pay(identity: StringName) -> float:
 	return _get_account(identity)["lent_until"] - _get_now()

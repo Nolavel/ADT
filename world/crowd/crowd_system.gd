@@ -539,8 +539,8 @@ func remove_venue(venue: CrowdVenue) -> void:
 
 
 ## Somebody of a kind, not whoever comes along.
-func make_somebody(kind: NPCArchetypeData, nature: ActorBase.Nature = ActorBase.Nature.HUMAN) -> Citizen:
-	var citizen := Citizen.new(kind, random.randi(), nature)
+func make_somebody(kind: NPCArchetypeData, nature: ActorBase.Nature = ActorBase.Nature.HUMAN, who: int = -1) -> Citizen:
+	var citizen := Citizen.new(kind, who if who >= 0 else random.randi(), nature)
 	_people.append(citizen)
 	return citizen
 
@@ -805,3 +805,8 @@ func get_save_data() -> Dictionary:
 
 func load_save_data(data: Dictionary) -> void:
 	_next_id = maxi(_next_id, int(data.get("next_id", 1)))
+	## Whoever was at something that has not happened now.
+	uproar.forget()
+	for citizen: Citizen in _embodied.duplicate():
+		if citizen.venue != null and (citizen.body.is_knocked_down() or (citizen.body.get_node(^"IdleNPCController") as IdleNPCController).is_reacting()):
+			dismiss(citizen)

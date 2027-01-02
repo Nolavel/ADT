@@ -43,7 +43,12 @@ var is_detected: bool = false      ## Обнаружен ли ShapeCast'ом
 ## Ссылка на визуальный индикатор
 @onready var visual_indicator: Node3D = $InteractiveVisualIndicator
 
+## What can be picked up is written down by LooseThings.
+const LOOSE: StringName = &"loose_things"
+
 func _ready() -> void:
+	if item != null:
+		add_to_group(LOOSE)
 	## 1. Настройка физики RigidBody
 	collision_layer = CollisionLayers.PHYSICS_OBJECTS
 	collision_mask = CollisionLayers.INTERACTION ## floor + PhysicsObjects — see that constant's own comment on the missing wall bit

@@ -102,6 +102,9 @@ func direct(citizen: Citizen, now: float) -> void:
 
 ## He is where he has no business. Whoever is in lets him see that: out with him, or for the police.
 func mind_him() -> void:
+	## Not before he has his eyes open.
+	while Night.is_going_on():
+		await crowd.get_tree().process_frame
 	crowd.get_tree().create_timer(MAKES_UP_HIS_MIND, false).timeout.connect(_make_up_their_minds)
 
 
@@ -122,6 +125,48 @@ func _make_up_their_minds() -> void:
 	crowd.get_tree().create_timer(LOOKS_AT_HIM, false).timeout.connect(func() -> void:
 		if Rooms.current == _room and not people.is_empty():
 			crowd.player.take_without_paying(crowd.player.global_position))
+
+
+## Somebody is in who wants him out, on their feet.
+func is_minding_him() -> bool:
+	return _room.is_trespass and people.any(func(citizen: Citizen) -> bool:
+			return citizen.health > 0.0 and (citizen.body == null or not citizen.body.is_knocked_down()))
+
+
+## The dead stay. Who lives there and was only down is gone when he wakes, and the police know where that was.
+func get_away_overnight() -> void:
+	for citizen: Citizen in people.duplicate():
+		if citizen.body == null or not citizen.body.is_knocked_down() or citizen.body.is_dead():
+			continue
+		if _room.is_trespass and not citizen.archetype.robs:
+			var records := crowd.get_tree().get_first_node_in_group(&"incident_registry") as IncidentRegistry
+			records.report(crowd.player.get_actor_id(), Incident.Kind.ASSAULT, _room.get_entrance(), Incident.Source.WITNESS_REPORT)
+		crowd.dismiss(citizen)
+
+
+# -- Saving, see Rooms. In the order they are in, for TipScene knows them by that ------
+
+func get_save_data() -> Array:
+	return people.map(func(citizen: Citizen) -> Dictionary:
+			var at := _room.global_transform.affine_inverse() * citizen.get_position(crowd.get_now())
+			var is_out := citizen.body != null
+			return {
+				"kind": citizen.archetype.resource_path.get_file().get_basename(), "who": citizen.who, "id": String(citizen.body.actor_id if is_out else citizen.actor_id),
+				"health": citizen.body.get_health() if is_out else citizen.health, "pocket": citizen.body.get_pocket() if is_out else citizen.pocket,
+				"at": [at.x, at.y, at.z], "yaw": citizen.body.global_rotation.y if is_out else citizen._yaw,
+			})
+
+
+func load_save_data(data: Array) -> void:
+	for entry: Dictionary in data:
+		var citizen := crowd.make_somebody(load("res://data/npc_archetypes/%s.tres" % entry["kind"]) as NPCArchetypeData, ActorBase.Nature.HUMAN, int(entry["who"]))
+		citizen.actor_id = StringName(str(entry["id"]))
+		citizen.health = float(entry["health"])
+		citizen.pocket = int(entry["pocket"])
+		welcome(citizen)
+		var at: Array = entry["at"]
+		citizen.place_at(_room.global_transform * Vector3(at[0], at[1], at[2]), float(entry["yaw"]), crowd.get_now())
+		direct(citizen, crowd.get_now())
 
 
 ## After him through the door. Whoever it is belongs here from now on.
