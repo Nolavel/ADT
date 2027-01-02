@@ -32,6 +32,9 @@ const WEAPON_FLASH_TIME: float = 1.5
 const BONE := Color(0.94, 0.89, 0.78, 1.0)
 const BRASS := Color(0.86, 0.72, 0.42, 1.0)
 const BRICK := Color(0.82, 0.22, 0.16, 1.0)
+const COMPACT_VP_SIZE := Vector2i(390, 220)
+const DOSSIER_VP_BASE := Vector2i(500, 336)
+const DOSSIER_VP_MAX_H := 430
 
 @export var margin: Vector2 = CORNER_MARGIN
 @export var perspective_yaw_deg: float = 17.0
@@ -41,6 +44,7 @@ const BRICK := Color(0.82, 0.22, 0.16, 1.0)
 @onready var _ink_blot: ColorRect = $InkSubViewport/CanvasRoot/InkBlot
 @onready var _content_vbox: VBoxContainer = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox
 @onready var _status_stack: VBoxContainer = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack
+@onready var _identity_dossier: IdentityDossier = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack/IdentityDossier
 @onready var _stamina_gauge: StaminaGauge = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack/HealthRow/StaminaGauge
 @onready var _health_bar: StatusBarWidget = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack/HealthRow/HealthBar
 @onready var _weapon_flash: Label = $InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack/WeaponFlash
@@ -129,6 +133,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_bind_ammo(context)
 	_stamina_gauge.bind(_player)
 	_key_hints_panel.bind(_player)
+	_identity_dossier.bind(_player)
 	_purse_readout.bind(_player)
 	_needs_readout.bind(_player)
 
@@ -185,9 +190,31 @@ func _process(delta: float) -> void:
 	if not _display.visible:
 		return
 
+	_sync_viewport_size(in_hover)
 	_update_hover_telemetry()
 	_update_hurt_tint(delta)
 	_update_perspective_placement(delta, in_hover)
+
+
+func _sync_viewport_size(in_hover: bool) -> void:
+	var target_size := COMPACT_VP_SIZE
+	if not in_hover and _identity_dossier != null and _identity_dossier.visible:
+		var base_h: int = 266
+		if _needs_readout.visible:
+			base_h += 38
+		if _purse_readout.visible:
+			base_h += 28
+		var h: int = mini(base_h + _identity_dossier.get_extra_height(), DOSSIER_VP_MAX_H)
+		target_size = Vector2i(DOSSIER_VP_BASE.x, h)
+	elif not in_hover and _needs_readout.visible and _purse_readout.visible:
+		target_size = Vector2i(430, 265)
+	if _sub_viewport.size == target_size:
+		return
+	_sub_viewport.size = target_size
+	_display.size = Vector2(target_size)
+	var mat := _ink_blot.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter(&"rect_size", Vector2(target_size))
 
 
 func _should_wake(in_hover: bool) -> bool:
@@ -196,6 +223,8 @@ func _should_wake(in_hover: bool) -> bool:
 	if not GameSettings.hud_calm_autofade:
 		return true
 	if _status_ping_timer > 0.0:
+		return true
+	if _identity_dossier != null and _identity_dossier.visible:
 		return true
 	if PlayerState.stance == PlayerState.Stance.COMBAT:
 		return true

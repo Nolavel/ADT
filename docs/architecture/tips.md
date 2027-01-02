@@ -22,7 +22,7 @@ One tip at a time, for 14 hours of the city; who is told something else forgets 
 
 ## How he finds the door
 
-On his own card (`StandingCard`, `X`): what it is, how far, how long it holds, and a needle that points there for as long as he looks at it. Beside the door a bead winks
+With who he is, on `X` (`IdentityDossier` in the HUD): what it is, how far, how long it holds, and a needle that points there for as long as he looks at it. Beside the door a bead winks
 (`DoorMark`), green from a den, pink from the lenders, seen from 70 m. It hangs in the world and anybody can see it.
 
 ## What there is (`Tip.Kind`)
