@@ -159,3 +159,13 @@ step. `LOOKS_ASIDE` and `LOOKS_DOWN` are how the barrel lies in the clip itself,
 `HeldFit`. **A gun held otherwise needs its own two numbers**, or it will aim beside the point.
 
 There is one skeleton, `GeneralSkeleton`, and modifiers go on it in the order `people.md` gives.
+
+---
+
+## Moving bare-handed punches
+
+**Added 2027-01-02.** The `punch` `AnimationNodeOneShot` in `PlayerAnimationComponent` is filtered to `UPPER_BODY` bones (`Spine`, `Chest`, `UpperChest`, `Neck`, shoulders, arms, hands), so bare-handed swings layer over `moves` (`FIGHTS` when standing, `cadence`/`gaits` + `StridePose` when stepping or strafing).
+
+- `player.gd` no longer locks `movement_enabled` or checks `punch_max_speed` for empty-handed punches (`punch_max_speed` remains the standing-still gate for firearm shots).
+- While `_is_punching`, `get_speed_multiplier()` applies `punch_speed_multiplier` (`0.65`) on top of `combat_speed_multiplier`, sprinting and jumping are suppressed for grounded footwork, and `_apply_direct_movement()` yields `rotation.y` to `_face_punch_intent()` during wind-up whenever an intent target exists.
+- `go_down()`, `_on_died()`, and `wake_at()` clear `_is_punching` and `_punch_intent_id` so no pending hit can fire after knockout, death, or a save load.

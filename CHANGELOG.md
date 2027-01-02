@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Moving bare-handed punches & stale combat doc cleanup (Antigravity)
+
+Enabled layered upper-body punches while moving (`core_loop.md` §9): filtered the `punch` `AnimationNodeOneShot` to `UPPER_BODY` bones in [`player_animation_component.gd`](player/player_components/animation_component/player_animation_component.gd) so locomotion and `StridePose` keep driving the legs during a swing, and updated [`player.gd`](player/player.gd) to remove the movement lock and stationary speed gate from bare-handed punches (keeping `punch_max_speed` for firearm shots), apply `punch_speed_multiplier` (`0.65`), suppress sprint/jump mid-swing, yield `_face_camera()` to `_face_punch_intent()` during wind-up, and clear punch state on knockout/death/load. Updated [`docs/core_loop.md`](docs/core_loop.md), [`docs/planned_scope.md`](docs/planned_scope.md) (also removing stale `Aim, stage 2` notes already implemented via `StridePose`), and [`docs/architecture/player_and_camera.md`](docs/architecture/player_and_camera.md), and added a moving-punch regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).
+
+*Удары кулаками на ходу и чистка устаревших пометок по бою: `OneShot` удара в [`player_animation_component.gd`](player/player_components/animation_component/player_animation_component.gd) переведён на верхнюю маску костей (`UPPER_BODY`), чтобы ноги продолжали идти и стрейфить через `StridePose`, а в [`player.gd`](player/player.gd) сняты блокировка движения и проверка `punch_max_speed` для голых рук (для стрельбы из карабина остановка сохранена), добавлен множитель скорости `punch_speed_multiplier` (`0.65`), запрет спринта/прыжка в момент удара, приоритет доворота `_face_punch_intent()` при замахе и сброс состояния удара при нокауте/смерти/загрузке. Обновлены `docs/core_loop.md`, `docs/planned_scope.md` (заодно убрана устаревшая пометка про `Aim, stage 2`, уже реализованный в `StridePose`) и `docs/architecture/player_and_camera.md`, а в `playtest_bot_cli.gd` добавлен тест удара в движении.*
+
 ## 2027-01-02 — Nothing is wiped by sleeping
 Sleep is the only way to save, and one could lie down with somebody at one's throat: it was all gone on loading. Now nobody sleeps with somebody after him (`NOT NOW`). What a night changes is settled in the
 dark and written down: cameras send what they have, who lay on the floor gets away and tells, somebody comes home. Saved as well: who is in the room he is in, that he broke in, a tip he is waiting on, and what

@@ -356,7 +356,7 @@ func play_punch() -> void:
 	_anim_tree.set(&"parameters/punch/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-## Polled by player.gd to know when to hand movement back.
+## Polled by player.gd to know when a punch swing has finished.
 func is_punch_active() -> bool:
 	return bool(_anim_tree.get(&"parameters/punch/active"))
 
@@ -470,7 +470,9 @@ func _setup_animation_tree() -> void:
 
 	_add_one_shot(tree, &"gesture", "carry", true)
 	_add_one_shot(tree, &"gesture_whole", "gesture", false)
-	_add_one_shot(tree, &"punch", "gesture_whole", false)
+	## Upper-body filtered so bare-handed punches layer cleanly over walking
+	## and strafing legs (StridePose keeps the torso aimed at the threat).
+	_add_one_shot(tree, &"punch", "gesture_whole", true)
 
 	_add_timed(tree, "sits_down", SITS_DOWN, Sitting.TIME)
 	_add_timed(tree, "stands_up", STANDS_UP, Sitting.TIME)
