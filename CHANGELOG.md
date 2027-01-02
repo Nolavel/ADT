@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Playtest bot coverage for newly landed canon systems (Antigravity)
+
+Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with a fast, state-restoring `_check_canon_systems` suite (`canon=ok`) covering `PledgesComponent` (pawn/worth/`OnAir` dossier notes/ransom restore), `IrisRecords` loans (`lend`/`pay_in` garnishment/`pay_back`/restore), `Pattern` (`QUIET` → `HUSHED` escalation and save/restore), `Watchers` surveillance spot population, `NervesComponent` finite tension & blow worth, `Rooms` door index & serialization, `Tips` goal/save contracts, `Respite` cooldown gate & restore, and `LooseThings` world item serialization.
+
+*Расширено покрытие `playtest_bot_cli.gd` на новые системы канона (`canon=ok` — быстрая неинвазивная проверка с полным откатом состояния): `PledgesComponent` (залог/штраф/вывод в досье `OnAir`/выкуп), займы `IrisRecords` (`lend`/`pay_in` с удержанием половины/`pay_back`), `Pattern` (`QUIET` → `HUSHED` и сохранение), `Watchers` (точки камер по стратам), `NervesComponent`, `Rooms` (индекс дверей), `Tips`, `Respite` (блокировка одновременных событий) и `LooseThings`.*
+
 ## 2027-01-02 — Moving bare-handed punches & stale combat doc cleanup (Antigravity)
 
 Enabled layered upper-body punches while moving (`core_loop.md` §9): filtered the `punch` `AnimationNodeOneShot` to `UPPER_BODY` bones in [`player_animation_component.gd`](player/player_components/animation_component/player_animation_component.gd) so locomotion and `StridePose` keep driving the legs during a swing, and updated [`player.gd`](player/player.gd) to remove the movement lock and stationary speed gate from bare-handed punches (keeping `punch_max_speed` for firearm shots), apply `punch_speed_multiplier` (`0.65`), suppress sprint/jump mid-swing, yield `_face_camera()` to `_face_punch_intent()` during wind-up, and clear punch state on knockout/death/load. Updated [`docs/core_loop.md`](docs/core_loop.md), [`docs/planned_scope.md`](docs/planned_scope.md) (also removing stale `Aim, stage 2` notes already implemented via `StridePose`), and [`docs/architecture/player_and_camera.md`](docs/architecture/player_and_camera.md), and added a moving-punch regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).
