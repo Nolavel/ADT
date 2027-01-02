@@ -16,13 +16,13 @@ Whoever is hungry, tired or cold has less of it to begin with (`needs.md`). Mean
 **Dangerous is who has made up their mind**, within 17 m on the same floor, on foot:
 
 - somebody who waits at a stall for a victim (`IdleNPCController.lies_in_wait`, set by `StallCrowd`), unless the street knows him already:
-  then they leave him alone, and he knows it;
+  then they leave him alone, and he knows it. Nor just after a knockout, when there is nothing to be had from him;
 - anybody in a fight;
 - whoever takes money for him and any drone, while he is looked for (`OnAir`).
 
 Nobody else: not a passer-by, a cook or a patrol that wants nothing of him. 17 m is also how near one has to be to have stood by.
 
-One sees and hears it: his breath goes faster (`BreathSystem`), his heart beats in his eyes (`DamageVignette.throb()`) and in his ears. No text.
+One sees and hears it: his breath goes faster (`BreathSystem`), his heart beats in his eyes (`DamageVignette.beat()`) and in his ears. No text.
 
 **The first blow** after more than 4 s of waiting gives a quarter of all his strength back, once in 25 s, whoever it hits.
 
@@ -35,6 +35,7 @@ about. Whoever lay in wait for another comes for him instead. One in 90 s at mos
 
 Whoever beats him without having a price to collect leaves him lying: dark, an hour of the city gone, no coupons and nothing to eat left, the same
 place, 40 % health and a quarter of his strength. Nothing is saved and nothing is loaded. He is no prey for five minutes after that.
+The coupons are in the pocket of whoever robbed him: who finds that one again can have them back.
 **No fist kills him** (`Player.be_struck()` leaves him 1). Weapons and falls do, as before. Whoever was paid for him takes him along (`BroughtIn`).
 
 The numbers are an agent's, save for two things that are Stan's: waiting is three times as hard as fighting, and a lost fight without

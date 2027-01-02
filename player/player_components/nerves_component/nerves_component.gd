@@ -33,7 +33,7 @@ const RESTED: float = 0.3
 ## What a blow of his is worth then.
 const FEEBLE: float = 0.55
 ## From one beat of the heart to the next, seconds: at first, and at the worst.
-const BEATS: Vector2 = Vector2(1.15, 0.62)
+const BEATS: Vector2 = Vector2(0.85, 0.55)
 
 ## 0 to 1, how much it has him.
 var tension: float = 0.0
@@ -106,7 +106,7 @@ func is_near_danger() -> bool:
 	var here := _player.global_position
 	var is_looked_for := _air.get_price_on_player(WitnessReport.ObservationLevel.FACE) > 0
 	## Those below leave him alone whom they know by his ways, and he knows that they do.
-	var is_feared := _pattern.get_band() != Pattern.Band.QUIET
+	var is_feared := _pattern.get_band() != Pattern.Band.QUIET or _air.is_left_alone()
 	for body in _crowd.get_bodies_out():
 		if body.is_knocked_down() or not _is_near(here, body.global_position):
 			continue
@@ -140,7 +140,7 @@ func _beat(delta: float) -> void:
 	var much := (tension - 0.3) / 0.7
 	_until_beat = lerpf(BEATS.x, BEATS.y, much)
 	SoundSystems.play(&"heart_beats")
-	get_tree().call_group(DamageVignette.GROUP, &"throb", lerpf(0.9, 2.2, much))
+	get_tree().call_group(DamageVignette.GROUP, &"beat", lerpf(0.5, 0.95, much))
 
 
 func _on_blow() -> void:

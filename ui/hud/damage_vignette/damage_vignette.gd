@@ -11,6 +11,8 @@ const GROUP: StringName = &"damage_vignette"
 const LOW_HP_THRESHOLD: float = 0.32
 const HIT_DECAY_RATE: float = 2.6
 const PULSE_HZ: float = 1.15
+## Just before the first of the two knocks.
+const BEAT_BEGINS: float = 0.2
 
 @onready var _rect: ColorRect = $VignetteRect
 
@@ -56,6 +58,12 @@ func throb(seconds: float) -> void:
 	_throbs = seconds
 	visible = true
 	set_process(true)
+
+
+## One beat of it, now and together with what he hears (NervesComponent). `much` 0 to 1.
+func beat(much: float) -> void:
+	throb(much * 3.0)
+	_pulse_phase = BEAT_BEGINS
 
 
 func _on_died() -> void:

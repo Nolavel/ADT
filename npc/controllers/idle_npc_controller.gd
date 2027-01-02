@@ -1296,8 +1296,10 @@ func _step_fight(delta: float) -> void:
 
 ## He is beaten. Whoever did it for what he has on him says so and is off with it.
 func _leave_him_lying(foe: CharacterBody3D) -> void:
-	Knockout.begin(foe)
-	if _npc.archetype.robs:
+	var on_him := (foe.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.COUPON)
+	if Knockout.begin(foe) and _npc.archetype.robs:
+		## Whoever finds this one again can have them back.
+		_npc.put_in_pocket(on_him)
 		_try_spawn_comic_effect(&"npc_robs")
 	_start_flee(foe.global_position, false)
 

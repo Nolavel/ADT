@@ -1172,6 +1172,17 @@ func go_down() -> void:
 	_animation_component.play_death()
 
 
+## From where he lies, on his own feet again. It takes a moment, and until then he goes nowhere.
+func get_up_again() -> void:
+	_animation_component.revive()
+	_animation_component.carry_as(&"scrambling_up")
+	set_movement_enabled(false)
+	await get_tree().create_timer(TubeFlight.GETS_UP, false).timeout
+	_animation_component.carry_as(&"")
+	if not _is_dead:
+		set_movement_enabled(true)
+
+
 ## He has struck, and it lets go of him.
 func say_it_is_out() -> void:
 	_try_spawn_comic_effect(&"player_lets_go")

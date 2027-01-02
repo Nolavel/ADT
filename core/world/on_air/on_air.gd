@@ -204,6 +204,10 @@ func leave_him_alone(seconds: float) -> void:
 	_robbed = Time.get_ticks_msec() / 1000.0 + seconds - ROBBED_EVERY
 
 
+func is_left_alone() -> bool:
+	return _robbed > Time.get_ticks_msec() / 1000.0
+
+
 func _is_known(notice: AirNotice, height: float) -> bool:
 	return _clock.total_game_hours >= notice.made + maxf(TAKES[notice.stratum], TAKES[WorldSystems.get_stratum_by_height(height)])
 

@@ -14,9 +14,12 @@ const STRENGTH: float = 0.25
 const LEFT_ALONE: float = 300.0
 
 
-static func begin(player: CharacterBody3D) -> void:
-	if Blackout.begin(player, STAYS_SHUT, _lie_there.bind(player)):
-		player.go_down()
+## False if his eyes are shut already.
+static func begin(player: CharacterBody3D) -> bool:
+	if not Blackout.begin(player, STAYS_SHUT, _lie_there.bind(player)):
+		return false
+	player.go_down()
+	return true
 
 
 static func _lie_there(player: CharacterBody3D) -> void:
@@ -29,7 +32,11 @@ static func _lie_there(player: CharacterBody3D) -> void:
 	var strength := player.get_node(^"StaminaComponent") as StaminaComponent
 	strength.wear(strength.max_stamina)
 	strength.restore_stamina(strength.get_effective_max_stamina() * STRENGTH)
-	player.wake_at(player.global_position, player.rotation.y)
-	await tree.create_timer(Blackout.OPENS, false).timeout
+	## He still lies there when his eyes open.
+	await tree.create_timer(STAYS_SHUT + Blackout.OPENS * 0.45, false).timeout
+	if not is_instance_valid(player) or player.is_dead():
+		return
+	player.get_up_again()
+	await tree.create_timer(TubeFlight.GETS_UP, false).timeout
 	if was_robbed and is_instance_valid(player):
 		player.find_pockets_empty()
