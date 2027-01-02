@@ -312,10 +312,11 @@ rules:**
     the player silhouette (`0.59`), dual-input (`ThreeDotsMorph` brass reticle medallion
     with heartbeat ripple + periodic shooting tracer & hover curved path guides + AAA
     `DragTargetButton` sheen/reticle hover + direct click + `Esc`).
-  - **Settings (`ui/settings/`):** double-wash ink sheet right of the player, 4 borderless
-    `BlackRock` tabs (`SOUND · VIEW · VIDEO · CONTROLS`), shared `VolumeRows` hairline
-    slider / flat-switch grid, instant auto-save with live 3D preview, bottom Toss `BACK · ••• · RESET`
-    with shared medallion handle, periodic tracer, and AAA hover highlight.
+  - **Settings (`ui/settings/`):** double-wash ink sheet right of the player, 4 `BlackRock`
+    tabs (`SOUND · VIEW · VIDEO · CONTROLS`) with brass-wash active/hover plates, shared
+    `VolumeRows` hairline slider / brass-spine choice grid (`menu_tick` on hover, clipped
+    scrollable `VIDEO` and `CONTROLS` bodies), instant auto-save with live 3D preview, and
+    wide bottom Toss `BACK · ••• · RESET` (`TOSS OR CLICK` medallion, periodic tracer, AAA hover).
   - **Main Menu (`ui/main_menu/`):** `main_menu_noir.gdshader` backdrop with damped mouse
     depth parallax, left `BlackRock` title on soft ink wash + tactile `RUN I–III` tabs
     and one featured `SaveDossierCard` (`448×136`) showing the real 16:9 last-sleep
