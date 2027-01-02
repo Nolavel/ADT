@@ -83,6 +83,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_records.eye_read.connect(_on_eye_read)
 	_air = context.get_system(OnAir) as OnAir
 	_air.told.connect(_on_told)
+	_air.face_added.connect(_on_face_added)
 	(context.get_system(IncidentRegistry) as IncidentRegistry).incident_reported.connect(_on_incident)
 
 
@@ -108,6 +109,19 @@ func _on_eye_read(eye: StringName, place: Vector3) -> void:
 	_forget()
 	for deed in _deeds:
 		_compare(reading, deed)
+
+
+## A later witness may improve an already counted silhouette. Reuse its
+## original readings without counting the deed twice or extending the window.
+func _on_face_added(notice: AirNotice) -> void:
+	_forget()
+	for deed in _deeds:
+		if is_equal_approx(deed.hour, notice.done_at) and deed.place.is_equal_approx(notice.place):
+			deed.face = notice.seen.face
+			for eye in deed.eyes:
+				if _brma.link(deed.face, eye, deed.hour):
+					_knows(eye, TAKES[notice.stratum])
+			return
 
 
 func _on_told(incident: Incident) -> void:

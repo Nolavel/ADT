@@ -805,16 +805,19 @@ func _check_field_gear(player: Node3D) -> bool:
 	var original := {}
 	for node in [hp, pack, clothes, weapon]:
 		original[node] = node.call(&"get_save_data")
+	var pistol_box := load("res://data/items/pistol_pack.tres")
 	var seal := load("res://data/items/seal_kit.tres")
 	var box := load("res://data/items/carbine_pack.tres")
 	var jacket := load("res://data/items/work_jacket.tres")
 	var hood := load("res://data/items/hoodie.tres")
 	pack.call(&"load_save_data", {})
-	weapon.call(&"load_save_data", {"reserves": {"carbine": 72}})
+	weapon.call(&"load_save_data", {"reserves": {"carbine": 72, "pistol": 6}})
 	var ok := bool(pack.call(&"try_add", box)) and bool(needs.call(&"use_from_pack", box, pack))
 	ok = ok and int(weapon.call(&"get_reserve", &"carbine")) == 80
 	ok = ok and bool(pack.call(&"try_add", box)) and not bool(needs.call(&"use_from_pack", box, pack))
 	ok = ok and int(pack.call(&"get_count", &"carbine_pack")) == 1
+	ok = ok and bool(pack.call(&"try_add", pistol_box)) and bool(needs.call(&"use_from_pack", pistol_box, pack))
+	ok = ok and int(weapon.call(&"get_reserve", &"pistol")) == 12
 	hp.call(&"add_condition", 1)
 	hp.call(&"add_condition", 2)
 	ok = ok and bool(pack.call(&"try_add", seal)) and bool(needs.call(&"use_from_pack", seal, pack))
@@ -828,12 +831,18 @@ func _check_field_gear(player: Node3D) -> bool:
 	for node in original:
 		node.call(&"load_save_data", original[node])
 	var log_script: Script = load("res://core/world/eye_log/eye_log.gd")
-	var desk: RefCounted = log_script.get_script_constant_map()["MarshalDesk"].new()
+	var ledger: Node = log_script.new()
+	var desk: RefCounted = ledger.get("_brma")
 	ok = ok and not bool(desk.call(&"link", &"", &"a", 0.0))
 	ok = ok and not bool(desk.call(&"link", &"face", &"a", 1.0))
 	ok = ok and not bool(desk.call(&"link", &"face", &"b", 1.0))
 	ok = ok and not bool(desk.call(&"link", &"other", &"b", 2.0))
+	var saved_cases: Dictionary = ledger.call(&"get_save_data")
+	ledger.call(&"load_save_data", {})
+	ok = ok and not bool(desk.call(&"link", &"face", &"b", 2.0))
+	ledger.call(&"load_save_data", JSON.parse_string(JSON.stringify(saved_cases)))
 	ok = ok and bool(desk.call(&"link", &"face", &"b", 2.0))
+	ledger.free()
 	if not ok:
 		_fail("Field gear, jacket exchange or BRMA corroboration failed")
 	return ok

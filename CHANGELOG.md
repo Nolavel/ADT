@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Late witnesses and pistol ammunition
+
+- Revisit a silhouette when a second witness supplies the face. Keep the original eye count.
+- Use a separate six-round carton in residences and offices. Exercise both reserves in the bot.
+- Поздний снимок дополняет дело, а патроны для пистолета лежат отдельно от карабинных.
+
 ## 2027-01-02 — Field supplies and linked eyes
 
 - Metro cabinets and drawers supply seal foam and eight-round carbine packs. Check before charging or opening.

@@ -84,6 +84,8 @@ static func open(kind: RoomKit.Kind, stratum: WorldSystems.Stratum) -> Array[Ite
 		RoomKit.Kind.RESIDENCE, RoomKit.Kind.OFFICE:
 			if randf() < 0.09:
 				found.append(preload("res://data/items/pistol.tres"))
+			if randf() < 0.14:
+				found.append(preload("res://data/items/pistol_pack.tres"))
 	return found
 
 

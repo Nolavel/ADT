@@ -85,7 +85,7 @@ What follows is only what is still undecided or unfinished.
 ### Field kit in play
 
 - Flats can yield Skin Seal. It stops bleeding and restores up to 15 HP with a 50% ceiling. Blood and fractures remain. Workshops hold carbine cartons and work jackets. Metro vending sells seal and cartons in the bottom row, while the feeder still sells six provisions. Unpack only with space for all eight rounds. Loading the magazine still takes a reload.
-- Offices and residences can yield a six-shot pistol with twelve reserve rounds. Chest pockets only. Both firearms track ammunition by item id, so finding a second copy does not refill it. No pistol refill yet.
+- Offices and residences can yield a six-shot pistol with twelve reserve rounds. Chest pockets only. Both firearms track ammunition by item id, so finding a second copy does not refill it. Separate six-round cartons turn up in those same rooms.
 - In [I] wear the work jacket to pack the hoodie, or reverse the exchange. Both fit the same strata. The jacket slows cooling by 25%. Clothing taken from a downed man follows the separate exchange in [clothes](architecture/clothes.md) and cannot be packed. The face is unchanged.
 
 ### Hard rules that remain in force

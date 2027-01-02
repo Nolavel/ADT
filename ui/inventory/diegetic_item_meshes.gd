@@ -71,9 +71,9 @@ static func build_mesh_node(item: ItemResource) -> Node3D:
 			_add_box(root, Vector3(0.08, 0.15, 0.07), Vector3.ZERO, UDON_BOX, 0.5, 0.1)
 			_add_box(root, Vector3(0.084, 0.032, 0.073), Vector3.ZERO, Color("cf3d2d"), 0.6, 0.0)
 			_add_box(root, Vector3(0.05, 0.033, 0.05), Vector3.UP * 0.09, BRASS_MET, 0.4, 0.6)
-		&"carbine_pack":
+		&"carbine_pack", &"pistol_pack":
 			_add_box(root, Vector3(0.095, 0.125, 0.07), Vector3.ZERO, Color("374043"), 0.4, 0.5)
-			_add_box(root, Vector3(0.098, 0.026, 0.073), Vector3.ZERO, BRASS_MET, 0.32, 0.78)
+			_add_box(root, Vector3(0.098, 0.026, 0.073), Vector3.ZERO, BRASS_MET if item.id == &"carbine_pack" else UDON_BOX, 0.32, 0.78)
 		&"spark_chew":
 			_add_box(root, Vector3(0.115, 0.074, 0.024), Vector3.ZERO, CHEW_PACK, 0.38, 0.25)
 			_add_box(root, Vector3(0.118, 0.020, 0.027), Vector3(0.0, -0.016, 0.0), BRASS_MET, 0.32, 0.78)
