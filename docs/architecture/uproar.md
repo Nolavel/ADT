@@ -18,7 +18,7 @@ screen. One sees it: a curtain of light comes down over every counter.
 - **The cook runs too.** From behind a counter in a wall or on a deck there is no way out: there the cook goes down behind it
   (`CrowdVenue.hides()`). The curtain goes up again when the cook is back and the place is clear.
   Where he has struck there is nothing to eat until then; in a street that only knows him (`Hush`) there is no curtain, and nobody starves.
-- **The bowl** of a stall that had a cook holds 3 to 7 coupons and says so. Emptied it stays empty for 6 hours of the city. Not saved.
+- **The bowl** of a stall that had a cook holds 3 to 7 coupons and says so. Emptied it stays empty for 6 hours of the city, and the stall remembers it (`yesterday.md`). Saved.
 - **Cases.** Up to four who run leave theirs (`LostCase`): it hangs there, turns its lamp about and calls. Below there are coupons in it and
   sometimes food, in the Manifold food. It locks itself when the curtains are down.
 - **Cars.** The two nearest within 60 m stand with lamps on, front doors up and 900 m paid (`HoverCar.leave_open()`). Then the meter reads his eye.

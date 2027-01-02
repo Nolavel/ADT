@@ -68,6 +68,15 @@ const OUT_OF_SIGHT: float = 150.0
 ## not sooner than this after they lost sight of each other, seconds.
 const ACQUAINTANCE: float = 0.05
 const SOME_TIME: float = 180.0
+## The day after, where they have met him, one of them comes by: that likely in every quarter of a second, and not more than
+## one in so many seconds. So near to it, metres. Nearer than that they have met.
+const COMES_BY_AGAIN: float = 0.025
+const HAS_MET: float = 32.0
+const ONE_IN: float = 45.0
+const THE_DAY_AFTER: float = 4.0
+const WHERE_IT_WAS: float = 90.0
+const BESIDE_THE_WAY: float = 14.0
+const MOST_KNOWN: int = 24
 
 var player: CharacterBody3D
 var traffic: AirTraffic
@@ -117,6 +126,7 @@ var _talk_room: Carriage = null
 var _next_id: int = 1
 ## People some record names, gone from sight, the longest first.
 var _known: Array[Citizen] = []
+var _next_known: float = 0.0
 
 
 func _ready() -> void:
@@ -155,6 +165,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_open_yards(context.get_system(LowerDoggerland) as LowerDoggerland)
 	inspection = Inspection.new(self)
 	_venues.append(inspection)
+	_venues.append(Watch.new(self, context))
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
 
 
@@ -553,7 +564,8 @@ func take_in(citizen: Citizen) -> void:
 ## Somebody new, or an old acquaintance.
 func make_citizen(mix: CrowdMix) -> Citizen:
 	var citizen: Citizen = null
-	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and random.randf() < ACQUAINTANCE:
+	## Where that was they come along the way, see find_who_comes_by_again().
+	if not _known.is_empty() and _now - _known[0].last_seen > SOME_TIME and is_far(_known[0].last_at, WHERE_IT_WAS) and random.randf() < ACQUAINTANCE:
 		citizen = _known.pop_front()
 		if not _is_named(citizen.actor_id) or not mix.who.has(citizen.archetype):
 			citizen = null
@@ -563,7 +575,26 @@ func make_citizen(mix: CrowdMix) -> Citizen:
 	return citizen
 
 
+## Somebody who has seen him at it goes the same way again the next day, or null. It is the way past where that was.
+func find_who_comes_by_again(along: Promenade) -> Citizen:
+	if _now < _next_known or _known.is_empty() or along.get_distance(player.global_position) > BESIDE_THE_WAY:
+		return null
+	for citizen in _known:
+		if _clock.total_game_hours - citizen.last_hour < THE_DAY_AFTER or is_far(citizen.last_at, WHERE_IT_WAS) \
+				or along.get_distance(citizen.last_at) > BESIDE_THE_WAY or not _is_named(citizen.actor_id):
+			continue
+		if random.randf() > COMES_BY_AGAIN:
+			return null
+		_next_known = _now + ONE_IN
+		_known.erase(citizen)
+		_people.append(citizen)
+		citizen.goes_by = true
+		return citizen
+	return null
+
+
 func dismiss(citizen: Citizen) -> void:
+	var was_at := citizen.get_position(_now)
 	if citizen.body != null:
 		_take_back(citizen)
 	citizen.vanish()
@@ -572,7 +603,13 @@ func dismiss(citizen: Citizen) -> void:
 	_people.erase(citizen)
 	if citizen.actor_id != &"" and citizen.health > 0.0 and _is_named(citizen.actor_id):
 		citizen.last_seen = _now
+		## Whoever only passed at the far end has not met him, and may still come by.
+		if citizen.last_hour <= 0.0 or not is_far(was_at, HAS_MET):
+			citizen.last_at = was_at
+			citizen.last_hour = _clock.total_game_hours
 		_known.append(citizen)
+		if _known.size() > MOST_KNOWN:
+			_known.pop_front()
 
 
 ## What draws people who are in there. A carriage has its own, they move with it.
@@ -798,15 +835,45 @@ func get_save_key() -> StringName:
 	return &"crowd"
 
 
-## Only the counter: an id is never given to a second person, not even after loading.
+## The counter, for an id is never given to a second person, not even after loading. And whoever remembers him: those gone
+## from sight, and those who are about.
 func get_save_data() -> Dictionary:
-	return {"next_id": _next_id}
+	var known: Array[Dictionary] = []
+	for citizen in _known:
+		if _is_named(citizen.actor_id):
+			known.append(_write_down(citizen, citizen.last_at, citizen.last_hour))
+	for citizen in _people:
+		var id := citizen.body.get_actor_id() if citizen.body != null else citizen.actor_id
+		var health := citizen.body.get_health() if citizen.body != null else citizen.health
+		if id != &"" and health > 0.0 and citizen.frame == null and _is_named(id):
+			known.append(_write_down(citizen, citizen.get_position(_now), _clock.total_game_hours, id))
+	return {"next_id": _next_id, "known": known.slice(maxi(known.size() - MOST_KNOWN, 0))}
+
+
+func _write_down(citizen: Citizen, at: Vector3, hour: float, id: StringName = citizen.actor_id) -> Dictionary:
+	return {"id": String(id), "role": citizen.archetype.resource_path, "who": citizen.who, "nature": int(citizen.nature),
+			"at": [at.x, at.y, at.z], "hour": hour}
 
 
 func load_save_data(data: Dictionary) -> void:
 	_next_id = maxi(_next_id, int(data.get("next_id", 1)))
 	## Whoever was at something that has not happened now.
 	uproar.forget()
+	_known.clear()
+	for entry: Dictionary in data.get("known", []) as Array:
+		## They are about already.
+		if _people.any(func(other: Citizen) -> bool: return other.actor_id == StringName(str(entry["id"]))):
+			continue
+		var role := load(str(entry["role"])) as NPCArchetypeData if ResourceLoader.exists(str(entry["role"])) else null
+		if role == null:
+			continue
+		var citizen := Citizen.new(role, int(entry["who"]), int(entry["nature"]) as ActorBase.Nature)
+		citizen.actor_id = StringName(str(entry["id"]))
+		var at: Array = entry["at"]
+		citizen.last_at = Vector3(at[0], at[1], at[2])
+		citizen.last_hour = float(entry["hour"])
+		citizen.last_seen = -INF
+		_known.append(citizen)
 	for citizen: Citizen in _embodied.duplicate():
 		if citizen.venue != null and (citizen.body.is_knocked_down() or (citizen.body.get_node(^"IdleNPCController") as IdleNPCController).is_reacting()):
 			dismiss(citizen)

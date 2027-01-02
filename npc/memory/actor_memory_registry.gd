@@ -157,6 +157,13 @@ func remembers(holder_id: StringName, subject_id: StringName) -> bool:
 	return _find(holder_id, subject_id) != null
 
 
+## Hours since the holder last had a reason to remember, INF without a memory. What happened just now is run from; what
+## happened yesterday one only wants nothing to do with.
+func get_age(holder_id: StringName, subject_id: StringName) -> float:
+	var memory := _find(holder_id, subject_id)
+	return _now() - memory.timestamp if memory != null else INF
+
+
 ## Does holder remember subject AND know them as they look now. The question
 ## behaviour asks; remembers() answers only whether a live memory exists. See
 ## ActorMemory.recognises() for what breaks it.

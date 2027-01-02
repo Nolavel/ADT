@@ -31,6 +31,8 @@ const DOWN: Array[float] = [30.0, 38.0, 46.0, 56.0, 70.0, 22.0]
 const OUT: Array[float] = [0.0, 14.0, 24.0, 36.0, 52.0]
 ## What has been emptied or forced is so for so many hours of the city.
 const STAYS_SO: float = 72.0
+## A lock that was put there after the last one was broken takes so much longer.
+const NEW_LOCK: float = 1.8
 ## At his heels, metres, and how long they take to come in after him.
 const AT_HIS_HEELS: float = 9.0
 const COME_IN_AFTER: Vector2 = Vector2(1.5, 4.0)
@@ -47,6 +49,7 @@ var _player: CharacterBody3D = null
 var _crowd: CrowdSystem = null
 var _clock: GameClockSystem = null
 var _tips: Tips = null
+var _yesterday: Yesterday = null
 var _doors: Array[RoomDoor] = []
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _spots: Array[HoldSpot] = []
@@ -81,6 +84,7 @@ func on_world_ready(context: WorldContext) -> void:
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_tips = context.get_system(Tips) as Tips
+	_yesterday = context.get_system(Yesterday) as Yesterday
 	var taken := get_tree().get_nodes_in_group(NOT_OURS).map(func(other: Node3D) -> Vector3: return other.global_position)
 	for plates in WayMap.get_all_plates():
 		for place in plates.doors:
@@ -182,12 +186,13 @@ func _look_for_doors() -> void:
 		if i < near.size():
 			_spots[i].global_position = near[i].place * Vector3(0.0, 1.0, 0.45)
 			var is_shut := _is_shut(near[i])
-			_spots[i].hold_time = FORCED_IN[near[i].stratum] if is_shut else OPENS_IN
-			_spots[i].prompt_label = ("FORCE: " if is_shut else "") + near[i].get_title()
+			var is_mended := is_shut and _yesterday.is_mended(near[i])
+			_spots[i].hold_time = (FORCED_IN[near[i].stratum] * (NEW_LOCK if is_mended else 1.0)) if is_shut else OPENS_IN
+			_spots[i].prompt_label = ("NEW LOCK: " if is_mended else "FORCE: " if is_shut else "") + near[i].get_title()
 
 
 func _is_shut(door: RoomDoor) -> bool:
-	return door.is_locked(_clock.get_hour_of_day()) and not _is_still(_forced, door.key)
+	return door.is_locked(_clock.get_hour_of_day()) and (not _is_still(_forced, door.key) or _yesterday.is_mended(door))
 
 
 func _on_hand_on_it(door: RoomDoor) -> void:
@@ -199,15 +204,18 @@ func _on_door(door: RoomDoor) -> void:
 	if door == null or _is_busy or current != null:
 		return
 	var was_shut := _is_shut(door)
+	var is_wary := _yesterday.is_mended(door)
 	if was_shut:
-		_forced[door.key] = _clock.total_game_hours + STAYS_SO
+		_yesterday.note(Trace.Kind.DOOR, door.place.origin, door.key)
+		_forced[door.key] = _clock.total_game_hours + Yesterday.MENDED_AFTER
 		SoundSystems.play_at(&"npc_hit", door.place.origin + Vector3.UP)
-	_go_in(door, was_shut or door.is_locked(_clock.get_hour_of_day()))
+	_go_in(door, was_shut or door.is_locked(_clock.get_hour_of_day()), is_wary)
 
 
 # -- In and out --------------------------------------------------------------------
 
-func _go_in(door: RoomDoor, is_trespass: bool) -> void:
+## `is_wary`: somebody has broken in here before, and they have been waiting for it.
+func _go_in(door: RoomDoor, is_trespass: bool, is_wary: bool = false) -> void:
 	var hangs := _find_room_under(door)
 	if hangs == Vector3.ZERO:
 		push_warning("[Rooms] no room for a room at %s" % door.place.origin)
@@ -218,6 +226,7 @@ func _go_in(door: RoomDoor, is_trespass: bool) -> void:
 	_look.cut(_player, func() -> void:
 		_put_up(door, hangs)
 		current.is_trespass = is_trespass
+		current.crowd_of_it.is_wary = is_wary
 		current.crowd_of_it.fill(door.stratum, _clock.get_hour_of_day())
 		_stand_him(current.get_entrance(), door.place.basis.get_euler().y + PI)
 		_look.go_inside(current)
