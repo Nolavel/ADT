@@ -29,7 +29,7 @@ uniform float alert_emission_boost : hint_range(1.0, 6.0) = 3.2;
 
 // Per-NPC / per-actor instance uniforms (ZERO material duplication!)
 instance uniform float votive_seed = 0.0;
-// 0.0 = autonomous crowd rhythm; 1.0 = manual_deploy controls visibility; -1.0 = dark/off
+// 0.0 = autonomous crowd rhythm; 1.0 = manual_deploy controls visibility; 2.0 = the same, and it shows whom the city looks for; -1.0 = dark/off
 instance uniform float votive_mode = 0.0;
 instance uniform float manual_deploy = 0.0;
 // 0.0 = calm content; 1.0 = BRPD witness transmission (Slot 15 crimson)
@@ -64,7 +64,7 @@ vec4 sample_channel(float idx, vec2 uv_in, float t, float seed) {
 	vec2 u = uv_in;
 
 	// Whom the city looks for takes four of the fifteen channels while it does.
-	if (air_is_on > 0.5 && ci < 14.5 && mod(ci, 4.0) < 0.5) {
+	if (air_is_on > 0.5 && ci < 14.5 && (votive_mode > 1.5 || mod(ci, 4.0) < 0.5)) {
 		vec2 on_air = air_notice(u, dFdx(u), dFdy(u));
 		return vec4(1.0, 0.34, 0.20, clamp(on_air.r + on_air.g * 0.35, 0.0, 1.0));
 	}
@@ -171,7 +171,10 @@ void fragment() {
 	// Calm translucent composite: cool smoky-ice glass + warm ivory/amber/ice content
 	vec3 calm_col = mix(calm_glass_tint.rgb, content_calm.rgb, clamp(content_calm.a * 1.15, 0.0, 1.0));
 	calm_col += calm_glass_tint.rgb * (rim_glow * 0.55 + wipe_glint + deploy_flash);
-	calm_col *= scan * calm_ink_boost;
+	// Whoever holds somebody against the one the city looks for has red before his eyes, and one sees that from across the street.
+	float holds = step(1.5, votive_mode) * air_is_on;
+	calm_col = mix(calm_col, alert_tint.rgb * 0.55 + content_calm.rgb * content_calm.a * 0.9 + alert_tint.rgb * rim_glow, holds);
+	calm_col *= scan * calm_ink_boost * (1.0 + 0.6 * holds);
 	float calm_alpha = clamp(calm_glass_alpha + content_calm.a * 0.74 + rim_glow * 0.24 + wipe_glint * 0.35 + deploy_flash * 0.4, 0.0, 0.92);
 
 	// Crimson alert composite (saturated red punch across 40m street while eyes remain visible)

@@ -177,6 +177,15 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/sign/gust.ogg" id="gust"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sign/stall_rattles.ogg" id="stall_rattles"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sign/psst.wav" id="psst"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sign/votive_aims.wav" id="votive_aims"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sign/votive_lowers.wav" id="votive_lowers"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sign/votive_checks.wav" id="votive_checks"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sign/votive_sends.wav" id="votive_sends"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sign/hunter_runs.wav" id="hunter_runs"]
+[ext_resource type="AudioStream" path="res://assets/sounds/body/hunter_loses.wav" id="hunter_loses"]
+[ext_resource type="AudioStream" path="res://assets/sounds/body/gasp_0.wav" id="gasp_0"]
+[ext_resource type="AudioStream" path="res://assets/sounds/body/gasp_1.wav" id="gasp_1"]
+[ext_resource type="AudioStream" path="res://assets/sounds/body/gasp_2.wav" id="gasp_2"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sign/pouch_lands.wav" id="pouch_lands"]
 [ext_resource type="AudioStream" path="res://assets/voices/cook/cook_next_0.ogg" id="cook_next_0"]
 [ext_resource type="AudioStream" path="res://assets/voices/cook/cook_next_1.ogg" id="cook_next_1"]
@@ -1154,6 +1163,76 @@ near = 2.5
 reach = 22.0
 spread = 0.06
 
+[sub_resource type="Resource" id="Resource_votive_aims"]
+script = ExtResource("2_kucic")
+id = &"votive_aims"
+streams = Array[AudioStream]([ExtResource("votive_aims")])
+loudness = -9.0
+near = 3.0
+reach = 24.0
+spread = 0.05
+most = 2
+
+[sub_resource type="Resource" id="Resource_votive_lowers"]
+script = ExtResource("2_kucic")
+id = &"votive_lowers"
+streams = Array[AudioStream]([ExtResource("votive_lowers")])
+loudness = -10.0
+near = 3.0
+reach = 20.0
+spread = 0.05
+most = 2
+
+[sub_resource type="Resource" id="Resource_votive_checks"]
+script = ExtResource("2_kucic")
+id = &"votive_checks"
+streams = Array[AudioStream]([ExtResource("votive_checks")])
+loudness = -5.0
+near = 3.0
+reach = 26.0
+spread = 0.05
+most = 2
+
+[sub_resource type="Resource" id="Resource_votive_sends"]
+script = ExtResource("2_kucic")
+id = &"votive_sends"
+streams = Array[AudioStream]([ExtResource("votive_sends")])
+loudness = -9.0
+near = 3.0
+reach = 26.0
+spread = 0.05
+most = 3
+
+[sub_resource type="Resource" id="Resource_hunter_runs"]
+script = ExtResource("2_kucic")
+id = &"hunter_runs"
+streams = Array[AudioStream]([ExtResource("hunter_runs")])
+loudness = -3.0
+near = 5.0
+reach = 40.0
+spread = 0.05
+most = 2
+
+[sub_resource type="Resource" id="Resource_hunter_loses"]
+script = ExtResource("2_kucic")
+id = &"hunter_loses"
+streams = Array[AudioStream]([ExtResource("hunter_loses")])
+loudness = -8.0
+near = 3.0
+reach = 20.0
+spread = 0.05
+most = 2
+
+[sub_resource type="Resource" id="Resource_npc_gasps"]
+script = ExtResource("2_kucic")
+id = &"npc_gasps"
+streams = Array[AudioStream]([ExtResource("gasp_0"), ExtResource("gasp_1"), ExtResource("gasp_2")])
+loudness = -6.0
+near = 3.0
+reach = 22.0
+spread = 0.05
+most = 3
+
 [sub_resource type="Resource" id="Resource_psst"]
 script = ExtResource("2_kucic")
 id = &"psst"
@@ -1176,4 +1255,4 @@ gap = 1.5
 
 [resource]
 script = ExtResource("1_0j746")
-sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Horn"), SubResource("HornRelease"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he"), SubResource("Resource_glass"), SubResource("Resource_takes"), SubResource("Resource_throws"), SubResource("Resource_place_stream"), SubResource("Resource_place_river"), SubResource("Resource_place_fall"), SubResource("Resource_place_pool"), SubResource("Resource_place_boiler"), SubResource("Resource_place_fire"), SubResource("Resource_place_steam"), SubResource("Resource_place_drip"), SubResource("Resource_place_nets"), SubResource("Resource_place_gates"), SubResource("Resource_place_slit"), SubResource("Resource_place_glasshouse"), SubResource("Resource_place_canvas"), SubResource("Resource_place_neon"), SubResource("Resource_place_rest"), SubResource("Resource_place_teahouse"), SubResource("Resource_step_water"), SubResource("Resource_sign_on_air"), SubResource("Resource_sign_off_air"), SubResource("Resource_sign_knows"), SubResource("Resource_sign_shutter"), SubResource("Resource_watcher_turns"), SubResource("Resource_watcher_has_him"), SubResource("Resource_watcher_breaks"), SubResource("Resource_lender_jingle"), SubResource("Resource_lender"), SubResource("Resource_lock_turns"), SubResource("Resource_night_lines"), SubResource("Resource_curtain_drops"), SubResource("Resource_case_calls"), SubResource("Resource_heart_beats"), SubResource("Resource_gust"), SubResource("Resource_stall_rattles"), SubResource("Resource_pouch_lands"), SubResource("Resource_psst"), SubResource("Resource_cook_next")])
+sounds = Array[ExtResource("2_kucic")]([SubResource("Resource_av6qw"), SubResource("Resource_yic6y"), SubResource("Resource_xers3"), SubResource("Resource_jpyff"), SubResource("Horn"), SubResource("HornRelease"), SubResource("Resource_xrv6t"), SubResource("Resource_erjj7"), SubResource("Resource_qr7b2"), SubResource("Resource_jrjxb"), SubResource("Resource_3753i"), SubResource("Resource_wklwg"), SubResource("Resource_mml52"), SubResource("Resource_yjurq"), SubResource("Resource_lnbrb"), SubResource("Resource_cr7uw"), SubResource("Resource_dkjct"), SubResource("Resource_aua0y"), SubResource("Resource_gvato"), SubResource("Resource_ua0ht"), SubResource("Resource_ln12n"), SubResource("Resource_v3hef"), SubResource("Resource_xwmkx"), SubResource("Resource_twlsk"), SubResource("Resource_wdphb"), SubResource("Resource_wo2kc"), SubResource("Resource_odnqb"), SubResource("Resource_r2myf"), SubResource("Resource_dfhkl"), SubResource("Resource_5hjj0"), SubResource("Resource_d4rmy"), SubResource("Resource_gmh6d"), SubResource("Resource_vc18h"), SubResource("Resource_2seoa"), SubResource("Resource_ml4mh"), SubResource("Resource_8u0g2"), SubResource("Resource_3q0a5"), SubResource("Resource_ku4oo"), SubResource("Resource_d6q53"), SubResource("Resource_hh2cn"), SubResource("Resource_mv3v0"), SubResource("Resource_17iuy"), SubResource("Resource_y0aqp"), SubResource("Resource_1j4vl"), SubResource("Resource_c0up1"), SubResource("Resource_0rcnr"), SubResource("Resource_114g5"), SubResource("Resource_udp8u"), SubResource("Resource_216bi"), SubResource("Resource_xdpfg"), SubResource("Resource_8gx2c"), SubResource("Resource_gtixg"), SubResource("Resource_jjrfc"), SubResource("Resource_kcmy8"), SubResource("Resource_s5q7r"), SubResource("Resource_blw0s"), SubResource("Resource_c8g13"), SubResource("Resource_wyldh"), SubResource("Resource_d6l17"), SubResource("Resource_2uks5"), SubResource("Resource_2yd4w"), SubResource("Resource_v28go"), SubResource("Resource_hedux"), SubResource("Resource_aprqo"), SubResource("Resource_wx31h"), SubResource("Resource_ah0ro"), SubResource("Resource_nht3p"), SubResource("Resource_ywx7u"), SubResource("Resource_xu7he"), SubResource("Resource_glass"), SubResource("Resource_takes"), SubResource("Resource_throws"), SubResource("Resource_place_stream"), SubResource("Resource_place_river"), SubResource("Resource_place_fall"), SubResource("Resource_place_pool"), SubResource("Resource_place_boiler"), SubResource("Resource_place_fire"), SubResource("Resource_place_steam"), SubResource("Resource_place_drip"), SubResource("Resource_place_nets"), SubResource("Resource_place_gates"), SubResource("Resource_place_slit"), SubResource("Resource_place_glasshouse"), SubResource("Resource_place_canvas"), SubResource("Resource_place_neon"), SubResource("Resource_place_rest"), SubResource("Resource_place_teahouse"), SubResource("Resource_step_water"), SubResource("Resource_sign_on_air"), SubResource("Resource_sign_off_air"), SubResource("Resource_sign_knows"), SubResource("Resource_sign_shutter"), SubResource("Resource_watcher_turns"), SubResource("Resource_watcher_has_him"), SubResource("Resource_watcher_breaks"), SubResource("Resource_lender_jingle"), SubResource("Resource_lender"), SubResource("Resource_lock_turns"), SubResource("Resource_night_lines"), SubResource("Resource_curtain_drops"), SubResource("Resource_case_calls"), SubResource("Resource_heart_beats"), SubResource("Resource_gust"), SubResource("Resource_stall_rattles"), SubResource("Resource_pouch_lands"), SubResource("Resource_psst"), SubResource("Resource_cook_next"), SubResource("Resource_votive_aims"), SubResource("Resource_votive_lowers"), SubResource("Resource_votive_checks"), SubResource("Resource_votive_sends"), SubResource("Resource_hunter_runs"), SubResource("Resource_hunter_loses"), SubResource("Resource_npc_gasps")])

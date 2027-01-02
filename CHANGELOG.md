@@ -24,6 +24,20 @@ Fixed a real vertical overflow bug on the `CONTROLS` tab and brought Settings in
 - *В [`volume_rows.gd`](ui/settings/volume_rows.gd) и [`setting.gd`](ui/settings/setting.gd) снят `flat = true` (подавлявший `StyleBoxFlat` в Godot 4) и добавлены AAA-плашки активного/наведённого состояния (латунная заливка, корешок, подчёркивание и `menu_tick`) для всех вкладок, пресетов, переключателей и ребиндов.*
 - *Раздвинуты кнопки `BACK`/`RESET` в Настройках и `LAST SAVE`/`LEAVE CITY` на Экране смерти под выразительную дорожку трассера (`64×64` медальон с подписью `TOSS OR CLICK`), а в [`drag_handle_controller.gd`](ui/widgets/toss/drag_handle_controller.gd) добавлен точный расчёт кромки кнопок и тёмная подложка под пунктирными направляющими для читаемости поверх светлого асфальта.*
 
+## 2027-01-02 — The street remembers yesterday
+What he did in a place was over after a minute. `Yesterday` keeps it for days, through sleeping and loading: a robbed cook serves through a slit for twice the price or not at all, a forced door has a new lock and two behind it who waited for him,
+two stand watch where somebody was struck down, fewer come by, small lights burn where somebody died. Whoever he has struck or who has told of him goes the same way the next day, knows him and turns round.
+Found on the way: a witness remembered nothing, for it was written down before there was somebody to remember. Contract: `docs/architecture/yesterday.md`.
+*Улица помнит вчера: повар, которого обчистили, кормит через щель вдвое дороже или не открывается вовсе, на выбитой двери новый замок и за ней двое, на месте драки стоит охрана, там, где убили, горят огоньки.
+Вчерашний свидетель идёт той же дорогой, узнаёт тебя и сворачивает. Переживает сон и загрузку, затухает за несколько суток.*
+
+## 2027-01-02 — One sees that one has been seen
+A witness took the picture 0.3 s after the blow, and somebody who knew him from the air came running after 0.9. Now each step shows and sounds: a start, a look up, a step back, a hand to the temple, the click. Whoever holds him against
+a notice has it red before the eyes, turns, and comes at a walk until he runs. Whoever only hears a blow turns round, and who still stands over the one on the ground then is the one who did it.
+`Witnessing`, `PriceOnHim`, seven new sounds. Contract: `docs/NPC_REACTIONS.md` §5, `docs/architecture/npc_and_incidents.md`.
+*Видно и слышно, что тебя заметили: свидетель вздрагивает, поднимает глаза, пятится, тянет руку к виску, и только потом щёлкает. Охотник сверяет с экраном, поворачивается и идёт шагом, пока ты не побежишь.
+Кто услышал удар, оборачивается: стоишь над телом – это ты, ушёл сразу – никто не видел.*
+
 ## 2027-01-02 — Main Menu & Toss AAA polish: impulsive medallion handle, shooting path tracers, and save screenshot dossier (Antigravity)
 
 Upgraded the shared menu interaction language and Main Menu save readability across Main Menu, Pause, Settings, and Death Screen:

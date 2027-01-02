@@ -31,6 +31,11 @@ const BLOWS: Array[Array] = [[&"all/punch_cross", 0.8], [&"all/punch_jab", 0.85]
 ## Down on the ground with nobody near them. Some only get as far as their heels.
 const LIES_LOW: Array[StringName] = [&"all/sleep", &"all/crouch_idle", &"all/sit_ground_cry"]
 const REELS: StringName = &"all/hit_chest"
+## A fright goes through the whole body. And the hand goes up to the Votive at the temple, and is there after so long.
+const STARTS: StringName = &"all/dodge_back"
+const STARTS_FOR: float = 0.42
+const TO_THE_TEMPLE: StringName = &"all/confused"
+const AT_THE_TEMPLE: float = 0.5
 const SITS_DOWN: StringName = &"own/sit_down"
 const STANDS_UP: StringName = &"own/stand_up"
 const TURNS_LEFT: StringName = &"own/turn_left_90"
@@ -255,6 +260,16 @@ func play_blow() -> void:
 func play_flinch() -> void:
 	_start_over_with(REELS, 0.9)
 	_busy = 0.28
+
+
+func play_start() -> void:
+	_start_over_with(STARTS, 1.0)
+	_busy = STARTS_FOR
+
+
+func play_hand_to_temple(seconds: float) -> void:
+	_start_over_with(TO_THE_TEMPLE, AT_THE_TEMPLE / maxf(seconds, 0.1))
+	_busy = seconds
 
 
 func _start_over_with(clip: StringName, pace: float) -> void:

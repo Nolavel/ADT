@@ -31,6 +31,9 @@ const EATING: Vector2 = Vector2(18.0, 50.0)
 const FULL: float = 0.8
 const FULL_IN_AN_ARCADE: float = 0.55
 const FULL_WITHOUT_FOOD: float = 0.3
+## Where one is served through a slit there are fewer.
+const FULL_AT_A_SLIT: float = 0.4
+const LEAVES_UNSEEN: float = 30.0
 ## One in so many who come past is hungry, while there is room.
 const IS_HUNGRY: float = 0.3
 const SQUATS: float = 0.25
@@ -56,6 +59,9 @@ var _cook: Citizen = null
 var _has_left: bool = false
 ## What has happened near by, once it is known here.
 var _outbreak: Uproar.Outbreak = null
+## What there is left of what he has done here before, and whether he has laid hands on the cook this time.
+var _counter: Yesterday.Counter = Yesterday.Counter.OPEN
+var _is_struck: bool = false
 var _turns: Dictionary[int, Citizen] = {}
 var _places: Dictionary[int, Citizen] = {}
 var _is_open: bool = false
@@ -73,7 +79,11 @@ func _init(of_crowd: CrowdSystem, at: Stall, promenade: Promenade) -> void:
 
 
 func look_after(now: float) -> void:
-	if not _promenade.has_in_view(stall.global_position):
+	var counter := Yesterday.of(crowd.get_tree()).get_counter(stall.global_position) if stall.feeds() else Yesterday.Counter.OPEN
+	## Nobody sees it change: when he comes by again it is so.
+	var is_another := _is_open and counter != _counter and (Night.is_going_on() or not crowd.is_seen(stall.global_position)) \
+			and crowd.is_far(stall.global_position, 0.0 if Night.is_going_on() else LEAVES_UNSEEN)
+	if not _promenade.has_in_view(stall.global_position) or is_another:
 		dismiss_all()
 		_cook = null
 		_has_left = false
@@ -86,6 +96,12 @@ func look_after(now: float) -> void:
 		return
 	if not _is_open:
 		_is_open = true
+		_is_struck = false
+		_counter = counter
+		if stall.feeds():
+			stall.hold_open(_counter)
+		if _counter == Yesterday.Counter.SHUT:
+			return
 		_cook = crowd.make_somebody(COOK)
 		welcome(_cook)
 		_cook.place_at(_at(stall.get_cook_at()), _get_yaw(), now)
@@ -100,7 +116,11 @@ func look_after(now: float) -> void:
 			welcome(thief)
 			if not _lurk(thief, true):
 				crowd.dismiss(thief)
+	if _counter == Yesterday.Counter.SHUT:
+		stall.is_minded = false
+		return
 	_mind_the_uproar(now)
+	_mind_the_cook()
 	## Whoever hides behind the counter minds nothing.
 	var is_at_it := _is_at_the_pots(now)
 	if _outbreak != null and is_at_it and _is_clear():
@@ -108,6 +128,14 @@ func look_after(now: float) -> void:
 		stall.open_again()
 	stall.is_minded = is_at_it and _outbreak == null
 	_rob(now)
+
+
+## It is he who has struck the cook, and not somebody else.
+func _mind_the_cook() -> void:
+	if _is_struck or _cook == null or _cook.body == null or not _cook.body.is_knocked_down() or _cook.body.get_attacker() != null:
+		return
+	_is_struck = true
+	Yesterday.of(crowd.get_tree()).note(Trace.Kind.COOK, stall.global_position)
 
 
 ## Everybody runs. Those the player has no body for go without one.
@@ -206,7 +234,7 @@ func _get_guests() -> int:
 
 func _get_wanted() -> int:
 	var full := FULL if not stall.is_in_a_wall() else FULL_IN_AN_ARCADE if stall.feeds() else FULL_WITHOUT_FOOD
-	return roundi((PLACES.size() + TURNS.size()) * full * crowd.get_share(crowd.RHYTHM.meals))
+	return roundi((PLACES.size() + TURNS.size()) * full * crowd.get_share(crowd.RHYTHM.meals) * (1.0 if _counter == Yesterday.Counter.OPEN else FULL_AT_A_SLIT))
 
 
 ## Somebody who came past smells it.
