@@ -13,10 +13,10 @@ touched, and — where relevant — which parallel track it came from.
 ---
 
 ## 2027-01-02 — Seven lives, and a day that has to be earned
-Nobody's drawers near the start gave more than a good day costs, and thirteen robberies by day were told of by nobody. `RoomLoot` goes by the kind of room: what is nobody's feeds badly, what is somebody's is worth
+Nobody's drawers near the start gave more than a good day costs, and nine robberies by day were told of by nobody. `RoomLoot` goes by the kind of room: what is nobody's feeds badly, what is somebody's is worth
 it, higher up there are sealed cases. Whoever is struck gets up and tells, a face if he saw it. Two tools: `ledger_cli.gd` counts a day out of the game's own numbers and is a step of the CI,
 `lives_cli.gd` lives it in seven ways on the keys. Contract: `docs/architecture/economy.md`, what they came to: `docs/postmortems/seven_lives.md`.
-*Ничьи ящики у старта кормили лучше, чем стоит день, а о тринадцати ограблениях средь бела дня никто не донёс. Добыча теперь по виду комнаты, избитый встаёт и рассказывает сам. Ведомость считает
+*Ничьи ящики у старта кормили лучше, чем стоит день, а о девяти ограблениях средь бела дня никто не донёс. Добыча теперь по виду комнаты, избитый встаёт и рассказывает сам. Ведомость считает
 день по числам игры и стоит в CI, семь ботов проживают его кнопками.*
 
 ## 2027-01-02 — Moving bare-handed punches & stale combat doc cleanup (Antigravity)
