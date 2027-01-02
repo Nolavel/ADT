@@ -6,6 +6,9 @@
 # clouds (docs/architecture/money.md). While nobody minds it one helps oneself, and
 # whoever sees that has seen a theft.
 #
+# When everybody has run (Uproar) the bowl stands there as it was, and a curtain of light comes down over
+# the counter. Behind it there is nothing to be had until the cook is back.
+#
 # The origin is on the floor under the middle of it, +Z out to where people stand. Who
 # is behind it and before it is up to StallCrowd.
 # =============================================================================
@@ -24,8 +27,18 @@ const COOK_AT_IN_A_WALL: Vector3 = Vector3(0.0, 0.0, -0.36)
 const EYE_AT: Vector3 = Vector3(-1.05, 0.0, FRONT + 0.4)
 const BOWL_AT: Vector3 = Vector3(1.15, 0.0, FRONT + 0.4)
 const DETAIL_RANGE: float = 280.0
+## The opening over the counter, and where its upper edge is.
+const CURTAIN: Vector2 = Vector2(3.1, 1.06)
+const CURTAIN_AT: Vector3 = Vector3(0.0, 2.08, FRONT + 0.02)
+const CURTAIN_IN_A_WALL: Vector2 = Vector2(2.9, 1.0)
+const CURTAIN_IN_A_WALL_AT: Vector3 = Vector3(0.0, 2.02, FRONT - 0.06)
+## Coupons in a bowl nobody minds, and hours of the city until there are any again.
+const IN_THE_BOWL: Vector2i = Vector2i(3, 7)
+const FILLS_IN: float = 6.0
 ## Farther than this from the player it does not ask who is there.
 const AWAKE: float = 30.0
+
+const COUPON: ItemResource = preload("res://data/items/coupon.tres")
 
 const DISHES: Array[String] = ["NOODLES", "BROTH", "DUMPLINGS", "EEL RICE", "HOT BUNS"]
 const AWNINGS: Array[Color] = [Color("a44531"), Color("386064"), Color("8a7a52")]
@@ -53,6 +66,11 @@ var _reader: IrisAccess
 ## Only where anybody takes coupons.
 var _bowl: IrisAccess = null
 var _spots: Array[HoldSpot] = []
+## There from the first time it is needed.
+var _curtain: CounterCurtain = null
+## What is in it while anybody can reach into it, and from which hour of the city on there is something again.
+var _in_the_bowl: int = 0
+var _fills_at: float = -INF
 
 ## By awning, and the FITTINGS alone for a counter in a wall.
 const FITTINGS: int = -1
@@ -99,7 +117,7 @@ func _ready() -> void:
 		_bowl.add_child(_bowl.label)
 		add_child(_bowl)
 		_add_spot(BOWL_AT, func(player: Node3D) -> bool:
-				return _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.COUPON) > 0), _on_bowl)
+				return _in_the_bowl > 0 or _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.COUPON) > 0), _on_bowl)
 
 
 ## Whether one can eat there.
@@ -109,6 +127,62 @@ func feeds() -> bool:
 
 func get_cook_at() -> Vector3:
 	return COOK_AT_IN_A_WALL if is_in_a_wall() else COOK_AT
+
+
+# -- When everybody has run -------------------------------------------------
+
+## The curtain begins to fall, and until it is down there is the bowl.
+func be_left(begins: float, takes: float) -> void:
+	if _curtain == null:
+		_curtain = CounterCurtain.new(CURTAIN_IN_A_WALL if is_in_a_wall() else CURTAIN)
+		_curtain.position = CURTAIN_IN_A_WALL_AT if is_in_a_wall() else CURTAIN_AT
+		add_child(_curtain)
+	_curtain.fall(begins, takes, _takes_coupons())
+	var hour := _get_hour()
+	if _bowl == null or not is_minded or hour < _fills_at:
+		return
+	_in_the_bowl = randi_range(IN_THE_BOWL.x, IN_THE_BOWL.y)
+	_bowl.say("%d COUPONS" % _in_the_bowl, IrisAccess.BRASS, begins + takes)
+	_spots[-1].prompt_label = "THE BOWL"
+
+
+## The cook is back at it.
+func open_again() -> void:
+	_take_the_bowl_in()
+	if _curtain != null:
+		_curtain.rise()
+
+
+func close_unseen() -> void:
+	_take_the_bowl_in()
+	if _curtain != null:
+		_curtain.be_up()
+
+
+func is_shut() -> bool:
+	return _curtain != null and _curtain.is_down()
+
+
+func _take_the_bowl_in() -> void:
+	if _in_the_bowl > 0:
+		_in_the_bowl = 0
+		_bowl.rest()
+	if _bowl != null:
+		_spots[-1].prompt_label = _spots[0].prompt_label
+
+
+func _rob_the_bowl(player: CharacterBody3D) -> void:
+	var got := 0
+	for i in _in_the_bowl:
+		got += int(_get_inventory(player).try_add(COUPON))
+	_take_the_bowl_in()
+	_fills_at = _get_hour() + FILLS_IN
+	player.play_pickup_gesture(global_transform * Vector3(1.15, COUNTER, FRONT))
+	player.finish_search(global_position, got)
+
+
+func _get_hour() -> float:
+	return (get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours
 
 
 ## Whether it is part of a house.
@@ -152,7 +226,7 @@ func _add_spot(at: Vector3, is_wanted: Callable, on_used: Callable) -> void:
 	spot.hold_time = 0.7
 	spot.prompt_label = trade if not trade.is_empty() else DISHES[kind % DISHES.size()]
 	spot.align_stand_offset = Vector3(0.0, 0.0, 0.68)
-	spot.is_wanted = func() -> bool: return is_wanted.call(get_tree().get_first_node_in_group(&"player"))
+	spot.is_wanted = func() -> bool: return not is_shut() and is_wanted.call(get_tree().get_first_node_in_group(&"player"))
 	spot.used.connect(on_used)
 	add_child(spot)
 	_spots.append(spot)
@@ -175,6 +249,9 @@ func _on_eye(player: CharacterBody3D) -> void:
 
 
 func _on_bowl(player: CharacterBody3D) -> void:
+	if _in_the_bowl > 0:
+		_rob_the_bowl(player)
+		return
 	if _is_sent_away(_bowl):
 		return
 	if not is_minded:

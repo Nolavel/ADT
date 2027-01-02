@@ -553,6 +553,33 @@ def make_lock_turns() -> np.ndarray:
     return fade(unit(out + hum) * 0.8, 0.004, 0.25)
 
 
+def make_curtain_drops() -> np.ndarray:
+    """Light that comes down a hand's breadth and catches: a relay, a buzz that gives way, a knock."""
+    t = np.arange(count(0.55)) / SR
+    rng = np.random.default_rng(81)
+    relay = np.exp(-t * 160.0) * rng.standard_normal(len(t)) * 0.8
+    note = 236.0 - 70.0 * np.minimum(t / 0.32, 1.0)
+    phase = 2 * np.pi * np.cumsum(note) / SR
+    buzz = np.tanh(2.6 * np.sin(phase)) * 0.30 + np.sin(phase * 3.02) * 0.10
+    buzz *= np.minimum(t / 0.02, 1.0) * np.clip((0.36 - t) / 0.05, 0.0, 1.0) * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 47.0 * t)))
+    on = np.maximum(t - 0.34, 0.0)
+    knock = (t >= 0.34) * np.exp(-on * 38.0) * (np.sin(2 * np.pi * 142.0 * on) + 0.5 * np.sin(2 * np.pi * 410.0 * on))
+    return fade(unit(relay + buzz + knock * 0.7) * 0.8, 0.002, 0.08)
+
+
+def make_case_calls() -> np.ndarray:
+    """A case that has lost its owner asks twice, going up, and gets no answer."""
+    t = np.arange(count(0.62)) / SR
+    out = np.zeros(len(t))
+    for at, low, high in [(0.0, 740.0, 990.0), (0.24, 880.0, 1320.0)]:
+        on = np.clip(t - at, 0.0, 0.17)
+        note = low + (high - low) * (on / 0.17) ** 1.5
+        phase = 2 * np.pi * np.cumsum(note) / SR
+        swell = np.maximum(np.sin(np.pi * on / 0.17), 0.0)
+        out += np.sin(phase) * swell ** 1.2 + 0.22 * np.sin(2 * phase) * swell ** 2
+    return fade(unit(out) * 0.7, 0.003, 0.1)
+
+
 def make_night_lines() -> np.ndarray:
     """What goes through a bad sleep: a picture that will not stand still, heard through the wall of one's head."""
     t = np.arange(count(2.7)) / SR
@@ -753,7 +780,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
+    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

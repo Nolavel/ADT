@@ -10,10 +10,13 @@
 #
 # Nobody owns one: it reads whoever takes the controls, and the meter runs. When the eye
 # is empty it slows to a stop, or comes down and does.
+#
+# Whoever runs for their life leaves it with the doors up and the meter paid (leave_open()).
 # =============================================================================
 extends HoverBase
 class_name HoverCar
 
+const GROUP: StringName = &"hover_cars"
 const RIDE_HEIGHT: float = 0.42
 ## Slower than this, and this near the ground, one can get out.
 const GET_OUT_SPEED: float = 1.5
@@ -36,11 +39,16 @@ const SEAT: float = 0.30
 
 @export var livery: Color = Color("b98a1e")
 @export var is_taxi: bool = false
+## It stands in a workshop: nobody had paid for that.
+var is_in_for_repair: bool = false
 
 var driver_seat: Seats
 var _drive: HoverDrive
 var _reader := IrisAccess.new()
 var _is_paid_for: bool = false
+## Metres on the eye of whoever has run from it, and for how long its doors stay up, seconds.
+const PAID_BY_ANOTHER: float = 900.0
+var _open_for: float = 0.0
 var _metres: float = 0.0
 
 ## The one the player has at the moment: getting in again costs nothing.
@@ -60,6 +68,7 @@ var _is_settled: bool = false
 
 func _ready() -> void:
 	super._ready()
+	add_to_group(GROUP)
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	process_physics_priority = Carriage.BEFORE_PASSENGERS
 	collision_layer = CollisionLayers.WALL
@@ -205,6 +214,14 @@ func _physics_process(delta: float) -> void:
 func _update_doors(delta: float) -> void:
 	if not is_instance_valid(_pedestrian):
 		_pedestrian = get_tree().get_first_node_in_group("player") as Node3D
+	if _open_for > 0.0:
+		_open_for -= delta
+		if _driver == null:
+			_beam.visible = _open_for > 0.0
+			for i in 4:
+				_lift[i] = move_toward(_lift[i], 1.0 if i < 2 else 0.0, delta * 2.2)
+				_doors[i].rotation.z = (-1.0 if i % 2 == 0 else 1.0) * 1.94 * smoothstep(0.0, 1.0, _lift[i])
+			return
 	var at := Vector2.ZERO
 	if _pedestrian != null and global_position.distance_squared_to(_pedestrian.global_position) < 10.0:
 		at = _get_doorway()
@@ -270,6 +287,17 @@ func _add_seat(title: String, at: Vector3, has_controls: bool) -> Seats:
 	return seat
 
 
+## Stands there, nobody in it, and could be on its way.
+func can_be_left() -> bool:
+	return not is_in_for_repair and _driver == null and _is_settled and not _drive.is_flying and _open_for <= 0.0
+
+
+## Somebody had paid for it, and has run. Its lamps are on, its front doors up.
+func leave_open(seconds: float) -> void:
+	_open_for = seconds
+	_reader.say("PAID", IrisAccess.GOOD, seconds)
+
+
 func _run_the_meter(delta: float) -> void:
 	_metres += absf(_drive.speed) * delta
 	if _metres < IrisRecords.FARES.car_metres:
@@ -281,7 +309,14 @@ func _run_the_meter(delta: float) -> void:
 
 func _on_driver_changed(_place: int, body: CharacterBody3D) -> void:
 	_driver = body if body != null and body.is_in_group(&"player") else null
-	if _driver != null and (_rented != self or not _is_paid_for):
+	if _driver != null and _open_for > 0.0:
+		_open_for = 0.0
+		_is_paid_for = true
+		_metres = -PAID_BY_ANOTHER
+		_rented = self
+		_reader.say("PAID", IrisAccess.GOOD)
+		_driver.take_without_paying(global_position)
+	elif _driver != null and (_rented != self or not _is_paid_for):
 		_reader.price = IrisRecords.FARES.car
 		_is_paid_for = _reader.read(_driver) == IrisRecords.Answer.PASS
 		_metres = 0.0

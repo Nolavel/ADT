@@ -94,7 +94,7 @@ func expect_turn_off(at: Vector3, take: Callable) -> void:
 func take_over(citizen: Citizen) -> void:
 	welcome(citizen)
 	citizen.along = way.find(citizen.get_position(crowd.get_now()))
-	citizen.way = crowd.hush.pick_way(way, citizen.along)
+	citizen.way = crowd.pick_way(way, citizen.along)
 	citizen.aside = crowd.random.randf_range(-STAGGER, STAGGER)
 	citizen.go(_place(citizen))
 
@@ -147,7 +147,7 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 func find_way_back(citizen: Citizen, now: float) -> void:
 	citizen.along = way.find(citizen.get_position(now))
-	citizen.way = crowd.hush.pick_way(way, citizen.along)
+	citizen.way = crowd.pick_way(way, citizen.along)
 	direct(citizen, now)
 
 

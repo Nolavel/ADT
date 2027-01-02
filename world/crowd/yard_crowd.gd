@@ -120,7 +120,7 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 func find_way_back(citizen: Citizen, _now: float) -> void:
 	var place := _get_place(citizen)
-	if place != null and place.is_job:
+	if place != null and place.is_job and not crowd.is_shunned(place.at.origin):
 		_go_to(citizen, place)
 	else:
 		_leave(citizen)
@@ -155,7 +155,7 @@ func _is_free(place: Place) -> bool:
 
 func _find_free(for_work: bool) -> Place:
 	var free := _places.filter(func(place: Place) -> bool: return place.is_job == for_work and not place.is_post and _is_free(place) \
-			and not crowd.hush.is_over(place.at.origin))
+			and not crowd.is_shunned(place.at.origin))
 	return null if free.is_empty() else free[crowd.random.randi() % free.size()]
 
 

@@ -71,17 +71,6 @@ func is_over(at: Vector3) -> bool:
 			and not crowd.is_far(at, KEEPS_CLEAR)
 
 
-## 1 or -1 for whoever steps onto a way: the one that leads away from him, or whichever.
-func pick_way(way: WayLine, along: float) -> int:
-	if is_over(way.get_point(along)):
-		var him := way.find(crowd.player.global_position)
-		var ahead := along - him
-		if way.is_ring:
-			ahead = fposmod(ahead + way.get_length() * 0.5, way.get_length()) - way.get_length() * 0.5
-		return 1 if ahead >= 0.0 else -1
-	return 1 if crowd.random.randf() < 0.5 else -1
-
-
 ## How much of the talk is left.
 func get_talk() -> float:
 	return 1.0 if _band == Pattern.Band.QUIET else 0.0

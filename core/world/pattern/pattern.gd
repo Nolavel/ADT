@@ -23,6 +23,8 @@ const BEGINS: Array[float] = [0.0, 0.35, 0.8]
 const MOST: float = 1.2
 ## He went first, for somebody who was not fighting.
 const WENT_FIRST: float = 0.05
+## Another struck, and he waited for it and helped himself (Uproar).
+const STOOD_BY: float = 0.06
 ## Left lying, alive.
 const LEFT_LYING: float = 0.01
 const KILLED: float = 0.22
@@ -87,6 +89,10 @@ func _on_hit(victim: Node3D) -> void:
 	if is_dead:
 		_grow(FINISHED_OFF if _hit.has(who) else KILLED)
 	_hit[who] = is_dead
+
+
+func stand_by() -> void:
+	_grow(STOOD_BY)
 
 
 func _grow(by: float) -> void:

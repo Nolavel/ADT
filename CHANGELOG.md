@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — The window of chaos
+`Uproar`: when somebody is struck the whole place runs, the cooks too, and stays empty for the best part of a minute. Until a curtain of light is
+down over the counters there is the bowl with its coupons, the food, the cases people have dropped (`LostCase`) and a car somebody else has paid
+for. The Manifold is quicker, the Glare shuts at once and keeps whoever struck inside until they come. It works with another's blow as well: who
+only took is a thief, who had stood by and waited is no better than the other. Contract: `docs/architecture/uproar.md`.
+*Окно хаоса: после удара бегут все, и пока ползёт занавес из света, можно взять талоны, еду, чужой кейс и оплаченную кем-то машину. Можно дождаться
+и чужого удара, но тогда ты такой же.*
+
 ## 2027-01-02 — Expanded playtest bot coverage across inventory, equipment, death/revive, Iris economy, Pause/Settings & soak (Antigravity)
 
 Refactored [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) into modular regression suites while keeping PR runs fast (~20 s): added city/world system liveness checks (`world_sys=ok`), `InventoryComponent` + `EquipmentComponent` weight/stow/draw and weapon-to-`COMBAT`/`PEACE`-auto-holster coupling (`inv_eq=ok`), `IrisRecords` credit/debt/save-restore checks (`iris=ok`), Pause menu `SceneTree.paused` and `GameSettings` video preset round-trip (`ui_cfg=ok`), lethal damage → `DeathScreen` `[Esc]`-refusal → `.bak`-recovered reload revive + inventory persistence (`death=ok`), and upgraded `--mode=full` 10-minute soak to periodically exercise camera framing, overlays, `_packed_cache` bounds, and checkpoint saves.

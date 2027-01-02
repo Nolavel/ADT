@@ -25,12 +25,18 @@ const SOFAS: Array[Vector3] = [Vector3(8.6, 0.0, -2.7), Vector3(11.2, 0.0, -2.7)
 ## After somebody has sat down, seconds: until it is read, and until they are asked to go.
 const READS_AFTER: float = 1.3
 const LETS_UP_AFTER: float = 2.4
+## Seconds nobody gets in or out once somebody has been struck there: so long it takes them to come.
+const SHUT_FOR: int = 14
+## Half its length, how deep it goes back, and how high it is.
+const INSIDE: Vector3 = Vector3(13.6, 6.0, 4.8)
 
 var look: Look
 var seats := Seats.new()
 
 var _reader := IrisAccess.new()
 var _dish: Node3D
+var _veils: Array[Veil] = []
+var _is_shut: bool = false
 
 static var _dish_built: MassBuilder = null
 
@@ -68,6 +74,7 @@ func _ready() -> void:
 		var veil := Veil.new()
 		veil.position = Vector3(x, 0.0, HorseshoeBuilder.HALL_FRONT)
 		add_child(veil)
+		_veils.append(veil)
 	AirScreens.offer(self, Vector3(0.0, 3.7, -4.1), 1.7)
 	for x: float in [-6.4, 6.4]:
 		Watchers.offer(self, Watcher.Kind.BLOOM, Transform3D(Basis.from_scale(Vector3.ONE * 1.9), Vector3(x, 5.86, -0.4)))
@@ -100,6 +107,31 @@ func _ready() -> void:
 		spot.is_wanted = func() -> bool: return Service.is_wanted(Service.Kind.WHITE_TEA, get_tree().get_first_node_in_group(&"player"))
 		spot.used.connect(func(player: CharacterBody3D) -> void: _sell(Service.Kind.WHITE_TEA, player, spot.position + Vector3(0.0, 0.5, -0.2)))
 		add_child(spot)
+
+
+## Uproar. The veils are walls until they are there. Whoever began it and is still inside goes along.
+func shut_in(is_his: bool) -> void:
+	if _is_shut:
+		return
+	_is_shut = true
+	for veil in _veils:
+		veil.bar(true)
+	for left in range(SHUT_FOR, 0, -1):
+		for veil in _veils:
+			veil.say("BRPD  %d" % left)
+		await get_tree().create_timer(1.0, false).timeout
+	var player := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	if player != null and is_his and _has_inside(player) and not player.is_dead():
+		Blackout.begin(player, BroughtIn.STAYS_SHUT, Precinct.take_in.bind(player, "STRUCK SOMEBODY IN THE GLARE"))
+		await get_tree().create_timer(Blackout.CLOSES + 0.5, false).timeout
+	for veil in _veils:
+		veil.bar(false)
+	_is_shut = false
+
+
+func _has_inside(player: CharacterBody3D) -> bool:
+	var at := global_transform.affine_inverse() * player.global_position
+	return absf(at.x) < INSIDE.x and at.y > -1.0 and at.y < INSIDE.y and at.z < HorseshoeBuilder.HALL_FRONT and at.z > -INSIDE.z
 
 
 func _on_taken(place: int, body: CharacterBody3D) -> void:
