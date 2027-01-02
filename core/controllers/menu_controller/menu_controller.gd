@@ -114,7 +114,7 @@ func _on_last_save_pressed() -> void:
 	if save_sys.load_from_slot():
 		PlayerState.close_menu()
 	else:
-		_show_notice("NO SAVE IN SLOT %s — SLEEP IN A ROOM OR PRESS [K]" % SaveSystem.slot_label(SaveSystem.active_slot))
+		_show_notice("NO SAVE IN RUN %s — SLEEP IN A ROOM OR PRESS [K]" % SaveSystem.slot_label(SaveSystem.active_slot))
 		_drag.reset_handle(false)
 
 

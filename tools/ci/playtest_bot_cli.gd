@@ -404,7 +404,28 @@ func _check_iris_economy(player: Node3D) -> bool:
 		_fail("IrisRecords.charge_or_owe() did not record unpaid debt")
 		return false
 
+	# Canon (core_loop.md §4): shutting an eye must NOT leak onto StrataMapAtlas before first door refusal.
+	var map_atlas: Node = root.find_child("StrataMapAtlas", true, false)
+	if map_atlas != null:
+		var eye_id: StringName = iris.call(&"get_eye", identity)
+		iris.call(&"shut", eye_id)
+		map_atlas.call(&"_refresh_on_air_state")
+		if bool(map_atlas.get(&"_eye_is_shut")):
+			iris.call(&"load_save_data", orig_save)
+			map_atlas.call(&"_refresh_on_air_state")
+			_fail("StrataMapAtlas leaked unrefused shut eye (violates core_loop.md §4)")
+			return false
+		iris.call(&"refuses", identity)
+		map_atlas.call(&"_refresh_on_air_state")
+		if not bool(map_atlas.get(&"_eye_is_shut")):
+			iris.call(&"load_save_data", orig_save)
+			map_atlas.call(&"_refresh_on_air_state")
+			_fail("StrataMapAtlas failed to show shut eye after player experienced refusal")
+			return false
+
 	iris.call(&"load_save_data", orig_save)
+	if map_atlas != null:
+		map_atlas.call(&"_refresh_on_air_state")
 	if int(iris.call(&"get_credit", identity)) != orig_credit:
 		_fail("IrisRecords.load_save_data() failed to restore credit")
 		return false

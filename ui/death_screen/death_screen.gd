@@ -215,7 +215,7 @@ func _on_last_save() -> void:
 			_health.reset()
 		hide_death_screen()
 	else:
-		_show_notice("NO SAVE IN SLOT %s  ·  SLEEP IN A ROOM OR PRESS [K]" % SaveSystem.slot_label(SaveSystem.active_slot))
+		_show_notice("NO SAVE IN RUN %s  ·  SLEEP IN A ROOM OR PRESS [K]" % SaveSystem.slot_label(SaveSystem.active_slot))
 		_drag.reset_handle(false)
 
 
