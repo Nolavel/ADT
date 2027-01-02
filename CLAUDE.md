@@ -198,6 +198,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/watchers.md` | The six kinds of camera: where they hang, what they keep, send and notice, what putting one out costs |
 | `docs/architecture/pattern.md` | The way he acts as one hidden number: the street that falls silent, what every place to sleep costs, the cell in the Manifold |
 | `docs/architecture/uproar.md` | The first minute after a blow: who runs, what is left open and for how long, what it is to have stood by |
+| `docs/architecture/nerves.md` | What waiting beside somebody dangerous costs, what the first blow gives back, who comes for whoever is spent, the knockout |
 | `docs/architecture/npc_and_incidents.md` | `ActorBase`/`NPCBase`/`DroneBase`, archetypes, reactions, navigation, the witness chain, `IncidentRegistry`, `OnAir`, `ComicEffectSystem` |
 | `docs/architecture/items_and_equipment.md` | `ItemCatalog`, `EquipmentComponent`, equipment visuals, slot data, `MorphIcon` |
 | `docs/architecture/persistence.md` | The save contract, `SaveSystem`, `PlayerPersistenceSystem`, `LodgingSystem`/`LodgingRoom`, `ActorBase.actor_id` |

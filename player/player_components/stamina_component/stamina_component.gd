@@ -237,6 +237,18 @@ func restore_stamina(amount: float = -1.0) -> void:
 
 	stamina_changed.emit(current_stamina, max_stamina)
 
+## Strength that goes by itself, a little at a time and down to nothing (NervesComponent). Meanwhile none comes back.
+func wear(amount: float) -> void:
+	stamina_recover_timer = 0.0
+	if current_stamina <= 0.0:
+		return
+	current_stamina = maxf(current_stamina - amount, 0.0)
+	if current_stamina == 0.0 and not was_depleted:
+		was_depleted = true
+		stamina_depleted.emit()
+	stamina_changed.emit(current_stamina, max_stamina)
+
+
 ## Instantly spends stamina.
 func consume_stamina(amount: float) -> bool:
 	if current_stamina >= amount:

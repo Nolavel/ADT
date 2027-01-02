@@ -76,7 +76,8 @@ func is_hurt() -> bool:
 
 ## Whoever is after money sees somebody who can neither run nor hit back.
 func is_easy_prey() -> bool:
-	return is_hurt() or _health.get_band() == HealthComponent.Band.CRITICAL
+	return is_hurt() or _health.get_band() == HealthComponent.Band.CRITICAL \
+			or (_player.get_node(^"NervesComponent") as NervesComponent).is_spent()
 
 
 ## What is left of his pace.

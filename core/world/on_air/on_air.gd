@@ -199,6 +199,11 @@ func may_rob() -> bool:
 	return true
 
 
+## They have just been through his pockets.
+func leave_him_alone(seconds: float) -> void:
+	_robbed = Time.get_ticks_msec() / 1000.0 + seconds - ROBBED_EVERY
+
+
 func _is_known(notice: AirNotice, height: float) -> bool:
 	return _clock.total_game_hours >= notice.made + maxf(TAKES[notice.stratum], TAKES[WorldSystems.get_stratum_by_height(height)])
 

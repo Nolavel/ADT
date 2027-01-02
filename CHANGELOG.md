@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — To wait is worse than to strike
+Beside somebody who has made up their mind to something his strength goes three times as fast as in a fight: breath, a heart in his eyes and ears
+(`NervesComponent`). The first blow lets him off and gives a quarter of it back. Whoever has none left is the one the robber picks. Beaten with bare
+hands he is knocked out (`Knockout`): an hour gone, pockets empty, no way back; no fist kills him any more. Contract: `docs/architecture/nerves.md`.
+*Ждать хуже, чем бить: рядом с опасным уходят силы, первый удар отпускает. Выдохся – грабитель выбирает тебя. Проиграл без оружия – нокаут, час
+прошёл, карманы пустые, отката нет.*
+
 ## 2027-01-02 — The window of chaos
 `Uproar`: when somebody is struck the whole place runs, the cooks too, and stays empty for the best part of a minute. Until a curtain of light is
 down over the counters there is the bowl with its coupons, the food, the cases people have dropped (`LostCase`) and a car somebody else has paid

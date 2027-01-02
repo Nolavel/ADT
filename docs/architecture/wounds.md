@@ -18,7 +18,7 @@ results, and this is the one he carries on him.
 |---|---|---|
 | Glare | A clerk or a resident calls, others step back, the BRPD takes him (`BroughtIn`). Halls do not serve him, no lift takes him up there | nobody |
 | Manifold | People step back, or call. Shops do not serve him, save those that mend and clean | nobody |
-| Doggerland | nobody | A thug comes for his coupons, one in 90 s at most (`OnAir.may_rob()`) |
+| Doggerland | nobody | A thug comes for what he has on him, one in 90 s at most (`OnAir.may_rob()`). The same for whoever has no strength left, see `nerves.md` |
 
 What a machine refuses him for says `NOT LIKE THAT`.
 

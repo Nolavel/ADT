@@ -553,6 +553,20 @@ def make_lock_turns() -> np.ndarray:
     return fade(unit(out + hum) * 0.8, 0.004, 0.25)
 
 
+def make_heart_beats() -> np.ndarray:
+    """One's own heart, from the inside: two dull knocks, the second one shorter, and the blood after them."""
+    t = np.arange(count(0.62)) / SR
+    rng = np.random.default_rng(83)
+    out = np.zeros(len(t))
+    for at, note, loud, fall in [(0.02, 58.0, 1.0, 17.0), (0.21, 74.0, 0.62, 24.0)]:
+        on = np.maximum(t - at, 0.0)
+        phase = 2 * np.pi * (note * on + 9.0 * (1.0 - np.exp(-on * 40.0)) / 40.0 * 6.0)
+        out += (t >= at) * loud * np.exp(-on * fall) * (np.sin(phase) + 0.35 * np.sin(2.01 * phase))
+    rush = np.convolve(rng.standard_normal(len(t)), np.ones(90) / 90, "same")
+    out += rush * np.exp(-np.maximum(t - 0.05, 0.0) * 7.0) * (t > 0.05) * 0.5
+    return fade(unit(out) * 0.8, 0.004, 0.12)
+
+
 def make_curtain_drops() -> np.ndarray:
     """Light that comes down a hand's breadth and catches: a relay, a buzz that gives way, a knock."""
     t = np.arange(count(0.55)) / SR
@@ -780,7 +794,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
+    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

@@ -269,6 +269,8 @@ func _find_free(taken: Dictionary[int, Citizen], count: int) -> int:
 func _leave(citizen: Citizen) -> void:
 	if citizen == _thief:
 		_thief = null
+		if citizen.body != null:
+			(citizen.body.get_node(^"IdleNPCController") as IdleNPCController).lies_in_wait = false
 	elif _thief != null and citizen.archetype.worth_taking:
 		_gone.append(citizen)
 	_give_up_place(citizen)
@@ -313,10 +315,22 @@ func _rob(now: float) -> void:
 	var controller := _thief.body.get_node(^"IdleNPCController") as IdleNPCController
 	if controller.is_reacting():
 		return
+	controller.lies_in_wait = true
+	if _prefers_him(_thief.body):
+		controller.start_fight(crowd.player, Brawl.Reason.ROBBERY)
+		return
 	var mark := _find_mark(_thief.body)
 	if mark != null:
 		_gone.erase(mark)
 		controller.start_fight(mark.body, Brawl.Reason.ROBBERY)
+
+
+## He has stood there too long, and there is nothing left in him (NervesComponent).
+func _prefers_him(thief: NPCBase) -> bool:
+	var at := crowd.player.global_position
+	return not crowd.is_far(thief.global_position, SEES_A_MARK) and absf(at.y - thief.global_position.y) < 1.5 \
+			and (crowd.player.get_node(^"NervesComponent") as NervesComponent).is_spent() \
+			and (crowd.get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir).may_rob()
 
 
 ## Somebody who has been here, on the way and with nobody beside them.
