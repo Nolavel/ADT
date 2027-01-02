@@ -77,6 +77,7 @@ var _calls_in: float = 8.0
 func _ready() -> void:
 	name = "Tips"
 	add_to_group(GROUP)
+	add_to_group(Night.MINDS_IT)
 	add_child(_mark)
 	_spot.reach = 1.5
 	_spot.hold_time = 0.7
@@ -146,12 +147,23 @@ func get_goal() -> Vector3:
 func _on_entered(door: RoomDoor, room: Room) -> void:
 	_mark.put(null)
 	if tip != null and door == tip.door:
-		_scene = TipScene.new(self, tip, room, _crowd)
-		_scene.paid.connect(_on_paid)
-		_scene.had_nothing.connect(_on_had_nothing)
-		_scene.is_out.connect(_on_out_of_the_way)
-		_scene.was_too_late.connect(_on_too_late)
-	elif door.kind == RoomKit.Kind.DEN and not room.crowd_of_it.people.is_empty():
+		_play(TipScene.new(self, tip, room, _crowd))
+		_scene.begin()
+	else:
+		_find_a_teller(door, room)
+
+
+func _play(scene: TipScene) -> void:
+	_scene = scene
+	_scene.paid.connect(_on_paid)
+	_scene.had_nothing.connect(_on_had_nothing)
+	_scene.is_out.connect(_on_out_of_the_way)
+	_scene.was_too_late.connect(_on_too_late)
+
+
+## The last of those round the fire.
+func _find_a_teller(door: RoomDoor, room: Room) -> void:
+	if door.kind == RoomKit.Kind.DEN and not room.crowd_of_it.people.is_empty():
 		_teller = room.crowd_of_it.people[-1]
 		_spot.process_mode = Node.PROCESS_MODE_INHERIT
 		if not _say_what().is_empty():
@@ -236,6 +248,11 @@ func _call_him(passed: float) -> void:
 			words.try_spawn(CALLS, door.place * Vector3(0.0, 0.3, 0.3))
 			SoundSystems.play_at(&"psst", door.place * Vector3(0.0, 1.5, 0.2))
 			return
+
+
+## Somebody has come for the half he kept.
+func are_they_at_him() -> bool:
+	return _collectors.is_at_him()
 
 
 # -- At the lenders (LoanCounter) ---------------------------------------------------
@@ -363,12 +380,8 @@ func _pay_the_lenders(sum: int) -> void:
 	SoundSystems.play_at(&"lender_jingle", _player.global_position + Vector3.UP * 1.6)
 	if _records.refuses(who):
 		return
-	var his := roundi(sum * HIS_PART)
-	var off := mini(his, _records.get_lent(who))
-	if off > 0:
-		_records.take_off(who, off)
-	if his > off:
-		_records.pay_in(who, his - off)
+	## Half of all that comes in is theirs while he owes them, and of this as well.
+	_records.pay_in(who, roundi(sum * HIS_PART))
 
 
 func _on_had_nothing(him: NPCBase) -> void:
@@ -426,6 +439,18 @@ func _show_mark() -> void:
 		_mark.put(halves[0]["door"] if not halves.is_empty() else null)
 
 
+# -- Over night, see Night ---------------------------------------------------------------
+
+func begin_night() -> void:
+	pass
+
+
+## He whom he waited for has come home in the meantime.
+func end_night() -> void:
+	if _scene != null:
+		_scene.step(0.0)
+
+
 # -- Saving, see SaveSystem ------------------------------------------------------------
 
 func get_save_key() -> StringName:
@@ -438,7 +463,7 @@ func get_save_data() -> Dictionary:
 		"halves": halves.map(func(half: Dictionary) -> Dictionary:
 				return {"door": half["door"].key, "share": half["share"], "until": half["until"]}),
 		"trust": _trust, "told": _told, "silent": _silent.duplicate(), "lenders_silent": _lenders_silent,
-		"is_crossed": _is_crossed, "times_left": _collectors.times_left,
+		"is_crossed": _is_crossed, "times_left": _collectors.times_left, "scene": _scene.get_save_data() if _scene != null else {},
 	}
 
 
@@ -465,6 +490,13 @@ func load_save_data(data: Dictionary) -> void:
 		_collectors.times_left = int(data.get("times_left", 1))
 	else:
 		_collectors.times_left = 0
+	_collectors.call_off()
+	## Rooms has put the room up before this, and whoever was in it.
+	var scene: Dictionary = data.get("scene", {})
+	if not scene.is_empty() and Rooms.is_inside():
+		_play(TipScene.from_save_data(scene, self, _rooms, Rooms.current, _crowd, tip))
+	elif Rooms.is_inside():
+		_find_a_teller(_rooms.get_door(), Rooms.current)
 	_show_mark()
 
 

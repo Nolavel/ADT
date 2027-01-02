@@ -21,6 +21,7 @@ static func begin(player: CharacterBody3D) -> void:
 static func throw_down(player: CharacterBody3D) -> void:
 	var tree := player.get_tree()
 	player.lose_coupons()
+	Respite.of(tree).give(Respite.BROUGHT_IN)
 	(tree.get_first_node_in_group(OnAir.GROUP) as OnAir).clear()
 	(tree.get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours += HOURS
 	var where := _find_place(player.global_position)

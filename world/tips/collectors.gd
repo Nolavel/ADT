@@ -36,6 +36,17 @@ func send() -> void:
 	_in = randf_range(COME_AFTER.x, COME_AFTER.y)
 
 
+func is_at_him() -> bool:
+	return _one != null
+
+
+## Another game has been loaded: whoever was on the way is gone.
+func call_off() -> void:
+	if _one != null and _one.venue == self:
+		crowd.dismiss(_one)
+	_one = null
+
+
 func step(passed: float) -> void:
 	if _one != null:
 		_see_how_it_goes(passed)
@@ -54,7 +65,7 @@ func direct(citizen: Citizen, _now: float) -> void:
 func _is_possible() -> bool:
 	return crowd.player.global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP and not Rooms.is_inside() and not Blackout.is_going_on() \
 			and PlayerState.mode == PlayerState.Mode.ON_FOOT and not crowd.player.is_dead() and not InputSystems.has_ui_overlay() \
-			and Carriage.carrying(crowd.player) == null
+			and Carriage.carrying(crowd.player) == null and not Respite.of(crowd.get_tree()).is_on()
 
 
 func _come() -> void:

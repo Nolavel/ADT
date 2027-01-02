@@ -34,15 +34,16 @@ Anything that takes him away, a knockout or the police, needs not ask the door: 
 
 - **Go in.** F. A locked one is forced with a shoulder: 1.8, 2.4, 3.4 s by stratum. It stays open for 72 hours of the city.
 - **Hide.** Who is out of sight is out of it. Whoever fought him within 9 m of the door comes in after him in 1.5 to 4 s and goes on.
-- **Look inside** the drawers, shelves and lockers. Below there are coupons and food, higher up food, in the Glare the good kind. Each is empty for 72 hours after that. In stores
+- **Look inside** the drawers, shelves and lockers. After a knockout there is something to eat in them for sure (`respite.md`). Below there are coupons and food, higher up food, in the Glare the good kind. Each is empty for 72 hours after that. In stores
   and dens it is nobody's; anywhere else it is a theft.
 - **Somebody is in, and he broke in.** They say so, and 4 in 10 (or as many as their kind fights back) go for him. The others look who it is: then it is a burglary with a witness.
   Who runs is out at the door within a second, and the police hear of it and come to the door.
-- **Lie down** for 4 hours, free, on sacks or in somebody's bed, and the game is saved. The lock is bad (`Night.Place.BY_THE_HOUR`). In a flat the one who lives there
+- **Lie down** for 4 hours, free, on sacks or in somebody's bed, and the game is saved. Not with somebody in there who wants him out. One who lies on the floor is gone when he wakes, and has told. The lock is bad (`Night.Place.BY_THE_HOUR`). In a flat the one who lives there
   may be back when he wakes, 1 in 2.
 - **By a fire** of a den he gets warm.
 
-Loading a game that was saved in a room puts the room up before the player is put into it (`load_save_data()`).
+Loading a game that was saved in a room puts the room up before the player is put into it (`load_save_data()`), and into it whoever was there, with what they had on them, and whether he had
+broken in. Who wanted him out wants it still. What a night changes in a room is done while it is dark and before the game is written: `begin_night()`, `end_night()`, see `persistence.md`.
 
 ## Knockout
 

@@ -280,6 +280,12 @@ func put_out() -> void:
 	_watch.note_blind(self)
 
 
+## He goes to sleep, and by the time he wakes it has long been sent.
+func send_now(him: CharacterBody3D) -> void:
+	if state == State.KEEPS:
+		_send(him)
+
+
 func _send(him: CharacterBody3D) -> void:
 	_report.status = WitnessReport.Status.COMMITTED
 	_watch.send(self, him, _report, _deed)

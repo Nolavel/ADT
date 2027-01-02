@@ -62,6 +62,8 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	WorldBorderGuardSystem,
 	IncidentRegistry,            # ← what the city has on record; actors report, don't remember
 	ActorMemoryRegistry,         # ← what one actor personally remembers; NOT the city's record, different lifetime
+	Respite,                     # ← not everything at once: what befalls him by chance asks here first
+	LooseThings,                 # ← what lies about and can be picked up, so that it lies there tomorrow as well
 	OnAir,                       # ← whom the city shows, and what it pays for him; people decide the rest
 	IrisRecords,                 # ← what the city holds an eye to be good for: credit, debts
 	Pattern,                     # ← how he goes about it: what neither another face nor another name changes

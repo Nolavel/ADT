@@ -34,6 +34,8 @@ const OPENS: float = 1.2
 ## The heart goes on for so long once he is up.
 const THROBS: float = 7.0
 const LAYER: int = 90
+## Whose state changes over the night, see _sleep(): what it comes to is in the saved game.
+const MINDS_IT: StringName = &"minds_the_night"
 const LIDS: Shader = preload("res://vfx/shaders/night.gdshader")
 
 static var _current: Night = null
@@ -53,6 +55,18 @@ var _after: Callable
 ## Not with one's fists up.
 static func is_possible() -> bool:
 	return PlayerState.stance == PlayerState.Stance.PEACE and not is_instance_valid(_current) and not Blackout.is_going_on()
+
+
+## With somebody after him he cannot, and says so. Whoever takes money for a bed asks before that.
+static func is_kept_awake(player: CharacterBody3D) -> bool:
+	if not (player.get_node(^"NervesComponent") as NervesComponent).is_anybody_after_him():
+		return false
+	player.say_not_now()
+	return true
+
+
+static func is_going_on() -> bool:
+	return is_instance_valid(_current)
 
 
 static func begin(player: CharacterBody3D, place: Place, room: StringName, hours: float, after: Callable = Callable()) -> void:
@@ -108,7 +122,10 @@ func _move_lids(value: float, what: StringName) -> void:
 ## In the dark: the clock, his pockets, where he lies, and only then it is written down.
 func _sleep() -> void:
 	var clock := _find(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem
+	## What a camera has of him is sent while he sleeps, whoever lay on the floor gets up, and somebody comes home.
+	get_tree().call_group(MINDS_IT, &"begin_night")
 	clock.total_game_hours += _hours
+	get_tree().call_group(MINDS_IT, &"end_night")
 	(_find(LodgingSystem.GROUP_LODGING_SYSTEM) as LodgingSystem).notify_slept(_room, clock.total_game_hours, _hours,
 			RESTS_HALF if _band == Pattern.Band.GIVEN_UP else 1.0, _place == Place.STREET)
 	if _place == Place.STREET:
