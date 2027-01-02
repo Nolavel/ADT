@@ -287,7 +287,10 @@ the crowd.
 
 - **The price**: theft 10, a blow 20, a shot 50, a killing 100, twice that for one of the BRPD and twice in the Glare. That is for a face; for a thing in the hand half of it, for somebody a fifth. All that fits him counts together. It melts away with the notice: a silhouette
   is shown for 4 hours of the city, a thing for 8, a face for 24.
-- **News goes up quickly and down slowly.** In the Glare it is there in seconds, in the Manifold after two or three minutes of play, in Doggerland after eight, and of what is reported down there
+- **Whoever was struck tells as well** (since 2027-01-02, `OnAir.will_tell()`). A bot robbed thirteen people in the street by day and nobody had told: who does not look that way in that moment runs, and the one it was done to
+  kept quiet. Now he gets up, runs, and 14 s later it is told, whether anybody is near him or not. His Votive has what he saw: a face if he was struck from in front, a thing in the hand if from behind, and
+  with empty hands that is `SOMEBODY`. Struck down again, he tells all the same; killed he does not, and that the pattern remembers. Who has nothing worth taking tells nobody.
+- **News goes up quickly and down slowly.** In the Glare it is there in seconds, in the Manifold after two or three minutes of play, in Doggerland after four, and of what is reported down there
   two in five are lost. So below he has time, and no safety: thugs watch the air as well.
 - **At most three go for him at once**, and whoever runs gets away. Caught (`BroughtIn`): his coupons are gone, three hours have passed, he lies in the poorest quarter, and with that he has paid. Nothing is shown of him any more.
 - **Only time and height bring the price down.** Somebody who sees to it for a favour would be the dependence of `core_loop.md` §3, and is not decided.

@@ -5,7 +5,8 @@ the revision by Codex that Stan accepted on 2027-01-02, after the pauses in Left
 
 `Respite` (`core/world/respite/`) is a world system with one number, saved.
 
-- **After a defeat nothing new begins:** 300 s after a knockout, 240 s after he was brought in (`Respite.give()`).
+- **After a defeat nothing new begins:** 300 s after a knockout, 240 s after he was brought in (`Respite.give()`). Nor in the first 300 s of a new game: a bot that ran until he was out of breath lay on the
+  ground after 68.
 - **Never two in the same moment:** 35 s between any two that ask with `take_turn()`.
 
 | Waits | Does not wait |

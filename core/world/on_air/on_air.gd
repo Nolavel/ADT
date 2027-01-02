@@ -27,9 +27,11 @@ const PRICES: Dictionary[Incident.Kind, int] = {
 const FOR_THE_POLICE: int = 2
 const IN_THE_GLARE: int = 2
 ## Hours of the city until a notice is there, by stratum: the slower of the two counts.
-const TAKES: Array[float] = [1.6, 0.5, 0.02]
+const TAKES: Array[float] = [0.8, 0.5, 0.02]
 ## One in so many reports out of Doggerland never arrives.
 const LOST_BELOW: float = 0.4
+## Whoever was struck himself tells as well, so many seconds later: he has run first.
+const HE_TELLS_IN: float = 14.0
 ## From that price on no shop reads the eye of somebody who looks like that.
 const SHOPS_REFUSE: int = 125
 const MOST: int = 24
@@ -64,6 +66,8 @@ var _nothing: ImageTexture = null
 var _shown: Texture2D = null
 var _dearest: AirNotice = null
 var _records: IrisRecords = null
+var _to_be_told: Array[ToldByHim] = []
+var _seconds: float = 0.0
 var _tips: Tips = null
 var _respite: Respite = null
 var _pattern: Pattern = null
@@ -71,6 +75,7 @@ var _pattern: Pattern = null
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(Night.MINDS_IT)
 	var grey := Image.create_empty(8, 8, false, Image.FORMAT_L8)
 	grey.fill(Color(0.2, 0.2, 0.2))
 	_nothing = ImageTexture.create_from_image(grey)
@@ -100,13 +105,53 @@ func _emit_dossier_changed() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_seconds += _delta
 	if _clock != null and Engine.get_physics_frames() % EVERY_TICKS == 0:
+		_let_them_tell()
 		_look()
 
 
 ## Somebody's Votive takes him as he stands there.
 func photograph(report: WitnessReport, eye: Vector3, deed: Vector3) -> void:
 	_camera.take(report, eye, _player, deed)
+
+
+class ToldByHim:
+	var report: WitnessReport
+	var deed: Incident
+	var at: float
+
+
+## He whom it was done to gets up, runs, and tells (IdleNPCController). Whether anybody still has a body for him does not
+## matter; that he is alive and is not struck again does, see take_back().
+func will_tell(report: WitnessReport, deed: Incident) -> void:
+	var it := ToldByHim.new()
+	it.report = report
+	it.deed = deed
+	it.at = _seconds + HE_TELLS_IN
+	_to_be_told.append(it)
+
+
+func take_back(report: WitnessReport) -> void:
+	_to_be_told = _to_be_told.filter(func(it: ToldByHim) -> bool: return it.report != report)
+
+
+func _let_them_tell(all: bool = false) -> void:
+	for it: ToldByHim in _to_be_told.duplicate():
+		if all or _seconds >= it.at:
+			_to_be_told.erase(it)
+			it.report.status = WitnessReport.Status.COMMITTED
+			(get_tree().get_first_node_in_group(&"incident_registry") as IncidentRegistry).report(
+					_player.get_actor_id(), it.deed.kind, it.deed.position, Incident.Source.WITNESS_REPORT, it.deed.is_on_police)
+			file(it.report, it.deed)
+
+
+func begin_night() -> void:
+	_let_them_tell(true)
+
+
+func end_night() -> void:
+	pass
 
 
 ## A report that got through. What was already told of the same deed only gets better.
@@ -347,6 +392,7 @@ func load_save_data(data: Dictionary) -> void:
 	_settled_at = -INF
 	_notices.clear()
 	_hunters.clear()
+	_to_be_told.clear()
 	for entry: Dictionary in data.get("notices", []) as Array:
 		_notices.append(AirNotice.from_save_data(entry))
 	_look()

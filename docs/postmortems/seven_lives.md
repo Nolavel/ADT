@@ -1,0 +1,32 @@
+# Seven lives: what the first day came to
+
+Measured 2027-01-02 with `tools/playtest/ledger_cli.gd` and `lives_cli.gd` (`docs/architecture/economy.md`), 7 to 10 minutes of play each, one life each. One life is a story and no average.
+
+## What was wrong
+
+| Found by | What | What was done |
+|---|---|---|
+| Ledger | Nobody's drawers within 300 m gave 8 coupons a day, a good day costs 7: nothing had to be done | `RoomLoot`: 1 coupon a day there, and food for a third of it |
+| Ledger | Whoever comes along had 1 coupon on him, so crime did not pay, but for the cook: 5 to 11, without anybody minding | Commuter 2 to 4, mechanic 3 to 6, clerk and cook 3 to 7 |
+| Pickpocket | 35 coupons in four and a half minutes, 13 blows by day, and nobody had told: a witness has to look that way in that moment | The one who was struck tells (`OnAir.will_tell()`) |
+| Homeless | Out of breath from running he was robbed and knocked out 68 s after the game began | 300 s of `Respite` at the start |
+| Fugitive | Hidden behind a door he could not sleep: somebody in the street 30 m over him was calling | Inside only those count who are inside |
+| Burglar | Three doors had a room and the surgeon of `NewEyes` behind them, and a tip could have sent him there | Those have none |
+| All | The way from the start to the decks leads through a railing at (287, 110, -173), for people as well | Not yet: with the first 200 metres |
+
+## What they came to afterwards
+
+| Life | After | |
+|---|---|---|
+| Homeless | 7 min, 1.4 km | 19 drawers, 3 coupons, a bar of kelp. Nobody harmed him, nobody knows him |
+| Pickpocket | 8 min | 8 robberies, 29 coupons, knocked out once and 12 of them gone, pattern 0.89, told of five times. He keeps 17, and the street is silent when he comes |
+| Fugitive | 7 min | Told of once, 19 on his face, and waits it out behind a door |
+| Debtor | 2 min | Told of a flat, had 14 from the mechanic in it, who got up and knocked him out. Nothing on him, and he owes the den its 7 |
+| Burglar | 2 min | A workshop with two at work: no sleep there. An empty flat: he slept in the bed. Two doors he did not reach |
+| Climber | 1 min | In the Glare after 50 s, with 6 of his 30 tokens. A dinner is 12 and the way down 12: he can neither eat nor leave |
+| Loser | 9 min | Knocked out at the start, then 23 drawers, 4 coupons, never weak from hunger |
+
+## To think about
+
+- **The climb costs nothing but money, and he has enough of it at the start.** That is for the package on why one goes up.
+- **The pickpocket lives best**, and pays with a street that goes silent for a day or two. Whether that is a price one feels only playing will tell.

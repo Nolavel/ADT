@@ -15,6 +15,8 @@ const APART: float = 35.0
 ## After what, seconds.
 const BEATEN: float = 300.0
 const BROUGHT_IN: float = 240.0
+## And for so long after he has come into the city: he does not know yet what being out of breath means here.
+const HAS_JUST_COME: float = 300.0
 
 var _left: float = 0.0
 var _since: float = APART
@@ -23,6 +25,10 @@ var _since: float = APART
 func _ready() -> void:
 	name = "Respite"
 	add_to_group(GROUP)
+
+
+func on_world_ready(_context: WorldContext) -> void:
+	give(HAS_JUST_COME)
 
 
 func _physics_process(delta: float) -> void:
