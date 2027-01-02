@@ -215,24 +215,31 @@ func get_lock_on_diagnostic(player: Node3D) -> Dictionary:
 	return result
 
 
+var _pending_target_state: TpsState = TpsState.EXPLORE
+var _transition_start_yaw: float = 0.0
+var _has_transition_start_yaw: bool = false
+
+
 func _start_transition(to_state: TpsState) -> void:
 	_transition_from_state = state
 	_transition_time = 0.0
+	_has_transition_start_yaw = false
 	state = TpsState.TRANSITION
 	_pending_target_state = to_state
 
-var _pending_target_state: TpsState = TpsState.EXPLORE
 
-
-## Returns a Dictionary with keys "yaw", "pitch_offset_deg" and
+## Returns a Dictionary with keys "yaw", "apply_yaw", "pitch_offset_deg" and
 ## "distance_override" (-1.0 means "don't override").
-## OnFootCameraComponent decides on its own how to apply this to camera_target_*.
+## "apply_yaw" establishes single-owner yaw control (CONFLICT-1 fix): true while
+## LOCKED and during TRANSITION -> LOCKED (smoothstep from entry yaw to target),
+## false during EXPLORE and TRANSITION -> EXPLORE so free-look resumes immediately
+## from the locked angle without fighting player.rotation.y.
 func update(delta: float, player: Node3D, current_yaw: float) -> Dictionary:
 	match state:
 		TpsState.TRANSITION:
 			_transition_time += delta
 			var t: float = clamp(_transition_time / transition_duration, 0.0, 1.0)
-			var te = t * t * (3.0 - 2.0 * t)
+			var te: float = t * t * (3.0 - 2.0 * t)
 			if _transition_time >= transition_duration:
 				state = _pending_target_state
 			return _blend_result(player, current_yaw, te)
@@ -268,6 +275,7 @@ func _explore_result(player: Node3D, current_yaw: float, delta: float) -> Dictio
 
 	return {
 		"yaw": new_yaw,
+		"apply_yaw": false,
 		"pitch_offset_deg": sway,
 		"distance_override": -1.0,  # -1 = don't override
 	}
@@ -285,38 +293,48 @@ func _locked_result(player: Node3D, _current_yaw: float) -> Dictionary:
 
 	return {
 		"yaw": desired_yaw,
+		"apply_yaw": true,
 		"pitch_offset_deg": 0.0,
 		"distance_override": distance,
 	}
 
 
 func _blend_result(player: Node3D, current_yaw: float, te: float) -> Dictionary:
+	if not _has_transition_start_yaw:
+		_transition_start_yaw = current_yaw
+		_has_transition_start_yaw = true
+
+	var entering_lock: bool = (_pending_target_state == TpsState.LOCKED)
+	if entering_lock and not is_instance_valid(locked_target):
+		_clear_lock()
+		return _explore_result(player, current_yaw, 0.0)
+
 	var from_res: Dictionary
 	var to_res: Dictionary
-
-	if _transition_from_state == TpsState.LOCKED:
-		from_res = _locked_result(player, current_yaw) if is_instance_valid(locked_target) else _explore_result(player, current_yaw, 0.0)
+	if _transition_from_state == TpsState.LOCKED and is_instance_valid(locked_target):
+		from_res = _locked_result(player, _transition_start_yaw)
 	else:
-		from_res = _explore_result(player, current_yaw, 0.0)
+		from_res = _explore_result(player, _transition_start_yaw, 0.0)
 
-	if _pending_target_state == TpsState.LOCKED and is_instance_valid(locked_target):
+	if entering_lock:
 		to_res = _locked_result(player, current_yaw)
 	else:
 		to_res = _explore_result(player, current_yaw, 0.0)
 
-	var blended_yaw := lerp_angle(from_res.yaw, to_res.yaw, te)
+	var blended_yaw: float = lerp_angle(_transition_start_yaw, float(to_res.yaw), te) if entering_lock else current_yaw
 	var blended_pitch: float = lerp(
-	float(from_res.pitch_offset_deg),
-	float(to_res.pitch_offset_deg),
-	te
-)
+		float(from_res.pitch_offset_deg),
+		float(to_res.pitch_offset_deg),
+		te
+	)
 	var blended_dist: float = float(from_res.distance_override)
-	if to_res.distance_override > 0.0:
-		var from_dist = from_res.distance_override if from_res.distance_override > 0.0 else lock_distance_max
-		blended_dist = lerp(from_dist, to_res.distance_override, te)
+	if float(to_res.distance_override) > 0.0:
+		var from_dist: float = float(from_res.distance_override) if float(from_res.distance_override) > 0.0 else lock_distance_max
+		blended_dist = lerp(from_dist, float(to_res.distance_override), te)
 
 	return {
 		"yaw": blended_yaw,
+		"apply_yaw": entering_lock,
 		"pitch_offset_deg": blended_pitch,
 		"distance_override": blended_dist,
 	}

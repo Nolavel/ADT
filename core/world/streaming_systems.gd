@@ -110,8 +110,12 @@ var _queue:               Array[StreamCell] = []
 ## контент-сцены (тайлы-шахматка), а load_threaded_get() потребляет задачу —
 ## без кэша вторая ячейка с тем же путём получила бы INVALID_RESOURCE.
 ## Бонус: повторный вход в радиус инстанцируется без фоновой загрузки.
-## TODO(backlog): политика вытеснения кэша при росте числа сцен.
+## Bounded LRU cap for warm entries: paths referenced by any non-UNLOADED cell
+## (QUEUED/LOADING/READY/ACTIVE) are pinned and never evicted.
+const MAX_PACKED_CACHE_SIZE: int = 48
 var _packed_cache:        Dictionary = {}
+var _packed_cache_used:   Dictionary = {}
+var _packed_cache_seq:    int = 0
 var _loads_in_flight:     int = 0
 var _last_check_position: Vector3 = Vector3(INF, INF, INF)
 var _stream_container:    Node3D = null
@@ -244,6 +248,8 @@ func reset() -> void:
 	_cells.clear()
 	_queue.clear()
 	_packed_cache.clear()
+	_packed_cache_used.clear()
+	_packed_cache_seq    = 0
 	_loads_in_flight     = 0
 	_world_data          = null
 	_player              = null
@@ -251,6 +257,10 @@ func reset() -> void:
 	_initialized         = false
 	_last_check_position = Vector3(INF, INF, INF)
 	print("[StreamingSystems] Reset")
+
+
+func get_packed_cache_size() -> int:
+	return _packed_cache.size()
 
 
 ## Снимок состояния для дебаг-панели. Только чтение.
@@ -341,6 +351,7 @@ func _load_silhouette(cell: StreamCell) -> PackedScene:
 
 func _scan(player_pos: Vector3) -> void:
 	var newly_queued := 0
+	var unloaded_any := false
 	for cell: StreamCell in _cells.values():
 		if cell.failed:
 			continue
@@ -357,6 +368,10 @@ func _scan(player_pos: Vector3) -> void:
 					_set_state(cell, CellState.UNLOADED)
 				CellState.ACTIVE:
 					_unload_content(cell)
+					unloaded_any = true
+
+	if unloaded_any:
+		_evict_packed_cache_if_needed()
 
 	# Ближайшее — в голову очереди.
 	_queue.sort_custom(func(a: StreamCell, b: StreamCell) -> bool:
@@ -387,6 +402,7 @@ func _pump(player_pos: Vector3) -> void:
 	while not _queue.is_empty() and _loads_in_flight < MAX_CONCURRENT_LOADS:
 		var cell: StreamCell = _queue.pop_front()
 		if _packed_cache.has(cell.content_path):
+			_touch_packed_cache(cell.content_path)
 			_set_state(cell, CellState.READY)
 			continue
 		ResourceLoader.load_threaded_request(cell.content_path)
@@ -404,11 +420,14 @@ func _pump(player_pos: Vector3) -> void:
 						_loads_in_flight -= 1
 						_packed_cache[cell.content_path] = \
 								ResourceLoader.load_threaded_get(cell.content_path)
+						_touch_packed_cache(cell.content_path)
 						_set_state(cell, CellState.READY)
+						_evict_packed_cache_if_needed()
 					ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 						# Задачу уже потребила другая ячейка с тем же путём.
 						_loads_in_flight -= 1
 						if _packed_cache.has(cell.content_path):
+							_touch_packed_cache(cell.content_path)
 							_set_state(cell, CellState.READY)
 						else:
 							cell.failed = true
@@ -425,6 +444,7 @@ func _pump(player_pos: Vector3) -> void:
 				if _is_out_of_range(cell, player_pos):
 					# Игрок уже ушёл — не инстанцируем (кэш остался тёплым).
 					_set_state(cell, CellState.UNLOADED)
+					_evict_packed_cache_if_needed()
 				elif budget > 0:
 					budget -= 1
 					_activate(cell)
@@ -437,6 +457,7 @@ func _activate(cell: StreamCell) -> void:
 		push_warning("[StreamingSystems] Packed cache miss: " + cell.content_path)
 		_set_state(cell, CellState.UNLOADED)
 		return
+	_touch_packed_cache(cell.content_path)
 	_add_content(cell, packed)
 
 
@@ -486,8 +507,47 @@ func _unload_content(cell: StreamCell) -> void:
 	if is_instance_valid(cell.silhouette_node):
 		cell.silhouette_node.visible = true
 
+	if _packed_cache.has(cell.content_path):
+		_touch_packed_cache(cell.content_path)
+
 	if cell.state != CellState.UNLOADED:
 		_set_state(cell, CellState.UNLOADED)
+
+
+func _touch_packed_cache(path: String) -> void:
+	_packed_cache_seq += 1
+	_packed_cache_used[path] = _packed_cache_seq
+
+
+## Evicts least-recently-used warm PackedScene entries above MAX_PACKED_CACHE_SIZE.
+## Any path referenced by a QUEUED, LOADING, READY, or ACTIVE cell is pinned and
+## skipped so shared-path threaded loads can never lose their cached scene.
+func _evict_packed_cache_if_needed() -> void:
+	if _packed_cache.size() <= MAX_PACKED_CACHE_SIZE:
+		return
+
+	var pinned: Dictionary = {}
+	for cell: StreamCell in _cells.values():
+		if cell.state != CellState.UNLOADED:
+			pinned[cell.content_path] = true
+
+	var candidates: Array[String] = []
+	for path_key: Variant in _packed_cache.keys():
+		var path: String = String(path_key)
+		if not pinned.has(path):
+			candidates.append(path)
+
+	if candidates.is_empty():
+		return
+
+	candidates.sort_custom(func(a: String, b: String) -> bool:
+		return int(_packed_cache_used.get(a, 0)) < int(_packed_cache_used.get(b, 0)))
+
+	var to_drop: int = _packed_cache.size() - MAX_PACKED_CACHE_SIZE
+	for i: int in range(mini(to_drop, candidates.size())):
+		var victim: String = candidates[i]
+		_packed_cache.erase(victim)
+		_packed_cache_used.erase(victim)
 
 
 # ── Утилиты ───────────────────────────────────────────────────────────────────
