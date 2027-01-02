@@ -56,6 +56,10 @@ const THINNEST_WALL: float = CELL_SIZE * 1.5
 ## it is also how far a path may cut a corner without touching the building.
 const AGENT_RADIUS: float = 1.0
 const AGENT_HEIGHT: float = 2.0
+## Beside a railing, metres, and the step from which on nobody gets over there anyhow.
+const BESIDE_A_RAILING: float = 0.8
+const NO_DROP: float = 0.9
+const RAILING_STEP: float = 2.0
 ## One cell at 45 degrees climbs 0.5 m.
 const AGENT_MAX_CLIMB: float = 0.5
 const AGENT_MAX_SLOPE: float = 45.0
@@ -239,6 +243,7 @@ func _collect_obstacles() -> void:
 	parsing.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	parsing.geometry_collision_mask = CollisionLayers.FLOOR
 	NavigationServer3D.parse_source_geometry_data(parsing, _obstacles, _stream_container)
+	_fence_off_level_railings()
 
 	for body in get_tree().get_nodes_in_group(&"wall"):
 		for child in body.get_children():
@@ -254,6 +259,34 @@ func _collect_obstacles() -> void:
 				push_warning("[WorldNavigationSystem] %s: only box walls are avoided" % body.get_path())
 				continue
 			_project_box(collider.global_transform, box.size)
+
+
+## A railing keeps nobody back where there is no drop behind it, for the bake only knows of floors: where the ground comes
+## up to a street the navmesh ran on through the bars, and whoever went by it stood there and pushed.
+func _fence_off_level_railings() -> void:
+	var ground := GroundHeight.new(get_tree())
+	var fenced := 0.0
+	for quarter in WayMap.quarters:
+		for line: PackedVector3Array in [quarter.rails, quarter.guards]:
+			for i in range(0, line.size(), 2):
+				var along := line[i + 1] - line[i]
+				var flat := Vector3(along.x, 0.0, along.z)
+				if flat.length() < 0.1:
+					continue
+				var out := flat.normalized().cross(Vector3.UP) * BESIDE_A_RAILING
+				var count := ceili(flat.length() / RAILING_STEP)
+				for k in count:
+					var at := line[i] + along * (k + 0.5) / count
+					if absf(_get_footing(ground, at + out) - _get_footing(ground, at - out)) < NO_DROP:
+						var long := flat.length() / count
+						_project_box(Transform3D(Basis.looking_at(flat), at + Vector3.UP * 0.5), Vector3(0.0, 1.0, long))
+						fenced += long
+	print("[WorldNavigationSystem] %.0f m of railing with no drop behind it" % fenced)
+
+
+func _get_footing(ground: GroundHeight, at: Vector3) -> float:
+	var floor_there := WayMap.get_floor(at)
+	return ground.at(Vector2(at.x, at.z)) if is_nan(floor_there) else floor_there
 
 
 func _project_box(at: Transform3D, size: Vector3) -> void:

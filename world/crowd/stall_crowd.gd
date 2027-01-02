@@ -130,6 +130,15 @@ func look_after(now: float) -> void:
 	_rob(now)
 
 
+## There is a cook behind it, and everything is as it always is.
+func is_serving() -> bool:
+	return _is_open and stall.is_minded and _outbreak == null and _counter == Yesterday.Counter.OPEN
+
+
+func get_promenade() -> Promenade:
+	return _promenade
+
+
 ## It is he who has struck the cook, and not somebody else.
 func _mind_the_cook() -> void:
 	if _is_struck or _cook == null or _cook.body == null or not _cook.body.is_knocked_down() or _cook.body.get_attacker() != null:

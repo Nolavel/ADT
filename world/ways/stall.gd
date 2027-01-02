@@ -136,6 +136,13 @@ func get_cook_at() -> Vector3:
 	return COOK_AT_IN_A_WALL if is_in_a_wall() else COOK_AT
 
 
+## Somebody of the crowd pays, and one sees and hears with what.
+func take_one_from_somebody() -> void:
+	if _bowl != null:
+		_bowl.say("THANKS", IrisAccess.GOOD)
+		SoundSystems.play_at(&"player_takes", global_transform * Vector3(BOWL_AT.x, COUNTER, FRONT))
+
+
 # -- When everybody has run -------------------------------------------------
 
 ## The curtain begins to fall, and until it is down there is the bowl.

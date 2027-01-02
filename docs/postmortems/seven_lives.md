@@ -12,7 +12,7 @@ Measured 2027-01-02 with `tools/playtest/ledger_cli.gd` and `lives_cli.gd` (`doc
 | Homeless | Out of breath from running he was robbed and knocked out 68 s after the game began | 300 s of `Respite` at the start |
 | Fugitive | Hidden behind a door he could not sleep: somebody in the street 30 m over him was calling | Inside only those count who are inside |
 | Burglar | Three doors had a room and the surgeon of `NewEyes` behind them, and a tip could have sent him there | Those have none |
-| All | The way from the start to the decks leads through a railing at (287, 110, -173), for people as well | Not yet: with the first 200 metres |
+| All | The way from the start to the decks leads through a railing at (287, 110, -173), for people as well | The navmesh knows of railings now (`first_evening.md`). He himself could always walk straight down the road |
 
 ## What they came to afterwards
 
