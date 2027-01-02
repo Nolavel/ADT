@@ -38,8 +38,8 @@ const COL_BRICK_SOFT := Color(0.86, 0.56, 0.48, 0.78)
 	$TitleBlock/VBox/SlotStrip/SlotBtn2,
 ]
 @onready var _erase_btn: Button = $TitleBlock/VBox/SlotStrip/EraseBtn
+@onready var _dossier_card: SaveDossierCard = $TitleBlock/VBox/SaveDossierCard
 @onready var _status_line: Label = $TitleBlock/VBox/StatusLine
-@onready var _backup_line: Label = $TitleBlock/VBox/BackupLine
 @onready var _footer: Label = $FooterHints
 
 var _closing: bool = false
@@ -50,6 +50,9 @@ var _selected_slot: int = 0
 var _erase_armed: bool = false
 var _erase_timer: float = 0.0
 var _slot_cache: Array[Dictionary] = []
+var _thumb_cache: Array[Texture2D] = []
+var _tab_hovered: Array[bool] = [false, false, false]
+var _tab_plates: Array[Control] = []
 
 
 func _ready() -> void:
@@ -66,11 +69,12 @@ func _ready() -> void:
 	resized.connect(_on_resized)
 	_revolver.slot_focused.connect(_on_slot_focused)
 	_revolver.slot_fired.connect(_on_slot_fired)
+	_dossier_card.activated.connect(_on_dossier_activated)
 
 
 func _on_resized() -> void:
 	_sync_shader_size()
-	_title_home_pos = Vector2(78.0, size.y * 0.5 - _title_block.size.y * 0.5)
+	_title_home_pos = Vector2(84.0, size.y * 0.5 - _title_block.size.y * 0.5)
 
 
 func _process(delta: float) -> void:
@@ -113,17 +117,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _apply_theme() -> void:
 	UiTheme.apply_label_style(_kicker, UiTheme.font_mono(), 13, COL_BRASS)
-	UiTheme.apply_label_style(_title, UiTheme.font_display(), 74, COL_PAPER)
-	UiTheme.apply_label_style(_slot_prefix, UiTheme.font_mono(), 12, COL_PAPER_HINT)
-	UiTheme.apply_label_style(_status_line, UiTheme.font_mono(), 14, COL_PAPER_SOFT)
-	UiTheme.apply_label_style(_backup_line, UiTheme.font_mono(), 12, COL_BRASS)
+	UiTheme.apply_label_style(_title, UiTheme.font_display(), 72, COL_PAPER)
+	UiTheme.apply_label_style(_slot_prefix, UiTheme.font_mono(), 13, COL_PAPER_DIM)
+	UiTheme.apply_label_style(_status_line, UiTheme.font_mono(), 12, COL_PAPER_SOFT)
 	UiTheme.apply_label_style(_footer, UiTheme.font_mono(), 13, COL_PAPER_HINT)
 
 	var mono: Font = UiTheme.font_mono()
 	for btn: Button in _slot_buttons:
 		if mono != null:
 			btn.add_theme_font_override(&"font", mono)
-		btn.add_theme_font_size_override(&"font_size", 14)
+		btn.add_theme_font_size_override(&"font_size", 13)
 		btn.add_theme_color_override(&"font_hover_color", COL_BRASS_BRIGHT)
 		btn.add_theme_color_override(&"font_pressed_color", COL_BRASS_BRIGHT)
 	if mono != null:
@@ -135,12 +138,49 @@ func _apply_theme() -> void:
 
 
 func _wire_slot_buttons() -> void:
+	_tab_plates.clear()
 	for i: int in range(_slot_buttons.size()):
 		var slot_idx: int = i
-		_slot_buttons[i].pressed.connect(func() -> void:
+		var btn: Button = _slot_buttons[i]
+		var plate := Control.new()
+		plate.name = "TabPlate"
+		plate.show_behind_parent = true
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.set_anchors_preset(Control.PRESET_FULL_RECT)
+		plate.draw.connect(_draw_tab_plate.bind(plate, slot_idx))
+		btn.add_child(plate)
+		_tab_plates.append(plate)
+		btn.pressed.connect(func() -> void:
+			SoundSystems.play(&"menu_tick")
 			select_slot(slot_idx)
 		)
+		btn.mouse_entered.connect(func() -> void:
+			_tab_hovered[slot_idx] = true
+			SoundSystems.play(&"menu_tick")
+			plate.queue_redraw()
+		)
+		btn.mouse_exited.connect(func() -> void:
+			_tab_hovered[slot_idx] = false
+			plate.queue_redraw()
+		)
 	_erase_btn.pressed.connect(_on_erase_pressed)
+	_erase_btn.mouse_entered.connect(func() -> void: SoundSystems.play(&"menu_tick"))
+
+
+func _draw_tab_plate(plate: Control, idx: int) -> void:
+	var r := Rect2(Vector2.ZERO, plate.size)
+	var is_active: bool = (idx == _selected_slot)
+	var is_hovered: bool = idx < _tab_hovered.size() and _tab_hovered[idx]
+	var info: Dictionary = _slot_cache[idx] if idx < _slot_cache.size() else {}
+	var is_corrupt: bool = bool(info.get("exists", false)) and not bool(info.get("ok", false))
+	var accent: Color = COL_BRICK if is_corrupt else (COL_BRASS_BRIGHT if is_active else COL_BRASS)
+	if is_active or is_hovered:
+		plate.draw_rect(r, Color(accent.r, accent.g, accent.b, 0.15 if is_active else 0.09), true)
+		plate.draw_line(Vector2(0.0, 0.0), Vector2(6.0, 0.0), accent, 1.3)
+		plate.draw_line(Vector2(r.size.x - 6.0, 0.0), Vector2(r.size.x, 0.0), accent, 1.3)
+	else:
+		plate.draw_rect(r, Color(COL_PAPER.r, COL_PAPER.g, COL_PAPER.b, 0.045), true)
+		plate.draw_rect(Rect2(0.0, r.size.y - 1.0, r.size.x, 1.0), Color(COL_PAPER.r, COL_PAPER.g, COL_PAPER.b, 0.14), true)
 
 
 func _sync_shader_size() -> void:
@@ -154,13 +194,20 @@ func select_slot(slot: int) -> void:
 		_selected_slot = clamped
 		SaveSystem.active_slot = _selected_slot
 		_disarm_erase()
+	_status_line.visible = false
 	_update_slot_visuals()
 
 
 func refresh_slots() -> void:
 	_slot_cache.clear()
+	_thumb_cache.clear()
 	for i: int in range(SaveSystem.SLOT_COUNT):
-		_slot_cache.append(SaveSystem.read_slot_payload(i))
+		var info: Dictionary = SaveSystem.read_slot_payload(i)
+		_slot_cache.append(info)
+		if bool(info.get("ok", false)):
+			_thumb_cache.append(SaveSystem.load_slot_thumbnail(i, bool(info.get("from_backup", false))))
+		else:
+			_thumb_cache.append(null)
 	_update_slot_visuals()
 
 
@@ -193,66 +240,25 @@ func _update_slot_visuals() -> void:
 		if underline != null:
 			underline.visible = is_active
 			underline.color = COL_BRICK if is_corrupt_only else COL_BRASS_BRIGHT
+		if i < _tab_plates.size():
+			_tab_plates[i].queue_redraw()
 
 	var active_info: Dictionary = _slot_cache[_selected_slot] if _selected_slot < _slot_cache.size() else {}
+	var active_thumb: Texture2D = _thumb_cache[_selected_slot] if _selected_slot < _thumb_cache.size() else null
 	var has_data: bool = bool(active_info.get("exists", false))
 	_erase_btn.visible = has_data and _revolver.visible
 	if not has_data:
 		_disarm_erase()
 
-	_populate_save_summary(active_info)
+	_dossier_card.set_slot_state(_selected_slot, active_info, active_thumb)
 
 
-func _populate_save_summary(info: Dictionary) -> void:
-	_backup_line.visible = false
-	var label: String = SaveSystem.slot_label(_selected_slot)
-
-	if not bool(info.get("exists", false)):
-		_status_line.add_theme_color_override(&"font_color", COL_PAPER_SOFT)
-		_status_line.text = "RUN %s  ·  EMPTY  ·  NEW ARRIVAL" % label
+func _on_dossier_activated() -> void:
+	if not _revolver.visible or _closing:
 		return
-
-	if not bool(info.get("ok", false)):
-		_status_line.add_theme_color_override(&"font_color", COL_BRICK)
-		_status_line.text = "RUN %s  ·  CORRUPT FILE  ·  ERASE OR NEW RUN" % label
-		return
-
-	var payload: Dictionary = info.get("payload", {})
-	var systems: Dictionary = payload.get("systems", {}) if payload.get("systems", null) is Dictionary else {}
-	var clock_dict: Dictionary = systems.get("game_clock", {}) if systems.get("game_clock", null) is Dictionary else {}
-	var hours: float = float(clock_dict.get("total_game_hours", GameClockSystem.START_HOUR))
-	var day: int = maxi(1, int(hours / 24.0) + 1)
-	var hour_of_day: float = fposmod(hours, 24.0)
-	var hh: int = int(floor(hour_of_day)) % 24
-	var mm: int = int(floor((hour_of_day - floor(hour_of_day)) * 60.0)) % 60
-
-	var stratum: String = _stratum_from_systems(systems)
-	var inc_dict: Dictionary = systems.get("incident_registry", {}) if systems.get("incident_registry", null) is Dictionary else {}
-	var inc_arr: Array = inc_dict.get("incidents", []) if inc_dict.get("incidents", null) is Array else []
-
-	var inc_count: int = inc_arr.size()
-	var inc_word: String = "INCIDENT" if inc_count == 1 else "INCIDENTS"
-
-	_status_line.add_theme_color_override(&"font_color", COL_PAPER_SOFT)
-	_status_line.text = "DAY %d  ·  %s  ·  %02d:%02d  ·  %d %s" % [day, stratum, hh, mm, inc_count, inc_word]
-
-	if bool(info.get("from_backup", false)):
-		_backup_line.visible = true
-		_backup_line.add_theme_color_override(&"font_color", COL_BRASS)
-		_backup_line.text = "PRIMARY CORRUPT  ·  BACKUP READY"
-
-
-func _stratum_from_systems(systems: Dictionary) -> String:
-	var pc: Variant = systems.get("player_components", null)
-	if pc is Dictionary:
-		var stands: Variant = (pc as Dictionary).get("stands", null)
-		if stands is Array and (stands as Array).size() >= 2:
-			var y: float = float((stands as Array)[1])
-			if y >= 2500.0:
-				return "GLARE"
-			if y >= 1000.0:
-				return "MANIFOLD"
-	return "DOGGERLAND"
+	var active_info: Dictionary = _slot_cache[_selected_slot] if _selected_slot < _slot_cache.size() else {}
+	if bool(active_info.get("ok", false)):
+		_revolver.invoke_slot(0)
 
 
 func _on_erase_pressed() -> void:
@@ -291,6 +297,7 @@ func _on_slot_fired(_index: int, slot_id: StringName) -> void:
 				SaveSystem.continues = true
 				get_tree().change_scene_to_file(WORLD_SCENE_PATH)
 			else:
+				_status_line.visible = true
 				_status_line.add_theme_color_override(&"font_color", COL_BRASS)
 				_status_line.text = "RUN %s IS EMPTY  ·  PICK ANOTHER OR NEW RUN" % SaveSystem.slot_label(_selected_slot)
 		&"new_game":
@@ -299,7 +306,7 @@ func _on_slot_fired(_index: int, slot_id: StringName) -> void:
 		&"settings":
 			_open_settings()
 		&"credits":
-			_backup_line.visible = false
+			_status_line.visible = true
 			_status_line.add_theme_color_override(&"font_color", COL_PAPER_SOFT)
 			_status_line.text = "ANOTHER DIGITAL THRILLER  ·  NOLAVEL  ·  GODOT 4.8 FORWARD+"
 		&"quit":
@@ -317,6 +324,8 @@ func _open_settings() -> void:
 	_revolver.visible = false
 	_footer.visible = false
 	_slot_strip.visible = false
+	_dossier_card.visible = false
+	_status_line.visible = false
 	await _settings.call(&"fade_in")
 
 
@@ -326,6 +335,7 @@ func _close_settings() -> void:
 	_revolver.visible = true
 	_footer.visible = true
 	_slot_strip.visible = true
+	_dossier_card.visible = true
 	_update_slot_visuals()
 
 

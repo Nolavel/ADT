@@ -182,6 +182,7 @@ func save_to_slot(slot: int = -1) -> bool:
 		_remove_file_if_exists(tmp_path)
 		return false
 
+	_capture_slot_thumbnail(target_slot)
 	saved.emit(target_slot)
 	return true
 
@@ -309,6 +310,11 @@ static func slot_label(slot: int) -> String:
 			return str(slot + 1)
 
 
+const THUMB_WIDTH: int = 320
+const THUMB_HEIGHT: int = 180
+const THUMB_JPG_QUALITY: float = 0.82
+
+
 static func slot_path(slot: int) -> String:
 	return SAVE_DIRECTORY + "/slot_%d.json" % slot
 
@@ -319,6 +325,109 @@ static func backup_path(slot: int) -> String:
 
 static func temp_path(slot: int) -> String:
 	return SAVE_DIRECTORY + "/slot_%d.json.tmp" % slot
+
+
+static func thumb_path(slot: int) -> String:
+	return SAVE_DIRECTORY + "/slot_%d.jpg" % slot
+
+
+static func thumb_backup_path(slot: int) -> String:
+	return SAVE_DIRECTORY + "/slot_%d_bak.jpg" % slot
+
+
+static func thumb_temp_path(slot: int) -> String:
+	return SAVE_DIRECTORY + "/slot_%d_tmp.jpg" % slot
+
+
+## Loads the saved 16:9 sleep screenshot for a slot as an ImageTexture, or null
+## when absent/unreadable (e.g. legacy save or headless test save).
+static func load_slot_thumbnail(slot: int, prefer_backup: bool = false) -> ImageTexture:
+	var candidates: Array[String] = []
+	if prefer_backup:
+		candidates.append(thumb_backup_path(slot))
+		candidates.append(thumb_path(slot))
+	else:
+		candidates.append(thumb_path(slot))
+		candidates.append(thumb_backup_path(slot))
+	for candidate: String in candidates:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var img := Image.new()
+		var err := img.load(ProjectSettings.globalize_path(candidate))
+		if err == OK and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+## Extracts player-facing dossier metadata from a validated slot payload
+## (day/clock, stratum, active IrisRecords holder name/credit/shut state,
+## pocket coupons, incidents, and OnAir status) without booting a world.
+static func summarize_slot_payload(payload: Dictionary) -> Dictionary:
+	var systems: Dictionary = payload.get("systems", {}) if payload.get("systems", null) is Dictionary else {}
+	var clock_dict: Dictionary = systems.get("game_clock", {}) if systems.get("game_clock", null) is Dictionary else {}
+	var hours: float = float(clock_dict.get("total_game_hours", GameClockSystem.START_HOUR))
+	var day: int = maxi(1, int(hours / 24.0) + 1)
+	var hour_of_day: float = fposmod(hours, 24.0)
+	var hh: int = int(floor(hour_of_day)) % 24
+	var mm: int = int(floor((hour_of_day - floor(hour_of_day)) * 60.0)) % 60
+
+	var stratum: String = "DOGGERLAND"
+	var pc_variant: Variant = systems.get("player_components", null)
+	var coupons: int = 0
+	if pc_variant is Dictionary:
+		var pc := pc_variant as Dictionary
+		var stands: Variant = pc.get("stands", null)
+		if stands is Array and (stands as Array).size() >= 2:
+			var y: float = float((stands as Array)[1])
+			if y >= 2500.0:
+				stratum = "GLARE"
+			elif y >= 1000.0:
+				stratum = "MANIFOLD"
+		var comps: Variant = pc.get("components", null)
+		if comps is Dictionary:
+			var inv: Variant = (comps as Dictionary).get("inventory", null)
+			if inv is Dictionary:
+				var stacks: Variant = (inv as Dictionary).get("stacks", null)
+				if stacks is Array:
+					var coupon_id: String = String(FareGates.COUPON)
+					for entry: Variant in (stacks as Array):
+						if entry is Dictionary and String((entry as Dictionary).get("id", "")) == coupon_id:
+							coupons += int((entry as Dictionary).get("count", 0))
+
+	var holder: String = IrisRecords.FARES.first_holder
+	var credit: int = IrisRecords.FARES.start_credit
+	var eye_shut: bool = false
+	var iris_variant: Variant = systems.get("iris_records", null)
+	if iris_variant is Dictionary:
+		var iris := iris_variant as Dictionary
+		var worn: Dictionary = iris.get("worn", {}) if iris.get("worn", null) is Dictionary else {}
+		var accounts: Dictionary = iris.get("accounts", {}) if iris.get("accounts", null) is Dictionary else {}
+		var player_id: String = "player" # Matches player.gd's ACTOR_ID = &"player"
+		var eye_key: String = String(worn.get(player_id, player_id))
+		var acct: Variant = accounts.get(eye_key, null)
+		if acct is Dictionary:
+			var a := acct as Dictionary
+			holder = String(a.get("holder", holder))
+			credit = int(a.get("credit", credit))
+			eye_shut = bool(a.get("is_shut", false)) and bool(a.get("has_been_refused", false))
+
+	var inc_dict: Dictionary = systems.get("incident_registry", {}) if systems.get("incident_registry", null) is Dictionary else {}
+	var inc_arr: Array = inc_dict.get("incidents", []) if inc_dict.get("incidents", null) is Array else []
+	var on_air_dict: Dictionary = systems.get("on_air", {}) if systems.get("on_air", null) is Dictionary else {}
+	var notices: Array = on_air_dict.get("notices", []) if on_air_dict.get("notices", null) is Array else []
+
+	return {
+		"day": day,
+		"hour": hh,
+		"minute": mm,
+		"stratum": stratum,
+		"holder": holder,
+		"credit": credit,
+		"coupons": coupons,
+		"incidents": inc_arr.size(),
+		"on_air": not notices.is_empty(),
+		"eye_shut": eye_shut,
+	}
 
 
 ## Reads and validates a slot without needing a running world. Tries primary
@@ -391,14 +500,42 @@ static func get_most_recent_slot() -> int:
 	return best_slot
 
 
-## Removes primary, backup, and any stray temp file for the given slot.
+## Removes primary, backup, stray temp files, and thumbnails for the given slot.
 static func delete_slot(slot: int) -> bool:
 	_remove_file_if_exists(slot_path(slot))
 	_remove_file_if_exists(backup_path(slot))
 	_remove_file_if_exists(temp_path(slot))
+	_remove_file_if_exists(thumb_path(slot))
+	_remove_file_if_exists(thumb_backup_path(slot))
+	_remove_file_if_exists(thumb_temp_path(slot))
 	return not FileAccess.file_exists(slot_path(slot)) \
 			and not FileAccess.file_exists(backup_path(slot)) \
 			and not FileAccess.file_exists(temp_path(slot))
+
+
+func _capture_slot_thumbnail(target_slot: int) -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var tex := vp.get_texture()
+	if tex == null:
+		return
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return
+	if img.get_width() != THUMB_WIDTH or img.get_height() != THUMB_HEIGHT:
+		img.resize(THUMB_WIDTH, THUMB_HEIGHT, Image.INTERPOLATE_BILINEAR)
+	var tmp_jpg := thumb_temp_path(target_slot)
+	var save_err := img.save_jpg(ProjectSettings.globalize_path(tmp_jpg), THUMB_JPG_QUALITY)
+	if save_err != OK:
+		_remove_file_if_exists(tmp_jpg)
+		return
+	var live_jpg := thumb_path(target_slot)
+	if FileAccess.file_exists(live_jpg):
+		_replace_file(live_jpg, thumb_backup_path(target_slot))
+	_replace_file(tmp_jpg, live_jpg)
 
 
 static func _read_and_validate_file(path: String) -> Dictionary:
