@@ -54,5 +54,4 @@ keep him: he is thrown down to Doggerland (`BroughtIn.throw_down()`).
 
 ## Not built
 
-Squads in the Glare for whoever is too quick. An archive of patterns behind every new pair of eyes. Waiting near somebody who is after him
-costing more strength than fighting. Anybody robbing him while one can see it.
+Squads in the Glare for whoever is too quick. An archive of patterns behind every new pair of eyes. Anybody robbing him while one can see it.

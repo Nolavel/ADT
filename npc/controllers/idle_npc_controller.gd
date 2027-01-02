@@ -411,6 +411,8 @@ var _stays_down: float = 0.0
 var _brawl: Brawl = null
 var _price_on_him: PriceOnHim = null
 ## Backing away is all there is to it, nobody runs.
+## Waits for somebody to go off alone (StallCrowd).
+var lies_in_wait: bool = false
 var _only_steps_back: bool = false
 ## From the threat, metres, until that will do.
 var _runs_as_far: float = 80.0
@@ -801,6 +803,7 @@ func _step_errand() -> void:
 func start_over(with: Errand) -> void:
 	_price_on_him = PriceOnHim.new(_npc)
 	errand = with
+	lies_in_wait = false
 	_cancel_active_witness_report("the body went back")
 	_reaction_state = ReactionState.NONE
 	_reaction_timer = 0.0
@@ -1281,6 +1284,8 @@ func _step_fight(delta: float) -> void:
 			if foe is not NPCBase and _price_on_him.is_worth_it():
 				BroughtIn.begin(foe)
 				_end_reaction()
+			elif foe is not NPCBase:
+				_leave_him_lying(foe)
 			elif _npc.archetype.robs:
 				_go_through_the_pockets(foe)
 			else:
@@ -1289,13 +1294,19 @@ func _step_fight(delta: float) -> void:
 			_end_reaction()
 
 
+## He is beaten. Whoever did it for what he has on him says so and is off with it.
+func _leave_him_lying(foe: CharacterBody3D) -> void:
+	var on_him := (foe.get_node(^"InventoryComponent") as InventoryComponent).get_count(FareGates.COUPON)
+	if Knockout.begin(foe) and _npc.archetype.robs:
+		## Whoever finds this one again can have them back.
+		_npc.put_in_pocket(on_him)
+		_try_spawn_comic_effect(&"npc_robs")
+	_start_flee(foe.global_position, false)
+
+
 ## Whoever lies there or cannot go on loses what they have on them, and not their life.
 func _go_through_the_pockets(foe: CharacterBody3D) -> void:
-	var found := 0
-	if foe is NPCBase:
-		found = (foe as NPCBase).empty_pocket()
-	else:
-		found = foe.lose_coupons()
+	var found := (foe as NPCBase).empty_pocket()
 	_npc.put_in_pocket(found)
 	_try_spawn_comic_effect(&"npc_robs" if found > 0 else &"player_finds_nothing")
 	_start_flee(foe.global_position, false)

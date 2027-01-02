@@ -79,6 +79,8 @@ func _process(delta: float) -> void:
 func _breathe(who: CharacterBody3D, does: bool) -> void:
 	var id := who.get_instance_id()
 	var haste := clampf(who.velocity.length() / RUNS_AT, 0.0, 1.0)
+	if who == _player:
+		haste = maxf(haste, (_player.get_node(^"NervesComponent") as NervesComponent).tension)
 	if not _due.has(id):
 		_due[id] = _now + randf() * PACE.x
 	if _now < _due[id] or not does:

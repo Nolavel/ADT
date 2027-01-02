@@ -32,8 +32,7 @@ const COUNTERS: float = 0.3
 const BETWEEN_BLOWS: Vector2 = Vector2(0.35, 1.1)
 ## Less health left than this part and one runs, or leaves it at that with the other.
 const HAD_ENOUGH: float = 0.26
-## With the player they leave it earlier: a third is where his legs give way, and he shall be able
-## to go after what was taken from him.
+## The player goes down earlier (Knockout): a third is where his legs give way for good.
 const PLAYER_HAD_ENOUGH: float = 0.43
 ## A guard that was broken through is up again after so many seconds.
 const GUARD_BACK: float = 2.6
@@ -53,6 +52,7 @@ var _left: float = 0.0
 var _quiet: float = 0.0
 var _guard_in: float = 0.0
 var _is_countering: bool = false
+var _has_hit: bool = false
 var _was_at: Vector3 = Vector3.INF
 var _stuck: float = 0.0
 var _round: float = 0.0
@@ -78,7 +78,8 @@ func step(delta: float) -> End:
 	to.y = 0.0
 	var apart := to.length()
 	## Somebody who could not go on in the first place has to be reached as well.
-	if _is_done_for(foe) and (foe is NPCBase or apart < LANDS_WITHIN and is_level):
+	## The player is beaten by a blow and not by a look: whoever is weak already has to be hit as well.
+	if _is_done_for(foe) and (foe is NPCBase or _has_hit and apart < LANDS_WITHIN and is_level):
 		return End.WON
 	_quiet += delta
 	if apart > LETS_GO_AT or _quiet > PATIENCE or _is_out_of_reach(foe):
@@ -167,6 +168,7 @@ func _land() -> void:
 		(foe as NPCBase).take_hit(_npc.global_position, hurts * 2.0, _npc)
 	else:
 		foe.be_struck(_npc.global_position, hurts)
+		_has_hit = true
 	_startle_others()
 	var crowd := _npc.get_tree().get_first_node_in_group(CrowdSystem.GROUP) as CrowdSystem
 	if crowd != null:

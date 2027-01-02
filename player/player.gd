@@ -353,6 +353,7 @@ var _last_health_seen: float = -1.0
 ## --- Components ---
 @onready var navigation_component: NavigationComponent = $NavComponent
 @onready var stamina_manager: StaminaComponent = $StaminaComponent
+var _nerves: NervesComponent = null
 ## What one sees of the player.
 @onready var rig: PersonRig = $Rig
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
@@ -399,6 +400,8 @@ func _ready() -> void:
 	var seat_component := SeatComponent.new()
 	seat_component.name = "SeatComponent"
 	add_child(seat_component)
+	_nerves = NervesComponent.new()
+	add_child(_nerves)
 	collision_mask = CollisionLayers.ON_FOOT
 	_votive.configure_available(true)
 	_votive.set_auto_cycle(false)
@@ -1129,11 +1132,13 @@ func be_shoved(push: Vector3, damage: float) -> void:
 
 ## A fist (Brawl). It pushes, and a swing that has not landed yet comes to nothing.
 func be_struck(from_position: Vector3, damage: float) -> void:
-	if _is_dead:
+	if _is_dead or Blackout.is_going_on():
 		return
+	_nerves.note_a_blow()
 	var away := global_position - from_position
 	away.y = 0.0
-	be_shoved(away.normalized() * STRUCK_BACK, damage)
+	## Nobody is killed by a fist: he goes down before that (Knockout).
+	be_shoved(away.normalized() * STRUCK_BACK, minf(damage, _health.current_health - 1.0))
 	SoundSystems.play_at(&"npc_hit", global_position + Vector3.UP * 1.3)
 	if _is_punching:
 		_punch_hit_resolved = true
@@ -1159,6 +1164,28 @@ func lose_what_is_loose() -> int:
 		while _inventory.take(item.id) != null:
 			lost += 1
 	return lost
+
+
+## Off his feet, and there he lies until wake_at().
+func go_down() -> void:
+	Sitting.of(self).fall_off()
+	_animation_component.play_death()
+
+
+## From where he lies, on his own feet again. It takes a moment, and until then he goes nowhere.
+func get_up_again() -> void:
+	_animation_component.revive()
+	_animation_component.carry_as(&"scrambling_up")
+	set_movement_enabled(false)
+	await get_tree().create_timer(TubeFlight.GETS_UP, false).timeout
+	_animation_component.carry_as(&"")
+	if not _is_dead:
+		set_movement_enabled(true)
+
+
+## He has struck, and it lets go of him.
+func say_it_is_out() -> void:
+	_try_spawn_comic_effect(&"player_lets_go")
 
 
 ## And he notices.
@@ -1504,7 +1531,7 @@ func _resolve_punch_hit() -> void:
 		## nothing happened that the city could have a record of.
 		punch_missed.emit(global_position)
 		return
-	target.take_hit(global_position, PUNCH * _pledges.get_worth(PledgesComponent.Part.BLOW))
+	target.take_hit(global_position, PUNCH * _pledges.get_worth(PledgesComponent.Part.BLOW) * _nerves.get_worth_of_a_blow())
 	punch_landed.emit(target)
 
 
