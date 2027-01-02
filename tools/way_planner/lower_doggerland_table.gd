@@ -54,6 +54,8 @@ static func _lay_market(to: QuarterPlanner) -> void:
 	to.add_house(&"hover_repair_dock", Vector3(304.0, MARKET, -221.0))
 	to.add_house(&"market_arcade", Vector3(328.0, MARKET, -198.0), 90.0)
 	to.add_house(&"freight_taxi_transfer", Vector3(342.0, MARKET, -223.4), 180.0)
+	## Beside its house, free of where people stand, and nothing over it.
+	to.plan.taxis.append(Transform3D(Basis.IDENTITY, Vector3(332.9, MARKET, -219.3)))
 	to.add_house(&"tenement_hive", Vector3(358.0, MARKET, -205.3), 180.0)
 	to.add_house(&"tenement_hive", Vector3(358.0, MARKET, -222.0), 180.0, 2.8)
 	to.add_row(&"stall", MARKET, [[341.0, -201.1, 180], [347.6, -201.1, 180], [317.0, -226.9, 0], [326.0, -226.9, 0]])

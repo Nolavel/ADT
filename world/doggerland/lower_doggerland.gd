@@ -74,9 +74,16 @@ func _build(plan: QuarterPlan) -> void:
 	for i in plan.hovers.size():
 		var hover := HoverCar.new()
 		hover.name = "InForRepair%d" % _number("hover")
+		hover.is_in_for_repair = true
 		hover.livery = LIVERIES[i % LIVERIES.size()]
 		hover.transform = plan.hovers[i].translated_local(Vector3.UP * HoverCar.RIDE_HEIGHT)
 		add_child(hover)
+	for at in plan.taxis:
+		var taxi := HoverCar.new()
+		taxi.name = "Taxi%d" % _number("taxi")
+		taxi.is_taxi = true
+		taxi.transform = at.translated_local(Vector3.UP * HoverCar.RIDE_HEIGHT)
+		add_child(taxi)
 	var masses := MassBuilder.new()
 	for i in plan.gates.size():
 		_put_up_gate(masses, plan, i)

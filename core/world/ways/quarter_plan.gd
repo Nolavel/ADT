@@ -44,6 +44,8 @@ const REACH_UP: float = 1.2
 @export var prop_kinds: PackedStringArray = PackedStringArray()
 ## Hovers that stand in a workshop, their nose along -Z.
 @export var hovers: Array[Transform3D] = []
+## Taxis that wait for somebody out in the open, the same way round.
+@export var taxis: Array[Transform3D] = []
 ## Lamps that burn by day as well: under the bulb, -Z down where it shines (LampLights).
 @export var lamps: Array[Transform3D] = []
 ## Arches with a name on them: on the floor in the middle, read from +Z, and how wide.

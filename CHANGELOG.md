@@ -20,6 +20,22 @@ only took is a thief, who had stood by and waited is no better than the other. C
 *Окно хаоса: после удара бегут все, и пока ползёт занавес из света, можно взять талоны, еду, чужой кейс и оплаченную кем-то машину. Можно дождаться
 и чужого удара, но тогда ты такой же.*
 
+## 2027-01-02 — Expanded playtest bot coverage across inventory, equipment, death/revive, Iris economy, Pause/Settings & soak (Antigravity)
+
+Refactored [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) into modular regression suites while keeping PR runs fast (~20 s): added city/world system liveness checks (`world_sys=ok`), `InventoryComponent` + `EquipmentComponent` weight/stow/draw and weapon-to-`COMBAT`/`PEACE`-auto-holster coupling (`inv_eq=ok`), `IrisRecords` credit/debt/save-restore checks (`iris=ok`), Pause menu `SceneTree.paused` and `GameSettings` video preset round-trip (`ui_cfg=ok`), lethal damage → `DeathScreen` `[Esc]`-refusal → `.bak`-recovered reload revive + inventory persistence (`death=ok`), and upgraded `--mode=full` 10-minute soak to periodically exercise camera framing, overlays, `_packed_cache` bounds, and checkpoint saves.
+
+*Расширено покрытие `playtest_bot_cli.gd` (быстрый PR-прогон ~20 с + усиленный 10-минутный soak): добавлены проверки живости городских систем (`world_sys=ok`), инвентаря/веса и связки «достал карабин → `COMBAT`, ушёл в `PEACE` → автокобура» (`inv_eq=ok`), экономики `IrisRecords` (списание, отказ, долг и восстановление, `iris=ok`), паузы и пресетов `GameSettings` (`ui_cfg=ok`), смертельного урона → `DeathScreen` с блокировкой `[Esc]` → оживления через восстановление из `.bak` с проверкой сохранённого инвентаря (`death=ok`), а в `--mode=full` добавлены периодические проверки оверлеев, `_packed_cache` и чекпоинт-сейвов.*
+
+## 2027-01-02 — Early exit during streaming (Codex)
+Collect remaining block requests on reset and exit, including when the player disappears during loading.
+Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.
+*Убрана утечка при выходе во время загрузки кварталов. Уточнены ткань сумки и кромки кожухов.*
+
+## 2027-01-02 — Ordinata PO-30 and world teardown (Codex)
+Shield the lift links, separate rubber contact from lamp spill and finish the holdall in canvas, leather and webbing.
+Create dishes only at tables and payment readers only at food stalls. Check orphan counts after the five-berth drive.
+*Прикрыты рычаги, уточнены тени и материалы сумки. Устранена утечка узлов при выгрузке города.*
+
 ## 2027-01-01 — Tech debt cleanup: CONFLICT-1 lock-on yaw, live subtitles/sound reset & `_packed_cache` LRU eviction (Antigravity)
 
 Resolved three tracked defects across camera, audio settings, and streaming without touching any parallel-track systems: (1) closed **CONFLICT-1** in [`TpsCombatCameraState`](camera/tps_combat_camera_state.gd) and [`OnFootCameraComponent`](camera/camera_component/on_foot_camera_component.gd) by latching transition start yaw and exposing an explicit `apply_yaw` ownership flag so `TRANSITION → LOCKED` smoothsteps cleanly without snapping and `TRANSITION → EXPLORE` hands yaw back to free-look immediately; (2) added `SoundSystems.subtitles_changed`, immediate caption clearing in [`Subtitles`](ui/hud/subtitles/subtitles.gd), debounced-write flush on exit/back (`SoundSystems.save_settings_now()`), and full `SoundSystems.reset_defaults()` + [`VolumeRows`](ui/settings/volume_rows.gd) refresh when hitting Settings `RESET` in [`setting.gd`](ui/settings/setting.gd); (3) replaced unbounded `_packed_cache` growth in [`StreamingSystems`](core/world/streaming_systems.gd) with pinned-safe LRU eviction (`MAX_PACKED_CACHE_SIZE = 48`, never evicting paths referenced by `QUEUED`/`LOADING`/`READY`/`ACTIVE` cells). Added regression checks to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

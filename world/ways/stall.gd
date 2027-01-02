@@ -62,7 +62,7 @@ var trade: String = ""
 var way_in: float = 0.0
 
 var _steam: Steam
-var _reader := IrisAccess.new()
+var _reader: IrisAccess
 ## Only where anybody takes coupons.
 var _bowl: IrisAccess = null
 var _spots: Array[HoldSpot] = []
@@ -99,6 +99,7 @@ func _ready() -> void:
 		_steam = Steam.new(Vector2(1.5, 1.5))
 		_steam.position = Vector3(-0.12, COUNTER + 0.24, FRONT - 0.26)
 	add_child(_steam)
+	_reader = IrisAccess.new()
 	_reader.price = _get_price()
 	_reader.idle_text = str(_reader.price)
 	_reader.scanner_offset = Vector3(-1.3, COUNTER + 0.24, FRONT - 0.06)

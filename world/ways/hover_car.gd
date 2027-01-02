@@ -39,6 +39,8 @@ const SEAT: float = 0.30
 
 @export var livery: Color = Color("b98a1e")
 @export var is_taxi: bool = false
+## It stands in a workshop: nobody had paid for that.
+var is_in_for_repair: bool = false
 
 var driver_seat: Seats
 var _drive: HoverDrive
@@ -287,7 +289,7 @@ func _add_seat(title: String, at: Vector3, has_controls: bool) -> Seats:
 
 ## Stands there, nobody in it, and could be on its way.
 func can_be_left() -> bool:
-	return _driver == null and _is_settled and not _drive.is_flying and _open_for <= 0.0
+	return not is_in_for_repair and _driver == null and _is_settled and not _drive.is_flying and _open_for <= 0.0
 
 
 ## Somebody had paid for it, and has run. Its lamps are on, its front doors up.

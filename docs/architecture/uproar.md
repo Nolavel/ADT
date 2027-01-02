@@ -22,6 +22,7 @@ screen. One sees it: a curtain of light comes down over every counter.
 - **Cases.** Up to four who run leave theirs (`LostCase`): it hangs there, turns its lamp about and calls. Below there are coupons in it and
   sometimes food, in the Manifold food. It locks itself when the curtains are down.
 - **Cars.** The two nearest within 60 m stand with lamps on, front doors up and 900 m paid (`HoverCar.leave_open()`). Then the meter reads his eye.
+  Not those in a workshop. On the market of Lower Doggerland a taxi waits beside its house (`QuarterPlan.taxis`).
 - **Halls of the Glare.** Their veils are walls for 14 s and count them down (`GlareHall.shut_in()`). If it was his blow and he is still
   inside, he goes along: to the cell, or down if he is looked for.
 
