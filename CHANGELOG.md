@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — A word about a door
+A reason to go through the doors. In the dens somebody knows who has something and wants half of it; the lenders name others who are late, up into the Glare, and what Syd makes them pay
+comes off his own debt. No job, no quest, no marker: a line on his card with a needle on it, and a bead beside the door. And what nobody told him: he is not alone, has nothing and names another, or lies
+there dead and somebody stands in the door. Who keeps the half is visited. Contract: `docs/architecture/tips.md`.
+*Зачем ходить за двери: в притоне и у займов Сиду называют дверь. Это не работа и не квест: он отнимает, а наводчик хочет половину. Там бывает не один человек, или пусто, или
+мертвец и свидетель в дверях. Утаил долю – придут.*
+
 ## 2027-01-02 — Every door opens
 1166 doors into houses and towers, and until today none let anybody in. `Rooms` puts a room behind each: stores, flats, dens, workshops, offices, residences, always the same behind
 the same door, and never more than one at a time. One forces what is locked, hides, steals, sleeps and saves there; who fought him comes in after him, who lives there fights, runs

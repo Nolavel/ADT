@@ -71,21 +71,24 @@ func fill(stratum: WorldSystems.Stratum, hour: float) -> void:
 	var places := range(_room.plan.people.size())
 	places.shuffle()
 	for i in mini(who.size(), places.size()):
-		_put(who[i], _room.plan.people[places[i]])
+		put(who[i], _room.plan.people[places[i]])
 
 
 ## Somebody who lives here has come home.
-func come_home(stratum: WorldSystems.Stratum) -> void:
-	_put(RESIDENT if stratum == WorldSystems.Stratum.GLARE else COMMUTER, Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.9)))
-	mind_him()
+func come_home(kind: NPCArchetypeData, minds_him: bool = true) -> Citizen:
+	var who := put(kind, Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.9)))
+	if minds_him:
+		mind_him()
+	return who
 
 
-func _put(kind: NPCArchetypeData, at: Transform3D) -> void:
+func put(kind: NPCArchetypeData, at: Transform3D) -> Citizen:
 	var citizen := crowd.make_somebody(kind)
 	welcome(citizen)
 	var place := _room.global_transform * at
 	citizen.place_at(place.origin, place.basis.get_euler().y, crowd.get_now())
 	direct(citizen, crowd.get_now())
+	return citizen
 
 
 func direct(citizen: Citizen, now: float) -> void:

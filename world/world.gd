@@ -83,6 +83,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	ArteryTraffic,               # ← two thousand hovers from tower to tower through all three strata, by timetable
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	Rooms,                       # ← a room behind every door of the city, one at a time; after the crowd, some of whom live there
+	Tips,                        # ← who tells him of a door and what there is behind it; after the rooms they are about
 	Gusts,                       # ← who comes over the street too low, and what the wind behind them takes; after the crowd it takes it from
 	Precinct,                    # ← where one comes to who fell asleep in the Glare; after the crowd, two of whom stand there
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
