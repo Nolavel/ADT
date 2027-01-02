@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Ordinata PO-31 / lift housings (Codex)
+
+The four ducts now use graphite cowls, blue steel bands, dark vents and a heat-tinted exhaust edge. A shared motor shader follows each thrust axis. Restored circular belt edges remove diagonal highlights, and the recessed bolt heads stay on the exposed clamps. The export keeps 39 pieces and passes all 648 sampled fork positions.
+
+> Четыре двигателя Ordinata получили графитовые кожухи, стальные пояса и оттенки побежалости на выпуске. Убраны треугольные блики. Выступающий крепёж оставлен только снаружи.
+
 ## 2027-01-02 — Early exit during streaming (Codex)
 Collect remaining block requests on reset and exit, including when the player disappears during loading.
 Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.

@@ -24,6 +24,11 @@ FINISH = {
     'Worn gunmetal': 60, 'Phenolic resin': 50, 'Aged keyset': 50,
     'Moulded elastomer': 40,
 }
+# Only the duct rings use these tags. Keep the hot edge, vent mouths and
+# replaceable fasteners independent of the shared paint swatches.
+DUCT_FINISH = {'Band': 10, 'Cowl': 11, 'Bridge': 12, 'Cap screw': 13,
+               'Cooling slot': 14, 'Bellmouth': 15, 'Hot rim': 16,
+               'Caution': 17, 'Stator': 18, 'Hub': 19}
 # These edges catch light in the cockpit or through an open door.
 UPHOLSTERY = ('Squab', 'Bolster', 'Side roll', 'Restraint', 'Flute', 'Armrest', 'Door pad')
 TOUCH = ('Keycap', 'Thumb', 'Palm sleeve', 'Knob', 'Safety cover', 'Breaker', 'Switch bezel')
@@ -95,6 +100,11 @@ def include(obj):
     if obj.type == 'FONT' and not obj.name.startswith(('pipilazio ordinata', 'PIPILAZIO',
                                                        'TRIM', 'VECT', 'P / O')):
         return False
+    if obj.name.startswith('Cap screw') and (part(obj) or '').startswith('Duct'):
+        # Only the outboard bridges have exposed fasteners. The inner half
+        # of the ring swings under the fork, so its clamps stay flush.
+        axis = obj.parent.parent.matrix_world.translation.x
+        return abs(obj.matrix_world.translation.x) > abs(axis)
     return not obj.name.startswith(SMALL)
 
 
@@ -143,6 +153,10 @@ def reduce_mesh(source, mesh):
         ratio = .52
     elif source.type == 'FONT':
         ratio = .82
+    # Keep the paired circles aligned. Collapsing alternate corners across
+    # the belt introduced diagonal highlights on the cylindrical wall.
+    if name.startswith(('Band', 'Cap screw')) and part(source).startswith('Duct'):
+        return
     if count < 18:
         return
     # Tiny boxes use their original corners. Keep enough sections for a shaft.
@@ -413,6 +427,9 @@ def batch(name, pieces):
         # Keep the outer seat rolls clear of the well while folding.
         if obj.name.startswith('Boot lining'):
             matrix.translation.x *= 1.033
+        if name.startswith('Duct') and obj.name.startswith('Cap screw'):
+            # Seat the hex heads in their bridges, with 1 mm proud of the face.
+            matrix.translation -= matrix.to_3x3().col[2].normalized() * .0045
         transform = matrix.to_3x3().inverted().transposed()
         offset = len(verts)
         verts.extend(matrix @ v.co - origin for v in mesh.vertices)
@@ -420,6 +437,8 @@ def batch(name, pieces):
         for mat in mesh.materials:
             rgb = list(mat.diffuse_color[:3])
             finish = FINISH.get(mat.name, 255)
+            if name.startswith('Duct'):
+                finish = DUCT_FINISH.get(obj.name.split('.')[0], finish)
             if name == 'Holdall':
                 finish = {'Waxed canvas': 85, 'Herringbone': 86}.get(mat.name, finish)
                 if obj.name.startswith('Patch pocket'):
