@@ -15,7 +15,7 @@ free, taken by Stan. His by eye: the colours of each role, how it feels, the fra
 
 **Cameras** (`docs/architecture/watchers.md`): six kinds, one of them at nearly every tower door of the Glare. Stan's by
 ear and eye: whether one notices that amber means hurry, and whether the Glare is too full of them. **Loans**
-(`docs/architecture/loans.md`): whether an advertisement in a fight is funny or only in the way.
+(`docs/architecture/loans.md`): whether an advertisement in a fight is funny or only in the way. **Gusts** (`docs/architecture/gusts.md`): whether one finds out by oneself to turn one's back. **Rooms** (`docs/architecture/rooms.md`): which kinds are dull, what is missing in them. **Tips** (`docs/architecture/tips.md`): prices, how often it goes wrong, whether one finds the first den.
 
 **Caldera** (Codex + night-city, see `docs/feeder_lane.md`). Check Clerk2's sight across the pump, the night
 desk, Commuter3 passing under the gallery and the three Manifold transfers. The tubes: stand under the

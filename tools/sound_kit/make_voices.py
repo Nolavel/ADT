@@ -131,6 +131,12 @@ def at_the_ear(x: np.ndarray) -> np.ndarray:
     return shape_once(x, [(70, -12), (160, 2), (400, 1), (2500, 0), (6000, 3), (11000, 1), (15000, -10)])
 
 
+def over_a_counter(x: np.ndarray) -> np.ndarray:
+    """With a hood over the pots and a roof close above."""
+    x = shape_once(x, [(80, -16), (180, 0), (900, 1), (3000, 2), (7000, -4), (12000, -22)])
+    return room(x, 0.35, [(200, -8), (900, 0), (3500, -7), (8000, -26)], 0.10, 407)
+
+
 def small_speaker(x: np.ndarray) -> np.ndarray:
     return shape_once(x, [(180, -30), (420, -4), (900, 0), (3200, 2), (6000, -6), (10000, -30)])
 
@@ -151,6 +157,7 @@ SPEAKERS = {
     "hailer": ("bm_george", "en-gb", 0.9, hailer),
     "inspector": ("af_sarah", "en-us", 1.0, helmet),
     "lender": ("af_nicole", "en-us", 1.02, at_the_ear),
+    "cook": ("am_onyx", "en-us", 0.98, over_a_counter),
 }
 
 

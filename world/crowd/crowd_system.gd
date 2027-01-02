@@ -82,6 +82,7 @@ var _memories: ActorMemoryRegistry
 var _figures: Figures
 var _far_figures: Figures
 var _venues: Array[CrowdVenue] = []
+var _stalls: Array[StallCrowd] = []
 var doors: DoorsCrowd
 var inspection: Inspection
 var hush: Hush
@@ -211,7 +212,8 @@ func _open_ways(ways: WaySystem) -> void:
 	for hall in ways.get_halls():
 		_venues.append(HallCrowd.new(self, hall))
 	for stall in ways.get_stalls():
-		_venues.append(StallCrowd.new(self, stall, get_promenade(stall.global_position)))
+		_stalls.append(StallCrowd.new(self, stall, get_promenade(stall.global_position)))
+		_venues.append(_stalls[-1])
 	## Where one way ends beside another, people go on along that.
 	for promenade in _promenades:
 		if promenade.way.is_ring:
@@ -502,6 +504,16 @@ func pick_way(way: WayLine, along: float) -> int:
 
 func get_embodied() -> Array[Citizen]:
 	return _embodied
+
+
+func get_stalls() -> Array[StallCrowd]:
+	return _stalls
+
+
+## A word over somebody's head, and its sound if there is one.
+func say(word: StringName, who: Node3D) -> void:
+	var words := get_tree().get_first_node_in_group(ComicEffectSystem.GROUP_COMIC_EFFECT_SYSTEM) as ComicEffectSystem
+	words.try_spawn(word, who.global_position, who)
 
 
 func get_now() -> float:

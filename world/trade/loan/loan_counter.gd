@@ -15,6 +15,10 @@ const SIGN_AT: Vector3 = Vector3(0.0, 1.78, 0.19)
 const PLATE: Vector3 = Vector3(1.62, 1.16, 0.06)
 const DARK: Color = Color("1c0d15")
 const LOOK_TICKS: int = 6
+const ASK_PLATE: Vector3 = Vector3(0.84, 0.17, 0.05)
+const ASK_PLATE_AT: Vector3 = Vector3(0.39, 0.84, 0.15)
+## Beside the smile: whom it has trouble with.
+const WHO_ELSE: Vector3 = Vector3(0.75, 1.05, 0.28)
 ## It opens its mouth for whoever comes as near as that.
 const NEAR: float = 4.5
 ## What PAY LATER has, the worst need first.
@@ -26,6 +30,8 @@ var _player: CharacterBody3D = null
 var _records: IrisRecords = null
 var _reader := IrisAccess.new()
 var _spot := HoldSpot.new()
+var _asks := HoldSpot.new()
+var _tips: Tips = null
 var _mouth := MeshInstance3D.new()
 var _terms: Label3D = null
 var _says: String = ""
@@ -38,6 +44,7 @@ func _ready() -> void:
 	if _built == null:
 		_built = MassBuilder.new()
 		_built.box(PLATE, Vector3(0.0, 1.55, 0.15), DARK)
+		_built.box(ASK_PLATE, ASK_PLATE_AT, PledgeBuyer.PINK.darkened(0.55))
 		for side: float in [-1.0, 1.0]:
 			_built.lamp(Vector3(0.022, PLATE.y, 0.03), Vector3(side * PLATE.x * 0.5, 1.55, 0.17), PledgeBuyer.PINK, 3.0)
 	_built.furnish(self)
@@ -61,14 +68,25 @@ func _ready() -> void:
 	_reader.label.position = Vector3(0.0, 1.27, 0.186)
 	_reader.add_child(_reader.label)
 	add_child(_reader)
-	_spot.position = Vector3(0.0, 1.05, 0.28)
-	_spot.reach = 1.35
+	_spot.position = Vector3(-0.35, 1.05, 0.28)
+	_spot.reach = 1.0
 	_spot.hold_time = 1.2
-	_spot.align_stand_offset = Vector3(0.0, 0.0, 0.66)
+	_spot.align_stand_offset = Vector3(0.35, 0.0, 0.66)
 	_spot.play_gesture_on_use = true
 	_spot.is_wanted = _is_asked
 	_spot.used.connect(_on_used)
 	add_child(_spot)
+	var who := IrisAccess.make_sign("WHO ELSE IS LATE", 0.0011, 26.0)
+	who.position = ASK_PLATE_AT + Vector3(0.0, 0.0, 0.035)
+	add_child(who)
+	_asks.position = WHO_ELSE
+	_asks.reach = 0.8
+	_asks.hold_time = 0.9
+	_asks.prompt_label = "WHO ELSE IS LATE"
+	_asks.play_gesture_on_use = true
+	_asks.is_wanted = func() -> bool: return _tips.may_ask_lenders() and not Sweep.is_going_on()
+	_asks.used.connect(_on_asked)
+	add_child(_asks)
 	close()
 
 
@@ -76,6 +94,7 @@ func open(foot: Transform3D, player: Node3D, of_later: bool) -> void:
 	global_transform = foot
 	_player = player as CharacterBody3D
 	_records = get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	_tips = get_tree().get_first_node_in_group(Tips.GROUP) as Tips
 	is_later = of_later
 	_open = 0.1
 	_price()
@@ -163,6 +182,17 @@ func _on_used(player: CharacterBody3D) -> void:
 	_say("LATER", player)
 	SoundSystems.play_at(&"lender_jingle", global_position + Vector3.UP * 1.7)
 	Service.give(need as Service.Kind, player)
+
+
+## The name of somebody else, and where they live. They read his eye for it like any other.
+func _on_asked(player: CharacterBody3D) -> void:
+	_records.note_reading(_get_who(), global_position)
+	if _records.refuses(_get_who()):
+		_say("EYE SHUT", player, IrisAccess.BAD)
+		return
+	_tips.ask_lenders(global_position)
+	_say("HE IS", player)
+	SoundSystems.play_at(&"lender_jingle", global_position + Vector3.UP * 1.7)
 
 
 func _say(what: String, player: CharacterBody3D, color: Color = IrisAccess.GOOD) -> void:

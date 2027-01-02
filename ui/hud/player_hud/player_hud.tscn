@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://ui/hud/needs_readout/needs_readout.gd" id="8_needs"]
 [ext_resource type="Shader" path="res://vfx/shaders/hud_ink_blot.gdshader" id="9_blot"]
 [ext_resource type="Shader" path="res://vfx/shaders/3d_perspective_2d.gdshader" id="10_persp"]
+[ext_resource type="Script" path="res://ui/hud/identity_dossier/identity_dossier.gd" id="11_dossier"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hud_blot"]
 shader = ExtResource("9_blot")
@@ -98,6 +99,11 @@ theme_override_constants/separation = 7
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 7
+
+[node name="IdentityDossier" type="VBoxContainer" parent="InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11_dossier")
 
 [node name="HealthRow" type="HBoxContainer" parent="InkSubViewport/CanvasRoot/ContentCenter/ContentMargin/ContentVBox/StatusStack"]
 layout_mode = 2

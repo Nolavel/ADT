@@ -62,6 +62,9 @@ var trade: String = ""
 var way_in: float = 0.0
 
 var _steam: Steam
+## What of it can rattle. None for a counter in a wall.
+var _sheet: MeshInstance3D = null
+var _rattle: Tween = null
 var _reader: IrisAccess
 ## Only where anybody takes coupons.
 var _bowl: IrisAccess = null
@@ -185,6 +188,27 @@ func _get_hour() -> float:
 	return (get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours
 
 
+# -- Something comes over it low --------------------------------------------
+
+## The whole thin thing shakes, more and more, for so many seconds (Gusts). That is all the warning there is.
+func rattle(seconds: float) -> void:
+	if _sheet == null or _is_rattling():
+		return
+	SoundSystems.play_at(&"stall_rattles", global_position + Vector3.UP * 2.5)
+	_rattle = create_tween()
+	_rattle.tween_method(_shake, 0.0, 1.0, seconds)
+	_rattle.tween_method(_shake, 1.0, 0.0, 0.9)
+
+
+func _shake(much: float) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	_sheet.rotation = Vector3(sin(now * 83.0), 0.0, sin(now * 71.0 + 1.0)) * 0.009 * much
+
+
+func _is_rattling() -> bool:
+	return _rattle != null and _rattle.is_running()
+
+
 ## Whether it is part of a house.
 func is_in_a_wall() -> bool:
 	return not trade.is_empty()
@@ -201,7 +225,8 @@ func _put_up() -> void:
 	body.collision_mask = 0
 	body.add_to_group(&"wall")
 	add_child(body)
-	_built[look].furnish(self, body).visibility_range_end = DETAIL_RANGE
+	_sheet = _built[look].furnish(self, body)
+	_sheet.visibility_range_end = DETAIL_RANGE
 
 	var title := IrisAccess.make_sign(DISHES[kind % DISHES.size()], 0.0040, 120.0)
 	title.position = Vector3(0.0, 2.24, 1.53)
@@ -213,7 +238,7 @@ func _put_up() -> void:
 func look_for(eye: Vector3) -> void:
 	if not feeds():
 		return
-	_steam.visible = is_minded
+	_steam.visible = is_minded and not _is_rattling()
 	var is_awake := global_position.distance_squared_to(eye) < AWAKE * AWAKE
 	for spot in _spots:
 		spot.process_mode = Node.PROCESS_MODE_INHERIT if is_awake else Node.PROCESS_MODE_DISABLED
@@ -263,13 +288,18 @@ func _on_bowl(player: CharacterBody3D) -> void:
 
 func _feed(player: CharacterBody3D) -> void:
 	player.play_pickup_gesture(global_transform * Vector3(0.0, COUNTER, FRONT))
-	(player.get_node(^"NeedsComponent") as NeedsComponent).eat()
+	_get_meal(player).take()
 	if not is_minded:
 		player.take_without_paying(global_position)
 
 
 func _is_hungry(player: Node3D) -> bool:
-	return (player.get_node(^"NeedsComponent") as NeedsComponent).get_ratio(NeedsComponent.Need.FOOD) < 0.97
+	return not _get_meal(player).has_food() \
+			and (player.get_node(^"NeedsComponent") as NeedsComponent).get_ratio(NeedsComponent.Need.FOOD) < 0.97
+
+
+func _get_meal(player: Node3D) -> MealComponent:
+	return player.get_node(^"MealComponent") as MealComponent
 
 
 func _get_inventory(player: Node3D) -> InventoryComponent:

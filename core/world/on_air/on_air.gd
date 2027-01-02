@@ -15,6 +15,8 @@ class_name OnAir
 
 ## Somebody has told of a deed that the city did not know of, or has told it better.
 signal told(deed: Incident)
+## Identity, standing, eye refusal, loan/pledge, or tip changed for the player dossier.
+signal dossier_changed()
 
 const GROUP: StringName = &"on_air"
 ## For an eye that is shut, to whatever reads eyes.
@@ -62,6 +64,7 @@ var _nothing: ImageTexture = null
 var _shown: Texture2D = null
 var _dearest: AirNotice = null
 var _records: IrisRecords = null
+var _tips: Tips = null
 var _pattern: Pattern = null
 
 
@@ -82,10 +85,16 @@ func on_world_ready(context: WorldContext) -> void:
 	_news.write_card = _write_card
 	_records = context.get_system(IrisRecords) as IrisRecords
 	_pattern = context.get_system(Pattern) as Pattern
-	_records.refused.connect(_news.show_card.unbind(1))
-	_records.eyes_changed.connect(_news.show_card.unbind(1))
-	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_news.show_card)
+	_records.refused.connect(_emit_dossier_changed.unbind(1))
+	_records.eyes_changed.connect(_emit_dossier_changed.unbind(1))
+	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_emit_dossier_changed)
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
+	_tips = context.get_system(Tips) as Tips
+	_tips.changed.connect(_emit_dossier_changed)
+
+
+func _emit_dossier_changed() -> void:
+	dossier_changed.emit()
 
 
 func _physics_process(_delta: float) -> void:
@@ -232,18 +241,24 @@ func _look() -> void:
 		notice.is_told = true
 		if dearest == null or notice.get_price(now) > dearest.get_price(now):
 			dearest = notice
+	var had_dearest := _dearest != null
 	_dearest = dearest
 	_show(dearest)
 	_news.tell(dearest != null, is_new, get_price_on_player(WitnessReport.ObservationLevel.FACE) > 0)
+	if had_dearest and dearest == null:
+		dossier_changed.emit()
 
 
-## Who he is and how he stands, for the card on his Votive.
-func _write_card(card: StandingCard) -> void:
+## Shared snapshot of who the player is and how they stand in the city, used by
+## both PlayerHUD's IdentityDossier and VotiveNews's StandingCard.
+func get_player_standing() -> Dictionary:
+	if _player == null or _records == null:
+		return {}
 	var who: StringName = _player.get_actor_id()
 	var standing := StandingCard.Standing.NOBODY
 	var known := AirNotice.Known.SOMEBODY
 	var hours := 0.0
-	if _dearest != null:
+	if _dearest != null and _clock != null:
 		var now := _clock.total_game_hours
 		var looks: AppearanceSignature = _player.get_appearance()
 		standing = StandingCard.Standing.NOT_LIKE_HIM
@@ -255,10 +270,40 @@ func _write_card(card: StandingCard) -> void:
 				standing = StandingCard.Standing.HIM
 				known = notice.get_known()
 				hours = notice.get_hours_left(now)
-	card.write(_records.get_holder(who), _records.get_credit(who), _records.knows_it_is_shut(who), \
-			(_player.get_node(^"WoundsComponent") as WoundsComponent).is_bloody(), standing, known, hours, \
-			"\n".join([_get_debt_line(who), (_player.get_node(^"PledgesComponent") as PledgesComponent).get_line()].filter(
-					func(line: String) -> bool: return not line.is_empty())))
+	var wounds := _player.get_node_or_null(^"WoundsComponent") as WoundsComponent
+	var pledges := _player.get_node_or_null(^"PledgesComponent") as PledgesComponent
+	var raw_notes: Array[String] = [
+		_tips.get_lines() if _tips != null else "",
+		_get_debt_line(who),
+		pledges.get_line() if pledges != null else "",
+	]
+	var notes := PackedStringArray()
+	for line: String in raw_notes:
+		if not line.is_empty():
+			notes.append(line)
+	return {
+		"holder": _records.get_holder(who),
+		"tokens": _records.get_credit(who),
+		"is_shut": _records.knows_it_is_shut(who),
+		"is_bloody": wounds != null and wounds.is_bloody(),
+		"standing": standing,
+		"known": known,
+		"hours": hours,
+		"notes": notes,
+		"goal": _tips.get_goal() if _tips != null else Vector3.INF,
+	}
+
+
+## Who he is and how he stands, for the card on his Votive.
+func _write_card(card: StandingCard) -> void:
+	var snap := get_player_standing()
+	if snap.is_empty():
+		return
+	var notes := snap["notes"] as PackedStringArray
+	card.write(String(snap["holder"]), int(snap["tokens"]), bool(snap["is_shut"]),
+			bool(snap["is_bloody"]), int(snap["standing"]) as StandingCard.Standing,
+			int(snap["known"]) as AirNotice.Known, float(snap["hours"]), "\n".join(notes))
+	card.point(_player, snap["goal"] as Vector3)
 
 
 func _get_debt_line(who: StringName) -> String:

@@ -18,6 +18,34 @@ Enabled layered upper-body punches while moving (`core_loop.md` §9): filtered t
 
 *Удары кулаками на ходу и чистка устаревших пометок по бою: `OneShot` удара в [`player_animation_component.gd`](player/player_components/animation_component/player_animation_component.gd) переведён на верхнюю маску костей (`UPPER_BODY`), чтобы ноги продолжали идти и стрейфить через `StridePose`, а в [`player.gd`](player/player.gd) сняты блокировка движения и проверка `punch_max_speed` для голых рук (для стрельбы из карабина остановка сохранена), добавлен множитель скорости `punch_speed_multiplier` (`0.65`), запрет спринта/прыжка в момент удара, приоритет доворота `_face_punch_intent()` при замахе и сброс состояния удара при нокауте/смерти/загрузке. Обновлены `docs/core_loop.md`, `docs/planned_scope.md` (заодно убрана устаревшая пометка про `Aim, stage 2`, уже реализованный в `StridePose`) и `docs/architecture/player_and_camera.md`, а в `playtest_bot_cli.gd` добавлен тест удара в движении.*
 
+## 2027-01-02 — Unified `[X]` identity dossier inside torn-ink PlayerHUD (Antigravity)
+
+Integrated the player's identity and city standing directly into [`PlayerHUD`](ui/hud/player_hud/player_hud.gd)'s torn India-ink 2.5D shoulder blot via [`IdentityDossier`](ui/hud/identity_dossier/identity_dossier.gd) (Variant C): remains hidden during normal combat so the HUD stays compact (`390×220`), and expands smoothly on `[X]`, world entry, or `OnAir.dossier_changed` (`NewEyes`, `EyeLog` refusal, `Loans`, `Pledges`, `Tips`, or off-air clear) with holder name (`BlackRock`), standing status, optional notes + live green `Tips` directional needle, hairline divider, body gauges, needs, and upgraded [`PurseReadout`](ui/hud/purse_readout/purse_readout.gd) (`SpecialElite` mono font + slashed coral eye `FROZEN` when `knows_it_is_shut()`). Added shared `OnAir.get_player_standing()` snapshot in [`on_air.gd`](core/world/on_air/on_air.gd), scoped [`VotiveNews`](core/components/votive_projector/votive_news.gd) to active `OnAir` witness broadcasts so `[X]` no longer pops a conflicting rectangular card or duplicates tokens, updated [`docs/visual_language.md`](docs/visual_language.md), and added a `[X]` dossier check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).
+
+*Единое досье игрока по `[X]` внутри тушевого HUD (Вариант C): добавлен [`IdentityDossier`](ui/hud/identity_dossier/identity_dossier.gd) в [`PlayerHUD`](ui/hud/player_hud/player_hud.gd) — в бою скрыт (клякса остаётся компактной `390×220`), а по `[X]`, при входе в мир или при смене статуса (`NewEyes`, отказ `EyeLog`, долги, залоги, наводки `Tips`) плавно раскрывает кляксу с именем владельца глаза (`BlackRock`), строкой розыска, заметками + зелёной стрелкой `Tips`, разделителем, здоровьем, потребностями и обновлённым [`PurseReadout`](ui/hud/purse_readout/purse_readout.gd) (перечёркнутый красный глаз `FROZEN` при закрытом глазе). В [`on_air.gd`](core/world/on_air/on_air.gd) вынесен общий снимок `get_player_standing()`, а [`VotiveNews`](core/components/votive_projector/votive_news.gd) оставлен только для активных эфиров с фото свидетелей (убрано раздвоение карточек и дубль токенов на `[X]`). Обновлены `docs/visual_language.md` и `playtest_bot_cli.gd`.*
+
+## 2027-01-02 — A word about a door
+A reason to go through the doors. In the dens somebody knows who has something and wants half of it; the lenders name others who are late, up into the Glare, and what Syd makes them pay
+comes off his own debt. No job, no quest, no marker: a line on his card with a needle on it, and a bead beside the door. And what nobody told him: he is not alone, has nothing and names another, or lies
+there dead and somebody stands in the door. Who keeps the half is visited. Contract: `docs/architecture/tips.md`.
+*Зачем ходить за двери: в притоне и у займов Сиду называют дверь. Это не работа и не квест: он отнимает, а наводчик хочет половину. Там бывает не один человек, или пусто, или
+мертвец и свидетель в дверях. Утаил долю – придут.*
+
+## 2027-01-02 — Every door opens
+1166 doors into houses and towers, and until today none let anybody in. `Rooms` puts a room behind each: stores, flats, dens, workshops, offices, residences, always the same behind
+the same door, and never more than one at a time. One forces what is locked, hides, steals, sleeps and saves there; who fought him comes in after him, who lives there fights, runs
+or calls. A knockout now follows the pitch: he comes to in the stores of another house, or in the cell of the Manifold, with nothing and dead tired. Contract: `docs/architecture/rooms.md`.
+*Открываются все двери города: за каждой своя комната, в памяти всегда одна. Можно взломать, спрятаться, обокрасть, переночевать. Нокаут теперь по питчу: приходишь
+в себя в чужой подсобке или в камере, без вещей и без сил.*
+
+## 2027-01-02 — "Next"
+Out of Stan's board: now and then somebody in a hurry dives across the street (`LowPass`), and the wind behind them takes the food out of people's hands
+(`Gusts`). It lands in a stranger's face or goes over the edge, and the cook calls the next one. Food from a stall is now a hot pouch in Syd's hand, eaten in
+9 s (`MealComponent`); he can lose it too. The stall rattles first, and who turns their back to it keeps it. At the wheel he does the same to others.
+Contract: `docs/architecture/gusts.md`.
+*«Следующий»: ховер проносится низко, порыв вырывает еду из рук, пакет прилетает прохожему в лицо, повар зовёт следующего. Еда теперь в руке у Сида, и её
+тоже может вырвать. Отвернулся – доел.*
+
 ## 2027-01-02 — Canon alignment for `[M]` Strata Map & Main Menu run selector (Antigravity)
 
 Enforced the incomplete-information rule (`core_loop.md` §4) in [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd): replaced `IrisRecords.is_shut()` with `knows_it_is_shut()` so an unrefused shut eye never leaks onto the map before the player hits a closed door, and wired live `ShopCounters.Shop.lends` / `is_later` fronts into dynamic POI discovery (`LOANS` / `PAY LATER`) instead of misclassifying them as broth counters. Renamed player-facing `SLOT` labels to `RUN` in [`main_menu.tscn`](ui/main_menu/main_menu.tscn), [`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd), [`death_screen.gd`](ui/death_screen/death_screen.gd), and [`menu_controller.gd`](core/controllers/menu_controller/menu_controller.gd) to match sleep-only run persistence, and added an incomplete-info regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

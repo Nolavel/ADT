@@ -247,6 +247,31 @@ func _check_overlays_and_map(player: Node3D) -> int:
 	await _tap_action(&"toggle_view", player)
 	await _step_physics(10, player)
 
+	# Unified [X] IdentityDossier inside PlayerHUD (no duplicate VotiveNews StandingCard on calm [X]).
+	await _tap_action(&"status", player)
+	await _step_physics(8, player)
+	var dossier: Node = root.find_child("IdentityDossier", true, false)
+	if dossier == null:
+		_fail("IdentityDossier not found under PlayerHUD")
+		return -1
+	if dossier is CanvasItem and not (dossier as CanvasItem).visible:
+		_fail("IdentityDossier did not become visible on 'status' ([X]) action")
+		return -1
+	var name_lbl: Label = dossier.get_node_or_null("HBoxContainer/Label") as Label
+	if name_lbl == null:
+		# Find first Label inside dossier header row
+		for child: Node in dossier.get_children():
+			if child is HBoxContainer and child.get_child_count() > 0 and child.get_child(0) is Label:
+				name_lbl = child.get_child(0) as Label
+				break
+	if name_lbl == null or name_lbl.text.strip_edges().is_empty():
+		_fail("IdentityDossier header name is empty on [X]")
+		return -1
+	var on_air_node: Node = get_first_node_in_group(&"on_air")
+	if on_air_node != null and on_air_node.has_method(&"is_telling") and bool(on_air_node.call(&"is_telling")):
+		_fail("VotiveNews unexpectedly unfolded duplicate StandingCard on calm [X]")
+		return -1
+
 	var inv_sheet: Node = root.find_child("InventorySheet", true, false)
 	if inv_sheet == null:
 		_fail("InventorySheet not found in viewport root")

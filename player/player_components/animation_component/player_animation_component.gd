@@ -30,7 +30,7 @@ class_name PlayerAnimationComponent
 
 ## What the hands can be asked to do, one at a time.
 enum Gesture {
-	DRAW_CHEST, DRAW_THIGH, DRAW_SHOULDER, STOW, STOW_SHOULDER, SHOOT, RELOAD, TAKE_GROUND, TAKE_BODY, REEL,
+	DRAW_CHEST, DRAW_THIGH, DRAW_SHOULDER, STOW, STOW_SHOULDER, SHOOT, RELOAD, TAKE_GROUND, TAKE_BODY, REEL, BITE,
 }
 
 ## Which movement, from which part of it to which, how many seconds that takes, and
@@ -47,6 +47,7 @@ const GESTURES: Dictionary[Gesture, Array] = {
 	Gesture.TAKE_GROUND: [&"all/pick_up", 0.05, 0.72, 0.95, true],
 	Gesture.TAKE_BODY: [&"all/interact", 0.15, 0.85, 1.0, false],
 	Gesture.REEL: [&"all/hit_chest", 0.0, 1.0, 0.4, false],
+	Gesture.BITE: [&"own/drink", 0.1, 0.9, 2.4, false],
 }
 ## One after the other, as the blows go.
 const PUNCHES: Array[Array] = [[&"all/punch_cross", 0.12, 0.8, 0.71], [&"all/punch_jab", 0.1, 0.8, 0.71]]

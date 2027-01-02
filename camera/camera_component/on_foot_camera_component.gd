@@ -210,6 +210,7 @@ var _lean: float = 0.0
 ## Smoothed camera distance after wall retraction. Negative means "no value
 ## yet", so the first frame adopts the real distance instead of easing out
 ## from zero with the camera sitting on the character's head.
+var _comes_along: bool = false
 var _collision_distance: float = -1.0
 ## The carriage the character is in, or null, and how far the camera has come after them
 ## into one that keeps it (Carriage.keeps_camera), 0..1.
@@ -624,7 +625,8 @@ func _update_camera_position(delta: float) -> void:
 		0.0
 	)
 
-	if look_flipped:
+	if look_flipped or _comes_along:
+		_comes_along = false
 		camera_current_pos = camera_target_pos
 		camera_current_yaw = yaw_rad
 	else:
@@ -653,6 +655,14 @@ func _update_camera_position(delta: float) -> void:
 	camera.global_position = camera_current_pos
 	camera.global_rotation = Vector3(deg_to_rad(camera_current_pitch), camera_current_yaw, 0.0)
 	_shift_within_walls()
+
+
+## Is where he is, without a way there.
+func come_along(yaw: float) -> void:
+	camera_target_yaw = yaw
+	camera_current_yaw = yaw
+	_collision_distance = -1.0
+	_comes_along = true
 
 
 ## A lens shift moves the eye itself, and it does so after everything that keeps the camera out of

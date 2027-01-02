@@ -1265,6 +1265,11 @@ func start_fight(foe: CharacterBody3D, reason: Brawl.Reason = Brawl.Reason.BLOW)
 	_try_spawn_comic_effect(&"npc_fights")
 
 
+## Whom it goes for, or null.
+func get_foe() -> CharacterBody3D:
+	return _brawl.foe if is_fighting() and _brawl != null else null
+
+
 func is_fighting() -> bool:
 	return _reaction_state == ReactionState.FIGHTING
 

@@ -356,6 +356,7 @@ var _last_health_seen: float = -1.0
 @onready var navigation_component: NavigationComponent = $NavComponent
 @onready var stamina_manager: StaminaComponent = $StaminaComponent
 var _nerves: NervesComponent = null
+var _meal: MealComponent = null
 ## What one sees of the player.
 @onready var rig: PersonRig = $Rig
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
@@ -402,6 +403,8 @@ func _ready() -> void:
 	var seat_component := SeatComponent.new()
 	seat_component.name = "SeatComponent"
 	add_child(seat_component)
+	_meal = MealComponent.new()
+	add_child(_meal)
 	_nerves = NervesComponent.new()
 	add_child(_nerves)
 	collision_mask = CollisionLayers.ON_FOOT
@@ -1125,6 +1128,12 @@ func play_pickup_gesture(object_position: Vector3) -> void:
 	_animation_component.play_gesture(gesture)
 
 
+## Out of what he has in his hand (MealComponent). Whatever else the hands are at goes first.
+func play_bite() -> void:
+	if not _animation_component.is_gesture_active() and get_drawn_firearm() == null and not _is_punching:
+		_animation_component.play_gesture(PlayerAnimationComponent.Gesture.BITE)
+
+
 ## Somebody lays hands on them. A push for a third of a second or so, whatever the keys say.
 func be_shoved(push: Vector3, damage: float) -> void:
 	if Sitting.of(self).is_sitting():
@@ -1141,6 +1150,7 @@ func be_struck(from_position: Vector3, damage: float) -> void:
 	_nerves.note_a_blow()
 	var away := global_position - from_position
 	away.y = 0.0
+	_meal.lose()
 	## Nobody is killed by a fist: he goes down before that (Knockout).
 	be_shoved(away.normalized() * STRUCK_BACK, minf(damage, _health.current_health - 1.0))
 	SoundSystems.play_at(&"npc_hit", global_position + Vector3.UP * 1.3)
@@ -1167,6 +1177,17 @@ func lose_what_is_loose() -> int:
 			continue
 		while _inventory.take(item.id) != null:
 			lost += 1
+	return lost
+
+
+## Beaten: whatever he has about him but what he wears. The weapons among it.
+func lose_everything() -> Array[StringName]:
+	_meal.lose()
+	var lost := _equipment.take_all_gear()
+	for stack in _inventory.get_stacks():
+		var item := stack["item"] as ItemResource
+		while _inventory.take(item.id) != null:
+			lost.append(item.id)
 	return lost
 
 
@@ -1200,9 +1221,10 @@ func find_pockets_empty() -> void:
 
 
 ## SearchComponent has been through a pocket.
-func finish_search(position: Vector3, found: int) -> void:
+## What is nobody's is not stolen.
+func finish_search(position: Vector3, found: int, is_theft: bool = true) -> void:
 	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
-	if found > 0:
+	if found > 0 and is_theft:
 		take_without_paying(position)
 
 

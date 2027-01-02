@@ -33,9 +33,9 @@ const FULL_IN_AN_ARCADE: float = 0.55
 const FULL_WITHOUT_FOOD: float = 0.3
 ## One in so many who come past is hungry, while there is room.
 const IS_HUNGRY: float = 0.3
-const SQUATS: float = 0.4
-const TALKS: float = 0.6
-const POSTURES: Array[PersonManner.Posture] = [PersonManner.Posture.EAT, PersonManner.Posture.EAT, PersonManner.Posture.STAND]
+const SQUATS: float = 0.25
+const TALKS: float = 0.35
+const POSTURES: Array[PersonManner.Posture] = [PersonManner.Posture.EAT, PersonManner.Posture.EAT, PersonManner.Posture.EAT, PersonManner.Posture.STAND]
 
 ## When that is, by the clock of the city, and how long one of them hangs about.
 const NIGHT: Vector2 = Vector2(19.0, 5.0)
@@ -287,6 +287,20 @@ func _give_up_place(citizen: Citizen) -> void:
 		for i: int in taken.keys():
 			if taken[i] == citizen:
 				taken.erase(i)
+
+
+# -- When the wind has it (Gusts) --------------------------------------------
+
+## Looks after it for a moment, and then there is nothing to stay for.
+func lose_food(citizen: Citizen, dir: Vector3) -> void:
+	citizen.drop_plans(crowd.get_now())
+	citizen.wait(crowd.random.randf_range(1.2, 2.4), PersonManner.Posture.STAND, atan2(dir.x, dir.z))
+	citizen.then(_leave)
+
+
+func call_the_next() -> void:
+	if stall.is_minded and _cook != null and _cook.body != null:
+		crowd.say(Gusts.WORD, _cook.body)
 
 
 # -- Who else looks on ------------------------------------------------------

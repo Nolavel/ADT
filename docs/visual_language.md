@@ -363,10 +363,15 @@ rules:**
   torn-ink strips (`hud_ink_blot.gdshader`, `3 px` brass/brick accent bar, `2.65 s` hold)
   driven purely by `InventoryComponent`, `IrisRecords`, and `NeedsComponent` signals
   (`+1 PACK`, `EYE -4`, `+12H FOOD`, `OVERWEIGHT`).
+- **Unified `[X]` identity dossier (`ui/hud/identity_dossier/identity_dossier.gd`):** calm
+  identity checks (`[X]`, world entry, `NewEyes`, `EyeLog` refusal, loans/pledges, and `Tips`)
+  expand directly inside `PlayerHUD`'s torn India-ink blot — holder name (`BlackRock`), city
+  standing line, optional notes + live green `Tips` directional needle, 1 px hairline rule,
+  body gauges, needs, and `PurseReadout` (showing a slashed coral eye `FROZEN` when
+  `knows_it_is_shut()`). During normal combat the dossier stays hidden so the blot stays compact.
 - **Whom the city looks for** (`vfx/shaders/air_notice.gdshaderinc`, `AirScreens`): vermilion, on the left the photograph a witness took, on the right what was done, a price in `TOKENS`, and what he is known by. Never a drawing of him.
-  Boards, Votives and the screens over stalls draw it from global shader parameters (`air_photo`, `air_price`, `air_is_on`), so nothing is handed round and all change at once. His own copy unfolds out of the
-  temple capsule (`VotiveNews`) where the inventory does, and under it his own card (`StandingCard`): one colour for how he stands, ice blue nobody looks for him, amber somebody is looked
-  for and it does not look like him, vermilion it is him. Whoever takes a picture flashes white-blue: nothing else in the city does.
+  Boards, Votives and the screens over stalls draw it from global shader parameters (`air_photo`, `air_price`, `air_is_on`), so nothing is handed round and all change at once. When a notice goes on the air, his own copy unfolds out of the
+  temple capsule (`VotiveNews`) where the inventory does, with `StandingCard` beneath it; calm `[X]` checks no longer open a duplicate rectangular card. Whoever takes a picture flashes white-blue: nothing else in the city does.
 - **Votive projection (`core/components/votive_projector/`):** physical right-temple
   titanium/brass capsule (`(-0.079, 0.103, 0.068)`) + translucent optical fan
   (`vfx/shaders/votive_beam.gdshader`) + curved `16:10` (`~12.5 × 7.8 cm`) translucent
