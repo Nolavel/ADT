@@ -60,7 +60,7 @@ stretch-and-split morph with a short punch, glow and ripple; the final arcs keep
 the same speed-driven spring. The trigger remains a firearm actually in hand,
 so `COMBAT` with empty hands still shows the ring.
 
-`TpsShoulderCameraState` (left/right shoulder) and `TpsCombatCameraState` (Explore ⇄ Locked, lock-on) are unchanged by the migration; the audit confirmed neither ever touched the isometric state. `CONFLICT-1` — `TpsCombatCameraState`'s blended yaw being computed during `TRANSITION` but applied only while `LOCKED` — was **deliberately left as it is** and is tracked separately, so that this migration neither silently fixes nor silently loses it.
+`TpsShoulderCameraState` (left/right shoulder) and `TpsCombatCameraState` (Explore ⇄ Locked, lock-on) carry an explicit single-owner yaw contract (`result.apply_yaw`): `CONFLICT-1` is resolved so `TRANSITION → LOCKED` latches the entry yaw and smoothsteps into the target (`apply_yaw = true`), while `TRANSITION → EXPLORE` hands yaw back to free-look immediately from the locked angle (`apply_yaw = false`) without fighting `player.rotation.y`.
 
 ### Transport (`core/controllers/transport/`)
 

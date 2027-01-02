@@ -140,8 +140,6 @@ next review, they go.
 
 ## Known defects
 
-- **CONFLICT-1** (`scope_horizon.md`) — `TpsCombatCameraState` blended yaw
-  during `TRANSITION` is discarded.
 - **Carbine `HeldFit`** — sits along the forearm; awaits visual palm seating in
   the Item Fitter dock (`docs/ITEM_FITTER.md`).
 

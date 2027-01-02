@@ -175,6 +175,8 @@ func _on_target_interacted(target: DragTargetButton) -> void:
 		"btn_reset":
 			SoundSystems.play(&"menu_tick")
 			GameSettings.reset_defaults()
+			SoundSystems.reset_defaults()
+			_volume_rows.refresh_from_settings()
 			_rebuild_tab()
 			_set_hint("Defaults & bindings restored — saved automatically.")
 			_drag.reset_handle(false)
@@ -185,6 +187,7 @@ func _on_target_interacted(target: DragTargetButton) -> void:
 func _trigger_back() -> void:
 	_cancel_rebind(false)
 	GameSettings.save()
+	SoundSystems.save_settings_now()
 	_drag.set_locked(true)
 	back_requested.emit()
 
@@ -684,6 +687,8 @@ func _set_content_alpha(a: float) -> void:
 func fade_in() -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
+	if _volume_rows != null:
+		_volume_rows.refresh_from_settings()
 	visible = true
 	modulate.a = 1.0
 	_drag.refresh_home()

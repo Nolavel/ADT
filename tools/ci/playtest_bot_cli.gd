@@ -291,10 +291,75 @@ func _run() -> void:
 	if not _check_player_invariants(player, "post-load"):
 		return
 
+	# 6. Tech-debt invariants: CONFLICT-1 lock-on transition yaw, live subtitles clear, _packed_cache bound.
+	var ps_node := root.get_node_or_null("/root/PlayerState")
+	var combat_cam_script := load("res://camera/tps_combat_camera_state.gd") as GDScript
+	if ps_node == null or combat_cam_script == null:
+		_fail("Could not load PlayerState or TpsCombatCameraState for CONFLICT-1 check")
+		return
+	var combat_cam: Variant = combat_cam_script.new()
+	var prev_stance: int = int(ps_node.get(&"stance"))
+	ps_node.call(&"set_stance", 1) # Stance.COMBAT
+	var lock_dummy := Node3D.new()
+	lock_dummy.add_to_group(&"lockable")
+	current_scene.add_child(lock_dummy)
+	var fwd: Vector3 = player.call(&"get_facing_direction") as Vector3
+	var right_vec: Vector3 = Vector3(fwd.z, 0.0, -fwd.x).normalized()
+	lock_dummy.global_position = player.global_position + (fwd * 5.0 + right_vec * 2.5)
+	combat_cam.call(&"try_toggle_lock", player)
+	var to_dummy: Vector3 = lock_dummy.global_position - player.global_position
+	var start_yaw: float = wrapf(atan2(to_dummy.x, to_dummy.z) + PI + 0.9, -PI, PI)
+	var mid_res: Dictionary = combat_cam.call(&"update", 0.14, player, start_yaw)
+	var mid_apply: bool = bool(mid_res.get("apply_yaw", false))
+	var mid_yaw: float = float(mid_res.get("yaw", start_yaw))
+	var full_res: Dictionary = combat_cam.call(&"update", 0.40, player, mid_yaw)
+	var locked_yaw: float = float(full_res.get("yaw", start_yaw))
+	combat_cam.call(&"try_toggle_lock", player) # unlock -> TRANSITION -> EXPLORE
+	var exit_res: Dictionary = combat_cam.call(&"update", 0.10, player, locked_yaw)
+	lock_dummy.queue_free()
+	ps_node.call(&"set_stance", prev_stance)
+	if not mid_apply or absf(angle_difference(start_yaw, mid_yaw)) < 0.02 or absf(angle_difference(mid_yaw, locked_yaw)) < 0.02:
+		_fail("CONFLICT-1 regression: TRANSITION->LOCKED must smoothstep yaw (apply=%s start=%.3f mid=%.3f locked=%.3f)" % [str(mid_apply), start_yaw, mid_yaw, locked_yaw])
+		return
+	if bool(exit_res.get("apply_yaw", true)):
+		_fail("CONFLICT-1 regression: TRANSITION->EXPLORE must release yaw to free-look")
+		return
+
+	var sound_node := root.get_node_or_null("/root/SoundSystems")
+	var subs_node: Node = current_scene.find_child("Subtitles", true, false)
+	if sound_node != null and subs_node != null:
+		var prev_subs: bool = bool(sound_node.get(&"has_subtitles"))
+		sound_node.set(&"has_subtitles", true)
+		var vl_script := load("res://core/sound/voice_line.gd") as GDScript
+		if vl_script != null:
+			var fake_line: Variant = vl_script.new()
+			fake_line.set(&"speaker", "TEST")
+			fake_line.set(&"text", "CHECK")
+			subs_node.call(&"_on_line_begun", fake_line, 2.0)
+			if subs_node.get_child_count() < 1:
+				sound_node.set(&"has_subtitles", prev_subs)
+				_fail("Subtitles failed to display caption when enabled")
+				return
+			sound_node.set(&"has_subtitles", false)
+			if subs_node.get_child_count() != 0:
+				sound_node.set(&"has_subtitles", prev_subs)
+				_fail("Subtitles failed to clear active captions immediately on toggle off")
+				return
+		sound_node.set(&"has_subtitles", prev_subs)
+		sound_node.call(&"save_settings_now")
+
+	var stream_node := root.get_node_or_null("/root/StreamingSystems")
+	if stream_node != null:
+		var cache_sz: int = int(stream_node.call(&"get_packed_cache_size"))
+		var max_cap: int = int(stream_node.get(&"MAX_PACKED_CACHE_SIZE"))
+		if cache_sz > max_cap:
+			_fail("StreamingSystems _packed_cache exceeded cap (%d > %d)" % [cache_sz, max_cap])
+			return
+
 	var pos_delta: float = player.global_position.distance_to(saved_pos)
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok save_bak=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d weather=ok save_bak=ok debt=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
 			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,

@@ -408,8 +408,10 @@ one is how this file drifted four times.
   bound**, or it pins its identities forever.
   → `docs/architecture/npc_and_incidents.md`
 - **Streaming:** `_packed_cache` is non-optional (`load_threaded_get()` consumes
-  the task; shared-path cells would false-fail without it). Do not change
-  streaming budgets or radii (`STREAM_RADIUS`, `MAX_CONCURRENT_LOADS`,
+  the task; shared-path cells would false-fail without it) and uses pinned-safe
+  LRU eviction (`MAX_PACKED_CACHE_SIZE = 48`, never evicting paths held by any
+  `QUEUED`/`LOADING`/`READY`/`ACTIVE` cell). Do not change streaming budgets or
+  radii (`STREAM_RADIUS`, `MAX_CONCURRENT_LOADS`,
   `INSTANTIATION_BUDGET_PER_FRAME`) without explicit discussion first.
 
 ## Naming conventions

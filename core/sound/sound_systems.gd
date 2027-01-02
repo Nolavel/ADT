@@ -25,6 +25,8 @@ extends Node
 
 ## Somebody near enough to be understood has begun to say it, for so many seconds.
 signal line_begun(line: VoiceLine, seconds: float)
+## Emitted whenever the live subtitles preference toggles so active captions can clear immediately.
+signal subtitles_changed(enabled: bool)
 
 enum Part { ALL, CITY, OWN }
 
@@ -59,8 +61,11 @@ var cabin: Node3D = null
 ## Whether what is said is written as well.
 var has_subtitles: bool = true:
 	set(value):
+		var changed: bool = (has_subtitles != value)
 		has_subtitles = value
 		_until_saved = SAVED_AFTER
+		if changed:
+			subtitles_changed.emit(has_subtitles)
 
 var _defs: Dictionary[StringName, SoundDef] = {}
 var _lines: Dictionary[StringName, VoiceLine] = {}
@@ -104,6 +109,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _until_saved > 0.0:
+		save_settings_now()
 	for speaker: Node in _at_speaker:
 		speaker.stop()
 	OS.delay_msec(LAST_MIX)
@@ -274,6 +281,19 @@ func _set_bus(bus: StringName, volume: float) -> void:
 ## Half of the way of a slider sounds like half as loud.
 func _to_db(volume: float) -> float:
 	return linear_to_db(maxf(volume * volume, 0.001))
+
+
+func save_settings_now() -> void:
+	_until_saved = 0.0
+	_save_settings()
+
+
+func reset_defaults() -> void:
+	for part: Part in _volumes.keys():
+		_volumes[part] = 1.0
+	has_subtitles = true
+	_apply()
+	save_settings_now()
 
 
 func _save_settings() -> void:
