@@ -47,7 +47,7 @@ never by a path into it.
 - **The player**: an `AnimationTree` built in code, `PlayerAnimationComponent`, its header says how.
   Five gaits in step with each other; `cadence` plays them. No clip runs sideways or backwards
   with a gun: `StridePose` turns the legs under the chest, and the arms are a layer on top.
-- **What a movement holds is put into the hand** (`PersonProps`: a cup, a slate), or it is a mime.
+- **What a movement holds is put into the hand** (`PersonProps`: a pouch, a cup, a slate), or it is a mime.
   A clip that needs something else gets it there first or is not used.
 - Gestures say from which part of a clip to which and how many seconds it takes. The seconds are
   the game's: `player.gd` gives movement back by them.

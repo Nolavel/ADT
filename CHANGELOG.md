@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — "Next"
+Out of Stan's board: now and then somebody in a hurry dives across the street (`LowPass`), and the wind behind them takes the food out of people's hands
+(`Gusts`). It lands in a stranger's face or goes over the edge, and the cook calls the next one. Food from a stall is now a hot pouch in Syd's hand, eaten in
+9 s (`MealComponent`); he can lose it too. The stall rattles first, and who turns their back to it keeps it. At the wheel he does the same to others.
+Contract: `docs/architecture/gusts.md`.
+*«Следующий»: ховер проносится низко, порыв вырывает еду из рук, пакет прилетает прохожему в лицо, повар зовёт следующего. Еда теперь в руке у Сида, и её
+тоже может вырвать. Отвернулся – доел.*
+
 ## 2027-01-02 — To wait is worse than to strike
 Beside somebody who has made up their mind to something his strength goes three times as fast as in a fight: breath, a heart in his eyes and ears
 (`NervesComponent`). The first blow lets him off and gives a quarter of it back. Whoever has none left is the one the robber picks. Beaten with bare
