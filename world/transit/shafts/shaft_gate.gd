@@ -221,10 +221,15 @@ func _add_sign() -> void:
 	writing.line_spacing = -6.0
 	writing.position = Vector3(0.0, 3.0, 2.503)
 	add_child(writing)
-	var fare := IrisAccess.make_sign("EYE   %d" % price, 0.0016, 40.0)
+	var fare := IrisAccess.make_sign(get_fare(), 0.0016, 40.0)
 	fare.modulate = IrisAccess.EYE
 	fare.position = Vector3(0.0, 2.445, 2.337)
 	add_child(fare)
+
+
+## Nobody pays for going down.
+func get_fare() -> String:
+	return "DOWN   FREE" if has_cap else "EYE   %d" % price
 
 
 ## As big as fits on a sign (IrisAccess.make_sign), metres a pixel.

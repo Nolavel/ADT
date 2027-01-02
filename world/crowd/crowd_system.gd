@@ -166,6 +166,7 @@ func on_world_ready(context: WorldContext) -> void:
 	inspection = Inspection.new(self)
 	_venues.append(inspection)
 	_venues.append(Watch.new(self, context))
+	_venues.append(Ushers.new(self, context))
 	print("[CrowdSystem] Ready: %d venues" % _venues.size())
 
 

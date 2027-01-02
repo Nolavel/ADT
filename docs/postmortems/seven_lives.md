@@ -28,5 +28,5 @@ Measured 2027-01-02 with `tools/playtest/ledger_cli.gd` and `lives_cli.gd` (`doc
 
 ## To think about
 
-- **The climb costs nothing but money, and he has enough of it at the start.** That is for the package on why one goes up.
-- **The pickpocket lives best**, and pays with a street that goes silent for a day or two. Whether that is a price one feels only playing will tell.
+- **The climb cost nothing but money, and he had enough of it at the start.** Answered by `docs/architecture/clothes.md`: in his own clothes he is shown out of the Glare after about a minute and a half, and down is for nothing.
+- **The pickpocket lives best**, and pays with a street that goes silent for a day or two. Whether that is a price one feels only playing will tell. Since people who are afraid leave their coupons at home, one such life of 7 minutes came to 17 coupons from the first 4 robberies and 4 from the 9 after them, was knocked out and lost them all. Before, 6 minutes came to 43.

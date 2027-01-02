@@ -362,6 +362,7 @@ var _meal: MealComponent = null
 @onready var _animation_component: PlayerAnimationComponent = $AnimationComponent
 @onready var _health: HealthComponent = $HealthComponent
 @onready var _wounds: WoundsComponent = $WoundsComponent
+var _clothes: ClothesComponent = null
 @onready var _pledges: PledgesComponent = $PledgesComponent
 @onready var _needs: NeedsComponent = $NeedsComponent
 
@@ -400,6 +401,9 @@ func _ready() -> void:
 	var search_component := SearchComponent.new()
 	search_component.name = "SearchComponent"
 	add_child(search_component)
+	_clothes = ClothesComponent.new()
+	_clothes.name = "ClothesComponent"
+	add_child(_clothes)
 	var seat_component := SeatComponent.new()
 	seat_component.name = "SeatComponent"
 	add_child(seat_component)
@@ -710,6 +714,8 @@ func get_actor_id() -> StringName:
 func get_appearance() -> AppearanceSignature:
 	var looks := _equipment.get_appearance() if _equipment else AppearanceSignature.new()
 	looks.face = FACE
+	if _clothes != null and _clothes.get_id() != &"":
+		looks.worn[ClothesComponent.SLOT] = _clothes.get_id()
 	return looks
 
 

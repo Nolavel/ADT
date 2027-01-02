@@ -20,6 +20,7 @@ revision was accepted by Stan on 2027-01-02. What money is: `money.md`. What the
 | A tip is a day, without the bed | His half, and no more than two days |
 | He begins with one day | And not with two |
 | Higher up there is more to take, and it costs more to live | In things a den below pays for, for nobody up there has coupons |
+| Who is feared cannot live off the street, and a way up and back is a day or two for him | `clothes.md` |
 
 ## What is in a drawer (`RoomLoot`)
 

@@ -201,6 +201,7 @@ what you are touching; each is authoritative for its own contracts.
 | `docs/architecture/gusts.md` | The wind behind a hover that comes over too low: the meal in one's hand, who keeps it, where it ends up |
 | `docs/architecture/rooms.md` | A room behind every door of the city, one at a time: where it hangs, what is in it, who comes in after him |
 | `docs/architecture/economy.md` | What a day costs, seven ways to come by it, and the two tools that count and play it |
+| `docs/architecture/clothes.md` | Somebody else's clothes, who belongs where, what drives him up and how he comes down again |
 | `docs/architecture/first_evening.md` | The first 200 m and what happens there once in a game, and who the navmesh keeps off railings |
 | `docs/architecture/yesterday.md` | What a street has of it hours and days later: counters, locks, a watch, and who remembers him |
 | `docs/architecture/respite.md` | What befalls him by chance, and why not all of it at once |

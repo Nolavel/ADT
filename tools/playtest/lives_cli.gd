@@ -199,7 +199,7 @@ func _live_as_climber() -> void:
 			break
 		say("  on stratum %d with %d tokens; a bowl costs %d here" % [floor + 1, get_tokens(), [records.FARES.meal, records.FARES.meal_high, records.FARES.meal_glare][floor + 1]])
 	var can_eat: bool = get_tokens() >= [3, 6, 12][_get_stratum()]
-	var can_go_down: bool = get_tokens() >= records.FARES.shaft
+	var can_go_down := true
 	say("up there he can eat %s, go down %s" % [can_eat, can_go_down])
 	var door: RefCounted = find_door(func(other: RefCounted) -> bool: return other.kind == 0)
 	if door != null:

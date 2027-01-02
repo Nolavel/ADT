@@ -22,6 +22,7 @@ change nothing. Saved with its floor. The numbers are an agent's, to be tuned by
 - **HUSHED.** Whoever he comes within 13 m of stops talking, turns their back on him for a moment and leaves, a little brisker than they came
   (`CrowdVenue.turn_away()`, each venue in its own way). The murmur is gone in two seconds. Where he stands no place fills up again
   (`Hush.is_over()`, 19 m); once he has gone it does, by itself.
+- **People leave their coupons at home**, from 0.2 on and nearly all of them from 0.7 (`get_carried()`, `clothes.md`).
 - **The cook goes too**, or stands with the face to the wall where there is no way out. Nobody serves him. The pots he can have: that is a theft
   as at any stall without a cook, so nobody starves in an empty street.
 - **Those who live off others leave him alone** (`OnAir.may_rob()`), however badly he bleeds.
@@ -54,4 +55,4 @@ keep him: he is thrown down to Doggerland (`BroughtIn.throw_down()`).
 
 ## Not built
 
-Squads in the Glare for whoever is too quick. An archive of patterns behind every new pair of eyes. Anybody robbing him while one can see it.
+An archive of patterns behind every new pair of eyes. Anybody robbing him while one can see it.

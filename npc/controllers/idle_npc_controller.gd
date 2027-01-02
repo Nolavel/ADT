@@ -1213,6 +1213,9 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 			_npc.set_look_target(observation.position)
 		PriceOnHim.Verdict.SHIES:
 			_shy_away(observation.position)
+		PriceOnHim.Verdict.STARES:
+			_try_spawn_comic_effect(&"npc_stares")
+			_shy_away(observation.position, false)
 		PriceOnHim.Verdict.CALLS:
 			_say_he_is_here(observation.position)
 		PriceOnHim.Verdict.ROBS:

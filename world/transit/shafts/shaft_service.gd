@@ -148,7 +148,9 @@ func _on_go(player: CharacterBody3D) -> void:
 			and (gates[-1] as ShaftGate).dock.origin.y > WorldSystems.STRATUM_MANIFOLD_TOP:
 		cabin.reader.say("NOT LIKE THAT", IrisAccess.BAD)
 		return
-	if cabin.reader.read(player) != IrisRecords.Answer.PASS:
+	if is_down:
+		cabin.reader.see_off(player)
+	elif cabin.reader.read(player) != IrisRecords.Answer.PASS:
 		return
 	way = -1.0 if is_down else 1.0
 	_goal = gates[0 if is_down else -1]
@@ -263,7 +265,7 @@ func _belong_to(to: ShaftGate) -> void:
 	cabin.set_livery(to.accent_color)
 	cabin.write(to.board)
 	cabin.reader.price = to.price
-	cabin.reader.idle_text = "EYE   %d" % to.price
+	cabin.reader.idle_text = to.get_fare()
 	cabin.reader.rest()
 
 
