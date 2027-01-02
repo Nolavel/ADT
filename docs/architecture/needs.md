@@ -15,6 +15,7 @@ a task.
   lower of this and what health leaves. Nobody dies of hunger.
 - It says so once, as a word (`player_hungry`, `player_tired`, `player_cold`), and with three small gauges under the
   health (`NeedsReadout`) that go away again. They stay only while something is failing. `X` shows them.
+- **The picture answers too** (`GrainEffect`): sleep exhaustion contracts the film-grain vignette inward and darkens the corners, cold in Doggerland raises a pale frost-ash rim, and hits, bleeding, or nerves pulse the grain in step with `DamageVignette`.
 - Saved with the player (`PlayerPersistenceSystem`), and so is health now.
 
 ## Warmth (`Warmth`, `Brazier`)

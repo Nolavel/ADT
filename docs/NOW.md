@@ -1,5 +1,5 @@
 # NOW
-Last updated 2027-01-02. Field kit and BRMA in docs/planned_scope.md. Check metro stock, pack exchange, pistol grip, late witness and BRMA save round-trip, stall and lift mix.
+Last updated 2027-01-02. Physiological `GrainEffect` (sleep tunnel, heartbeat grain pulse, cold frost rim) wired to `NeedsComponent`/`HealthComponent`/`NervesComponent`; field kit & BRMA in `docs/planned_scope.md`. Check metro stock, pack exchange, pistol grip, BRMA saves, stall/lift mix, and grain states by eye.
 
 ## Current task
 **UI, QuickWheel, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + elastic 2-tier Hold-`[Tab]` `QuickWheel` (`0.25×` slow-mo) + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment landed & verified (`0` errors). **`[I]` is now a hybrid 3D diegetic inventory** (temple Votive ledger + physical 3D item array, `ui/inventory/`); layout polish pending Stan's eye.
