@@ -16,7 +16,8 @@ He begins at the lower end of the lane and looks **down the lit road** (`world.g
 
 ## What happens (`FirstEvening`, `Robbery`)
 
-Once in a game, at the first of the three stalls nearest to the start that he comes within 17 m of and looks at. Walking straight there it begins after 11 s.
+Once in a game, at the first of the three stalls nearest to the start that he comes within 17 m of. It begins when he has had the worker before his eyes for 0.7 s: in the picture, with no wall, no ground and nobody else between them
+(`Robbery._has_him_before_his_eyes()`). The camera is never turned. It is used up once somebody lies there, and not before: what came to nothing may still happen at the next stall.
 
 | Seconds | What one sees | What it says |
 |---|---|---|

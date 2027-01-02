@@ -12,6 +12,7 @@ built from: `docs/CREDITS.md`.
 | `PersonLook` (`data/people/`) | a mesh in its clothes, its picture, which part of that is cloth, two coarser meshes for the crowd | 24 |
 | `PersonDye` (inside an archetype) | three colours: upper garment, lower one, accent | as many as one likes |
 | `PersonManner` (`data/people/manners/`) | for every `Posture` a list of movements | 7 |
+| `PersonClothes`, `PersonOutfit` (`core/people/`) | clothes as a thing that goes from one to another, and the look of one in the clothes of another (`clothes.md`) | made while the game runs |
 | `CrowdMoves` (`assets/people/*_crowd.res`) | the movements the manners name, as textures, for people without bones | 2 |
 
 - **There are two skeletons and no third.** Whoever is a man hangs on one, whoever is a woman on

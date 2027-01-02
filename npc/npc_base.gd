@@ -256,8 +256,10 @@ var _move_running: bool = false
 
 ## Coupons on them. -1 until somebody looks.
 var _pocket: int = -1
-## They have on what somebody left them for their own (ClothesComponent).
+## Somebody has been at their clothes, this time down (ClothesComponent).
 var is_undressed: bool = false
+## What they have on that was not theirs, or null.
+var left_with: PersonClothes = null
 
 
 func _ready() -> void:
@@ -305,6 +307,7 @@ func set_inspection(enabled: bool) -> void:
 func become(role: NPCArchetypeData, who: int, id: StringName, health: float, pocket: int = -1) -> void:
 	_pocket = pocket
 	is_undressed = false
+	left_with = null
 	archetype = role
 	actor_id = id
 	_who = who
@@ -361,6 +364,19 @@ func empty_pocket() -> int:
 		found = roundi(found * Pattern.get_carried(get_tree()))
 	_pocket = 0
 	return found
+
+
+func get_clothes() -> PersonClothes:
+	if left_with != null:
+		return left_with
+	return PersonClothes.new(StringName(archetype.archetype_name), archetype.get_look(get_who(), nature), archetype.get_dye(get_who()))
+
+
+## In somebody else's, with their own face.
+func dress_in(clothes: PersonClothes) -> void:
+	left_with = clothes
+	rig.wear(PersonOutfit.make(clothes.look, archetype.get_look(get_who(), nature)), clothes.dye)
+	rig.body.set_instance_shader_parameter(WoundsComponent.BLOOD, clothes.blood)
 
 
 ## Somebody kneels on them: they do not get up before that is over.
@@ -682,6 +698,7 @@ func _update_knockdown(delta: float) -> void:
 				return
 
 			_knocked_down = false
+			is_undressed = false
 			_knockdown_phase_timer = 0.0
 			_update_actor_info_label()
 
@@ -863,6 +880,7 @@ func _apply_archetype() -> void:
 		return
 
 	rig.wear(archetype.get_look(get_who(), nature), archetype.get_dye(get_who()))
+	rig.body.set_instance_shader_parameter(WoundsComponent.BLOOD, 0.0)
 
 	walk_speed = _own_walk_speed * archetype.walk_speed_multiplier
 	run_speed = _own_run_speed * archetype.walk_speed_multiplier

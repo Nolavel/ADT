@@ -3,17 +3,23 @@
 #
 #   godot --headless --fixed-fps 60 --script res://tools/playtest/lives_cli.gd -- --life=homeless --minutes=12
 #
-# homeless    takes what is nobody's, harms nobody, sleeps on sacks
-# pickpocket  beats and robs until he has ten coupons
-# fugitive    robs somebody before others, and hides until nobody looks for him
-# debtor      has nothing on the eye and nothing in his pocket: a bed on credit, a tip, and out of debt
-# burglar     goes into a strange flat, takes what is in it and tries to sleep there
-# climber     goes up as cheaply as he can and looks what that leaves him
-# loser       is beaten and robbed, and gets up again
+# Each has something it is after. It is reached or not, and it says how:
+#
+# homeless    five minutes and more without harming anybody, never weak from hunger, never beaten
+# pickpocket  ten coupons at once out of other people's pockets
+# fugitive    somebody has told of him, and he hides until nobody looks for him any more
+# debtor      pays back what he owes out of a tip
+# burglar     sleeps in a stranger's flat, or comes out of one with something
+# climber     up to the Glare and into a room there, and down again in the lift
+# loser       is beaten until his eyes go dark, comes to, gets out and eats
+#
+# RESULT=PASS     reached, with nothing but the keys a player has
+# RESULT=PARTIAL  reached, but the script had to help: every help is in the log as FORCED, every metre he was put over is counted
+# RESULT=FAIL     not reached
 #
 # They walk by the navmesh with W held down, look where they go, and use F, T and the mouse button. What they know is what
-# one sees in the street: stalls, doors, who stands where. What is not played is said in the log as SKIPS.
-# One minute is an hour of the city divided by five. The last line is LIFE=..., with what the life came to.
+# one sees in the street: stalls, doors, who stands where. One minute is an hour of the city divided by five.
+# The last line is LIFE=... RESULT=..., with what the life came to. The exit code is 0, 2 or 1.
 # =============================================================================
 extends SceneTree
 
@@ -32,14 +38,22 @@ var needs: Node
 var inventory: Node
 var health: Node
 var state: Node
+var shafts: Node
 var ticks: int = 0
 var limit: float = 12.0 * 60.0
 ## What it came to.
 var tally: Dictionary[String, float] = {
 	"bowls": 0, "bites": 0, "drawers": 0, "coupons_found": 0, "robbed": 0, "refused": 0, "knockouts": 0, "slept": 0, "stuck": 0, "walked": 0, "weak_from_hunger": 0,
 }
+## Help from outside: how often, and how many metres he was put over.
+var forced: int = 0
+var moved: int = 0
+var metres: float = 0.0
+var has_reached_it: bool = false
 var _sent_away: Dictionary[Node3D, int] = {}
 var _been: Dictionary[String, bool] = {}
+## Nobody runs after the same one for ever.
+var _got_away: Dictionary[int, bool] = {}
 var _was_dark: bool = false
 var _health: float = 100.0
 
@@ -82,8 +96,29 @@ func _run() -> void:
 	for key in tally:
 		if tally[key] > 0.0:
 			parts.append("%s=%.0f" % [key, tally[key]])
-	print("LIFE=%s %s" % [life, " ".join(parts)])
-	quit()
+	var result := "FAIL" if not has_reached_it else "PARTIAL" if forced > 0 else "PASS"
+	print("LIFE=%s RESULT=%s forced=%d moved=%d metres=%.0f %s" % [life, result, forced, moved, metres, " ".join(parts)])
+	quit({"PASS": 0, "FAIL": 1, "PARTIAL": 2}[result])
+
+
+## He has what he was after.
+func reach(what: String) -> void:
+	if not has_reached_it:
+		say("REACHED: %s" % what)
+	has_reached_it = true
+
+
+## Something no player could do.
+func force(what: String) -> void:
+	forced += 1
+	say("FORCED: %s" % what)
+
+
+func put_at(to: Vector3, why: String) -> void:
+	moved += 1
+	metres += to.distance_to(player.global_position)
+	force("%s, %.0f m" % [why, to.distance_to(player.global_position)])
+	player.teleport_to(to)
 
 
 # -- Seven of them ---------------------------------------------------------------------
@@ -103,6 +138,8 @@ func _live_as_homeless() -> void:
 		if needs.get_band(1) > 0:
 			await sleep()
 		await leave()
+	if tally.weak_from_hunger == 0 and tally.knockouts == 0 and tally.robbed == 0 and ticks / 60.0 >= 300.0:
+		reach("%.0f min of it, neither weak nor beaten" % (ticks / 3600.0))
 
 
 func _live_as_pickpocket() -> void:
@@ -110,7 +147,7 @@ func _live_as_pickpocket() -> void:
 	while is_time_left() and get_coupons() < 40:
 		if get_coupons() >= 10 and first == 0:
 			first = ticks
-			say("has ten, after %.0f s and %.0f robberies" % [ticks / 60.0, tally.robbed])
+			reach("ten coupons, after %.0f s and %.0f robberies" % [ticks / 60.0, tally.robbed])
 		if await eat():
 			continue
 		var mark := find_mark()
@@ -135,7 +172,8 @@ func _live_as_fugitive() -> void:
 		if air.get_price_on_player(3) > 0 or not air._notices.is_empty():
 			break
 	say("told of: %d, price %d" % [air._notices.size(), air.get_price_on_player(3)])
-	if air._notices.is_empty():
+	var was_told: bool = not air._notices.is_empty()
+	if not was_told:
 		say("nobody told")
 	var door: RefCounted = find_door(func(other: RefCounted) -> bool: return not other.is_locked(clock.get_hour_of_day()))
 	var began := ticks
@@ -147,15 +185,17 @@ func _live_as_fugitive() -> void:
 			await sleep()
 			if (ticks - began) / 60.0 > limit * 0.6:
 				break
+		if was_told and air._notices.is_empty() and tally.knockouts == 0:
+			reach("nobody looks for him any more")
 		say("hidden for %.0f s, %.1f o'clock: price %d, notices %d, somebody after him %d times" % [(ticks - began) / 60.0, clock.get_hour_of_day(), air.get_price_on_player(3), air._notices.size(), hunters])
 		await leave()
 
 
 func _live_as_debtor() -> void:
 	records._get_account(_me())["credit"] = 0
-	say("SKIPS: his eye is empty from the start")
+	force("his eye is empty from the start")
 	records.charge_or_owe(_me(), records.FARES.bed)
-	say("SKIPS: a bed on credit, owes %d" % records.get_owed(_me()))
+	force("a bed on credit, owes %d" % records.get_owed(_me()))
 	var den: RefCounted = find_door(func(other: RefCounted) -> bool: return other.kind == 2)
 	if not await enter(den):
 		return
@@ -165,14 +205,19 @@ func _live_as_debtor() -> void:
 		say("nobody tells him anything")
 		return
 	say("told: %s" % tips.get_lines())
-	await see_to_the_tip()
+	## Whoever was at home and ran is there again when he comes back.
+	for i in 3:
+		if tips.tip != null and get_coupons() == 0 and tally.knockouts == 0:
+			await see_to_the_tip()
 	while is_time_left() and not tips.halves.is_empty() and get_coupons() > 0:
 		if not await enter(den):
 			break
 		await ask_teller()
 		await leave()
 		break
-	await eat(true)
+	await eat()
+	if get_coupons() * 3 >= records.get_owed(_me()):
+		reach("has enough to pay what he owes")
 	say("a machine makes 3 of a coupon: he could pay %d of the %d he owes" % [mini(get_coupons() * 3, records.get_owed(_me())), records.get_owed(_me())])
 
 
@@ -183,45 +228,57 @@ func _live_as_burglar() -> void:
 			break
 		if not await enter(flat):
 			continue
+		var had: int = get_coupons() + inventory.get_stacks().size()
 		await search_room()
 		var was: float = clock.total_game_hours
 		await sleep()
 		say("  lies down in there: %s, %d people in" % ["slept" if clock.total_game_hours - was > 1.0 else "could not", get_people().size()])
 		await leave()
+		if tally.knockouts == 0 and (clock.total_game_hours - was > 1.0 or get_coupons() + inventory.get_stacks().size() > had):
+			reach("slept there or has something from there")
 		await eat()
 
 
 func _live_as_climber() -> void:
-	var shafts: Node = current_scene.get_children().filter(func(node: Node) -> bool: return String(node.name).begins_with("ShaftSystem"))[0]
-	for floor in 2:
-		say("SKIPS: the way to the lift")
-		if not await ride_up(shafts, floor):
+	shafts = current_scene.get_children().filter(func(node: Node) -> bool: return String(node.name).begins_with("ShaftSystem"))[0]
+	while _get_stratum() < 2:
+		var was := _get_stratum()
+		if not await ride(false):
+			return
+		say("  on stratum %d with %d tokens; a bowl costs %d here" % [_get_stratum(), get_tokens(), [records.FARES.meal, records.FARES.meal_high, records.FARES.meal_glare][_get_stratum()]])
+		if _get_stratum() <= was:
+			return
+	var came := ticks
+	var door: RefCounted = find_door(func(other: RefCounted) -> bool: return not other.belongs_to_somebody())
+	var has_been_in := false
+	if door != null and await enter(door):
+		has_been_in = true
+		await search_room()
+		await leave()
+	while _get_stratum() > 0:
+		var had := get_tokens()
+		if not await ride(true):
 			break
-		say("  on stratum %d with %d tokens; a bowl costs %d here" % [floor + 1, get_tokens(), [records.FARES.meal, records.FARES.meal_high, records.FARES.meal_glare][floor + 1]])
-	var can_eat: bool = get_tokens() >= [3, 6, 12][_get_stratum()]
-	var can_go_down := true
-	say("up there he can eat %s, go down %s" % [can_eat, can_go_down])
-	var door: RefCounted = find_door(func(other: RefCounted) -> bool: return other.kind == 0)
-	if door != null:
-		say("SKIPS: the way to the nearest stores, %.0f m" % door.place.origin.distance_to(player.global_position))
-		player.teleport_to(door.place * Vector3(0.0, 0.25, 2.0))
-		await wait(1.0)
-		if await enter(door):
-			await search_room()
-			await leave()
+		say("down again, after %.0f s up there; it took %d" % [(ticks - came) / 60.0, had - get_tokens()])
+	if _get_stratum() == 0 and tally.knockouts == 0 and has_been_in:
+		reach("was in a room of the Glare, and is down again on his own feet")
 
 
 func _live_as_loser() -> void:
-	for i in 6:
-		inventory.try_add(load("res://data/items/coupon.tres"))
-	say("SKIPS: the fight, he has lost it")
-	load("res://player/player_components/nerves_component/knockout.gd").begin(player)
+	if not await lose_a_fight():
+		return
 	await wait(9.0)
 	say("comes to with %d coupons, health %.0f, in a room %s" % [get_coupons(), health.current_health, is_inside()])
 	await search_room()
 	await sleep()
 	await leave()
-	await _live_as_homeless()
+	var got_out: bool = not is_inside()
+	var had: float = tally.bites + tally.bowls
+	for i in 4:
+		if tally.bites + tally.bowls == had:
+			await eat(true)
+	if got_out and tally.bites + tally.bowls > had:
+		reach("came to, got out and ate")
 
 
 # -- What one does -------------------------------------------------------------------------
@@ -263,7 +320,7 @@ func eat(anyway: bool = false) -> bool:
 
 func enter(door: RefCounted) -> bool:
 	_been[door.key] = true
-	if not await go_to(door.place * Vector3(0.0, 0.0, 2.4), 240.0):
+	if not await go_to_the_door(door):
 		return false
 	await step_to(door.place * Vector3(0.0, 0.0, 0.8), 4.0)
 	look(door.place.origin)
@@ -274,8 +331,26 @@ func enter(door: RefCounted) -> bool:
 		say("!! %s at %s did not open" % [door.get_title(), door.place.origin.round()])
 		tally.stuck += 1
 		return false
+	if rooms.get_door() != door:
+		say("!! that is the wrong door: %s and not %s" % [rooms.get_door().place.origin.round(), door.place.origin.round()])
+		tally.stuck += 1
+		await leave()
+		return false
 	say("in a %s%s, %d people" % [door.get_title().to_lower(), " he has broken into" if _get_room().is_trespass else "", get_people().size()])
 	return true
+
+
+## The alley behind the Bimini Line is too narrow for the navmesh. He sees where it goes in, and follows it.
+func go_to_the_door(door: RefCounted) -> bool:
+	var before: Vector3 = door.place * Vector3(0.0, 0.0, 2.4)
+	var alley: PackedVector3Array = load("res://world/first_evening/first_evening.gd").INTO_THE_ALLEY
+	if not Rect2(316.0, -200.0, 50.0, 14.0).has_point(Vector2(before.x, before.z)) or absf(before.y - alley[0].y) > 3.0:
+		return await go_to(before, 240.0)
+	if not await go_to(alley[0], 240.0):
+		return false
+	for at in alley.slice(1, -1):
+		await step_to(at, 8.0)
+	return await step_to(Vector3(before.x, before.y, alley[-1].z), 20.0)
 
 
 func leave() -> void:
@@ -291,8 +366,8 @@ func leave() -> void:
 		await press(&"interact", 0.8)
 		await wait(1.0)
 	if is_inside():
-		say("!! could not get out")
 		tally.stuck += 1
+		force("could not get out")
 		rooms.go_out(player)
 		await wait(1.0)
 
@@ -328,11 +403,11 @@ func sleep() -> bool:
 	return slept
 
 
-func rob(who: CharacterBody3D) -> void:
+## Until they lie there. False: they got away, or he did not get to it.
+func strike(who: CharacterBody3D) -> bool:
 	if state.stance == 0:
 		await press(&"toggle_stance")
 	var began := ticks
-	var had := get_coupons()
 	var towards := who.global_position
 	while is_instance_valid(who) and not who.is_knocked_down() and ticks - began < 60 * 20:
 		var far := _flat(who.global_position - player.global_position).length()
@@ -352,8 +427,17 @@ func rob(who: CharacterBody3D) -> void:
 		else:
 			await tick()
 	_let_go()
-	if not is_instance_valid(who) or not who.is_knocked_down():
-		say("  he got away")
+	if is_instance_valid(who) and who.is_knocked_down():
+		return true
+	say("  he got away")
+	return false
+
+
+func rob(who: CharacterBody3D, and_off: bool = true) -> void:
+	var had := get_coupons()
+	if not await strike(who):
+		if is_instance_valid(who):
+			_got_away[who.get_instance_id()] = true
 		if state.stance != 0:
 			await press(&"toggle_stance")
 		return
@@ -366,7 +450,28 @@ func rob(who: CharacterBody3D) -> void:
 	if state.stance != 0:
 		await press(&"toggle_stance")
 	## And off.
-	await go_to(player.global_position + player.global_basis.z * 30.0, 8.0)
+	if and_off:
+		await go_to(player.global_position + player.global_basis.z * 30.0, 8.0)
+
+
+## Strikes somebody who strikes back, and then lets his hands hang.
+func lose_a_fight() -> bool:
+	while is_time_left() and not _was_dark:
+		var mark := find_mark(true)
+		if mark == null:
+			await go_to(find_stall().stall.global_transform * Vector3(0.0, 0.0, 5.0), 60.0)
+			await wait(3.0)
+			continue
+		if not await strike(mark):
+			_got_away[mark.get_instance_id()] = true
+			continue
+		for i in 60 * 30:
+			await tick()
+			if _was_dark:
+				return true
+			if i > 60 * 7 and not crowd.get_bodies_out().any(func(body: CharacterBody3D) -> bool: return body.get_node(^"IdleNPCController").get_foe() == player):
+				break
+	return _was_dark
 
 
 func ask_teller() -> void:
@@ -384,29 +489,43 @@ func see_to_the_tip() -> void:
 		return
 	await wait(0.6)
 	var people := get_people()
+	say("  at home: %s" % [people.map(func(one: RefCounted) -> String: return "%s, %s, health %.0f, %d on him" % [one.archetype.archetype_name,
+			"on his feet" if one.body != null else "no body", one.health, one.pocket])])
+	for i in 40:
+		if people.is_empty() or people[0].body != null:
+			break
+		await wait(0.1)
 	if tips.tip != null and not people.is_empty() and people[0].body != null:
-		await rob(people[0].body)
-	await search_room()
+		await rob(people[0].body, false)
+	## Whoever has it goes before the other is on his feet again.
+	if get_coupons() == 0:
+		await search_room()
 	say("the tip came to: %d coupons, %s" % [get_coupons(), tips.get_lines()])
 	await leave()
 
 
-func ride_up(shafts: Node, level: int) -> bool:
-	var gate: Node3D = null
-	for shaft: Array in shafts.shafts:
-		if gate == null or shaft[level].global_position.distance_to(player.global_position) < gate.global_position.distance_to(player.global_position):
-			gate = shaft[level]
+## On foot to the nearest lift and in it, up or down. True when it has gone with him.
+func ride(is_down: bool) -> bool:
+	var gate := find_gate()
+	var before: Vector3 = gate.global_transform * Vector3(0.0, 0.25, 2.55)
+	say("to the lift at %s, %.0f m" % [gate.global_position.round(), before.distance_to(player.global_position)])
+	if not await walk_to_the_gate(before):
+		if _was_dark or tally.knockouts > 0:
+			return false
+		put_at(before, "the rest of the way to the lift")
 	var service: Node = shafts._service
-	player.teleport_to(gate.global_transform * Vector3(0.0, 0.25, 2.55))
 	var began := ticks
-	while not (service.phase == 2 and service.gate == gate and service._doors >= 1.0) and ticks - began < 60 * 15:
+	while not (service.phase == 2 and service.gate == gate and service._doors >= 1.0) and ticks - began < 60 * 20:
 		await tick()
-	await step_to(gate.global_transform * Vector3(0.0, 0.0, 0.12), 6.0)
+	await step_to(gate.global_transform * Vector3(0.0, 0.0, 0.12), 8.0)
 	await wait(0.3)
 	var had := get_tokens()
-	await press(&"interact", 0.8)
+	if is_down and gate.level == 1:
+		_hold(&"sprint", true)
+	await press(&"interact", 0.6)
+	_hold(&"sprint", false)
 	began = ticks
-	while service.phase != 3 and ticks - began < 180:
+	while service.phase != 3 and ticks - began < 240:
 		await tick()
 	if service.phase != 3:
 		say("!! the lift does not take him, he has %d" % get_tokens())
@@ -418,6 +537,26 @@ func ride_up(shafts: Node, level: int) -> bool:
 	await step_to(service.gate.global_transform * Vector3(0.0, 0.0, 2.6), 6.0)
 	say("the lift took %d and %.0f s" % [had - get_tokens(), (ticks - began) / 60.0])
 	return true
+
+
+## The deck at the foot of Maruyama is in no navmesh: along the ridge beside the tower, and from there as he sees it.
+func walk_to_the_gate(before: Vector3) -> bool:
+	var ridge := Vector3(53.0, 214.4, 22.0)
+	if before.distance_to(ridge) > 40.0 or _flat(player.global_position - before).length() < 24.0 and absf(before.y - player.global_position.y) < 1.5:
+		return await go_to(before, 240.0)
+	if not await go_to(ridge, 240.0):
+		return false
+	return await step_to(Vector3(ridge.x, before.y, 34.0), 10.0) and await step_to(before, 12.0) and absf(before.y - player.global_position.y) < 1.5
+
+
+func find_gate() -> Node3D:
+	var best: Node3D = null
+	for shaft: Array in shafts.shafts:
+		for gate: Node3D in shaft:
+			if absf(gate.global_position.y - player.global_position.y) < 400.0 and (best == null \
+					or gate.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+				best = gate
+	return best
 
 
 # -- What one sees ------------------------------------------------------------------------------
@@ -446,11 +585,13 @@ func find_stall(for_food: bool = false) -> RefCounted:
 
 
 ## Somebody who looks as if he had something, on his feet and near.
-func find_mark() -> CharacterBody3D:
+## `who_fights`: or else somebody who does not put up with it.
+func find_mark(who_fights: bool = false) -> CharacterBody3D:
 	var best: CharacterBody3D = null
 	var nearest := 32.0
 	for body: CharacterBody3D in crowd.get_bodies_out():
-		if body.is_knocked_down() or body.is_seated() or body.archetype == null or body.archetype.pocket.y < 3 or not body.has_unsearched_pocket():
+		if _got_away.has(body.get_instance_id()) or body.is_knocked_down() or body.is_seated() or body.archetype == null \
+				or (body.archetype.fights_back < 0.35 if who_fights else body.archetype.pocket.y < 3 or not body.has_unsearched_pocket()):
 			continue
 		var far := body.global_position.distance_to(player.global_position)
 		if far < nearest and absf(body.global_position.y - player.global_position.y) < 2.0 and _get_way_to(body.global_position) < far * 1.5 + 4.0:
@@ -574,11 +715,10 @@ func go_to(goal: Vector3, seconds: float) -> bool:
 			## The mesh leads through something he cannot go through. That is a fault to be seen to, and not his life.
 			if ticks - since >= 60 * 9 and _flat(player.global_position - was_at).length() < 3.0:
 				tally.stuck += 1
-				say("!! the way leads through something at %s: SKIPS over it" % player.global_position.round())
 				var on := at
 				while on < way.size() - 1 and _flat(way[on] - player.global_position).length() < 7.0:
 					on += 1
-				player.teleport_to((way[on] if on < way.size() else goal) + Vector3.UP * 0.3)
+				put_at((way[on] if on < way.size() else goal) + Vector3.UP * 0.3, "the way leads through something at %s" % player.global_position.round())
 				await wait(0.5)
 			if ticks - since >= 60 * 9:
 				since = ticks

@@ -21,6 +21,8 @@ const AT_THE_BOWL: Vector3 = Vector3(1.3, 0.0, 1.35)
 const LEANS_AT: Vector3 = Vector3(-4.3, 0.0, 1.3)
 ## It begins when he is as near as that and looks that way, metres.
 const BEGINS_FROM: float = 17.0
+## And when he has had the worker before his eyes for so long, seconds, with nothing between them.
+const HAS_SEEN_HIM: float = 0.7
 const IN_HIS_POCKET: Vector2i = Vector2i(6, 8)
 ## Seconds from one thing to the next.
 const PAYS_FOR: float = 1.8
@@ -44,6 +46,7 @@ var _worker: Citizen
 var _thief: Citizen
 var _patrol: Array[Citizen] = []
 var _since: float = 0.0
+var _in_sight_since: float = INF
 var _struck_at: Vector3 = Vector3.INF
 var _has_come_by: bool = false
 ## Along the way, seen from the stall, metres.
@@ -76,9 +79,13 @@ func look_after(now: float) -> void:
 			if not _at.is_serving() or _is_out_of_it(_worker) or _is_out_of_it(_thief):
 				call_off()
 			elif _worker.body != null and _thief.body != null and not crowd.is_far(_at.stall.global_position, BEGINS_FROM) \
-					and crowd.is_seen(_worker.body.global_position):
-				_at.stall.take_one_from_somebody()
-				_go_on(Phase.PAYS, now)
+					and _has_him_before_his_eyes():
+				_in_sight_since = minf(_in_sight_since, now)
+				if now - _in_sight_since >= HAS_SEEN_HIM:
+					_at.stall.take_one_from_somebody()
+					_go_on(Phase.PAYS, now)
+			else:
+				_in_sight_since = INF
 		Phase.PAYS:
 			if now - _since > PAYS_FOR:
 				_send_off(now)
@@ -90,6 +97,26 @@ func look_after(now: float) -> void:
 			_keep_him_down()
 			if _patrol.is_empty() and not people.has(_thief):
 				call_off()
+
+
+## In the picture, and neither a wall nor somebody else before him.
+func _has_him_before_his_eyes() -> bool:
+	var body := _worker.body
+	if not crowd.is_seen(body.global_position):
+		return false
+	var camera := crowd.get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	var space := crowd.get_world_3d().direct_space_state
+	for height: float in [1.55, 1.05]:
+		var at := body.global_position + Vector3.UP * height
+		if not camera.is_position_in_frustum(at):
+			return false
+		var query := PhysicsRayQueryParameters3D.create(camera.global_position, at, CollisionLayers.ON_FOOT,
+				[body.get_rid(), crowd.player.get_rid()])
+		if not space.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func _go_on(to: Phase, now: float) -> void:
