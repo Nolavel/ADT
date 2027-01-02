@@ -19,12 +19,12 @@ const SKIN: PersonLook = preload("res://data/people/man_denim.tres")
 const HOLD: float = 1.7
 ## By the name of the role: the lowest and the highest stratum where nobody turns round for it. &"" are his own.
 const BELONGS: Dictionary[StringName, Vector2i] = {
-	&"": Vector2i(0, 1), &"Vagrant": Vector2i(0, 0), &"Thug": Vector2i(0, 0), &"Mechanic": Vector2i(0, 1), &"Commuter": Vector2i(0, 1),
+	&"WorkJacket": Vector2i(0, 1), &"": Vector2i(0, 1), &"Vagrant": Vector2i(0, 0), &"Thug": Vector2i(0, 0), &"Mechanic": Vector2i(0, 1), &"Commuter": Vector2i(0, 1),
 	&"Cook": Vector2i(0, 1), &"Clerk": Vector2i(1, 2), &"Resident": Vector2i(1, 2),
 }
 ## How fast one gets cold in them, against his own.
 const COLD: Dictionary[StringName, float] = {
-	&"Vagrant": 0.65, &"Mechanic": 0.8, &"Commuter": 0.9, &"Cook": 1.2, &"Clerk": 1.4, &"Resident": 1.4,
+	&"WorkJacket": 0.75, &"Vagrant": 0.65, &"Mechanic": 0.8, &"Commuter": 0.9, &"Cook": 1.2, &"Clerk": 1.4, &"Resident": 1.4,
 }
 ## So many have turned round for him, and the next one says that he is here. Then the BRPD comes for that alone (Ushers).
 const STARES: int = 4
@@ -105,6 +105,25 @@ func take_from(body: NPCBase) -> void:
 		wounds.soak(FROM_THE_DEAD)
 	_put_on()
 	_player.finish_search(body.global_position, 1)
+
+
+## Only the two standard outfits have a pack representation. Never discard a borrowed look.
+func exchange(item: ItemResource, pack: InventoryComponent) -> bool:
+	if not can_exchange(item):
+		return false
+	var jacket := item.id == &"work_jacket"
+	var previous := ItemCatalog.get_item(&"hoodie" if jacket else &"work_jacket")
+	if not pack.try_add(previous):
+		return false
+	role = &"WorkJacket" if jacket else &""
+	_look = preload("res://data/people/man_jacket.tres") if jacket else OWN
+	_dye = _own_dye
+	_put_on()
+	return true
+
+
+func can_exchange(item: ItemResource) -> bool:
+	return (role == &"" and item.id == &"work_jacket") or (role == &"WorkJacket" and item.id == &"hoodie")
 
 
 func _put_on() -> void:

@@ -14,7 +14,12 @@
 [ext_resource type="Resource" path="res://data/items/abyssal_tuna.tres" id="12_abyssal_tuna"]
 [ext_resource type="Resource" path="res://data/items/spark_chew.tres" id="13_spark_chew"]
 [ext_resource type="Resource" path="res://data/items/sealed_case.tres" id="14_sealed_case"]
+[ext_resource type="Resource" path="res://data/items/seal_kit.tres" id="15_seal_kit"]
+[ext_resource type="Resource" path="res://data/items/carbine_pack.tres" id="16_carbine_pack"]
+[ext_resource type="Resource" path="res://data/items/work_jacket.tres" id="17_work_jacket"]
+[ext_resource type="Resource" path="res://data/items/hoodie.tres" id="18_hoodie"]
+[ext_resource type="Resource" path="res://data/items/pistol.tres" id="19_pistol"]
 
 [resource]
 script = ExtResource("1_catalog")
-items = Array[ExtResource("1_item")]([ExtResource("2_test_can"), ExtResource("3_starter_jumpsuit"), ExtResource("4_starter_boots"), ExtResource("6_carbine"), ExtResource("7_coupon"), ExtResource("8_thermo_udon"), ExtResource("9_vermilion_syrup"), ExtResource("10_volt_sludge"), ExtResource("11_kelp_crumb"), ExtResource("12_abyssal_tuna"), ExtResource("13_spark_chew"), ExtResource("14_sealed_case")])
+items = Array[ExtResource("1_item")]([ExtResource("2_test_can"), ExtResource("3_starter_jumpsuit"), ExtResource("4_starter_boots"), ExtResource("6_carbine"), ExtResource("7_coupon"), ExtResource("8_thermo_udon"), ExtResource("9_vermilion_syrup"), ExtResource("10_volt_sludge"), ExtResource("11_kelp_crumb"), ExtResource("12_abyssal_tuna"), ExtResource("13_spark_chew"), ExtResource("14_sealed_case"), ExtResource("15_seal_kit"), ExtResource("16_carbine_pack"), ExtResource("17_work_jacket"), ExtResource("18_hoodie"), ExtResource("19_pistol")])

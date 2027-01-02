@@ -95,16 +95,17 @@ var _feedback_text: String = ""
 var _feedback_alert: bool = false
 var _feedback_timer: float = 0.0
 
-static var _built: MassBuilder = null
+static var _built: Dictionary[bool, MassBuilder] = {}
+var field_stock: bool = false
 static var _highlight_mat: StandardMaterial3D = null
 
 
 func _ready() -> void:
 	name = "VendingMachine"
 	set_meta(Underfoot.META, Underfoot.METAL)
-	if _built == null:
-		_built = MassBuilder.new()
-		_build(_built)
+	if not _built.has(field_stock):
+		_built[field_stock] = MassBuilder.new()
+		_build(_built[field_stock], field_stock)
 
 	var body := StaticBody3D.new()
 	body.name = "Body"
@@ -112,7 +113,7 @@ func _ready() -> void:
 	body.collision_mask = 0
 	body.add_to_group(&"wall")
 	add_child(body)
-	_built.furnish(self, body).visibility_range_end = DETAIL_RANGE
+	_built[field_stock].furnish(self, body).visibility_range_end = DETAIL_RANGE
 
 	_stock = get_stock()
 
@@ -161,7 +162,11 @@ func _exit_tree() -> void:
 
 func get_stock() -> Array[ItemResource]:
 	var items: Array[ItemResource] = []
-	for iid: StringName in STOCK_IDS:
+	var ids: Array[StringName] = STOCK_IDS.duplicate()
+	if field_stock:
+		ids[4] = &"seal_kit"
+		ids[5] = &"carbine_pack"
+	for iid: StringName in ids:
 		var item: ItemResource = ItemCatalog.get_item(iid)
 		if item != null:
 			items.append(item)
@@ -200,6 +205,11 @@ func purchase(player: CharacterBody3D, item: ItemResource, consume_now: bool) ->
 	if player == null or item == null:
 		return {"ok": false, "reason": "UNAVAILABLE"}
 
+	var needs := player.get_node_or_null(^"NeedsComponent") as NeedsComponent
+	if consume_now:
+		var reason := needs.use_refusal(item) if needs != null else "UNAVAILABLE"
+		if not reason.is_empty():
+			return {"ok": false, "reason": reason}
 	var inv := player.get_node_or_null(^"InventoryComponent") as InventoryComponent
 	if not consume_now:
 		if inv == null or not inv.can_add(item):
@@ -219,9 +229,7 @@ func purchase(player: CharacterBody3D, item: ItemResource, consume_now: bool) ->
 		return {"ok": false, "reason": "OWES %d · REFUSED" % owed}
 
 	if consume_now:
-		var needs := player.get_node_or_null(^"NeedsComponent") as NeedsComponent
-		if needs != null:
-			needs.consume_item(item, player)
+		needs.consume_item(item, player)
 		if player.has_method(&"play_pickup_gesture"):
 			player.call(&"play_pickup_gesture", to_global(Vector3(-0.18, 0.92, SIZE.z * 0.5)))
 		return {"ok": true, "reason": "-%d EYE · %s" % [price, _consumed_label(item)]}
@@ -406,6 +414,10 @@ func _action_hint(item: ItemResource) -> String:
 
 
 func _compact_stat(item: ItemResource) -> String:
+	if item.id == &"carbine_pack":
+		return "+8 RESERVE"
+	if item.id == &"seal_kit":
+		return "BLEED / HP TO 50%"
 	if item.food_restore_hours > 0.0 and item.rest_restore_hours > 0.0:
 		return "FOOD +%dH" % roundi(item.food_restore_hours)
 	if item.food_restore_hours > 0.0:
@@ -502,6 +514,10 @@ func _consumed_label(item: ItemResource) -> String:
 	match item.consume_verb:
 		"DRINK":
 			return "DRANK"
+		"SEAL":
+			return "SEALED"
+		"UNPACK":
+			return "+8 RESERVE"
 		"CHEW":
 			return "CHEWED"
 		_:
@@ -524,6 +540,8 @@ func _build_shelf_price_tags() -> void:
 		var item: ItemResource = _stock[i]
 		var price: int = get_price(item)
 		var code: String = BAY_SHORT_CODES[i] if i < BAY_SHORT_CODES.size() else "ITEM"
+		if field_stock and i >= 4:
+			code = "SEAL" if i == 4 else "8X"
 		var tag := Label3D.new()
 		tag.text = "%s  %dE" % [code, price]
 		tag.pixel_size = 0.00125
@@ -570,7 +588,7 @@ func _make_bay_highlight() -> Node3D:
 	return root
 
 
-static func _build(to: MassBuilder) -> void:
+static func _build(to: MassBuilder, field: bool = false) -> void:
 	var half_z: float = SIZE.z * 0.5
 	# 1. Outer heavy industrial chassis
 	to.block(Vector3(SIZE.x, SIZE.y, SIZE.z - 0.16), Vector3(0.0, SIZE.y * 0.5, -0.08), CHASSIS)
@@ -627,19 +645,30 @@ static func _build(to: MassBuilder) -> void:
 		to.box(Vector3(0.092, 0.040, 0.092), Vector3(cx, 1.210, half_z - 0.10), CHASSIS.darkened(0.25))
 		to.box(Vector3(0.078, 0.022, 0.078), Vector3(cx, 1.328, half_z - 0.10), STEEL.lightened(0.25))
 
-	# --- ROW 2 (y = 0.79): Bay 4 = Abyssal Tuna Pack | Bay 5 = Spark-Chew Gum ---
-	# Abyssal Tuna Pack: 2 wide sub-ice teal vacuum pouches with cream origin seals
-	for i: int in range(2):
-		var px: float = -0.50 + float(i) * 0.18
-		to.box(Vector3(0.135, 0.175, 0.055), Vector3(px, 0.882, half_z - 0.09), TUNA_PACK)
-		to.box(Vector3(0.105, 0.048, 0.060), Vector3(px, 0.900, half_z - 0.09), UDON_BOX)
-		to.box(Vector3(0.138, 0.022, 0.058), Vector3(px, 0.962, half_z - 0.09), STEEL.lightened(0.2))
+	if field:
+		for i in 3:
+			var x := float(i) * 0.105
+			var bottle := Vector3(-0.52 + x, 0.874, half_z - 0.09)
+			to.box(Vector3(0.08, 0.15, 0.07), bottle, UDON_BOX)
+			to.box(Vector3(0.084, 0.032, 0.073), bottle, SYRUP_CAN)
+			to.box(Vector3(0.05, 0.033, 0.05), bottle + Vector3.UP * 0.09, STEEL)
+			var pack := Vector3(-0.07 + x, 0.86, half_z - 0.09)
+			to.box(Vector3(0.095, 0.125, 0.07), pack, STEEL)
+			to.box(Vector3(0.098, 0.026, 0.073), pack, BRASS)
+	else:
+		# --- ROW 2 (y = 0.79): Bay 4 = Abyssal Tuna Pack | Bay 5 = Spark-Chew Gum ---
+		# Abyssal Tuna Pack: 2 wide sub-ice teal vacuum pouches with cream origin seals
+		for i: int in range(2):
+			var px: float = -0.50 + float(i) * 0.18
+			to.box(Vector3(0.135, 0.175, 0.055), Vector3(px, 0.882, half_z - 0.09), TUNA_PACK)
+			to.box(Vector3(0.105, 0.048, 0.060), Vector3(px, 0.900, half_z - 0.09), UDON_BOX)
+			to.box(Vector3(0.138, 0.022, 0.058), Vector3(px, 0.962, half_z - 0.09), STEEL.lightened(0.2))
 
-	# Spark-Chew Gum: 4 crisp brass/ivory neuro-caffeine blister packs
-	for i: int in range(4):
-		var gx: float = -0.085 + float(i) * 0.09
-		to.box(Vector3(0.066, 0.125, 0.036), Vector3(gx, 0.858, half_z - 0.085), GUM_BLISTER)
-		to.box(Vector3(0.052, 0.042, 0.040), Vector3(gx, 0.875, half_z - 0.085), UDON_BOX)
+		# Spark-Chew Gum: 4 crisp brass/ivory neuro-caffeine blister packs
+		for i: int in range(4):
+			var gx: float = -0.085 + float(i) * 0.09
+			to.box(Vector3(0.066, 0.125, 0.036), Vector3(gx, 0.858, half_z - 0.085), GUM_BLISTER)
+			to.box(Vector3(0.052, 0.042, 0.040), Vector3(gx, 0.875, half_z - 0.085), UDON_BOX)
 
 	# Clear glass pane over showcase + steel outer mullions
 	to.pane(Vector3(0.92, 1.18, 0.02), Vector3(-0.18, 1.30, half_z - 0.01))

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"carbine_pack"
+display_name = "Carbine x8"
+weight = 0.3
+max_stack = 3
+consume_verb = "UNPACK"
+vending_price_dogger = 8
+vending_price_manifold = 12
+vending_price_glare = 18
+vending_tagline = "8 ROUNDS / RESERVE ONLY"

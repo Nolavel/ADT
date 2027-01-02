@@ -1,0 +1,11 @@
+newmtl iron
+Kd 0.24 0.29 0.32
+Pm 0.7
+Pr 0.37
+newmtl black
+Kd 0.085 0.09 0.11
+Pr 0.64
+newmtl brass
+Kd 0.88 0.55 0.21
+Pm 0.65
+Pr 0.4

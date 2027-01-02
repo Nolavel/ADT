@@ -111,10 +111,7 @@ class_name ItemResource
 ## Rounds carried behind the magazine. Zero means none — a weapon that
 ## reloads from nothing, which is what this was until it had a number.
 ##
-## Finite on purpose, and nothing in the world restores it: when it is gone
-## the weapon is spent. That is a real consequence rather than an oversight,
-## and the fix when it starts to bite is an ammunition pickup, not a bigger
-## number here.
+## Sealed ammunition packs replenish the reserve only.
 ##
 ## Like magazine_size, the CAPACITY is on the item and the running count is
 ## on WeaponComponent — a resource is shared, so a live count on it would be

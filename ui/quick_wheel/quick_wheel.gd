@@ -629,7 +629,7 @@ func _collect_consumables(solid_food: bool) -> Array[Dictionary]:
 	for st: Dictionary in _inventory.get_stacks():
 		var item: ItemResource = st.get("item") as ItemResource
 		var cnt: int = int(st.get("count", 0))
-		if item == null or cnt <= 0 or item.consume_verb.is_empty():
+		if item == null or cnt <= 0 or item.consume_verb not in ["EAT", "CHEW", "DRINK"]:
 			continue
 		var is_food: bool = item.consume_verb.to_upper() == "EAT"
 		if is_food == solid_food:

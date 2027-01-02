@@ -1179,7 +1179,7 @@ func lose_what_is_loose() -> int:
 	var lost := lose_coupons()
 	for stack in _inventory.get_stacks():
 		var item := stack["item"] as ItemResource
-		if item.consume_verb.is_empty():
+		if item.consume_verb not in ["EAT", "CHEW", "DRINK"]:
 			continue
 		while _inventory.take(item.id) != null:
 			lost += 1
@@ -1247,9 +1247,11 @@ func take_without_paying(position: Vector3) -> void:
 func store_item(item: ItemResource) -> bool:
 	if item == null:
 		return false
+	if item.consume_verb in ["SEAL", "UNPACK", "WEAR"]:
+		return _inventory.try_add(item)
 	if _equipment and _equipment.stow_anywhere(item.id) == EquipmentComponent.Refusal.NONE:
 		return true
-	if _inventory:
+	if _inventory and item.id != &"pistol":
 		return _inventory.try_add(item)
 	return false
 

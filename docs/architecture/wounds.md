@@ -33,7 +33,6 @@ It is the thirtieth century (Stan, 2027-01-01): nobody bandages and nobody washe
 | The clinic at CALDERA PATH | The same box beside its door. Nobody is in there | 9 | The eye is read, and a shut one is refused |
 | Behind the door with the eye, `NewEyes` | Foam and staples, as for hulls. Two hours | 10 coupons | Two thirds of himself, and the blood stays on him. Nobody reads anything |
 
-## Not built
+## Skin Seal
 
-Taking a jacket off somebody who lies there, and with it the second garment that `SILHOUETTE` in `npc_and_incidents.md` waits for: a body is one mesh
-with its head on, so another jacket would be another face. Clothes that say he is not from here. Helping himself.
+Found in flats or sold by metro machines. Seal foam stops BLEEDING and restores up to 15 HP below half health. It leaves FRACTURE and blood intact. See [clothes](clothes.md) for exchanging clothes and [field kit](../planned_scope.md#field-kit-in-play) for the spare jacket.

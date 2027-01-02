@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemResource" format=3]
+
+[ext_resource type="Script" path="res://core/items/item_resource.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"seal_kit"
+display_name = "Skin Seal"
+weight = 0.2
+max_stack = 3
+consume_verb = "SEAL"
+health_restore = 15.0
+vending_price_dogger = 5
+vending_price_manifold = 7
+vending_price_glare = 12
+vending_tagline = "SEAL BLEEDING / UP TO HALF HEALTH"

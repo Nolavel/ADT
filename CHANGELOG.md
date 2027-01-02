@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Field supplies and linked eyes
+
+- Metro cabinets and drawers supply seal foam and eight-round carbine packs. Check before charging or opening.
+- Add the pocket pistol and exchange a work jacket for the hoodie in the pack.
+- BRMA remembers a face across distinct deeds and credential readings in EyeLog saves.
+- Give busy stalls, frightened bystanders and upward lift rides short cues through SoundSystems.
+- В метро появились герметик и патроны, в комнатах можно найти куртку и пистолет. Маршалы сопоставляют лица по разным делам.
+
 ## 2027-01-02 — Up and back
 A reason to go up, a way down, and somebody else's clothes. Once people below are afraid of him they leave their coupons at home, so he has to go where nobody knows him. Whoever lies there can be undressed and wakes in Syd's things.
 In the Glare they turn round for a hood and have him shown out after a minute, in a clerk's suit nobody looks. Below a suit is worth robbing. The lift down takes everybody for nothing. Clothes hide no face, they only make whoever holds a picture against him hesitate.

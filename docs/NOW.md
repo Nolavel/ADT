@@ -1,5 +1,5 @@
 # NOW
-Last updated: 2027-01-02 (`main`: UI/Votive + `QuickWheel` + `VendingMachine` + `IrisScanEffectSystem` + `InteractAlign` + `weak-machine` + `codex/ordinata-nacelles`)
+Last updated 2027-01-02. Field kit and BRMA in docs/planned_scope.md. Check metro stock, pack exchange, pistol grip, refusal after changing eyes, stall and lift mix.
 
 ## Current task
 **UI, QuickWheel, Votive, Vending, Iris Scan & GTA Alignment (`docs/visual_language.md` §10)**: 7-screen torn-ink UI + elastic 2-tier Hold-`[Tab]` `QuickWheel` (`0.25×` slow-mo) + GTA `HoldPrompt` + GPU `VotiveProjector` + zero-menu `VendingMachine` + `1.0 s` `IrisScanEffectSystem` + universal `InteractAlign`/`InteractAnchor` walk-up & facing alignment landed & verified (`0` errors). **`[I]` is now a hybrid 3D diegetic inventory** (temple Votive ledger + physical 3D item array, `ui/inventory/`); layout polish pending Stan's eye.
