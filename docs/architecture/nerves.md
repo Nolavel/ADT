@@ -33,8 +33,10 @@ about. Whoever lay in wait for another comes for him instead. One in 90 s at mos
 
 ## Knockout (`Knockout`)
 
-Whoever beats him without having a price to collect leaves him lying: dark, an hour of the city gone, no coupons and nothing to eat left, the same
-place, 40 % health and a quarter of his strength. Nothing is saved and nothing is loaded. He is no prey for five minutes after that.
+After Stan's pitch: it does not kill him, it throws him back. Whoever beats him without having a price to collect leaves him lying. Dark, an hour of the city gone, and he comes to
+somewhere else: in Doggerland in the stores of some house 60 to 420 m away (`Rooms.put_him_away()`), higher up in the cell of the Manifold (`Precinct`), with its fine.
+He has nothing but what he wears, is so tired that his body gives way (`NeedsComponent.exhaust()`), 40 % health, a quarter of his strength. A carbine nobody of those
+who live by their fists takes along: it lies where he lay. Nothing is loaded. He is no prey for five minutes after that.
 The coupons are in the pocket of whoever robbed him: who finds that one again can have them back.
 **No fist kills him** (`Player.be_struck()` leaves him 1). Weapons and falls do, as before. Whoever was paid for him takes him along (`BroughtIn`).
 

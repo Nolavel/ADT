@@ -121,6 +121,11 @@ func consume_item(item: ItemResource, owner_node: Node = null) -> bool:
 	return true
 
 
+## So tired that the body gives way, if it was not yet: whoever was out cold has not slept.
+func exhaust() -> void:
+	_set_hours(Need.SLEEP, maxf(_hours[Need.SLEEP], sleep_hours.y))
+
+
 ## Out of hot water, or from under a heater.
 func warm_up() -> void:
 	_set_hours(Need.WARMTH, 0.0)

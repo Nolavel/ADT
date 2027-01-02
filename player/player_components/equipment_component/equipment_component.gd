@@ -263,6 +263,20 @@ func take_from_pocket(body_slot_id: StringName, pocket_id: StringName) -> String
 	return item_id
 
 
+## Everything he has about him that he does not wear. Somebody else has emptied his pockets.
+func take_all_gear() -> Array[StringName]:
+	holster()
+	var taken: Array[StringName] = []
+	for path: StringName in _pockets.keys() + _body.keys():
+		var item_id := _item_at(path)
+		if item_id == &"" or _body.has(path) and ItemCatalog.get_item(item_id) != null and ItemCatalog.get_item(item_id).garment != null:
+			continue
+		_clear_slot(path)
+		taken.append(item_id)
+		slot_changed.emit(path, &"")
+	return taken
+
+
 ## What is in the hands, or &"" when they are empty.
 func get_drawn() -> StringName:
 	return _drawn_item_id

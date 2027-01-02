@@ -238,6 +238,8 @@ func can_make_out(at: Vector3, reach: float) -> bool:
 func is_in_cabin(at: Vector3) -> bool:
 	if cabin is Carriage:
 		return (cabin as Carriage).has_point(at, 1.0)
+	if cabin is Room:
+		return (cabin as Room).has_point(at)
 	return cabin != null and cabin.global_position.distance_squared_to(at) < 12.0
 
 

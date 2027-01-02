@@ -37,6 +37,7 @@ const WALLS: Dictionary[StringName, Vector2] = {
 }
 const DOORS_OPEN: Vector2 = Vector2(2.0, 9000.0)
 const MENU: Vector2 = Vector2(12.0, 420.0)
+const BEHIND_A_DOOR: Vector2 = Vector2(15.0, 520.0)
 ## As fast as it goes, metres a second.
 const TOP_SPEED: Dictionary[StringName, float] = {
 	&"inside_metro": 32.0, &"inside_bus": 16.0, &"inside_car": 60.0, &"inside_tube": 160.0,
@@ -239,6 +240,8 @@ func _find_cabin(delta: float) -> void:
 		id = &"inside_tube"
 	elif cabin is TubeFlight:
 		id = &"inside_glass"
+	elif Rooms.is_inside():
+		cabin = Rooms.current
 	else:
 		var sitting := Sitting.of(_player)
 		if sitting != null and sitting.is_sitting():
@@ -278,7 +281,9 @@ func _ride(delta: float, id: StringName) -> void:
 
 func _shut_the_city_out(delta: float) -> void:
 	var wanted := OPEN_AIR
-	if WALLS.has(_inside_id) and SoundSystems.cabin != null:
+	if SoundSystems.cabin is Room:
+		wanted = BEHIND_A_DOOR
+	elif WALLS.has(_inside_id) and SoundSystems.cabin != null:
 		var carriage := SoundSystems.cabin as Carriage
 		wanted = DOORS_OPEN if carriage != null and carriage.is_open else WALLS[_inside_id]
 	if get_tree().paused:

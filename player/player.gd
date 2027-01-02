@@ -1176,6 +1176,17 @@ func lose_what_is_loose() -> int:
 	return lost
 
 
+## Beaten: whatever he has about him but what he wears. The weapons among it.
+func lose_everything() -> Array[StringName]:
+	_meal.lose()
+	var lost := _equipment.take_all_gear()
+	for stack in _inventory.get_stacks():
+		var item := stack["item"] as ItemResource
+		while _inventory.take(item.id) != null:
+			lost.append(item.id)
+	return lost
+
+
 ## Off his feet, and there he lies until wake_at().
 func go_down() -> void:
 	Sitting.of(self).fall_off()
@@ -1204,9 +1215,10 @@ func find_pockets_empty() -> void:
 
 
 ## SearchComponent has been through a pocket.
-func finish_search(position: Vector3, found: int) -> void:
+## What is nobody's is not stolen.
+func finish_search(position: Vector3, found: int, is_theft: bool = true) -> void:
 	_try_spawn_comic_effect(&"player_takes" if found > 0 else &"player_finds_nothing")
-	if found > 0:
+	if found > 0 and is_theft:
 		take_without_paying(position)
 
 

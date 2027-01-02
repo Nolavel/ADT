@@ -84,6 +84,7 @@ var _last_mag_rounds: Dictionary = {}
 func _ready() -> void:
 	projection = PROJECTION_PERSPECTIVE
 
+	add_to_group(&"follow_camera")
 	_on_foot = OnFootCameraComponent.new()
 	_on_foot.camera = self
 	_on_foot.lbl_current_mode = lbl_current_mode
@@ -333,6 +334,11 @@ func _on_shake_cam_process(amplitude: float, time: float) -> void:
 
 func _on_stop_shake_cam_process() -> void:
 	_shake.stop()
+
+
+## He is somewhere else from one moment to the next, and looks that way (Rooms).
+func come_along(yaw: float) -> void:
+	_on_foot.come_along(yaw)
 
 
 func add_impulse_shake(strength: float = 1.0) -> void:
