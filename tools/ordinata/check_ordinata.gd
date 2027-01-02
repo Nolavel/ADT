@@ -42,6 +42,7 @@ func _run() -> void:
 		root.mode = Window.MODE_WINDOWED
 		root.size = Vector2i(1280, 720)
 	var city := OS.get_cmdline_user_args().has("--city")
+	var orphan_baseline := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	if change_scene_to_file("res://world/world.tscn" if city else PREVIEW) != OK:
 		quit(1)
 		return
@@ -63,6 +64,8 @@ func _run() -> void:
 		unload_current_scene()
 		await process_frame
 		await process_frame
+		var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - orphan_baseline
+		_check(orphans <= 0, "City left %d orphan nodes after unloading the five berths" % orphans)
 		quit(1 if _failed else 0)
 		return
 	var spawn := _car.to_local(_player.global_position)
