@@ -177,6 +177,20 @@ func _on_handle_mouse_exited() -> void:
 	_handle_hovered = false
 
 
+func _target_edge_point(t: DragTargetButton, h_center: Vector2, inv_xform: Transform2D, margin: float) -> Vector2:
+	var t_center: Vector2 = inv_xform * t.get_global_rect().get_center()
+	var delta_v: Vector2 = t_center - h_center
+	if delta_v.length() < 1.0:
+		return t_center
+	var dir: Vector2 = delta_v.normalized()
+	var half_ext := Vector2(t.size.x * 0.5 + margin, t.size.y * 0.5 + margin * 0.7)
+	var edge_dist: float = minf(
+		half_ext.x / maxf(absf(dir.x), 0.001),
+		half_ext.y / maxf(absf(dir.y), 0.001)
+	)
+	return t_center - dir * edge_dist
+
+
 func _draw_guide_overlay() -> void:
 	if _guide_overlay == null or handle == null or not handle.is_visible_in_tree():
 		return
@@ -192,31 +206,46 @@ func _draw_guide_overlay() -> void:
 	if _guide_alpha > 0.02:
 		for idx: int in vis:
 			var t: DragTargetButton = targets[idx]
-			var t_center: Vector2 = inv_xform * t.get_global_rect().get_center()
-			var dir: Vector2 = (t_center - h_center).normalized()
-			var p0: Vector2 = h_center + dir * 34.0
-			var p1: Vector2 = t_center - dir * (minf(t.size.x, t.size.y) * 0.55 + 14.0)
-			if p0.distance_to(p1) > 18.0:
+			var p1: Vector2 = _target_edge_point(t, h_center, inv_xform, 14.0)
+			var delta_v: Vector2 = p1 - h_center
+			if delta_v.length() > 48.0:
+				var dir: Vector2 = delta_v.normalized()
+				var p0: Vector2 = h_center + dir * 34.0
 				var is_hot: bool = (t.drag_state == DragTargetButton.DragState.NEAREST)
+				# Subtle soot under-stroke keeps dashed guides legible over sunlit pavement.
+				var shadow_col := Color(0.02, 0.015, 0.01, (0.58 if is_hot else 0.40) * _guide_alpha)
 				var gcol := Color(
 					bright.r if is_hot else brass.r,
 					bright.g if is_hot else brass.g,
 					bright.b if is_hot else brass.b,
-					(0.55 if is_hot else 0.28) * _guide_alpha
+					(0.82 if is_hot else 0.54) * _guide_alpha
 				)
-				TargetContour.draw_ghost_curve(_guide_overlay, p0, p1, gcol, 14)
+				_draw_dashed_segment(_guide_overlay, p0, p1, shadow_col, 3.0)
+				_draw_dashed_segment(_guide_overlay, p0, p1, gcol, 1.5)
 
 	if _tracer_progress >= 0.0 and _tracer_progress <= 1.0 and _phase == Phase.IDLE:
 		var tidx: int = _tracer_target_idx if vis.has(_tracer_target_idx) else vis[0]
 		var target_btn: DragTargetButton = targets[tidx]
-		var t_center: Vector2 = inv_xform * target_btn.get_global_rect().get_center()
-		var delta_v: Vector2 = t_center - h_center
-		if delta_v.length() > 56.0:
+		var p1: Vector2 = _target_edge_point(target_btn, h_center, inv_xform, 16.0)
+		var delta_v: Vector2 = p1 - h_center
+		if delta_v.length() > 48.0:
 			var dir: Vector2 = delta_v.normalized()
-			var p0: Vector2 = h_center + dir * 36.0
-			var p1: Vector2 = t_center - dir * (minf(target_btn.size.x, target_btn.size.y) * 0.55 + 16.0)
-			if p0.distance_to(p1) > 18.0:
-				TargetContour.draw_kinetic_tracer(_guide_overlay, p0, p1, brass, bright, _tracer_progress, 84.0, 0.82)
+			var p0: Vector2 = h_center + dir * 35.0
+			var tail: float = clampf(p0.distance_to(p1) * 0.72, 48.0, 98.0)
+			TargetContour.draw_kinetic_tracer(_guide_overlay, p0, p1, brass, bright, _tracer_progress, tail, 0.96)
+
+
+static func _draw_dashed_segment(ci: CanvasItem, from: Vector2, to: Vector2, col: Color, width: float) -> void:
+	var delta_v: Vector2 = to - from
+	var total: float = delta_v.length()
+	if total < 4.0:
+		return
+	var dir: Vector2 = delta_v / total
+	var cur: float = 0.0
+	while cur < total:
+		var seg_end: float = minf(cur + 7.0, total)
+		ci.draw_line(from + dir * cur, from + dir * seg_end, col, width, true)
+		cur += 14.0
 
 
 func set_locked(value: bool) -> void:

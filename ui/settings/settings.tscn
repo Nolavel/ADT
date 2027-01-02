@@ -85,14 +85,14 @@ script = ExtResource("1_bjc66")
 [node name="Sheet" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 8
-anchor_left = 0.65
-anchor_top = 0.44
-anchor_right = 0.65
-anchor_bottom = 0.44
-offset_left = -295.0
-offset_top = -172.0
-offset_right = 295.0
-offset_bottom = 172.0
+anchor_left = 0.64
+anchor_top = 0.43
+anchor_right = 0.64
+anchor_bottom = 0.43
+offset_left = -310.0
+offset_top = -188.0
+offset_right = 310.0
+offset_bottom = 188.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -135,39 +135,39 @@ offset_right = -18.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Tabs" type="HBoxContainer" parent="Sheet/Content"]
 layout_mode = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 22
 alignment = 1
 
 [node name="TabSound" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-flat = true
+flat = false
 text = "SOUND"
 
 [node name="TabView" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-flat = true
+flat = false
 text = "VIEW"
 
 [node name="TabVideo" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-flat = true
+flat = false
 text = "VIDEO"
 
 [node name="TabControls" type="Button" parent="Sheet/Content/Tabs"]
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-flat = true
+flat = false
 text = "CONTROLS"
 
 [node name="TopRule" type="ColorRect" parent="Sheet/Content"]
@@ -177,6 +177,7 @@ mouse_filter = 2
 color = Color(0.94, 0.89, 0.78, 0.16)
 
 [node name="Body" type="Control" parent="Sheet/Content"]
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -200,7 +201,7 @@ anchor_bottom = 1.0
 offset_top = 6.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="BottomRule" type="ColorRect" parent="Sheet/Content"]
 custom_minimum_size = Vector2(0, 1)
@@ -219,13 +220,13 @@ autowrap_mode = 2
 [node name="btn_back" type="Button" parent="." unique_id=1646503013]
 layout_mode = 1
 anchors_preset = 8
-anchor_left = 0.65
-anchor_top = 0.83
-anchor_right = 0.65
-anchor_bottom = 0.83
-offset_left = -282.0
+anchor_left = 0.64
+anchor_top = 0.84
+anchor_right = 0.64
+anchor_bottom = 0.84
+offset_left = -336.0
 offset_top = -26.0
-offset_right = -126.0
+offset_right = -176.0
 offset_bottom = 26.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -256,13 +257,13 @@ mouse_filter = 2
 [node name="btn_reset" type="Button" parent="."]
 layout_mode = 1
 anchors_preset = 8
-anchor_left = 0.65
-anchor_top = 0.83
-anchor_right = 0.65
-anchor_bottom = 0.83
-offset_left = 126.0
+anchor_left = 0.64
+anchor_top = 0.84
+anchor_right = 0.64
+anchor_bottom = 0.84
+offset_left = 176.0
 offset_top = -26.0
-offset_right = 282.0
+offset_right = 336.0
 offset_bottom = 26.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -291,20 +292,21 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="btn_drag_handle" type="Button" parent="." unique_id=2113313141]
-custom_minimum_size = Vector2(54, 54)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 1
 anchors_preset = 8
-anchor_left = 0.65
-anchor_top = 0.83
-anchor_right = 0.65
-anchor_bottom = 0.83
-offset_left = -27.0
-offset_top = -27.0
-offset_right = 27.0
-offset_bottom = 27.0
+anchor_left = 0.64
+anchor_top = 0.84
+anchor_right = 0.64
+anchor_bottom = 0.84
+offset_left = -32.0
+offset_top = -32.0
+offset_right = 32.0
+offset_bottom = 32.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
+mouse_default_cursor_shape = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_clean")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_clean")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_clean")
@@ -335,5 +337,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_morph")
+show_handle_ring = true
+ring_radius = 27.0
+caption_idle = "TOSS OR CLICK"
+caption_active = "RELEASE TO PICK"
 auto_hover_wave = false
 color = Color(0.94, 0.89, 0.78, 0.96)
