@@ -107,6 +107,8 @@ class_name NPCArchetypeData
 ## for Patrolman (see that field's own comment) — the two are mutually
 ## exclusive in practice, not because either checks the other.
 @export var is_witness_caller: bool = false
+## Seconds from seeing it to the picture (Witnessing): whoever is paid to see to such things is quick, a passer-by is not.
+@export var tells_in: Vector2 = Vector2(1.5, 3.0)
 
 
 @export_group("Fists (NPC_REACTIONS.md §4b)")

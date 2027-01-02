@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — One sees that one has been seen
+A witness took the picture 0.3 s after the blow, and somebody who knew him from the air came running after 0.9. Now each step shows and sounds: a start, a look up, a step back, a hand to the temple, the click. Whoever holds him against
+a notice has it red before the eyes, turns, and comes at a walk until he runs. Whoever only hears a blow turns round, and who still stands over the one on the ground then is the one who did it.
+`Witnessing`, `PriceOnHim`, seven new sounds. Contract: `docs/NPC_REACTIONS.md` §5, `docs/architecture/npc_and_incidents.md`.
+*Видно и слышно, что тебя заметили: свидетель вздрагивает, поднимает глаза, пятится, тянет руку к виску, и только потом щёлкает. Охотник сверяет с экраном, поворачивается и идёт шагом, пока ты не побежишь.
+Кто услышал удар, оборачивается: стоишь над телом – это ты, ушёл сразу – никто не видел.*
+
 ## 2027-01-02 — Main Menu & Toss AAA polish: impulsive medallion handle, shooting path tracers, and save screenshot dossier (Antigravity)
 
 Upgraded the shared menu interaction language and Main Menu save readability across Main Menu, Pause, Settings, and Death Screen:

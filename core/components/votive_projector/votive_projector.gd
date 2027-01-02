@@ -48,6 +48,9 @@ static var _shared_lens_mesh: CylinderMesh = null
 static var _star_look: StandardMaterial3D = null
 ## Long enough for the picture to be drawn in its light (VotiveCamera).
 const FLASHES_FOR: float = 0.09
+## How wide the light at the temple is just before that, metres, and how much larger a notice is than what one reads oneself.
+const AIMS_WITH: float = 0.34
+const NOTICE_GROWS: float = 1.7
 
 @export_group("Placement")
 ## Local offset from the Head bone origin to the center of the floating screen.
@@ -94,6 +97,8 @@ var _lamp_cone: MeshInstance3D = null
 var _lamp_enabled: bool = false
 var _is_on_air: bool = false
 var _air_glow: Node3D = null
+var _aim: MeshInstance3D = null
+var _notice_tween: Tween = null
 
 
 func _ready() -> void:
@@ -231,6 +236,8 @@ func update_projection(delta: float) -> void:
 func start_transmitting(duration: float) -> void:
 	if not _available:
 		return
+	_end_aim()
+	_end_notice()
 	_state = State.TRANSMITTING
 	_transmit_duration = maxf(duration, 0.01)
 	_transmit_timer = 0.0
@@ -245,6 +252,55 @@ func go_idle() -> void:
 	_state = State.IDLE
 	_transmit_timer = 0.0
 	_apply_idle_visual()
+
+
+## It is being pointed at somebody: a light at the temple that grows until it takes him.
+func take_aim(seconds: float) -> void:
+	if not _available:
+		return
+	_end_aim()
+	_aim = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.material = _get_star_look()
+	_aim.mesh = quad
+	_aim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aim.position = temple_local_offset - bone_local_offset + Vector3(-0.05, 0.01, 0.05)
+	_aim.scale = Vector3.ONE * 0.04
+	add_child(_aim)
+	_aim.create_tween().tween_property(_aim, ^"scale", Vector3.ONE * AIMS_WITH, maxf(seconds, 0.05))
+
+
+func _end_aim() -> void:
+	if is_instance_valid(_aim):
+		_aim.queue_free()
+	_aim = null
+
+
+## The one the city looks for, before the eyes of whoever wears it: they hold somebody against it. It folds by itself.
+func show_notice(seconds: float) -> void:
+	if not _available or _state != State.IDLE:
+		return
+	_end_notice()
+	_set_instance_param(&"votive_mode", 2.0)
+	_notice_tween = create_tween()
+	_notice_tween.tween_method(_unfold_notice, 0.0, 1.0, 0.22)
+	_notice_tween.tween_interval(maxf(seconds - 0.4, 0.1))
+	_notice_tween.tween_method(_unfold_notice, 1.0, 0.0, 0.18)
+	_notice_tween.tween_callback(_apply_idle_visual)
+
+
+func _unfold_notice(how_far: float) -> void:
+	_set_instance_param(&"manual_deploy", how_far)
+	_screen_mesh.scale = Vector3.ONE * lerpf(1.0, NOTICE_GROWS, how_far)
+
+
+func _end_notice() -> void:
+	if _notice_tween != null and _notice_tween.is_valid():
+		_notice_tween.kill()
+	_notice_tween = null
+	if _screen_mesh != null:
+		_screen_mesh.scale = Vector3.ONE
 
 
 ## It has taken a picture. One sees from across the street who did, and he stands in that light.
@@ -559,6 +615,8 @@ func _build_beam_fan_mesh(origin: Vector3, w: float, h: float, curve_depth: floa
 
 
 func _apply_idle_visual() -> void:
+	_end_aim()
+	_end_notice()
 	_set_instance_param(&"alert_level", 0.0)
 	_set_instance_param(&"alert_flash", 1.0)
 	_set_instance_param(&"votive_mode", 0.0 if _auto_cycle else 1.0)
@@ -569,6 +627,8 @@ func _apply_idle_visual() -> void:
 
 
 func _apply_dark_visual() -> void:
+	_end_aim()
+	_end_notice()
 	_set_instance_param(&"alert_level", 0.0)
 	_set_instance_param(&"alert_flash", 0.0)
 	_set_instance_param(&"votive_mode", -1.0)

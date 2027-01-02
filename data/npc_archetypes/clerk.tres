@@ -48,6 +48,7 @@ vision_angle_deg = 100.0
 flee_probability = 0.3
 responds_by_approaching = false
 is_witness_caller = true
+tells_in = Vector2(0.5, 1.0)
 looks = Array[ExtResource("2_look")]([ExtResource("man_suit"), ExtResource("man_suit_2"), ExtResource("woman_suit"), ExtResource("woman_suit_2")])
 dyes = Array[ExtResource("3_dye")]([SubResource("dye_1"), SubResource("dye_2"), SubResource("dye_3"), SubResource("dye_4")])
 manner = ExtResource("4_manner")

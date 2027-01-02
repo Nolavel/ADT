@@ -24,6 +24,13 @@ const RUNS_FROM: float = 3.2
 ## Farther away than this, or after so many seconds without a blow on either side, it is over.
 const LETS_GO_AT: float = 15.0
 const PATIENCE: float = 9.0
+## He who is come for runs, faster than that, metres a second, or is so much farther off than at first, metres, or has let
+## them walk so long, seconds: then they run as well.
+const MAKES_OFF: float = 6.0
+const GETS_AWAY: float = 2.5
+const WALKS_FOR: float = 6.0
+## So that it is a walk and not a trot, metres a second.
+const WALKS_AT: float = 1.8
 ## The arm goes back for so long: time enough to step away.
 const DRAWS_BACK: float = 0.42
 const RECOVERS: float = 0.5
@@ -48,6 +55,10 @@ var reason: Reason = Reason.BLOW
 var _npc: NPCBase
 var _way: NavigationComponent
 var _beat: Beat = Beat.CLOSING
+## Whoever comes for a price comes at a walk, until he makes off or it takes too long.
+var _is_after_him: bool = false
+var _walks: float = 0.0
+var _nearest: float = INF
 var _left: float = 0.0
 var _quiet: float = 0.0
 var _guard_in: float = 0.0
@@ -82,6 +93,7 @@ func step(delta: float) -> End:
 	if _is_done_for(foe) and (foe is NPCBase or _has_hit and apart < LANDS_WITHIN and is_level):
 		return End.WON
 	_quiet += delta
+	_see_whether_he_makes_off(to, delta)
 	if apart > LETS_GO_AT or _quiet > PATIENCE or _is_out_of_reach(foe):
 		return End.LOST_SIGHT
 	_guard_in -= delta
@@ -114,8 +126,11 @@ func step(delta: float) -> End:
 					way = to.normalized()
 				way = _go_round(way, delta)
 				## After money one runs. After somebody who has had enough and walks off, nobody does.
-				var runs := reason != Reason.BLOW and apart > RUNS_FROM
-				_npc.set_move_intent(way, 1.0 if apart > RUNS_FROM else 0.75, true, runs)
+				var runs := apart > RUNS_FROM and (reason == Reason.ROBBERY or reason == Reason.PRICE and _is_after_him)
+				var pace := 1.0 if apart > RUNS_FROM else 0.75
+				if reason == Reason.PRICE and not _is_after_him:
+					pace = minf(WALKS_AT / _npc.walk_speed, 1.0)
+				_npc.set_move_intent(way, pace, true, runs)
 		Beat.GUARD:
 			if apart > LANDS_WITHIN or not is_level:
 				_beat = Beat.CLOSING
@@ -142,6 +157,19 @@ func step(delta: float) -> End:
 				_beat = Beat.GUARD
 				_left = randf_range(BETWEEN_BLOWS.x, BETWEEN_BLOWS.y)
 	return End.NOT_YET
+
+
+func _see_whether_he_makes_off(to: Vector3, delta: float) -> void:
+	if reason != Reason.PRICE or _is_after_him:
+		return
+	_quiet = 0.0
+	_walks += delta
+	var flees := Vector3(foe.velocity.x, 0.0, foe.velocity.z)
+	_nearest = minf(_nearest, to.length())
+	if _walks > WALKS_FOR or _npc.is_flinching() or to.length() > _nearest + GETS_AWAY or flees.length() > MAKES_OFF and flees.dot(to) > 0.0:
+		_is_after_him = true
+		if to.length() > RUNS_FROM:
+			SoundSystems.play_at(&"hunter_runs", _npc.global_position + Vector3.UP * _npc.get_eye_height())
 
 
 func _go_round(way: Vector3, delta: float) -> Vector3:

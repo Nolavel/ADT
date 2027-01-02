@@ -13,7 +13,7 @@ class_name PersonManner
 
 ## What a body is doing, as far as one sees it. NPCArchetypeData.postures and
 ## Citizen.wait() speak in these. Written down as numbers: new ones go to the end.
-enum Posture { WALK, RUN, STAND, WAIT, ON_THE_LINE, SIT, READY, SQUAT, EAT, WORK, TALK, LISTEN }
+enum Posture { WALK, RUN, STAND, WAIT, ON_THE_LINE, SIT, READY, SQUAT, EAT, WORK, TALK, LISTEN, LOOK_ROUND }
 
 @export var walks: Array[StringName] = [&"walk_neutral", &"walk_easy"]
 @export var runs: Array[StringName] = [&"run_neutral"]
@@ -31,6 +31,7 @@ enum Posture { WALK, RUN, STAND, WAIT, ON_THE_LINE, SIT, READY, SQUAT, EAT, WORK
 @export var works: Array[StringName] = [&"work_table"]
 @export var talks: Array[StringName] = [&"talk_1", &"talk_2", &"talk_3"]
 @export var listens: Array[StringName] = [&"listen_1", &"listen_2"]
+@export var looks_round: Array[StringName] = [&"idle_look_1", &"idle_look_2"]
 
 
 func get_moves(posture: Posture) -> Array[StringName]:
@@ -46,6 +47,7 @@ func get_moves(posture: Posture) -> Array[StringName]:
 		Posture.WORK: return works
 		Posture.TALK: return talks
 		Posture.LISTEN: return listens
+		Posture.LOOK_ROUND: return looks_round
 	return stands
 
 
