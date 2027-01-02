@@ -20,6 +20,12 @@ Contract: `docs/architecture/gusts.md`.
 *«Следующий»: ховер проносится низко, порыв вырывает еду из рук, пакет прилетает прохожему в лицо, повар зовёт следующего. Еда теперь в руке у Сида, и её
 тоже может вырвать. Отвернулся – доел.*
 
+## 2027-01-02 — Canon alignment for `[M]` Strata Map & Main Menu run selector (Antigravity)
+
+Enforced the incomplete-information rule (`core_loop.md` §4) in [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd): replaced `IrisRecords.is_shut()` with `knows_it_is_shut()` so an unrefused shut eye never leaks onto the map before the player hits a closed door, and wired live `ShopCounters.Shop.lends` / `is_later` fronts into dynamic POI discovery (`LOANS` / `PAY LATER`) instead of misclassifying them as broth counters. Renamed player-facing `SLOT` labels to `RUN` in [`main_menu.tscn`](ui/main_menu/main_menu.tscn), [`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd), [`death_screen.gd`](ui/death_screen/death_screen.gd), and [`menu_controller.gd`](core/controllers/menu_controller/menu_controller.gd) to match sleep-only run persistence, and added an incomplete-info regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).
+
+*Выравнивание карты `[M]` и главного меню по канону: [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd) теперь спрашивает `IrisRecords.knows_it_is_shut()` вместо `is_shut()` (карта больше не спойлерит закрытый глаз до первого отказа на двери), витрины `LOANS` / `PAY LATER` динамически читаются из `ShopCounters` вместо ошибочного попадания в еду, а в меню и уведомлениях подпись `SLOT` заменена на `RUN` (3 независимых забега при сохранении только во сне). Проверка правила неполной информации добавлена в `playtest_bot_cli.gd`.*
+
 ## 2027-01-02 — To wait is worse than to strike
 Beside somebody who has made up their mind to something his strength goes three times as fast as in a fight: breath, a heart in his eyes and ears
 (`NervesComponent`). The first blow lets him off and gives a quarter of it back. Whoever has none left is the one the robber picks. Beaten with bare

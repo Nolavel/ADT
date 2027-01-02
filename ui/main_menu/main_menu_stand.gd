@@ -209,12 +209,12 @@ func _populate_save_summary(info: Dictionary) -> void:
 
 	if not bool(info.get("exists", false)):
 		_status_line.add_theme_color_override(&"font_color", COL_PAPER_SOFT)
-		_status_line.text = "SLOT %s  ·  EMPTY  ·  NEW ARRIVAL" % label
+		_status_line.text = "RUN %s  ·  EMPTY  ·  NEW ARRIVAL" % label
 		return
 
 	if not bool(info.get("ok", false)):
 		_status_line.add_theme_color_override(&"font_color", COL_BRICK)
-		_status_line.text = "SLOT %s  ·  CORRUPT FILE  ·  ERASE OR NEW RUN" % label
+		_status_line.text = "RUN %s  ·  CORRUPT FILE  ·  ERASE OR NEW RUN" % label
 		return
 
 	var payload: Dictionary = info.get("payload", {})
@@ -292,7 +292,7 @@ func _on_slot_fired(_index: int, slot_id: StringName) -> void:
 				get_tree().change_scene_to_file(WORLD_SCENE_PATH)
 			else:
 				_status_line.add_theme_color_override(&"font_color", COL_BRASS)
-				_status_line.text = "SLOT %s IS EMPTY  ·  PICK ANOTHER OR NEW RUN" % SaveSystem.slot_label(_selected_slot)
+				_status_line.text = "RUN %s IS EMPTY  ·  PICK ANOTHER OR NEW RUN" % SaveSystem.slot_label(_selected_slot)
 		&"new_game":
 			SaveSystem.continues = false
 			get_tree().change_scene_to_file(WORLD_SCENE_PATH)
