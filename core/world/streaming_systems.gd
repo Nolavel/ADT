@@ -141,6 +141,7 @@ func _ready() -> void:
 ## them waits any more.
 ## To be taken out when the engine has mended it.
 func _exit_tree() -> void:
+	_finish_pending_loads()
 	var began := Time.get_ticks_msec()
 	WorkerThreadPool.wait_for_task_completion(
 			WorkerThreadPool.add_task(func() -> void: pass, false, "Nothing waits behind this"))
@@ -216,7 +217,21 @@ func force_update() -> void:
 		_last_check_position = Vector3(INF, INF, INF)
 
 
+## The player may disappear between a request and the next streaming tick.
+## Pair each outstanding request with get, even for shared paths. Only wait
+## at teardown, and never instantiate the returned block in a closing world.
+func _finish_pending_loads() -> void:
+	if _loads_in_flight == 0:
+		return
+	for cell: StreamCell in _cells.values():
+		if cell.state == CellState.LOADING and ResourceLoader.load_threaded_get_status(
+				cell.content_path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(cell.content_path)
+	_loads_in_flight = 0
+
+
 func reset() -> void:
+	_finish_pending_loads()
 	if is_instance_valid(_cores):
 		_cores.queue_free()
 	if _initialized:

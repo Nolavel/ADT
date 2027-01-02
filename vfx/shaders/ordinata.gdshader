@@ -7,6 +7,7 @@ render_mode cull_disabled;
 uniform vec4 signals = vec4(0.0);
 uniform bool cabin = false;
 uniform bool machinery = false;
+instance uniform float guard_bottom = 1.0;
 varying vec3 local_point;
 
 void vertex() {
@@ -60,10 +61,16 @@ void fragment() {
 		} else if (code >= 85.0 && code <= 88.0) {
 			// Local metres, centred on the holdall. Keep the weave below Nyquist.
 			vec3 a = abs(local_point);
-			float stitch = 1.0 - smoothstep(0.0008, 0.0028, pixel);
-			float twill = sin(dot(surface, vec2(1270.0, 1730.0))) * stitch;
-			float dust = grain(surface * 6.5 + 5.0);
-			float rubbed = smoothstep(0.24, 0.86, wear * 0.60 + dust * 0.32 + 0.18 * twill);
+			// Two decorrelated grain fields keep the rounded shoulder from
+			// stretching a single projected stain into a vertical streak.
+			vec2 cross_grain = vec2(local_point.x - 0.48 * local_point.z,
+					local_point.z + 0.76 * local_point.y);
+			float footprint = max(pixel, length(fwidth(cross_grain)));
+			float stitch = 1.0 - smoothstep(0.0008, 0.0028, footprint);
+			float twill = sin(dot(cross_grain, vec2(1270.0, 1730.0))) * stitch;
+			float dust = 0.5 * (blot + grain(cross_grain * 14.0 + 5.0));
+			float nap = (grain(cross_grain * 235.0) - 0.5) * stitch;
+			float rubbed = clamp(0.51 * dust + 0.25 * wear + 0.08 * twill + 0.17 * nap, 0.0, 1.0);
 			if (code == 86.0) {
 				// Binding yarns and two sand-coloured selvages on the tension straps.
 				float hem = abs(abs(a.x - 0.15) - 0.018);
@@ -84,12 +91,12 @@ void fragment() {
 				}
 				vec3 hide = mix(vec3(0.022, 0.012, 0.008), vec3(0.161, 0.074, 0.029), rubbed * fold);
 				tint = mix(fabric, hide, leather) * (0.56 + 0.44 * seam);
-				tint += vec3(0.065, 0.054, 0.029) * fold * rubbed;
+				tint += vec3(0.046, 0.041, 0.023) * fold * rubbed;
 				float run = (local_point.x + local_point.z) * 169.0;
 				float row = min(abs(local_point.y + 0.055), abs(local_point.y + 0.061));
 				tint += vec3(0.34, 0.24, 0.10) * stitch * (1.0 - smoothstep(0.0003, 0.0012, row))
 						* smoothstep(-0.7, 0.2, cos(6.283185 * run));
-				tint *= 1.0 + 0.55 * tooth + 0.07 * twill;
+				tint *= 1.0 + 0.24 * tooth + 0.35 * nap + 0.07 * twill;
 				ROUGHNESS = 0.86 - 0.20 * rubbed - 0.19 * leather + 0.06 * twill;
 			}
 		} else if (code == 70.0 || code == 80.0) {
@@ -99,6 +106,14 @@ void fragment() {
 			tint *= 0.80 + 0.66 * tooth + 0.45 * wear;
 			ROUGHNESS = 0.68 - 0.30 * wear + tooth * 0.23;
 			SPECULAR = 0.30;
+		} else if (guard_bottom < 0.0 && code == 40.0) {
+			// The rolled lower edge remains exposed when the next strip nests.
+			float h = local_point.y - guard_bottom;
+			float lip = 1.0 - smoothstep(0.003, 0.007, abs(h - 0.008));
+			float grime = smoothstep(0.009, 0.029, h);
+			tint = mix(vec3(0.026, 0.035, 0.044), vec3(0.006, 0.010, 0.013), grime);
+			tint += vec3(0.054, 0.062, 0.068) * lip * (0.68 + 0.4 * wear);
+			ROUGHNESS = 0.79 - 0.31 * lip;
 		} else if (code == 60.0) {
 			float fleck = smoothstep(0.67, 0.94, wear * 0.56 + tooth);
 			tint = mix(tint * (0.72 + 0.45 * blot), vec3(0.31, 0.25, 0.17), fleck);

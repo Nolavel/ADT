@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Early exit during streaming (Codex)
+Collect remaining block requests on reset and exit, including when the player disappears during loading.
+Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.
+*Убрана утечка при выходе во время загрузки кварталов. Уточнены ткань сумки и кромки кожухов.*
+
 ## 2027-01-02 — Ordinata PO-30 and world teardown (Codex)
 Shield the lift links, separate rubber contact from lamp spill and finish the holdall in canvas, leather and webbing.
 Create dishes only at tables and payment readers only at food stalls. Check orphan counts after the five-berth drive.
