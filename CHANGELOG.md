@@ -12,6 +12,12 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Expanded playtest bot coverage across inventory, equipment, death/revive, Iris economy, Pause/Settings & soak (Antigravity)
+
+Refactored [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) into modular regression suites while keeping PR runs fast (~20 s): added city/world system liveness checks (`world_sys=ok`), `InventoryComponent` + `EquipmentComponent` weight/stow/draw and weapon-to-`COMBAT`/`PEACE`-auto-holster coupling (`inv_eq=ok`), `IrisRecords` credit/debt/save-restore checks (`iris=ok`), Pause menu `SceneTree.paused` and `GameSettings` video preset round-trip (`ui_cfg=ok`), lethal damage → `DeathScreen` `[Esc]`-refusal → `.bak`-recovered reload revive + inventory persistence (`death=ok`), and upgraded `--mode=full` 10-minute soak to periodically exercise camera framing, overlays, `_packed_cache` bounds, and checkpoint saves.
+
+*Расширено покрытие `playtest_bot_cli.gd` (быстрый PR-прогон ~20 с + усиленный 10-минутный soak): добавлены проверки живости городских систем (`world_sys=ok`), инвентаря/веса и связки «достал карабин → `COMBAT`, ушёл в `PEACE` → автокобура» (`inv_eq=ok`), экономики `IrisRecords` (списание, отказ, долг и восстановление, `iris=ok`), паузы и пресетов `GameSettings` (`ui_cfg=ok`), смертельного урона → `DeathScreen` с блокировкой `[Esc]` → оживления через восстановление из `.bak` с проверкой сохранённого инвентаря (`death=ok`), а в `--mode=full` добавлены периодические проверки оверлеев, `_packed_cache` и чекпоинт-сейвов.*
+
 ## 2027-01-02 — Early exit during streaming (Codex)
 Collect remaining block requests on reset and exit, including when the player disappears during loading.
 Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.
