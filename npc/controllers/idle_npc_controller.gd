@@ -131,6 +131,9 @@ const STEPS_BACK_AT: float = 0.45
 ## somebody who only stands there looks up at him, and down again.
 const LOOKS_ROUND_FOR: float = 3.2
 const GLANCES_UP: Vector2 = Vector2(0.7, 1.9)
+## Hours of the city after which one no longer runs from him at sight.
+const AN_OLD_STORY: float = 2.5
+const KNOWS_HIM_AGAIN_IN: float = 40.0
 ## So many times one hears it while it is being sent.
 const SAYS_IT_IN: int = 4
 ## Whoever is struck from in front of him has seen who it was, as a cosine; and the deed is the one so near.
@@ -430,6 +433,9 @@ var _only_steps_back: bool = false
 var _runs_as_far: float = 80.0
 ## Of the deed that is being called in: the Votive has taken it, and it is on its way.
 var _has_picture: bool = false
+## Seconds until they would stop short before him once more.
+var _has_known_him: float = 0.0
+var _goes_another_way: bool = false
 ## How often one has heard it being sent.
 var _said: int = 0
 var _stares_at: Vector3
@@ -547,6 +553,7 @@ func _decide(delta: float) -> void:
 	if not _npc:
 		return
 	_patrol_pair_notice_timer = maxf(_patrol_pair_notice_timer - delta, 0.0)
+	_has_known_him -= delta
 	_try_resolve_patrol_partner(delta)
 
 	## A knocked-down body isn't deciding anything — it can't move, and
@@ -636,8 +643,12 @@ func _decide(delta: float) -> void:
 		## everything below applies as if nothing had happened.
 		## allow_backpedal=false: this isn't a fresh startle that might still
 		## be worth watching first, it's recognition — straight to RUNNING.
-		_start_flee(observation.position, false)
-		return
+		if not _is_an_old_story():
+			_start_flee(observation.position, false)
+			return
+		if _has_known_him <= 0.0:
+			_know_him_again(observation.position)
+			return
 
 	if _act_on_the_price(observation, delta):
 		return
@@ -837,6 +848,8 @@ func start_over(with: Errand) -> void:
 	_npc.lie_low(false)
 	_was_knocked_down = false
 	_picture_of_him = null
+	_goes_another_way = false
+	_has_known_him = 0.0
 	_visible_time = 0.0
 	_flee_phase = FleePhase.RUNNING
 	_wander_state = State.IDLE
@@ -1105,6 +1118,19 @@ func _recognises_player() -> bool:
 	)
 
 
+## It was not today: whoever knows him again does not run.
+func _is_an_old_story() -> bool:
+	return _memory_registry.get_age(_npc.get_actor_id(), _player_actor_id()) > AN_OLD_STORY
+
+
+## They stop short, step back with their eyes on him, and go another way. Nobody calls: that has long been done.
+func _know_him_again(at: Vector3) -> void:
+	_has_known_him = KNOWS_HIM_AGAIN_IN
+	_start_at_it()
+	_shy_away(at, false)
+	_goes_another_way = true
+
+
 ## Files what this NPC just learned about the player. Silent no-op when the
 ## registry is not up yet or the player carries no id — the same "unset is a
 ## no-op" shape the rest of this controller uses, and a dropped memory is a
@@ -1196,9 +1222,16 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 	return true
 
 
+func _turn_from_him() -> void:
+	var citizen := errand as Citizen
+	var crowd := get_tree().get_first_node_in_group(CrowdSystem.GROUP) as CrowdSystem
+	if citizen != null and citizen.venue != null and crowd != null and not is_reacting():
+		citizen.venue.turn_away(citizen, crowd.player.global_position, crowd.get_now())
+
+
 ## A few steps back with one's eyes on him, and on with whatever it was.
-func _shy_away(from: Vector3) -> void:
-	_start_flee(from)
+func _shy_away(from: Vector3, is_said: bool = true) -> void:
+	_start_flee(from, true, is_said)
 	_enter_flee_phase(FleePhase.BACKING_AWAY)
 	_only_steps_back = true
 
@@ -1640,7 +1673,7 @@ func _get_air() -> OnAir:
 ## reaction (see _set_flee_direction_from_threat()), so RUNNING always ends
 ## up heading away from it, not from wherever the player happened to be
 ## standing when the backpedal ended.
-func _start_flee(threat_position: Vector3, allow_backpedal: bool = true) -> void:
+func _start_flee(threat_position: Vector3, allow_backpedal: bool = true, is_said: bool = true) -> void:
 	_flee_threat_position = threat_position
 	_set_flee_direction_from_threat()
 	_reaction_state = ReactionState.FLEEING
@@ -1649,7 +1682,8 @@ func _start_flee(threat_position: Vector3, allow_backpedal: bool = true) -> void
 	_runs_as_far = flee_far_distance
 	var start_backing_away := allow_backpedal and _is_player_approaching()
 	_enter_flee_phase(FleePhase.BACKING_AWAY if start_backing_away else FleePhase.RUNNING)
-	_try_spawn_comic_effect(&"npc_flee")
+	if is_said:
+		_try_spawn_comic_effect(&"npc_flee")
 
 
 ## _flee_direction, away from _flee_threat_position — the fixed point this
@@ -2241,6 +2275,8 @@ func _commit_witness_report() -> void:
 	if _current_witness_report:
 		_current_witness_report.status = WitnessReport.Status.COMMITTED
 		_current_witness_report.witness_id = _npc.ensure_actor_id()
+		## Somebody since this moment, and so there is somebody who remembers it.
+		_record_memory(_current_witness_report.observation_level)
 		if _pending_incident:
 			_call_it_in(_pending_incident)
 			_try_spawn_comic_effect(&"npc_transmit")
@@ -2310,6 +2346,9 @@ func _abort_call_for_flee() -> void:
 ## walk direction on the very next frame.
 func _end_reaction() -> void:
 	_reaction_state = ReactionState.NONE
+	if _goes_another_way:
+		_goes_another_way = false
+		_turn_from_him.call_deferred()
 	_npc.set_posture(_npc.get_own_posture())
 	_npc.clear_facing_target()
 	_npc.clear_look_target()

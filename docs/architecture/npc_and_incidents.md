@@ -172,7 +172,8 @@ Built 2026-12-25 with the crowd (`crowd.md`). `ActorBase.identity_source` is set
 a pooled body and says "without an id on purpose". `ensure_actor_id()` is the
 promotion, called by `take_hit()` and by a committed report. The counter is in
 `CrowdSystem` and in the save. The sweep: `CrowdSystem` keeps a citizen who is out
-of sight only while `ActorMemoryRegistry` still names them.
+of sight only while `ActorMemoryRegistry` still names them, 24 at most, and saves them. A report's
+witness remembers from the moment it is committed: before that there was nobody to remember.
 
 ### What this does not decide
 

@@ -18,8 +18,13 @@ const ONE_IS_A_THUG: float = 0.3
 const MAKES_UP_HIS_MIND: float = 1.6
 const FIGHTS_FOR_IT: float = 0.4
 const LOOKS_AT_HIM: float = 1.1
+## Who has had somebody in here before is at home, is quicker, and has asked somebody to stay.
+const WARY_IN: float = 0.5
+const WARY_FIGHTS: float = 0.85
 ## Out at the door, seconds after they have begun to run.
 const IS_OUT_AFTER: float = 0.3
+
+var is_wary: bool = false
 
 var _room: Room
 ## Since when somebody has been running from him.
@@ -68,10 +73,17 @@ func fill(stratum: WorldSystems.Stratum, hour: float) -> void:
 				who.append(VAGRANT)
 			if crowd.random.randf() < ONE_IS_A_THUG:
 				who[0] = THUG
+	if is_wary:
+		while who.size() < 2:
+			who.append(RESIDENT if stratum == WorldSystems.Stratum.GLARE else MECHANIC if who.is_empty() and _room.kind == RoomKit.Kind.WORKSHOP else COMMUTER)
 	var places := range(_room.plan.people.size())
 	places.shuffle()
 	for i in mini(who.size(), places.size()):
 		put(who[i], _room.plan.people[places[i]])
+	## Whoever has been asked to stay finds room beside them.
+	if is_wary and not places.is_empty():
+		for i in range(places.size(), who.size()):
+			put(who[i], _room.plan.people[places[0]].translated_local(Vector3(0.85 * i, 0.0, 0.35)))
 
 
 ## Somebody who lives here has come home.
@@ -105,7 +117,7 @@ func mind_him() -> void:
 	## Not before he has his eyes open.
 	while Night.is_going_on():
 		await crowd.get_tree().process_frame
-	crowd.get_tree().create_timer(MAKES_UP_HIS_MIND, false).timeout.connect(_make_up_their_minds)
+	crowd.get_tree().create_timer(WARY_IN if is_wary else MAKES_UP_HIS_MIND, false).timeout.connect(_make_up_their_minds)
 
 
 func _make_up_their_minds() -> void:
@@ -115,7 +127,7 @@ func _make_up_their_minds() -> void:
 		if citizen.body == null or citizen.body.is_knocked_down():
 			continue
 		crowd.say(&"npc_get_out", citizen.body)
-		if crowd.random.randf() < maxf(citizen.archetype.fights_back, FIGHTS_FOR_IT):
+		if crowd.random.randf() < maxf(citizen.archetype.fights_back, WARY_FIGHTS if is_wary else FIGHTS_FOR_IT):
 			(citizen.body.get_node(^"IdleNPCController") as IdleNPCController).start_fight(crowd.player)
 			return
 		## The others look who it is. Then it is a burglary like any other, and they have seen it.

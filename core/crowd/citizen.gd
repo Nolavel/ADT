@@ -61,6 +61,9 @@ var health: float = 100.0
 var pocket: int = -1
 ## On the clock of the crowd, for whoever may be met again.
 var last_seen: float = 0.0
+## And where and at which hour of the city that was.
+var last_at: Vector3
+var last_hour: float = 0.0
 var venue: CrowdVenue
 var frame: Node3D = null
 var body: NPCBase = null
@@ -70,6 +73,8 @@ var place: int = -1
 var along: float = 0.0
 var way: int = 1
 var aside: float = 0.0
+## Walks on along it and turns off nowhere.
+var goes_by: bool = false
 ## Whom they are talking to, by instance id, or 0.
 var company: int = 0
 

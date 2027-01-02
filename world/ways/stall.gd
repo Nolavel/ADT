@@ -35,6 +35,9 @@ const CURTAIN_IN_A_WALL_AT: Vector3 = Vector3(0.0, 2.02, FRONT - 0.06)
 ## Coupons in a bowl nobody minds, and hours of the city until there are any again.
 const IN_THE_BOWL: Vector2i = Vector2i(3, 7)
 const FILLS_IN: float = 6.0
+## How far the curtain is down over a counter that serves through a slit, and what it costs there.
+const SLIT: float = 0.66
+const DEARER: int = 2
 ## Farther than this from the player it does not ask who is there.
 const AWAKE: float = 30.0
 
@@ -71,9 +74,10 @@ var _bowl: IrisAccess = null
 var _spots: Array[HoldSpot] = []
 ## There from the first time it is needed.
 var _curtain: CounterCurtain = null
-## What is in it while anybody can reach into it, and from which hour of the city on there is something again.
+## What is in it while anybody can reach into it.
 var _in_the_bowl: int = 0
-var _fills_at: float = -INF
+## How far it is open since what has happened there (Yesterday).
+var _counter: Yesterday.Counter = Yesterday.Counter.OPEN
 
 ## By awning, and the FITTINGS alone for a counter in a wall.
 const FITTINGS: int = -1
@@ -120,7 +124,7 @@ func _ready() -> void:
 		_bowl.add_child(_bowl.label)
 		add_child(_bowl)
 		_add_spot(BOWL_AT, func(player: Node3D) -> bool:
-				return _in_the_bowl > 0 or _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.COUPON) > 0), _on_bowl)
+				return _in_the_bowl > 0 or _is_hungry(player) and (not is_minded or _get_inventory(player).get_count(FareGates.COUPON) >= _get_coupons()), _on_bowl)
 
 
 ## Whether one can eat there.
@@ -136,17 +140,37 @@ func get_cook_at() -> Vector3:
 
 ## The curtain begins to fall, and until it is down there is the bowl.
 func be_left(begins: float, takes: float) -> void:
-	if _curtain == null:
-		_curtain = CounterCurtain.new(CURTAIN_IN_A_WALL if is_in_a_wall() else CURTAIN)
-		_curtain.position = CURTAIN_IN_A_WALL_AT if is_in_a_wall() else CURTAIN_AT
-		add_child(_curtain)
+	_hang_curtain()
 	_curtain.fall(begins, takes, _takes_coupons())
-	var hour := _get_hour()
-	if _bowl == null or not is_minded or hour < _fills_at:
+	## Through a slit nobody reaches the bowl.
+	if _bowl == null or not is_minded or _counter != Yesterday.Counter.OPEN \
+			or _yesterday().get_hour() < _yesterday().get_last_bowl(global_position) + FILLS_IN:
 		return
 	_in_the_bowl = randi_range(IN_THE_BOWL.x, IN_THE_BOWL.y)
 	_bowl.say("%d COUPONS" % _in_the_bowl, IrisAccess.BRASS, begins + takes)
 	_spots[-1].prompt_label = "THE BOWL"
+
+
+func _hang_curtain() -> void:
+	if _curtain == null:
+		_curtain = CounterCurtain.new(CURTAIN_IN_A_WALL if is_in_a_wall() else CURTAIN)
+		_curtain.position = CURTAIN_IN_A_WALL_AT if is_in_a_wall() else CURTAIN_AT
+		add_child(_curtain)
+
+
+## What was done here before is remembered: open, through a slit for twice as much, or not at all.
+func hold_open(counter: Yesterday.Counter) -> void:
+	_counter = counter
+	if counter == Yesterday.Counter.OPEN and _curtain == null:
+		return
+	_hang_curtain()
+	_curtain.stay([0.0, SLIT, 1.0][counter], true)
+	_reader.price = _get_price() * (DEARER if counter == Yesterday.Counter.SLIT else 1)
+	_reader.idle_text = str(_reader.price) if counter != Yesterday.Counter.SHUT else "SHUT"
+	_reader.rest()
+	if _bowl != null:
+		_bowl.idle_text = ["1 COUPON", "%d COUPONS" % DEARER, "SHUT"][counter]
+		_bowl.rest()
 
 
 ## The cook is back at it.
@@ -179,13 +203,18 @@ func _rob_the_bowl(player: CharacterBody3D) -> void:
 	for i in _in_the_bowl:
 		got += int(_get_inventory(player).try_add(COUPON))
 	_take_the_bowl_in()
-	_fills_at = _get_hour() + FILLS_IN
+	_yesterday().note(Trace.Kind.BOWL, global_position)
 	player.play_pickup_gesture(global_transform * Vector3(1.15, COUNTER, FRONT))
 	player.finish_search(global_position, got)
 
 
-func _get_hour() -> float:
-	return (get_tree().get_first_node_in_group(GameClockSystem.GROUP_GAME_CLOCK) as GameClockSystem).total_game_hours
+func _yesterday() -> Yesterday:
+	return Yesterday.of(get_tree())
+
+
+## Coupons for a bowl.
+func _get_coupons() -> int:
+	return DEARER if _counter == Yesterday.Counter.SLIT else 1
 
 
 # -- Something comes over it low --------------------------------------------
@@ -251,7 +280,7 @@ func _add_spot(at: Vector3, is_wanted: Callable, on_used: Callable) -> void:
 	spot.hold_time = 0.7
 	spot.prompt_label = trade if not trade.is_empty() else DISHES[kind % DISHES.size()]
 	spot.align_stand_offset = Vector3(0.0, 0.0, 0.68)
-	spot.is_wanted = func() -> bool: return not is_shut() and is_wanted.call(get_tree().get_first_node_in_group(&"player"))
+	spot.is_wanted = func() -> bool: return not is_shut() and (is_minded or _counter == Yesterday.Counter.OPEN) and is_wanted.call(get_tree().get_first_node_in_group(&"player"))
 	spot.used.connect(on_used)
 	add_child(spot)
 	_spots.append(spot)
@@ -281,7 +310,9 @@ func _on_bowl(player: CharacterBody3D) -> void:
 		return
 	if not is_minded:
 		_feed(player)
-	elif _get_inventory(player).take(FareGates.COUPON) != null:
+	elif _get_inventory(player).get_count(FareGates.COUPON) >= _get_coupons():
+		for i in _get_coupons():
+			_get_inventory(player).take(FareGates.COUPON)
 		_bowl.say("THANKS", IrisAccess.GOOD)
 		_feed(player)
 

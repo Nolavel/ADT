@@ -19,6 +19,8 @@ const ROOM: float = 4.6
 ## The higher, the fewer: in the Glare one is seen (docs/core_loop.md, 10).
 const ROOM_IN_THE_GLARE: float = 11.0
 const NEWCOMERS_AT_ONCE: int = 4
+## That part of them goes another way where somebody was killed yesterday.
+const STAY_AWAY: float = 0.45
 ## Farther than this nobody is missed, behind one's back and before one's eyes.
 const UNNOTICED: float = 45.0
 const BARELY_SEEN: float = 120.0
@@ -112,7 +114,9 @@ func look_after(now: float) -> void:
 	for citizen: Citizen in people.duplicate():
 		if absf(_get_ahead(citizen.along)) > WINDOW + 12.0:
 			crowd.dismiss(citizen)
-	var wanted := roundi(_get_window() / _room * crowd.get_share(crowd.RHYTHM.strollers))
+	## Where something has happened fewer come by for some days (Yesterday).
+	var sore := minf(Yesterday.of(crowd.get_tree()).get_sore(way.get_point(_here)), 1.0)
+	var wanted := roundi(_get_window() / _room * crowd.get_share(crowd.RHYTHM.strollers) * (1.0 - STAY_AWAY * sore))
 	if not _is_open:
 		_is_open = true
 		var from := -WINDOW if way.is_ring else maxf(-WINDOW, -_here)
@@ -123,18 +127,19 @@ func look_after(now: float) -> void:
 		_add_person(WINDOW * _get_emptier_end())
 	if people.size() > wanted:
 		_send_somebody_home(now)
+	_let_come_by_again()
 
 
 func direct(citizen: Citizen, _now: float) -> void:
 	var stride := STRIDE_ON_GROUND if way.kind == WayLine.Kind.PATH else STRIDE
 	var step := crowd.random.randf_range(stride.x, stride.y)
-	for turn_off in _turn_offs:
+	for turn_off in _turn_offs if not citizen.goes_by else []:
 		if _is_next(citizen, turn_off["along"], step):
 			_turn_offs.erase(turn_off)
 			_walk_to(citizen, turn_off["along"])
 			citizen.then(turn_off["take"])
 			return
-	for branch in _branches:
+	for branch in _branches if not citizen.goes_by else []:
 		if _is_next(citizen, branch["along"], step) and crowd.random.randf() < float(branch["chance"]):
 			if (branch["take"] as Callable).call(citizen):
 				return
@@ -157,6 +162,7 @@ func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
 	var ahead := _get_between(way.find(from), citizen.along)
 	if ahead * citizen.way > 0.0:
 		return 1.0
+	citizen.goes_by = false
 	break_off(citizen, from, now)
 	citizen.way = 1 if ahead >= 0.0 else -1
 	return 3.0
@@ -187,7 +193,7 @@ func _get_window() -> float:
 func _send_somebody_home(now: float) -> void:
 	for citizen in people:
 		var at := citizen.get_position(now)
-		if citizen.body == null and crowd.is_far(at, UNNOTICED if not crowd.is_seen(at) else BARELY_SEEN):
+		if citizen.body == null and not citizen.goes_by and crowd.is_far(at, UNNOTICED if not crowd.is_seen(at) else BARELY_SEEN):
 			crowd.dismiss(citizen)
 			return
 
@@ -215,6 +221,30 @@ func _add_person(ahead: float) -> void:
 	citizen.aside = crowd.random.randf_range(-STAGGER, STAGGER)
 	citizen.along = along
 	citizen.place_at(_place(citizen), 0.0, crowd.get_now())
+
+
+## Somebody who has seen him at it here yesterday goes the same way as then, and past him.
+func _let_come_by_again() -> void:
+	var side := _get_emptier_end()
+	var ahead := _get_unseen(side)
+	if not way.is_ring and (_here + ahead < 0.0 or _here + ahead > way.get_length()):
+		return
+	var citizen := crowd.find_who_comes_by_again(self)
+	if citizen == null:
+		return
+	welcome(citizen)
+	citizen.way = -int(signf(ahead))
+	citizen.aside = crowd.random.randf_range(-STAGGER, STAGGER)
+	citizen.along = _here + ahead
+	citizen.place_at(_place(citizen), 0.0, crowd.get_now())
+
+
+## As near as somebody can come from without being seen to appear.
+func _get_unseen(side: float) -> float:
+	for off: float in [UNNOTICED * 1.3, -UNNOTICED * 1.3]:
+		if not crowd.is_seen(way.get_point(_here + off * side)):
+			return off * side
+	return WINDOW * side
 
 
 func _place(citizen: Citizen) -> Vector3:

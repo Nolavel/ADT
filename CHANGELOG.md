@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — The street remembers yesterday
+What he did in a place was over after a minute. `Yesterday` keeps it for days, through sleeping and loading: a robbed cook serves through a slit for twice the price or not at all, a forced door has a new lock and two behind it who waited for him,
+two stand watch where somebody was struck down, fewer come by, small lights burn where somebody died. Whoever he has struck or who has told of him goes the same way the next day, knows him and turns round.
+Found on the way: a witness remembered nothing, for it was written down before there was somebody to remember. Contract: `docs/architecture/yesterday.md`.
+*Улица помнит вчера: повар, которого обчистили, кормит через щель вдвое дороже или не открывается вовсе, на выбитой двери новый замок и за ней двое, на месте драки стоит охрана, там, где убили, горят огоньки.
+Вчерашний свидетель идёт той же дорогой, узнаёт тебя и сворачивает. Переживает сон и загрузку, затухает за несколько суток.*
+
 ## 2027-01-02 — One sees that one has been seen
 A witness took the picture 0.3 s after the blow, and somebody who knew him from the air came running after 0.9. Now each step shows and sounds: a start, a look up, a step back, a hand to the temple, the click. Whoever holds him against
 a notice has it red before the eyes, turns, and comes at a walk until he runs. Whoever only hears a blow turns round, and who still stands over the one on the ground then is the one who did it.
