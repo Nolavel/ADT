@@ -795,7 +795,62 @@ func _check_moving_punch(player: Node3D, ps_node: Node) -> bool:
 	return true
 
 
+func _check_field_gear(player: Node3D) -> bool:
+	var hp := player.get_node(^"HealthComponent")
+	var pack := player.get_node(^"InventoryComponent")
+	var clothes := player.get_node(^"ClothesComponent")
+	var weapon := player.get_node(^"WeaponComponent")
+	var needs := player.get_node(^"NeedsComponent")
+	var gear := player.get_node(^"EquipmentComponent")
+	var original := {}
+	for node in [hp, pack, clothes, weapon]:
+		original[node] = node.call(&"get_save_data")
+	var pistol_box := load("res://data/items/pistol_pack.tres")
+	var seal := load("res://data/items/seal_kit.tres")
+	var box := load("res://data/items/carbine_pack.tres")
+	var jacket := load("res://data/items/work_jacket.tres")
+	var hood := load("res://data/items/hoodie.tres")
+	pack.call(&"load_save_data", {})
+	weapon.call(&"load_save_data", {"reserves": {"carbine": 72, "pistol": 6}})
+	var ok := bool(pack.call(&"try_add", box)) and bool(needs.call(&"use_from_pack", box, pack))
+	ok = ok and int(weapon.call(&"get_reserve", &"carbine")) == 80
+	ok = ok and bool(pack.call(&"try_add", box)) and not bool(needs.call(&"use_from_pack", box, pack))
+	ok = ok and int(pack.call(&"get_count", &"carbine_pack")) == 1
+	ok = ok and bool(pack.call(&"try_add", pistol_box)) and bool(needs.call(&"use_from_pack", pistol_box, pack))
+	ok = ok and int(weapon.call(&"get_reserve", &"pistol")) == 12
+	hp.call(&"add_condition", 1)
+	hp.call(&"add_condition", 2)
+	ok = ok and bool(pack.call(&"try_add", seal)) and bool(needs.call(&"use_from_pack", seal, pack))
+	ok = ok and not bool(hp.call(&"has_condition", 1)) and bool(hp.call(&"has_condition", 2))
+	clothes.call(&"load_save_data", {})
+	ok = ok and bool(pack.call(&"try_add", jacket)) and bool(needs.call(&"use_from_pack", jacket, pack))
+	ok = ok and clothes.get("role") == &"WorkJacket" and bool(needs.call(&"use_from_pack", hood, pack))
+	ok = ok and clothes.get("role") == &"" and int(pack.call(&"get_count", &"work_jacket")) == 1
+	ok = ok and int(gear.call(&"can_stow", &"torso", &"thigh_left", &"pistol")) != 0
+	ok = ok and int(gear.call(&"can_stow", &"torso", &"chest_left", &"pistol")) == 0
+	for node in original:
+		node.call(&"load_save_data", original[node])
+	var log_script: Script = load("res://core/world/eye_log/eye_log.gd")
+	var ledger: Node = log_script.new()
+	var desk: RefCounted = ledger.get("_brma")
+	ok = ok and not bool(desk.call(&"link", &"", &"a", 0.0))
+	ok = ok and not bool(desk.call(&"link", &"face", &"a", 1.0))
+	ok = ok and not bool(desk.call(&"link", &"face", &"b", 1.0))
+	ok = ok and not bool(desk.call(&"link", &"other", &"b", 2.0))
+	var saved_cases: Dictionary = ledger.call(&"get_save_data")
+	ledger.call(&"load_save_data", {})
+	ok = ok and not bool(desk.call(&"link", &"face", &"b", 2.0))
+	ledger.call(&"load_save_data", JSON.parse_string(JSON.stringify(saved_cases)))
+	ok = ok and bool(desk.call(&"link", &"face", &"b", 2.0))
+	ledger.free()
+	if not ok:
+		_fail("Field gear, jacket exchange or BRMA corroboration failed")
+	return ok
+
+
 func _check_canon_systems(player: Node3D) -> bool:
+	if not _check_field_gear(player):
+		return false
 	var actor_id: StringName = player.call(&"get_actor_id") if player.has_method(&"get_actor_id") else &"player"
 
 	# 1. PledgesComponent: pawn / worth / dossier notes / give_back round-trip.

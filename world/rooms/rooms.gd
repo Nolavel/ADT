@@ -349,7 +349,7 @@ func look_inside(player: CharacterBody3D, door: RoomDoor, drawer: int, at: Trans
 	var found := _tips.take_out_of(door, drawer)
 	var in_it := RoomLoot.open(door.kind, door.stratum)
 	## Who has just been beaten and robbed finds something to eat.
-	if in_it.is_empty() and Respite.of(get_tree()).is_on():
+	if Respite.of(get_tree()).is_on() and not in_it.any(func(it: ItemResource) -> bool: return it.food_restore_hours > 0.0):
 		in_it.append(RoomLoot.KELP)
 	for item in in_it:
 		found += int(player.store_item(item))

@@ -33,12 +33,34 @@ class Reading:
 
 
 ## A deed somebody has told of, and the eyes that were read after it.
+## BRMA compares faces on corroborated notices only. The first credential is
+## evidence, not a warrant. The same deed under two eyes never corroborates itself.
+class MarshalDesk:
+	const LIMIT: int = 64
+	var cases: Dictionary = {}
+
+	func link(face: StringName, eye: StringName, hour: float) -> bool:
+		if face == &"" or eye == &"":
+			return false
+		var key := String(face)
+		if cases.has(key):
+			var first: Dictionary = cases[key]
+			return String(eye) != first.eye and absf(hour - float(first.hour)) > 0.00001
+		if cases.size() >= LIMIT:
+			cases.erase(cases.keys()[0])
+		cases[key] = {"eye": String(eye), "hour": hour}
+		return false
+
+
 class Told:
+	var face: StringName = &""
 	var place: Vector3
 	var hour: float
 	var eyes: Array[StringName] = []
 
 
+var _brma := MarshalDesk.new()
+var _air: OnAir
 var _readings: Array[Reading] = []
 var _deeds: Array[Told] = []
 ## By eye: how often it was near.
@@ -59,7 +81,9 @@ func on_world_ready(context: WorldContext) -> void:
 	_records = context.get_system(IrisRecords) as IrisRecords
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_records.eye_read.connect(_on_eye_read)
-	(context.get_system(OnAir) as OnAir).told.connect(_on_told)
+	_air = context.get_system(OnAir) as OnAir
+	_air.told.connect(_on_told)
+	_air.face_added.connect(_on_face_added)
 	(context.get_system(IncidentRegistry) as IncidentRegistry).incident_reported.connect(_on_incident)
 
 
@@ -87,11 +111,28 @@ func _on_eye_read(eye: StringName, place: Vector3) -> void:
 		_compare(reading, deed)
 
 
+## A later witness may improve an already counted silhouette. Reuse its
+## original readings without counting the deed twice or extending the window.
+func _on_face_added(notice: AirNotice) -> void:
+	_forget()
+	for deed in _deeds:
+		if is_equal_approx(deed.hour, notice.done_at) and deed.place.is_equal_approx(notice.place):
+			deed.face = notice.seen.face
+			for eye in deed.eyes:
+				if _brma.link(deed.face, eye, deed.hour):
+					_knows(eye, TAKES[notice.stratum])
+			return
+
+
 func _on_told(incident: Incident) -> void:
 	if TAKES[WorldSystems.get_stratum_by_height(incident.position.y)] < 0.0:
 		return
 	var deed := Told.new()
 	deed.place = incident.position
+	for notice in _air.get_notices():
+		if notice.is_about(incident) and notice.level >= WitnessReport.ObservationLevel.FACE and notice.seen != null:
+			deed.face = notice.seen.face
+			break
 	deed.hour = incident.timestamp
 	_deeds.append(deed)
 	_forget()
@@ -113,7 +154,8 @@ func _compare(reading: Reading, deed: Told) -> void:
 		return
 	deed.eyes.append(reading.eye)
 	_times[reading.eye] = get_times(reading.eye) + 1
-	if _times[reading.eye] >= ENOUGH:
+	var linked := _brma.link(deed.face, reading.eye, deed.hour)
+	if linked or _times[reading.eye] >= ENOUGH:
 		_knows(reading.eye, TAKES[WorldSystems.get_stratum_by_height(deed.place.y)])
 
 
@@ -153,10 +195,11 @@ func get_save_data() -> Dictionary:
 	var known := {}
 	for eye in _known_at:
 		known[String(eye)] = _known_at[eye]
-	return {"times": times, "known_at": known}
+	return {"times": times, "known_at": known, "brma": _brma.cases.duplicate(true)}
 
 
 func load_save_data(data: Dictionary) -> void:
+	_brma.cases = data.get("brma", {}).duplicate(true)
 	_readings.clear()
 	_deeds.clear()
 	_times.clear()

@@ -1,0 +1,16 @@
+[remap]
+
+importer="wavefront_obj"
+type="ArrayMesh"
+path="res://.godot/imported/pocket_pistol.obj-ddafc77019d38b17ba3071fb96fa3369.mesh"
+
+[deps]
+
+source_file="res://data/items/meshes/pocket_pistol.obj"
+dest_files=["res://.godot/imported/pocket_pistol.obj-ddafc77019d38b17ba3071fb96fa3369.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false

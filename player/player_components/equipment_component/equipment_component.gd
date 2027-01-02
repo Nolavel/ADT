@@ -159,6 +159,8 @@ func get_available_pockets() -> Array[Dictionary]:
 ## Refusal.NONE means this would be accepted. Pure query — changes nothing,
 ## so a UI can grey a slot out without attempting the move.
 func can_equip(slot_id: StringName, item_id: StringName) -> Refusal:
+	if item_id == &"pistol":
+		return Refusal.READS_AS_THREAT
 	var definition := _find_body_slot(slot_id)
 	if definition == null:
 		return Refusal.NO_SUCH_SLOT
@@ -186,6 +188,8 @@ func can_equip(slot_id: StringName, item_id: StringName) -> Refusal:
 
 
 func can_stow(body_slot_id: StringName, pocket_id: StringName, item_id: StringName) -> Refusal:
+	if item_id == &"pistol" and (body_slot_id != &"torso" or pocket_id not in [&"chest_left", &"chest_right"]):
+		return Refusal.READS_AS_THREAT
 	var definition := _find_pocket(body_slot_id, pocket_id)
 	if definition == null:
 		return Refusal.NO_SUCH_SLOT

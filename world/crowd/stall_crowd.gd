@@ -78,7 +78,13 @@ func _init(of_crowd: CrowdSystem, at: Stall, promenade: Promenade) -> void:
 	_promenade.go_round(_at(Vector3(0.0, 0.0, 1.5)))
 
 
+var _listen_again: float = 0.0
+
+
 func look_after(now: float) -> void:
+	if now >= _listen_again and is_serving() and _get_guests() >= 3:
+		_listen_again = now + 6.0
+		SoundSystems.play_at(&"counter", stall.global_position + Vector3.UP * 1.4)
 	var counter := Yesterday.of(crowd.get_tree()).get_counter(stall.global_position) if stall.feeds() else Yesterday.Counter.OPEN
 	## Nobody sees it change: when he comes by again it is so.
 	var is_another := _is_open and counter != _counter and (Night.is_going_on() or not crowd.is_seen(stall.global_position)) \
