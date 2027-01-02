@@ -98,6 +98,10 @@ const FACE: StringName = &"man_in_a_hood"
 ## Aiming is a deeper commitment than standing ready: you give up more
 ## mobility for it.
 @export var aim_speed_multiplier: float = 0.5
+## Speed multiplier while throwing a bare-handed punch, applied on top of the
+## COMBAT multiplier. Keeps footwork grounded during the upper-body swing
+## without freezing the player in place.
+@export var punch_speed_multiplier: float = 0.65
 ## How fast the body turns to face the camera in COMBAT — deliberately much
 ## faster than PEACE's backpedal-facing rate (delta * 6.0) or idle turn rate
 ## (delta * 3.0): in a fight the body tracks the camera almost without lag,
@@ -120,11 +124,9 @@ const FACE: StringName = &"man_in_a_hood"
 @export var punch_reach: float = 1.8
 ## Full angular width of the punch's hit check, degrees, centred on facing.
 @export var punch_angle_deg: float = 60.0
-## Speed below which the character counts as standing still for the purpose
-## of throwing a punch. Not a balance number — a punch played over
-## locomotion has nothing to blend with (no layered upper-body mixing in
-## this project yet), so it reads as sliding. Standing still is also what
-## makes the attack a decision rather than a click spam.
+## Speed below which the character counts as standing still for a firearm shot
+## (bare-handed punches layer over upper-body bones and can be thrown while
+## moving). Kept under the original export name for scene compatibility.
 @export var punch_max_speed: float = 0.5
 
 @export_subgroup("Ranged")
@@ -468,10 +470,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	## Runs even while movement is locked (a punch locks it via
-	## set_movement_enabled(false)) — everything below this needs the lock
-	## to actually stop the body, but the punch's own timer/completion check
-	## must keep running or it would never unlock itself.
+	## Runs even while movement is locked (shots and reloads lock it via
+	## set_movement_enabled(false), and another system can lock movement
+	## mid-punch) so active timers and completion flags always settle cleanly.
 	if _is_punching:
 		_update_punch(delta)
 	if _is_shooting:
@@ -855,13 +856,14 @@ func get_camera_yaw() -> float:
 
 
 ## 1.0 in PEACE, combat_speed_multiplier in COMBAT, further scaled by
-## aim_speed_multiplier while aiming — the one place every target_speed
-## computation reads the stance/aim slowdown from, so the call sites (direct
-## movement, click-to-move clamp, stamina-depleted forced walk) can't drift
-## out of sync with each other. Public because PlayerAnimationComponent also
-## needs it, to normalise its blend-space position against the current
-## stance's speed ceiling rather than the raw walk_speed/run_speed exports —
-## same reason get_current_max_speed() exists.
+## aim_speed_multiplier while aiming and punch_speed_multiplier while throwing
+## a bare-handed punch — the one place every target_speed computation reads
+## stance/action slowdowns from, so the call sites (direct movement,
+## click-to-move clamp, stamina-depleted forced walk) can't drift out of sync
+## with each other. Public because PlayerAnimationComponent also needs it, to
+## normalise its blend-space position against the current stance's speed
+## ceiling rather than the raw walk_speed/run_speed exports — same reason
+## get_current_max_speed() exists.
 func get_speed_multiplier() -> float:
 	var multiplier := _wounds.get_pace()
 	if PlayerState.stance != PlayerState.Stance.COMBAT:
@@ -869,6 +871,8 @@ func get_speed_multiplier() -> float:
 	multiplier *= combat_speed_multiplier
 	if PlayerState.is_aiming:
 		multiplier *= aim_speed_multiplier
+	if _is_punching:
+		multiplier *= punch_speed_multiplier
 	return multiplier
 
 
@@ -1168,6 +1172,8 @@ func lose_what_is_loose() -> int:
 
 ## Off his feet, and there he lies until wake_at().
 func go_down() -> void:
+	_is_punching = false
+	_punch_intent_id = 0
 	Sitting.of(self).fall_off()
 	_animation_component.play_death()
 
@@ -1216,6 +1222,8 @@ func store_item(item: ItemResource) -> bool:
 
 
 func _on_died() -> void:
+	_is_punching = false
+	_punch_intent_id = 0
 	_animation_component.play_death()
 	set_movement_enabled(false)
 	_is_dead = true
@@ -1226,6 +1234,8 @@ func _on_died() -> void:
 
 ## A saved game has been loaded: on one's feet at `place`, whatever one was in or had died of.
 func wake_at(place: Vector3, yaw: float) -> void:
+	_is_punching = false
+	_punch_intent_id = 0
 	Sitting.of(self).fall_off()
 	_is_dead = false
 	_animation_component.revive()
@@ -1337,12 +1347,10 @@ func _on_slept(_room_id: StringName, hours: float, rest: float, is_outside: bool
 ## _face_punch_target() went with it — the body is already facing the camera
 ## every frame through _apply_direct_movement(), camera and threat being the
 ## same direction now that there is only one view.
-## Also requires standing still (speed <= punch_max_speed, checked against
-## actual speed, not input intent): a punch played over locomotion has
-## nothing to blend with (no layered upper-body mixing in this project yet)
-## and reads as sliding. A moving click is ignored silently — there is no
-## feedback system in this project to tell the player why, and this isn't
-## the place to invent one.
+## Bare-handed punches layer over upper-body bones so the player can step and
+## strafe through the swing at a reduced pace (punch_speed_multiplier). Drawn
+## firearms still require standing still (speed <= punch_max_speed) and lock
+## movement for the shot clip.
 ##
 ## A punch resolves one of two ways, and BOTH are announced. It connects:
 ## take_hit() on the target, punch_landed, and (through IncidentRegistry's
@@ -1365,13 +1373,10 @@ func _on_primary_click_pressed(screen_pos: Vector2) -> void:
 		return
 	if _is_punching or _is_shooting or _is_reloading or not movement_enabled:
 		return
-	if speed > punch_max_speed:
-		return
-	## A drawn firearm takes the click. Same gates either way — a shot is at
-	## least as much of a commitment as a punch, so it earns no exemption
-	## from standing still, and reusing the gate avoids inventing a second
-	## rule for the same button.
+	## A drawn firearm takes the click and keeps the standing-still gate.
 	if get_drawn_firearm() != null:
+		if speed > punch_max_speed:
+			return
 		_start_shot()
 		return
 	_start_punch()
@@ -1427,12 +1432,13 @@ func get_drawn_firearm() -> ItemResource:
 
 
 func _start_punch() -> void:
+	if _has_scripted_path():
+		stop_moving(true)
 	_is_punching = true
 	_punch_timer = 0.0
 	_punch_hit_resolved = false
 	_punch_gesture_seen = false
 	_acquire_punch_intent()
-	set_movement_enabled(false)
 	_animation_component.play_punch()
 	SoundSystems.play_at(&"swing", global_position + Vector3.UP * 1.4)
 
@@ -1458,12 +1464,16 @@ func _get_punch_intent_target() -> NPCBase:
 	return instance_from_id(_punch_intent_id) as NPCBase
 
 
+func _is_tracking_punch_intent() -> bool:
+	return _is_punching and not _punch_hit_resolved and _get_punch_intent_target() != null
+
+
 ## Turns the body toward the intent target while the swing winds up. Same
 ## atan2(x, z) convention as get_facing_direction(), and the same
 ## Smoothing.damp_factor() form _face_camera() uses, so the rate means the
-## same thing here as everywhere else. Movement is locked for the whole
-## punch, so nothing else is
-## writing rotation.y while this does.
+## same thing here as everywhere else. _apply_direct_movement() skips
+## _face_camera() while _is_tracking_punch_intent() is true, so nothing else
+## writes rotation.y during the wind-up.
 func _face_punch_intent(delta: float) -> void:
 	var target := _get_punch_intent_target()
 	if target == null:
@@ -1480,8 +1490,8 @@ func _face_punch_intent(delta: float) -> void:
 	)
 
 
-## Called from _physics_process() even while movement is locked — see that
-## function's own comment on why.
+## Called from _physics_process() even if another system locks movement mid-swing,
+## so the punch timer and completion flag always settle cleanly.
 func _update_punch(delta: float) -> void:
 	_punch_timer += delta
 
@@ -1505,13 +1515,11 @@ func _update_punch(delta: float) -> void:
 		else:
 			_is_punching = false
 			_punch_intent_id = 0
-			set_movement_enabled(true)
 			return
 
 	if not _animation_component.is_punch_active():
 		_is_punching = false
 		_punch_intent_id = 0
-		set_movement_enabled(true)
 
 
 ## Cone check against perceived NPCs (ActorBase.GROUP_PERCEIVED_ACTOR,
@@ -2001,6 +2009,8 @@ func _handle_stamina_consumption() -> void:
 
 ## --- Jump Logic ---
 func _handle_jump() -> void:
+	if _is_punching:
+		return
 	if InputSystems.is_jump_just_pressed() and is_on_floor():
 		if stamina_manager and stamina_manager.try_jump():
 			velocity.y = jump_force
@@ -2083,7 +2093,7 @@ func _update_direct_move_target_speed() -> void:
 		return
 
 	var can_run := stamina_manager == null or stamina_manager.is_sprint_allowed()
-	var running := _direct_move_want_run and can_run
+	var running := _direct_move_want_run and can_run and not _is_punching
 
 	wants_to_run = _direct_move_want_run
 	is_running_mode = running
@@ -2104,28 +2114,30 @@ func _face_camera(delta: float, smoothing: float) -> void:
 
 func _apply_direct_movement(delta: float) -> void:
 	var in_combat := PlayerState.stance == PlayerState.Stance.COMBAT
+	var tracking_punch := _is_tracking_punch_intent()
 
 	if _direct_move_direction.length() > 0.01:
 		var dir := _direct_move_direction.normalized()
 		velocity.x = dir.x * speed
 		velocity.z = dir.z * speed
 
-		if in_combat:
-			# Combat stance: the body always faces the camera — the threat —
-			# and the legs strafe under it, unconditionally, regardless of
-			# movement direction. This IS the fighting stance: corpus turned
-			# to the threat, feet just carrying it around. Also covers aiming
-			# (a COMBAT-only modifier, see PlayerState.is_aiming): no extra
-			# branch needed, the rate is already the combat one.
-			_face_camera(delta, combat_face_camera_smoothing)
-		else:
-			# Prototype: PEACE also always faces the camera now, same as
-			# COMBAT, just softer (6.0 vs combat_face_camera_smoothing) — the
-			# body no longer turns to face movement direction here. Today the
-			# two stances are told apart by idle pose and this turn rate, not
-			# by a distinct movement manner; giving PEACE its own facing
-			# behavior back is future work, not something forgotten here.
-			_face_camera(delta, 6.0)
+		if not tracking_punch:
+			if in_combat:
+				# Combat stance: the body always faces the camera — the threat —
+				# and the legs strafe under it, unconditionally, regardless of
+				# movement direction. This IS the fighting stance: corpus turned
+				# to the threat, feet just carrying it around. Also covers aiming
+				# (a COMBAT-only modifier, see PlayerState.is_aiming): no extra
+				# branch needed, the rate is already the combat one.
+				_face_camera(delta, combat_face_camera_smoothing)
+			else:
+				# Prototype: PEACE also always faces the camera now, same as
+				# COMBAT, just softer (6.0 vs combat_face_camera_smoothing) — the
+				# body no longer turns to face movement direction here. Today the
+				# two stances are told apart by idle pose and this turn rate, not
+				# by a distinct movement manner; giving PEACE its own facing
+				# behavior back is future work, not something forgotten here.
+				_face_camera(delta, 6.0)
 
 		if current_state == MovementState.IDLE or current_state == MovementState.DECELERATING:
 			_change_state(MovementState.RUNNING if is_running_mode else MovementState.WALKING)
@@ -2137,7 +2149,8 @@ func _apply_direct_movement(delta: float) -> void:
 		# Idle: turn to face the camera — at COMBAT's faster rate while in
 		# COMBAT (same "tracks the threat without lag" statement as strafing
 		# above), at the slow PEACE rate otherwise.
-		_face_camera(delta, combat_face_camera_smoothing if in_combat else 3.0)
+		if not tracking_punch:
+			_face_camera(delta, combat_face_camera_smoothing if in_combat else 3.0)
 
 		# Deceleration — same rate as click-to-move for consistent feel
 		if speed > 0.1:

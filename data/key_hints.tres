@@ -75,7 +75,7 @@ sort_order = 161
 [sub_resource type="Resource" id="Resource_kh17"]
 script = ExtResource("1_entry")
 action_name = &"mouse_left_button"
-description = "Punch (standing still)"
+description = "Punch / fire"
 modes = Array[int]([0])
 postures = Array[int]([0])
 stances = Array[int]([1])

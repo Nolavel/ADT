@@ -162,13 +162,12 @@ Named here so the absence is deliberate rather than overlooked:
 - **Quick money paid for in dependence** (`core_loop.md` §3): built: `PAWN` (`docs/architecture/pledges.md`), `LOANS` and `PAY LATER` (`docs/architecture/loans.md`).
 - **Sound**, what is left of it: `docs/architecture/sound.md` and `BrpdRadio`
   are live. Not there: crowd shouts/chatter and music.
-- **Aim, stage 2.** The gameplay shot is correct; the weapon barrel pitch stays
-  horizontal (`docs/architecture/player_and_camera.md`).
 - **`core/map_source/map_data.gd`.** Whitelisted orphan schema in the
   do-not-refactor level-design tool set. Wire it or drop it — Stan's call.
-- **Combat remainder.** Health, death, carbine and `Brawl` (street counter-blows
+- **Combat remainder.** Health, death, carbine (with 3D barrel pitch via
+  `StridePose`), moving bare-handed punches, and `Brawl` (street counter-blows
   and mugging) are live. Not built: a second weapon (concealed pistol / melee),
-  true TPS lock-on, layered upper-body punch while moving.
+  true TPS lock-on.
 - **Missions / forced entry.** Not scheduled; `core_loop.md` forbids quest
   markers.
 - **`RaycastService`.** Deliberately not built. Revisit when a third query

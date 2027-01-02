@@ -176,9 +176,13 @@ func _run() -> void:
 	if not _check_tech_debt_invariants(player, ps_node):
 		return
 
+	# 9. Moving bare-handed punch regression: COMBAT walk + LMB keeps stepping and finishes cleanly.
+	if not await _check_moving_punch(player, ps_node):
+		return
+
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d inv_eq=ok iris=ok ui_cfg=ok weather=ok save_bak=ok death=ok debt=ok world_sys=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d inv_eq=ok iris=ok ui_cfg=ok weather=ok save_bak=ok death=ok debt=ok punch=ok world_sys=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
 			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,
@@ -685,6 +689,74 @@ func _check_tech_debt_invariants(player: Node3D, ps_node: Node) -> bool:
 		if cache_sz > max_cap:
 			_fail("StreamingSystems _packed_cache exceeded cap (%d > %d)" % [cache_sz, max_cap])
 			return false
+	return true
+
+
+func _check_moving_punch(player: Node3D, ps_node: Node) -> bool:
+	if ps_node == null:
+		return true
+	var eq: Node = player.get_node_or_null("EquipmentComponent")
+	if eq != null and eq.has_method(&"holster"):
+		eq.call(&"holster")
+	ps_node.call(&"set_stance", 1) # COMBAT
+	await _step_physics(6, player)
+
+	Input.action_press(&"move_forward")
+	await _step_physics(24, player)
+	var pre_speed: float = float(player.call(&"get_current_speed"))
+	if pre_speed <= 0.6:
+		Input.action_release(&"move_forward")
+		ps_node.call(&"set_stance", 0)
+		_fail("Moving punch setup failed: player did not reach walking speed (speed=%.2f)" % pre_speed)
+		return false
+
+	var pos_at_punch: Vector3 = player.global_position
+	var ev_down := InputEventAction.new()
+	ev_down.action = &"mouse_left_button"
+	ev_down.pressed = true
+	Input.parse_input_event(ev_down)
+	await _step_physics(2, player)
+	var ev_up := InputEventAction.new()
+	ev_up.action = &"mouse_left_button"
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+
+	if not bool(player.get(&"_is_punching")):
+		Input.action_release(&"move_forward")
+		ps_node.call(&"set_stance", 0)
+		_fail("Bare-handed punch did not start while moving (speed=%.2f)" % pre_speed)
+		return false
+	if not bool(player.call(&"is_movement_enabled")):
+		Input.action_release(&"move_forward")
+		ps_node.call(&"set_stance", 0)
+		_fail("Bare-handed moving punch unexpectedly locked movement_enabled")
+		return false
+
+	await _step_physics(26, player)
+	var pos_mid_punch: Vector3 = player.global_position
+	Input.action_release(&"move_forward")
+
+	var moved_during_punch: float = Vector2(
+		pos_mid_punch.x - pos_at_punch.x, pos_mid_punch.z - pos_at_punch.z
+	).length()
+	if moved_during_punch < 0.35:
+		ps_node.call(&"set_stance", 0)
+		_fail("Player froze instead of stepping during moving punch (moved=%.2fm)" % moved_during_punch)
+		return false
+
+	var settled: bool = false
+	for _f: int in range(90):
+		await _step_physics(1, player)
+		if not bool(player.get(&"_is_punching")):
+			settled = true
+			break
+	ps_node.call(&"set_stance", 0)
+	if not settled:
+		_fail("Moving punch stayed stuck in _is_punching=true")
+		return false
+	if not bool(player.call(&"is_movement_enabled")):
+		_fail("movement_enabled ended false after moving punch")
+		return false
 	return true
 
 
