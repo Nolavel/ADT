@@ -182,7 +182,7 @@ way out stand on the floor, under the bell and under the mouth; the board of the
 of the other are at +Z. The numbers are those of `world/transit/tubes/tube_builder.gd` and of
 `tools/way_planner/tube_planner.gd`.
 
-## pipilazio ordinata PO-30 in Godot
+## pipilazio ordinata PO-31 in Godot
 
 **F5** starts the city. Climb the feeder lane from spawn, staying left of the pump.
 Look right past the 01 CALDERA bridge by the shutters. Walk around the nose to
@@ -310,10 +310,15 @@ blender -b "$OUT/PO22.blend" --python-exit-code 1 -P tools/coachwork/check_ordin
 godot --headless --import
 ```
 
-The export has 112,936 triangles in 39 pieces before engine LODs. The two live
+The export has 116,616 triangles in 39 pieces before engine LODs. The two live
 instrument faces are separate runtime quads. The export groups fixed parts,
 keeps moving pivots and transfers the original panel normals. Vertex RGB
-carries the swatch. Alpha stores a finish code for the shared body shader.
+carries the swatch. Alpha stores a finish code. On the ducts, codes 10–19 identify the band,
+cowl, clamp, fastener, vent, intake, hot lip, marker, stator and hub. The four
+motors share one duct material per coupe. Its local axle follows the baked
+31° cant so the machined rings turn with the pod. Preserve both circles of
+the band when reducing it. Keep proud screw heads on the outboard clamps
+only and run the fork clearance sweep after changes to the hardware.
 Inserts, bolsters, grips, worn metal, switches and rubber have separate responses.
 Local coordinates keep grain and weave attached to each moving piece.
 On the holdall, codes 85–88 distinguish waxed canvas, webbing, leather pockets and the zip flap.

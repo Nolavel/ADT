@@ -82,10 +82,17 @@ func _run() -> void:
 					panel + " must draw inside glass before outside glass")
 	for end in ["FL", "FR", "RL", "RR"]:
 		var rotor := _car.get_node("Model/Impeller" + end) as Node3D
-		var duct := _car.get_node("Model/Duct" + end) as Node3D
+		var duct := _car.get_node("Model/Duct" + end) as MeshInstance3D
 		_check(rotor.position.is_equal_approx(duct.position), "Rotor pivot drift " + end)
 		var axis := Vector3.UP.rotated(Vector3.BACK, signf(duct.position.x) * deg_to_rad(31.0))
 		_check((duct.basis * axis).is_equal_approx(Vector3.UP), "Duct not level " + end)
+		var motor := duct.get_surface_override_material(0) as ShaderMaterial
+		_check(motor != null and motor.shader == preload("res://vfx/shaders/ordinata_duct.gdshader"),
+				"Duct lost its finish " + end)
+		if DisplayServer.get_name() != "headless":
+			var painted: Variant = duct.get_instance_shader_parameter(&"axle_xy")
+			_check(painted is Vector2 and painted.is_equal_approx(Vector2(axis.x, axis.y)),
+					"Turned rings not aligned with thrust " + end)
 	var pan := _car.get_node("Model/Keel") as MeshInstance3D
 	var feet := pan.transform * pan.get_aabb()
 	_check(absf(feet.position.y + 0.16) < 0.001 and _car.supported(), "Feet above or below deck")
