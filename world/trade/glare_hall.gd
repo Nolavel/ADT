@@ -30,7 +30,7 @@ var look: Look
 var seats := Seats.new()
 
 var _reader := IrisAccess.new()
-var _dish := Node3D.new()
+var _dish: Node3D
 
 static var _dish_built: MassBuilder = null
 
@@ -72,7 +72,6 @@ func _ready() -> void:
 	for x: float in [-6.4, 6.4]:
 		Watchers.offer(self, Watcher.Kind.BLOOM, Transform3D(Basis.from_scale(Vector3.ONE * 1.9), Vector3(x, 5.86, -0.4)))
 	seats.taken.connect(_on_taken)
-	seats.left.connect(func(_place: int, _body: CharacterBody3D) -> void: _dish.hide())
 	_reader.label = IrisAccess.make_sign("", 0.0014, 14.0)
 	_reader.label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_reader.add_child(_reader.label)
@@ -84,6 +83,8 @@ func _ready() -> void:
 			_dish_built.box(Vector3(0.16, 0.05, 0.12), Vector3(0.0, 0.045, 0.0), Color("b5533c"))
 			_dish_built.box(Vector3(0.07, 0.03, 0.14), Vector3(0.09, 0.035, 0.04), Color("5d7f4a"))
 			_dish_built.box(Vector3(0.06, 0.16, 0.06), Vector3(0.24, 0.08, -0.06), Color("cfe4ea"))
+		_dish = Node3D.new()
+		seats.left.connect(func(_place: int, _body: CharacterBody3D) -> void: _dish.hide())
 		_dish_built.furnish(_dish)
 		_dish.hide()
 		add_child(_dish)

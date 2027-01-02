@@ -57,11 +57,41 @@ void fragment() {
 			tint *= 1.0 + 0.22 * thread + 0.44 * tooth;
 			ROUGHNESS = 0.87 + 0.085 * thread;
 			SPECULAR = 0.09;
-		} else if (code == 85.0) {
-			// Olive waxed canvas, with warmer wear on the folds and dark webbing.
-			tint = mix(vec3(0.052, 0.068, 0.042), vec3(0.138, 0.126, 0.074), wear);
-			tint *= 0.94 + 0.46 * tooth;
-			ROUGHNESS = 0.82 - 0.18 * wear;
+		} else if (code >= 85.0 && code <= 88.0) {
+			// Local metres, centred on the holdall. Keep the weave below Nyquist.
+			vec3 a = abs(local_point);
+			float stitch = 1.0 - smoothstep(0.0008, 0.0028, pixel);
+			float twill = sin(dot(surface, vec2(1270.0, 1730.0))) * stitch;
+			float dust = grain(surface * 6.5 + 5.0);
+			float rubbed = smoothstep(0.24, 0.86, wear * 0.60 + dust * 0.32 + 0.18 * twill);
+			if (code == 86.0) {
+				// Binding yarns and two sand-coloured selvages on the tension straps.
+				float hem = abs(abs(a.x - 0.15) - 0.018);
+				float yarn = 0.5 + 0.5 * cos(local_point.z * 1930.0);
+				tint = mix(vec3(0.012, 0.016, 0.018), vec3(0.045, 0.050, 0.048), dust);
+				tint *= 0.86 + 0.34 * stitch * yarn;
+				if (local_point.y > 0.119 && a.z < 0.104) {
+					tint += vec3(0.24, 0.152, 0.074) * (1.0 - smoothstep(0.0006, 0.0016, hem)) * stitch;
+				}
+				ROUGHNESS = 0.76;
+			} else {
+				float fold = smoothstep(0.92, 1.16, length(vec3(a.x / 0.27, a.y / 0.15, a.z / 0.16)));
+				float seam = smoothstep(0.0005, 0.002, abs(local_point.y + 0.049));
+				float leather = code == 87.0 ? 1.0 : 1.0 - smoothstep(-0.050, -0.048, local_point.y);
+				vec3 fabric = mix(vec3(0.023, 0.042, 0.032), vec3(0.115, 0.129, 0.070), rubbed);
+				if (code == 88.0) {
+					fabric *= 0.62;
+				}
+				vec3 hide = mix(vec3(0.022, 0.012, 0.008), vec3(0.161, 0.074, 0.029), rubbed * fold);
+				tint = mix(fabric, hide, leather) * (0.56 + 0.44 * seam);
+				tint += vec3(0.065, 0.054, 0.029) * fold * rubbed;
+				float run = (local_point.x + local_point.z) * 169.0;
+				float row = min(abs(local_point.y + 0.055), abs(local_point.y + 0.061));
+				tint += vec3(0.34, 0.24, 0.10) * stitch * (1.0 - smoothstep(0.0003, 0.0012, row))
+						* smoothstep(-0.7, 0.2, cos(6.283185 * run));
+				tint *= 1.0 + 0.55 * tooth + 0.07 * twill;
+				ROUGHNESS = 0.86 - 0.20 * rubbed - 0.19 * leather + 0.06 * twill;
+			}
 		} else if (code == 70.0 || code == 80.0) {
 			// Saddle hide on the grips, dark vinyl bolsters, polished high spots.
 			bool grip = code == 70.0;

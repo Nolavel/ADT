@@ -12,6 +12,11 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Ordinata PO-30 and world teardown (Codex)
+Shield the lift links, separate rubber contact from lamp spill and finish the holdall in canvas, leather and webbing.
+Create dishes only at tables and payment readers only at food stalls. Check orphan counts after the five-berth drive.
+*Прикрыты рычаги, уточнены тени и материалы сумки. Устранена утечка узлов при выгрузке города.*
+
 ## 2027-01-01 — The way he acts, and where he sleeps
 `Pattern`: one hidden number, louder when he goes first and when he kills, never quite silent again. In Doggerland people stop talking, turn
 their backs and leave, the cook too (`Hush`); at the worst they lie down before he does anything. Every bed is a `Night` now: lines in the dark,
