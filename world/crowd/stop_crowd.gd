@@ -42,7 +42,7 @@ func _init(of_crowd: CrowdSystem, at: Dock, promenade: Promenade) -> void:
 
 
 func wants_more() -> bool:
-	return _promenade.has_in_view(dock.global_position) and not crowd.hush.is_over(dock.global_position) and people.size() < roundi((PLACES.size() + dock.bench.places.size())
+	return _promenade.has_in_view(dock.global_position) and not crowd.is_shunned(dock.global_position) and people.size() < roundi((PLACES.size() + dock.bench.places.size())
 			* crowd.get_share(crowd.RHYTHM.travellers))
 
 

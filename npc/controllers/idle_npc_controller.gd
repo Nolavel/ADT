@@ -412,6 +412,8 @@ var _brawl: Brawl = null
 var _price_on_him: PriceOnHim = null
 ## Backing away is all there is to it, nobody runs.
 var _only_steps_back: bool = false
+## From the threat, metres, until that will do.
+var _runs_as_far: float = 80.0
 ## Of the deed that is being called in: the Votive has taken it, and it is on its way.
 var _has_picture: bool = false
 ## True once a RESPONDING Patrolman has closed to respond_arrival_distance
@@ -1207,6 +1209,30 @@ func step_back(from: Vector3) -> void:
 		_shy_away(from)
 
 
+# -- Everybody runs, see Uproar ------------------------------------------------
+
+## Somebody has been struck there and the whole place runs, whoever had frozen too. Whoever is calling
+## goes on calling. True for somebody who has only now begun to run.
+func panic(from: Vector3, as_far: float) -> bool:
+	if _npc.is_knocked_down() or _npc.archetype == null or _npc.archetype.robs or _npc.archetype.responds_by_approaching:
+		return false
+	match _reaction_state:
+		ReactionState.NONE, ReactionState.FROZEN:
+			_start_flee(from, false)
+		ReactionState.FLEEING:
+			pass
+		_:
+			return false
+	_runs_as_far = as_far
+	return true
+
+
+## He lies there and sees who helps himself. `stood_by`: and who had been waiting for it.
+func see_from_the_ground(stood_by: bool) -> void:
+	_record_memory(WitnessReport.ObservationLevel.FACE)
+	_try_spawn_comic_effect(&"npc_saw_him_wait" if stood_by else &"npc_saw_him_take")
+
+
 # -- Fists, see Brawl and NPC_REACTIONS.md §4b -------------------------------
 
 ## On one's feet again: at whoever did it, or away from them.
@@ -1522,6 +1548,7 @@ func _start_flee(threat_position: Vector3, allow_backpedal: bool = true) -> void
 	_reaction_state = ReactionState.FLEEING
 	_reaction_timer = 0.0
 	_only_steps_back = false
+	_runs_as_far = flee_far_distance
 	var start_backing_away := allow_backpedal and _is_player_approaching()
 	_enter_flee_phase(FleePhase.BACKING_AWAY if start_backing_away else FleePhase.RUNNING)
 	_try_spawn_comic_effect(&"npc_flee")
@@ -1867,7 +1894,7 @@ func _step_flee_backing_away(delta: float) -> void:
 ## _flee_direction aside, the way it always did.
 func _step_flee_running(delta: float) -> void:
 	_flee_phase_timer += delta
-	if _npc.global_position.distance_to(_flee_threat_position) >= flee_far_distance:
+	if _npc.global_position.distance_to(_flee_threat_position) >= _runs_as_far:
 		_end_reaction()
 		return
 	if _flee_phase_timer >= flee_duration:

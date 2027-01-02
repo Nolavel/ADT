@@ -54,6 +54,8 @@ var _promenade: Promenade
 var _cook: Citizen = null
 ## For as long as he is about whom nobody serves, see turn_away().
 var _has_left: bool = false
+## What has happened near by, once it is known here.
+var _outbreak: Uproar.Outbreak = null
 var _turns: Dictionary[int, Citizen] = {}
 var _places: Dictionary[int, Citizen] = {}
 var _is_open: bool = false
@@ -78,7 +80,9 @@ func look_after(now: float) -> void:
 		_thief = null
 		_gone.clear()
 		_is_open = false
+		_outbreak = null
 		stall.is_minded = false
+		stall.close_unseen()
 		return
 	if not _is_open:
 		_is_open = true
@@ -96,8 +100,30 @@ func look_after(now: float) -> void:
 			welcome(thief)
 			if not _lurk(thief, true):
 				crowd.dismiss(thief)
-	stall.is_minded = _is_at_the_pots(now)
+	_mind_the_uproar(now)
+	## Whoever hides behind the counter minds nothing.
+	var is_at_it := _is_at_the_pots(now)
+	if _outbreak != null and is_at_it and _is_clear():
+		_outbreak = null
+		stall.open_again()
+	stall.is_minded = is_at_it and _outbreak == null
 	_rob(now)
+
+
+## Everybody runs. Those the player has no body for go without one.
+func _mind_the_uproar(now: float) -> void:
+	var outbreak := crowd.uproar.find(stall.global_position, Uproar.SHUTS)
+	if outbreak == null or outbreak == _outbreak or now > outbreak.shut:
+		return
+	_outbreak = outbreak
+	var curtain := Uproar.CURTAIN[outbreak.stratum]
+	var is_late := now - outbreak.began
+	stall.be_left(maxf(curtain.x - is_late, 0.0), curtain.y - maxf(curtain.x, is_late))
+	if _cook != null and _cook.venue == self and _cook.body == null:
+		turn_away(_cook, outbreak.at, now)
+	for guest: Citizen in people.duplicate():
+		if guest != _cook and guest.body == null:
+			turn_away(guest, outbreak.at, now)
 
 
 func direct(citizen: Citizen, _now: float) -> void:
@@ -109,13 +135,21 @@ func direct(citizen: Citizen, _now: float) -> void:
 
 ## The cook goes back round the end of the counter. Nobody else is hungry any more.
 func find_way_back(citizen: Citizen, _now: float) -> void:
-	if citizen == _cook:
-		_has_left = false
 	if citizen != _cook:
-		_leave(citizen)
+		if _is_clear():
+			_leave(citizen)
+		else:
+			_give_up_place(citizen)
+			crowd.take_in_stray(citizen, crowd.get_now())
 		return
+	if not _is_clear():
+		_has_left = true
+		citizen.wait_until(_is_clear, PersonManner.Posture.STAND, _get_yaw() + PI)
+		citizen.then(func(cook: Citizen) -> void: find_way_back(cook, crowd.get_now()))
+		return
+	_has_left = false
 	## Nobody gets out of a room behind a counter, and so nobody has to get in.
-	if stall.is_in_a_wall():
+	if stall.is_in_a_wall() or citizen.get_position(crowd.get_now()).distance_to(_at(stall.get_cook_at())) < 1.0:
 		citizen.go(_at(stall.get_cook_at()))
 		return
 	var beside := Stall.SIZE.x * 0.5 + 0.55
@@ -147,8 +181,17 @@ func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
 	return TURNS_AGAIN
 
 
+## From behind a counter in a wall there is no way out, and on a deck hardly any.
+func hides(citizen: Citizen) -> bool:
+	return citizen == _cook and (stall.is_in_a_wall() or stall.global_position.y > WorldSystems.STRATUM_DOGGERLAND_TOP)
+
+
+func get_refuge(citizen: Citizen, _threat: Vector3) -> Vector3:
+	return _at(stall.get_cook_at()) if hides(citizen) else Vector3.INF
+
+
 func _is_clear() -> bool:
-	return not crowd.hush.is_over(stall.global_position)
+	return not crowd.hush.is_over(stall.global_position) and crowd.uproar.find(stall.global_position, Uproar.SHUTS) == null
 
 
 func _is_at_the_pots(now: float) -> bool:
@@ -228,16 +271,20 @@ func _leave(citizen: Citizen) -> void:
 		_thief = null
 	elif _thief != null and citizen.archetype.worth_taking:
 		_gone.append(citizen)
-	for taken: Dictionary[int, Citizen] in [_turns, _places]:
-		for i: int in taken.keys():
-			if taken[i] == citizen:
-				taken.erase(i)
+	_give_up_place(citizen)
 	var here := stall.global_transform.affine_inverse() * citizen.get_position(crowd.get_now())
 	if stall.is_in_a_wall():
 		citizen.go(_at(Vector3(stall.way_in, 0.0, 1.5)))
 		here.x = stall.way_in
 	citizen.go(_at(Vector3(here.x, 0.0, OUT_IN_FRONT)))
 	citizen.then(func(who: Citizen) -> void: _promenade.take_over(who))
+
+
+func _give_up_place(citizen: Citizen) -> void:
+	for taken: Dictionary[int, Citizen] in [_turns, _places]:
+		for i: int in taken.keys():
+			if taken[i] == citizen:
+				taken.erase(i)
 
 
 # -- Who else looks on ------------------------------------------------------

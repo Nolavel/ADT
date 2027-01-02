@@ -47,7 +47,7 @@ func on_world_ready(context: WorldContext) -> void:
 
 
 ## They have carried him there, with his eyes shut.
-static func take_in(player: CharacterBody3D) -> void:
+static func take_in(player: CharacterBody3D, why: String = "SLEPT IN THE GLARE") -> void:
 	var tree := player.get_tree()
 	var records := tree.get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
 	var who: StringName = player.get_actor_id()
@@ -57,11 +57,11 @@ static func take_in(player: CharacterBody3D) -> void:
 	var precinct := tree.get_first_node_in_group(GROUP) as Precinct
 	player.wake_at(precinct.global_transform * WAKES_AT, precinct.global_rotation.y + PI)
 	records.charge_or_owe(who, IrisRecords.FARES.fine)
-	precinct.say_what_it_cost()
+	precinct.say_what_it_cost(why)
 
 
-func say_what_it_cost() -> void:
-	_reader.say("SLEPT IN THE GLARE   -%d" % IrisRecords.FARES.fine, IrisAccess.BAD, 14.0)
+func say_what_it_cost(why: String) -> void:
+	_reader.say("%s   -%d" % [why, IrisRecords.FARES.fine], IrisAccess.BAD, 14.0)
 
 
 func _build() -> void:

@@ -9,6 +9,7 @@ number. It is never shown. There is no level, no star and no message: one hears 
 |---|---|
 | He went first, for somebody who was not fighting | 0.05 |
 | Left lying, alive | 0.01 |
+| Another struck, he had waited for it and helped himself (`uproar.md`) | 0.06 |
 | Killed with one blow or one round | 0.22 |
 | Killed after having been struck down | 0.26 |
 

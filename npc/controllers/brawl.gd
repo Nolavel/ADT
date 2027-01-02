@@ -168,6 +168,9 @@ func _land() -> void:
 	else:
 		foe.be_struck(_npc.global_position, hurts)
 	_startle_others()
+	var crowd := _npc.get_tree().get_first_node_in_group(CrowdSystem.GROUP) as CrowdSystem
+	if crowd != null:
+		crowd.uproar.break_out_among_others(foe.global_position, foe as NPCBase)
 
 
 ## Those who see it, and only they. The city is told nothing: whoever did it is not the player,

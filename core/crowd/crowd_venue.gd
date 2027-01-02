@@ -117,6 +117,11 @@ func break_off(citizen: Citizen, from: Vector3, now: float) -> void:
 	citizen.wait(crowd.hush.get_pause(), PersonManner.Posture.STAND, get_back_to(citizen, from, now))
 
 
+## Everybody runs (Uproar), and this one cannot get out of there: down, and wait.
+func hides(_citizen: Citizen) -> bool:
+	return false
+
+
 func welcome(citizen: Citizen) -> void:
 	if citizen.venue != null:
 		citizen.venue.people.erase(citizen)

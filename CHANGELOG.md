@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — The window of chaos
+`Uproar`: when somebody is struck the whole place runs, the cooks too, and stays empty for the best part of a minute. Until a curtain of light is
+down over the counters there is the bowl with its coupons, the food, the cases people have dropped (`LostCase`) and a car somebody else has paid
+for. The Manifold is quicker, the Glare shuts at once and keeps whoever struck inside until they come. It works with another's blow as well: who
+only took is a thief, who had stood by and waited is no better than the other. Contract: `docs/architecture/uproar.md`.
+*Окно хаоса: после удара бегут все, и пока ползёт занавес из света, можно взять талоны, еду, чужой кейс и оплаченную кем-то машину. Можно дождаться
+и чужого удара, но тогда ты такой же.*
+
 ## 2027-01-01 — Tech debt cleanup: CONFLICT-1 lock-on yaw, live subtitles/sound reset & `_packed_cache` LRU eviction (Antigravity)
 
 Resolved three tracked defects across camera, audio settings, and streaming without touching any parallel-track systems: (1) closed **CONFLICT-1** in [`TpsCombatCameraState`](camera/tps_combat_camera_state.gd) and [`OnFootCameraComponent`](camera/camera_component/on_foot_camera_component.gd) by latching transition start yaw and exposing an explicit `apply_yaw` ownership flag so `TRANSITION → LOCKED` smoothsteps cleanly without snapping and `TRANSITION → EXPLORE` hands yaw back to free-look immediately; (2) added `SoundSystems.subtitles_changed`, immediate caption clearing in [`Subtitles`](ui/hud/subtitles/subtitles.gd), debounced-write flush on exit/back (`SoundSystems.save_settings_now()`), and full `SoundSystems.reset_defaults()` + [`VolumeRows`](ui/settings/volume_rows.gd) refresh when hitting Settings `RESET` in [`setting.gd`](ui/settings/setting.gd); (3) replaced unbounded `_packed_cache` growth in [`StreamingSystems`](core/world/streaming_systems.gd) with pinned-safe LRU eviction (`MAX_PACKED_CACHE_SIZE = 48`, never evicting paths referenced by `QUEUED`/`LOADING`/`READY`/`ACTIVE` cells). Added regression checks to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

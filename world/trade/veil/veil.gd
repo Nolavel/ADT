@@ -6,6 +6,8 @@
 # the eye, and what it took off him it has read as well. Whose blood that was the city knows from
 # then on, and lays it beside his name (EyeLog).
 #
+# When somebody has been struck near by it is a wall for a while (GlareHall.shut_in()).
+#
 # The origin is the middle of the sill, one walks along Z.
 # =============================================================================
 extends Node3D
@@ -23,6 +25,7 @@ var _look := ShaderMaterial.new()
 var _player: CharacterBody3D = null
 var _was: Vector3 = Vector3.INF
 var _flash: float = 0.0
+var _wall := CollisionShape3D.new()
 
 
 func _ready() -> void:
@@ -38,11 +41,33 @@ func _ready() -> void:
 	curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	curtain.visibility_range_end = 60.0
 	add_child(curtain)
+	var box := BoxShape3D.new()
+	box.size = Vector3(SIZE.x, SIZE.y, 0.16)
+	_wall.shape = box
+	_wall.position.y = SIZE.y * 0.5
+	_wall.disabled = true
+	var body := StaticBody3D.new()
+	body.collision_layer = CollisionLayers.WALL
+	body.collision_mask = 0
+	body.add_child(_wall)
+	add_child(body)
 	_reader.price = IrisRecords.FARES.veil
 	_reader.label = IrisAccess.make_sign("", 0.0016, 20.0)
 	_reader.label.position = Vector3(0.0, SIZE.y + 0.14, 0.06)
 	_reader.add_child(_reader.label)
 	add_child(_reader)
+
+
+func bar(is_barred: bool) -> void:
+	_wall.disabled = not is_barred
+	_look.set_shader_parameter(&"tint", IrisAccess.BAD if is_barred else IDLE)
+	_look.set_shader_parameter(&"flash", 1.0 if is_barred else 0.0)
+	if is_barred:
+		SoundSystems.play_at(&"curtain_drops", global_position)
+
+
+func say(what: String) -> void:
+	_reader.say(what, IrisAccess.BAD, 1.2)
 
 
 func _physics_process(delta: float) -> void:

@@ -16,6 +16,7 @@
 class_name CrowdSystem
 extends Node3D
 
+const GROUP: StringName = &"crowd_system"
 const NPC: PackedScene = preload("res://npc/npc.tscn")
 const RHYTHM: CityRhythm = preload("res://data/city_rhythm.tres")
 
@@ -84,6 +85,7 @@ var _venues: Array[CrowdVenue] = []
 var doors: DoorsCrowd
 var inspection: Inspection
 var hush: Hush
+var uproar: Uproar
 var _promenades: Array[Promenade] = []
 var _platforms: Array[PlatformCrowd] = []
 var _rides: Dictionary[Carriage, Ride] = {}
@@ -118,6 +120,7 @@ var _known: Array[Citizen] = []
 
 func _ready() -> void:
 	add_to_group(Heard.GROUP)
+	add_to_group(GROUP)
 	name = "CrowdSystem"
 	## After the carriages have moved, before anybody sits or walks.
 	process_physics_priority = Carriage.BEFORE_PASSENGERS + 10
@@ -141,6 +144,7 @@ func on_world_ready(context: WorldContext) -> void:
 		if node is NPCBase and not _bodies.has(node):
 			_placed.append(node)
 	hush = Hush.new(self, context.get_system(Pattern) as Pattern)
+	uproar = Uproar.new(self, context)
 	_wayside = Wayside.new(self)
 	_venues.append(_wayside)
 	_ground = GroundHeight.new(get_tree())
@@ -178,6 +182,8 @@ func _physics_process(delta: float) -> void:
 		_make_way_for_the_player(MANNERS_TICKS * delta)
 	if tick % Hush.EVERY_TICKS == 4:
 		hush.step(_now)
+	if tick % Uproar.EVERY_TICKS == 8:
+		uproar.step(_now)
 	if tick % VENUE_TICKS == 3:
 		_look_who_rides()
 	if tick % VENUE_TICKS == 9:
@@ -448,7 +454,7 @@ func tell(heard: Heard) -> void:
 			_talk_loudness = sqrt(clampf(_talkers / 14.0, 0.0, 1.0))
 			_forget_talk()
 	## Where he comes whom they know, it takes a second or two until nobody talks (Hush).
-	_talk_left = move_toward(_talk_left, hush.get_talk(), 0.12)
+	_talk_left = move_toward(_talk_left, 0.0 if uproar.is_over(player.global_position) else hush.get_talk(), 0.12)
 	if _talk_loudness * _talk_left > 0.2:
 		heard.hum(0, &"murmur", ride * _talk_at + Vector3.UP * 1.5,
 				heard.ear_velocity if room != null else Vector3.ZERO, _talk_loudness * _talk_left)
@@ -470,6 +476,28 @@ func get_bodies_out() -> Array[NPCBase]:
 		if is_instance_valid(body):
 			out.append(body)
 	return out
+
+
+## Put here by hand, and still there.
+func get_placed() -> Array[NPCBase]:
+	return _placed.filter(func(body: NPCBase) -> bool: return is_instance_valid(body))
+
+
+## Nobody comes there at the moment: because of him (Hush), or of what has happened (Uproar).
+func is_shunned(at: Vector3) -> bool:
+	return hush.is_over(at) or uproar.is_over(at)
+
+
+## 1 or -1 for whoever steps onto a way: the one that leads away from what they shun, or whichever.
+func pick_way(way: WayLine, along: float) -> int:
+	var at := way.get_point(along)
+	var outbreak := uproar.find(at, Uproar.RUN_AS_FAR + 10.0)
+	if outbreak == null and not hush.is_over(at):
+		return 1 if random.randf() < 0.5 else -1
+	var ahead := along - way.find(outbreak.at if outbreak != null else player.global_position)
+	if way.is_ring:
+		ahead = fposmod(ahead + way.get_length() * 0.5, way.get_length()) - way.get_length() * 0.5
+	return 1 if ahead >= 0.0 else -1
 
 
 func get_embodied() -> Array[Citizen]:
