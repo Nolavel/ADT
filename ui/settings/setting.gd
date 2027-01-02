@@ -65,6 +65,8 @@ func _ready() -> void:
 	_drag.setup(drag_handle, [back_button, reset_button], morph, true)
 	_drag.target_interacted.connect(_on_target_interacted)
 
+	for tab_btn: Button in [_tab_sound, _tab_view, _tab_video, _tab_controls]:
+		tab_btn.mouse_entered.connect(func() -> void: SoundSystems.play(&"menu_tick"))
 	_tab_sound.pressed.connect(func() -> void: _switch_tab(Tab.SOUND))
 	_tab_view.pressed.connect(func() -> void: _switch_tab(Tab.VIEW))
 	_tab_video.pressed.connect(func() -> void: _switch_tab(Tab.VIDEO))
@@ -211,19 +213,33 @@ func _style_tab_buttons() -> void:
 	for pair: Array in pairs:
 		var btn: Button = pair[0] as Button
 		var active: bool = (pair[1] as Tab) == _active_tab
-		btn.add_theme_color_override(&"font_color", COL_BRASS if active else COL_PAPER_MUTED)
+		btn.flat = false
+		btn.add_theme_color_override(&"font_color", COL_BRASS_BRIGHT if active else COL_PAPER_MUTED)
 		btn.add_theme_color_override(&"font_hover_color", COL_BRASS_BRIGHT if active else COL_PAPER)
 		btn.add_theme_color_override(&"font_pressed_color", COL_BRASS_BRIGHT)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-		sb.border_width_bottom = 2 if active else 0
-		sb.border_color = COL_BRASS if active else Color(0.0, 0.0, 0.0, 0.0)
-		sb.content_margin_left = 3.0
-		sb.content_margin_right = 3.0
-		sb.content_margin_top = 2.0
-		sb.content_margin_bottom = 5.0
-		for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
-			btn.add_theme_stylebox_override(state, sb)
+
+		var sb_normal := StyleBoxFlat.new()
+		sb_normal.bg_color = Color(0.86, 0.72, 0.42, 0.14) if active else Color(0.0, 0.0, 0.0, 0.0)
+		sb_normal.border_width_bottom = 2 if active else 0
+		sb_normal.border_color = COL_BRASS_BRIGHT if active else Color(0.0, 0.0, 0.0, 0.0)
+		sb_normal.content_margin_left = 10.0
+		sb_normal.content_margin_right = 10.0
+		sb_normal.content_margin_top = 4.0
+		sb_normal.content_margin_bottom = 6.0
+
+		var sb_hover := StyleBoxFlat.new()
+		sb_hover.bg_color = Color(0.86, 0.72, 0.42, 0.22) if active else Color(0.86, 0.72, 0.42, 0.10)
+		sb_hover.border_width_bottom = 2
+		sb_hover.border_color = COL_BRASS_BRIGHT if active else COL_BRASS
+		sb_hover.content_margin_left = 10.0
+		sb_hover.content_margin_right = 10.0
+		sb_hover.content_margin_top = 4.0
+		sb_hover.content_margin_bottom = 6.0
+
+		btn.add_theme_stylebox_override(&"normal", sb_normal)
+		btn.add_theme_stylebox_override(&"hover", sb_hover)
+		btn.add_theme_stylebox_override(&"pressed", sb_hover)
+		btn.add_theme_stylebox_override(&"focus", sb_normal)
 
 
 func _rebuild_tab() -> void:
@@ -428,6 +444,17 @@ func _rebuild_tab() -> void:
 		Tab.CONTROLS:
 			_rebind_buttons.clear()
 			_set_hint("Click any binding to rebind (Esc cancels). Gamepad switches glyphs automatically.")
+			var ctrl_scroll := ScrollContainer.new()
+			ctrl_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ctrl_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			ctrl_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+			var clist := VBoxContainer.new()
+			clist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			clist.add_theme_constant_override(&"separation", 10)
+			ctrl_scroll.add_child(clist)
+			_dynamic_rows.add_child(ctrl_scroll)
+
 			_add_slider_row(
 				"MOUSE LOOK",
 				0.3, 2.5, 0.05, GameSettings.mouse_sensitivity,
@@ -435,7 +462,8 @@ func _rebuild_tab() -> void:
 				func(v: float) -> void:
 					GameSettings.mouse_sensitivity = v
 					_commit_setting(),
-				"Mouse look sensitivity multiplier for on-foot exploration and hover flight."
+				"Mouse look sensitivity multiplier for on-foot exploration and hover flight.",
+				clist
 			)
 			_add_slider_row(
 				"GAMEPAD LOOK",
@@ -444,7 +472,8 @@ func _rebuild_tab() -> void:
 				func(v: float) -> void:
 					GameSettings.gamepad_sensitivity = v
 					_commit_setting(),
-				"Right thumbstick look speed multiplier."
+				"Right thumbstick look speed multiplier.",
+				clist
 			)
 			_add_slider_row(
 				"STICK DEADZONE",
@@ -453,7 +482,8 @@ func _rebuild_tab() -> void:
 				func(v: float) -> void:
 					GameSettings.gamepad_deadzone = v
 					_commit_setting(),
-				"Inner deadzone for right-stick camera and QuickWheel selection."
+				"Inner deadzone for right-stick camera and QuickWheel selection.",
+				clist
 			)
 			_add_choice_row(
 				"INVERT Y",
@@ -462,38 +492,23 @@ func _rebuild_tab() -> void:
 				func(idx: int) -> void:
 					GameSettings.invert_y = (idx == 1)
 					_commit_setting(),
-				"Flips vertical camera pitch direction for mouse and gamepad."
+				"Flips vertical camera pitch direction for mouse and gamepad.",
+				clist
 			)
 			var sep := ColorRect.new()
 			sep.custom_minimum_size = Vector2(0.0, 1.0)
 			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			sep.color = Color(0.94, 0.89, 0.78, 0.14)
-			_dynamic_rows.add_child(sep)
-			_add_rebind_scroll_list()
-
-
-func _add_rebind_scroll_list() -> void:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0.0, 196.0)
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override(&"separation", 6)
-	scroll.add_child(list)
-
-	for entry: Array in GameSettings.REBINDABLE_ACTIONS:
-		var action: StringName = entry[0] as StringName
-		var label_txt: String = String(entry[1])
-		_add_rebind_row(list, action, label_txt)
-
-	_dynamic_rows.add_child(scroll)
+			clist.add_child(sep)
+			for entry: Array in GameSettings.REBINDABLE_ACTIONS:
+				var action: StringName = entry[0] as StringName
+				var label_txt: String = String(entry[1])
+				_add_rebind_row(clist, action, label_txt)
 
 
 func _add_rebind_row(parent: VBoxContainer, action: StringName, title: String) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 18)
+	row.add_theme_constant_override(&"separation", 16)
 
 	var lbl := Label.new()
 	lbl.text = title
@@ -503,7 +518,7 @@ func _add_rebind_row(parent: VBoxContainer, action: StringName, title: String) -
 	row.add_child(lbl)
 
 	var btn := VolumeRows.make_flat_choice(GameSettings.format_action_label(action, false))
-	btn.custom_minimum_size = Vector2(148.0, 26.0)
+	btn.custom_minimum_size = Vector2(148.0, 28.0)
 	VolumeRows.style_flat_choice(btn, false)
 	btn.pressed.connect(func() -> void: _begin_rebind(action))
 	btn.mouse_entered.connect(func() -> void:
@@ -589,13 +604,13 @@ func _add_choice_row(
 		parent_box: VBoxContainer = null
 ) -> Array[Button]:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 20)
+	row.add_theme_constant_override(&"separation", 18)
 	var lbl := _make_row_label(title)
 	row.add_child(lbl)
 
 	var choices := HBoxContainer.new()
-	choices.add_theme_constant_override(&"separation", 20)
-	choices.custom_minimum_size.x = VolumeRows.SLIDER_WIDTH + VolumeRows.VALUE_WIDTH + 20.0
+	choices.add_theme_constant_override(&"separation", 10)
+	choices.custom_minimum_size.x = VolumeRows.SLIDER_WIDTH + VolumeRows.VALUE_WIDTH + 24.0
 
 	var buttons: Array[Button] = []
 	for i: int in options.size():

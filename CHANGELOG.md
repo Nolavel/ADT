@@ -12,6 +12,18 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Settings CONTROLS overflow fix & Settings/Pause/Death AAA polish (Antigravity)
+
+Fixed a real vertical overflow bug on the `CONTROLS` tab and brought Settings internal controls, Pause, and Death Screen up to full parity with the Main Menu AAA polish:
+- **Settings `CONTROLS` layout fix:** enabled `clip_contents` on `Sheet/Content/Body` in [`settings.tscn`](ui/settings/settings.tscn), slightly expanded `Sheet` (`620×376`), and wrapped the entire `CONTROLS` tab (sensitivity sliders, `INVERT Y`, and rebind list) inside one full-height `ScrollContainer` in [`setting.gd`](ui/settings/setting.gd) so rows never bleed onto the top tabs or bottom hint line.
+- **AAA hover & active styling inside Settings:** disabled `flat = true` (which suppressed `StyleBoxFlat` drawing in Godot 4) and upgraded [`VolumeRows`](ui/settings/volume_rows.gd) (`make_flat_choice` / `style_flat_choice`) and [`setting.gd`](ui/settings/setting.gd) (`_style_tab_buttons`) with translucent brass-wash active/hover plates, left tactile brass spines, bright brass underlines, and `menu_tick` hover audio across every tab, quality preset, display toggle, and keybind button.
+- **Cleaner Toss tracer runways & street-legible guides:** widened `BACK`/`RESET` in [`settings.tscn`](ui/settings/settings.tscn) and `LAST SAVE`/`LEAVE CITY` in [`death_screen.tscn`](ui/death_screen/death_screen.tscn) around `64×64` handles with `TOSS OR CLICK` / `RELEASE TO PICK` captions (also enlarged Pause `btn_drag_handle` in [`in_game_menu.tscn`](ui/ingame_menu/in_game_menu.tscn)); upgraded [`DragHandleController`](ui/widgets/toss/drag_handle_controller.gd) to compute exact ray-to-box edge arrival points and draw dark soot under-strokes beneath dashed brass guides so trajectories stay legible over bright streets.
+
+*Исправлено переполнение вкладки `CONTROLS` и доведены до единого AAA-стиля Настройки, Пауза и Экран смерти:*
+- *В [`settings.tscn`](ui/settings/settings.tscn) включён `clip_contents` у `Body`, расширен лист (`620×376`), а в [`setting.gd`](ui/settings/setting.gd) вся вкладка `CONTROLS` (ползунки + `INVERT Y` + список клавиш) обёрнута в единый `ScrollContainer` — строки больше не наезжают на вкладки и нижнюю подсказку.*
+- *В [`volume_rows.gd`](ui/settings/volume_rows.gd) и [`setting.gd`](ui/settings/setting.gd) снят `flat = true` (подавлявший `StyleBoxFlat` в Godot 4) и добавлены AAA-плашки активного/наведённого состояния (латунная заливка, корешок, подчёркивание и `menu_tick`) для всех вкладок, пресетов, переключателей и ребиндов.*
+- *Раздвинуты кнопки `BACK`/`RESET` в Настройках и `LAST SAVE`/`LEAVE CITY` на Экране смерти под выразительную дорожку трассера (`64×64` медальон с подписью `TOSS OR CLICK`), а в [`drag_handle_controller.gd`](ui/widgets/toss/drag_handle_controller.gd) добавлен точный расчёт кромки кнопок и тёмная подложка под пунктирными направляющими для читаемости поверх светлого асфальта.*
+
 ## 2027-01-02 — Main Menu & Toss AAA polish: impulsive medallion handle, shooting path tracers, and save screenshot dossier (Antigravity)
 
 Upgraded the shared menu interaction language and Main Menu save readability across Main Menu, Pause, Settings, and Death Screen:

@@ -136,33 +136,62 @@ static func make_ink_slider(min_v: float, max_v: float, step_v: float, value_v: 
 static func make_flat_choice(label_text: String) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.flat = true
+	btn.flat = false
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var mono: Font = UiTheme.font_mono()
 	if mono != null:
 		btn.add_theme_font_override(&"font", mono)
-	btn.add_theme_font_size_override(&"font_size", 15)
+	btn.add_theme_font_size_override(&"font_size", 14)
+	btn.mouse_entered.connect(func() -> void:
+		if not btn.disabled:
+			SoundSystems.play(&"menu_tick"))
 	return btn
 
 
 static func style_flat_choice(btn: Button, active: bool) -> void:
-	var normal_col: Color = FULL if active else MUTED
+	btn.flat = false
+	var normal_col: Color = BRIGHT if active else Color(0.84, 0.79, 0.69, 0.68)
 	var hover_col: Color = BRIGHT if active else TEXT
 	btn.add_theme_color_override(&"font_color", normal_col)
 	btn.add_theme_color_override(&"font_hover_color", hover_col)
 	btn.add_theme_color_override(&"font_pressed_color", BRIGHT)
 	btn.add_theme_color_override(&"font_focus_color", normal_col)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	sb.border_width_bottom = 2 if active else 0
-	sb.border_color = FULL if active else Color(0.0, 0.0, 0.0, 0.0)
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 4.0
-	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
-		btn.add_theme_stylebox_override(state, sb)
+
+	var sb_normal := StyleBoxFlat.new()
+	sb_normal.bg_color = Color(0.86, 0.72, 0.42, 0.15) if active else Color(0.94, 0.89, 0.78, 0.035)
+	sb_normal.border_width_left = 2 if active else 0
+	sb_normal.border_width_bottom = 2 if active else 1
+	sb_normal.border_color = BRIGHT if active else Color(0.94, 0.89, 0.78, 0.12)
+	sb_normal.content_margin_left = 8.0
+	sb_normal.content_margin_right = 8.0
+	sb_normal.content_margin_top = 3.0
+	sb_normal.content_margin_bottom = 4.0
+
+	var sb_hover := StyleBoxFlat.new()
+	sb_hover.bg_color = Color(0.86, 0.72, 0.42, 0.24) if active else Color(0.86, 0.72, 0.42, 0.12)
+	sb_hover.border_width_left = 2
+	sb_hover.border_width_bottom = 2
+	sb_hover.border_color = BRIGHT if active else FULL
+	sb_hover.content_margin_left = 8.0
+	sb_hover.content_margin_right = 8.0
+	sb_hover.content_margin_top = 3.0
+	sb_hover.content_margin_bottom = 4.0
+
+	var sb_pressed := StyleBoxFlat.new()
+	sb_pressed.bg_color = Color(0.97, 0.87, 0.62, 0.28)
+	sb_pressed.border_width_left = 3
+	sb_pressed.border_width_bottom = 2
+	sb_pressed.border_color = BRIGHT
+	sb_pressed.content_margin_left = 8.0
+	sb_pressed.content_margin_right = 8.0
+	sb_pressed.content_margin_top = 3.0
+	sb_pressed.content_margin_bottom = 4.0
+
+	btn.add_theme_stylebox_override(&"normal", sb_normal)
+	btn.add_theme_stylebox_override(&"hover", sb_hover)
+	btn.add_theme_stylebox_override(&"pressed", sb_pressed)
+	btn.add_theme_stylebox_override(&"focus", sb_normal)
 
 
 static func _make_label(text: String, width: float, side: HorizontalAlignment, color: Color, font: Font, size: int) -> Label:
