@@ -539,6 +539,33 @@ def make_watcher_turns() -> np.ndarray:
     return fade(unit(run * np.sin(np.pi * np.minimum(t / 0.5, 1.0)) ** 0.7) * 0.7, 0.01, 0.08)
 
 
+def make_lock_turns() -> np.ndarray:
+    """In the dark, close by: a bolt draws back, waits, and goes home again. Somebody breathes out."""
+    t = np.arange(count(1.9)) / SR
+    out = np.zeros(len(t))
+    rng = np.random.default_rng(71)
+    for at, high, loud in [(0.10, 2100.0, 0.55), (0.17, 1300.0, 1.0), (0.98, 1700.0, 0.6), (1.06, 900.0, 0.9)]:
+        on = np.maximum(t - at, 0.0)
+        hit = (t >= at) * np.exp(-on * 95.0)
+        ring = (t >= at) * np.exp(-on * 26.0)
+        out += loud * (hit * rng.standard_normal(len(t)) * 0.5 + ring * (np.sin(2 * np.pi * high * on) + 0.6 * np.sin(2 * np.pi * high * 1.47 * on) + 0.5 * np.sin(2 * np.pi * 180.0 * on)) * 0.35)
+    hum = np.sin(2 * np.pi * 61.0 * t) * np.sin(np.pi * np.minimum(t / 1.9, 1.0)) ** 2 * 0.10
+    return fade(unit(out + hum) * 0.8, 0.004, 0.25)
+
+
+def make_night_lines() -> np.ndarray:
+    """What goes through a bad sleep: a picture that will not stand still, heard through the wall of one's head."""
+    t = np.arange(count(2.7)) / SR
+    rng = np.random.default_rng(72)
+    noise = np.cumsum(rng.standard_normal(len(t)))
+    noise = np.diff(noise - np.convolve(noise, np.ones(400) / 400, "same"), prepend=0.0)
+    gate = np.repeat((rng.random(len(t) // (SR // 14) + 1) > 0.55).astype(float), SR // 14)[:len(t)]
+    gate = np.convolve(gate, np.ones(300) / 300, "same")
+    whine = np.sin(2 * np.pi * (3150.0 * t + 6.0 * np.sin(2 * np.pi * 0.7 * t))) * 0.05
+    low = np.sin(2 * np.pi * 50.0 * t) + 0.5 * np.sin(2 * np.pi * 100.0 * t)
+    return fade(unit(noise / np.max(np.abs(noise)) * gate * 0.5 + whine * (0.3 + gate) + low * 0.16) * 0.7, 0.3, 0.7)
+
+
 def make_watcher_has_him() -> np.ndarray:
     """It has what it wanted: a glass that is struck, and the same a little higher."""
     return fade(unit(tune([(0.0, 1174.7), (0.11, 1396.9)], 1.3, 1.0)), 0.002, 0.2)
@@ -726,7 +753,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
+    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},

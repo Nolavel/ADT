@@ -42,7 +42,7 @@ func _init(of_crowd: CrowdSystem, at: Dock, promenade: Promenade) -> void:
 
 
 func wants_more() -> bool:
-	return _promenade.has_in_view(dock.global_position) and people.size() < roundi((PLACES.size() + dock.bench.places.size())
+	return _promenade.has_in_view(dock.global_position) and not crowd.hush.is_over(dock.global_position) and people.size() < roundi((PLACES.size() + dock.bench.places.size())
 			* crowd.get_share(crowd.RHYTHM.travellers))
 
 
@@ -108,6 +108,12 @@ func direct(citizen: Citizen, now: float) -> void:
 	var road := dock.global_rotation.y - PI * 0.5
 	citizen.wait(crowd.random.randf_range(PATIENCE.x, PATIENCE.y),
 			citizen.pick_posture(), road + crowd.random.randf_range(-0.2, 0.9))
+
+
+func turn_away(citizen: Citizen, from: Vector3, now: float) -> float:
+	break_off(citizen, from, now)
+	_leave(citizen)
+	return TURNS_AGAIN
 
 
 func find_way_back(citizen: Citizen, _now: float) -> void:

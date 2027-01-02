@@ -219,7 +219,7 @@ func _try_begin_selection() -> void:
 	if not _player_inside:
 		_flash_message("Too far from the bed")
 		return
-	if PlayerState.stance != PlayerState.Stance.PEACE:
+	if not Night.is_possible():
 		_flash_message("Can't sleep ready to fight")
 		return
 	if not (_game_clock and _lodging_system and _save_system):
@@ -249,10 +249,13 @@ func _confirm_sleep() -> void:
 	_hour_label.visible = false
 
 	_pay_for_the_bed()
-	var hours := float(_selected_hours)
-	_game_clock.total_game_hours += hours
-	_lodging_system.notify_slept(room_id, _game_clock.total_game_hours, hours)
-	_save_system.save_to_slot()
+	Night.begin(get_tree().get_first_node_in_group(&"player") as CharacterBody3D, Night.Place.ROOM, room_id, float(_selected_hours), _on_morning)
+
+
+## Somebody was at the door, and is not there any more: what is left of it goes along the floor.
+func _on_morning(band: Pattern.Band) -> void:
+	if band == Pattern.Band.GIVEN_UP:
+		UnderTheDoor.show_at(self, Vector3(0.0, 0.0, 4.0))
 
 
 ## By eye. Whoever has not got it sleeps all the same and owes it: this is where a game

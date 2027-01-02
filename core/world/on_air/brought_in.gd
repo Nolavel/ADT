@@ -14,10 +14,11 @@ const FAR_ENOUGH: float = 120.0
 
 
 static func begin(player: CharacterBody3D) -> void:
-	Blackout.begin(player, STAYS_SHUT, _throw_down.bind(player))
+	Blackout.begin(player, STAYS_SHUT, throw_down.bind(player))
 
 
-static func _throw_down(player: CharacterBody3D) -> void:
+## With his eyes shut already.
+static func throw_down(player: CharacterBody3D) -> void:
 	var tree := player.get_tree()
 	player.lose_coupons()
 	(tree.get_first_node_in_group(OnAir.GROUP) as OnAir).clear()

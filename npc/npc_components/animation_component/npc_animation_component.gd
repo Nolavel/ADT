@@ -28,6 +28,8 @@ const GETS_UP: StringName = &"all/get_up"
 const ON_GUARD: StringName = &"all/fight_idle"
 ## Which, and how fast, so that it lands when Brawl says it does.
 const BLOWS: Array[Array] = [[&"all/punch_cross", 0.8], [&"all/punch_jab", 0.85], [&"all/punch_hook", 0.6]]
+## Down on the ground with nobody near them. Some only get as far as their heels.
+const LIES_LOW: Array[StringName] = [&"all/sleep", &"all/crouch_idle", &"all/sit_ground_cry"]
 const REELS: StringName = &"all/hit_chest"
 const SITS_DOWN: StringName = &"own/sit_down"
 const STANDS_UP: StringName = &"own/stand_up"
@@ -75,6 +77,7 @@ var _clip: StringName = &""
 ## Falling, lying, getting up: until it is over nothing else is asked for.
 var _is_down: bool = false
 var _is_fighting: bool = false
+var _is_low: bool = false
 ## Seconds a blow or a hit still has the body for itself.
 var _busy: float = 0.0
 var _blows: int = 0
@@ -117,6 +120,7 @@ func set_posture(posture: PersonManner.Posture, since: float = NAN) -> void:
 func start_over() -> void:
 	_is_down = false
 	_is_fighting = false
+	_is_low = false
 	_busy = 0.0
 	_clip = &""
 	_head_look_influence = 0.0
@@ -186,6 +190,10 @@ func _stand(delta: float) -> void:
 		_play(TURNS_LEFT if turning > 0.0 else TURNS_RIGHT, CHANGE)
 		_player.speed_scale = clampf(absf(turning) / TURNS, 1.0, 2.4)
 		return
+	if _is_low:
+		_play(LIES_LOW[posmod(hash(_who + 5), LIES_LOW.size())], 0.45)
+		_player.speed_scale = 1.0
+		return
 	if _is_fighting:
 		_play(ON_GUARD, 0.15)
 		_player.speed_scale = 1.0
@@ -227,6 +235,10 @@ func _play(clip: StringName, change: float, from: float = 0.0) -> void:
 	_rig.hold(PersonProps.OF.get(clip, &""))
 	if from > 0.0:
 		_player.seek(from * _player.current_animation_length)
+
+
+func set_low(is_low: bool) -> void:
+	_is_low = is_low
 
 
 func set_fighting(is_fighting: bool) -> void:
