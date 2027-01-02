@@ -258,10 +258,16 @@ the crowd.
 
 **Built 2027-01-01** (`OnAir`, `core/world/on_air/`), to Stan's choice of three questions:
 
-- **Somebody takes his picture** (Stan: a photograph and no drawing, that is how it is in life). 0.3 s after the deed the witness's Votive flashes and clicks (`CLICK`), and one sees from across the street who it was. Then it is
+- **Somebody takes his picture** (Stan: a photograph and no drawing, that is how it is in life). The witness's Votive flashes and clicks (`CLICK`), and one sees from across the street who it was. Then it is
   sent, for 3 s, as ever. Struck down before or during that, there is nothing.
 - **What is in the picture is what the city has** (`VotiveCamera`): the place, the one on the ground, what is in his hand, and him, out of the eyes of that witness. From 6 m he has a face, from 11 one sees what he holds, from farther he
-  is a few dots. From behind he has no face at all, and turning away in those 0.3 s is enough. With a wall between them nobody takes anything.
+  is a few dots. From behind he has no face at all, and turning away before it clicks is enough. With a wall between them nobody takes anything.
+- **One sees that one has been seen** (`Witnessing`, since 2027-01-02). Until the click they do one thing after another, each with a sound of its own: start and catch their breath, look up from the one on the ground to him, step back if they
+  are afraid, raise a hand to the temple while a light grows there. Whoever is paid to see to such things (clerk) has it after 0.5 to 1 s, a passer-by after 1.5 to 3, somebody afraid a good second later; a camera at once.
+  Nobody in sight by then, and the hand comes down again. While it is sent one hears it four times.
+- **Whoever only hears it turns round** (agent's rule, 2027-01-02). In the open street 4 of 42 blows by a bot had been looked at by somebody who tells. Now a clerk or a resident within 16 m turns in 1 to 1.8 s, and if he then stands within 3.5 m of the one on
+  the ground, he is the one who did it, and it goes on as above. Whoever walks off at once is not there any more.
+- **Coming at somebody who tells** drives them off from 6 m on. From farther away they only step back and go on telling.
 - **A report that got through puts the picture on the air**, and beside it three things: what was done (`BEATEN`, `ROBBED`, `SHOT`, `KILLED`), the price, and **what he is known by** (`AirNotice.Known`): `FACE`, `CARBINE`, or only
   `SOMEBODY`, by which nobody finds anybody. So he knows whether to run, to put the carbine away, or to shrug.
   There is no name in it. Two notices are never compared, the city does not guess that they mean the same man.
@@ -273,7 +279,7 @@ the crowd.
   now, and goes back to blue when not: with only his carbine on the air it does so as he puts it away. Nothing of it is in the HUD, and with something else open it waits.
 - **Everybody else sees it** as holograms: over stalls and docks, at station gates, tube bells and the gates of a quarter, in the halls of the Glare, on a third of the boards of the Manifold, and now and then on anybody's Votive.
 - **Everybody looks for themselves** (`PriceOnHim`), as well as one can from there: a face from 6 m and not from behind, a thing in the hand from 11, both clothes and thing from
-  farther. With the carbine away only a face still gives him away. They stop and look for 0.9 s. Whoever will come for him says so at once (`IT'S HIM`, and a low stroke), so that there is that moment to leave in. Then it goes by what he is worth to them:
+  farther. With the carbine away only a face still gives him away. They stop, and after 0.35 s their Votive unfolds red before their eyes with the one the city looks for, and they hold him against it for 0.8 s. Out of their sight for half a second, or with his back to them, and it is nothing. Whoever will come for him then turns to him (`IT'S HIM`, and a low stroke) and half a second later comes, at a walk. They run when he runs, when he gets 2.5 m farther off, or after 6 s. Who has lost him looks round for 3 s. Then it goes by what he is worth to them:
 
 | Role | From | What they do |
 |---|---|---|

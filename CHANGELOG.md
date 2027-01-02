@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — One sees that one has been seen
+A witness took the picture 0.3 s after the blow, and somebody who knew him from the air came running after 0.9. Now each step shows and sounds: a start, a look up, a step back, a hand to the temple, the click. Whoever holds him against
+a notice has it red before the eyes, turns, and comes at a walk until he runs. Whoever only hears a blow turns round, and who still stands over the one on the ground then is the one who did it.
+`Witnessing`, `PriceOnHim`, seven new sounds. Contract: `docs/NPC_REACTIONS.md` §5, `docs/architecture/npc_and_incidents.md`.
+*Видно и слышно, что тебя заметили: свидетель вздрагивает, поднимает глаза, пятится, тянет руку к виску, и только потом щёлкает. Охотник сверяет с экраном, поворачивается и идёт шагом, пока ты не побежишь.
+Кто услышал удар, оборачивается: стоишь над телом – это ты, ушёл сразу – никто не видел.*
+
 ## 2027-01-02 — Seven lives, and a day that has to be earned
 Nobody's drawers near the start gave more than a good day costs, and nine robberies by day were told of by nobody. `RoomLoot` goes by the kind of room: what is nobody's feeds badly, what is somebody's is worth
 it, higher up there are sealed cases. Whoever is struck gets up and tells, a face if he saw it. Two tools: `ledger_cli.gd` counts a day out of the game's own numbers and is a step of the CI,

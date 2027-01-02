@@ -691,6 +691,69 @@ def make_knows() -> np.ndarray:
     return fade(unit(tune([(0.0, 155.6), (0.05, 220.0)], 0.7, 0.9)), 0.002, 0.1)
 
 
+def make_gasp(seed: int) -> np.ndarray:
+    """Somebody has seen it: a breath that goes in, short, and stays there."""
+    t = np.arange(count(0.42)) / SR
+    noise = np.random.default_rng(140 + seed).standard_normal(len(t))
+    up = np.clip(t / 0.3, 0.0, 1.0)
+    out = np.zeros(len(t))
+    for low, high, level in ((620.0, 980.0, 1.0), (1500.0, 2300.0, 0.75), (2700.0, 3600.0, 0.4)):
+        ## The mouth opens as it goes in, and what it sounds like goes up.
+        at = 2.0 * np.pi * np.cumsum((low + (high - low) * up) * (1.0 + 0.06 * (seed - 1))) / SR
+        slow = np.convolve(noise, np.ones(160) / 160, "same")
+        other = np.convolve(np.roll(noise, 7000), np.ones(160) / 160, "same")
+        out += level * (slow * np.sin(at) + other * np.cos(at))
+    return fade(unit(out * np.minimum(t / 0.05, 1.0) * np.where(t < 0.27, 0.35 + 2.4 * t, np.exp(-(t - 0.27) * 34.0))) * 0.8, 0.004, 0.03)
+
+
+def make_votive_aims() -> np.ndarray:
+    """It looks for him: something very small that runs up and does not get there."""
+    t = np.arange(count(0.6)) / SR
+    note = 2.0 * np.pi * np.cumsum(900.0 + 1900.0 * np.minimum(t / 0.5, 1.0) ** 1.6) / SR
+    ticks = (np.sin(2.0 * np.pi * np.cumsum(14.0 + 46.0 * t / 0.6) / SR) > 0.2).astype(float)
+    ticks = np.convolve(ticks, np.ones(160) / 160, "same")
+    return fade(unit((np.sin(note) + 0.3 * np.sin(2.0 * note)) * (0.3 + 0.7 * ticks) * np.minimum(t / 0.2, 1.0)) * 0.6, 0.004, 0.05)
+
+
+def make_votive_lowers() -> np.ndarray:
+    """It had nobody before it: the same, and down again."""
+    t = np.arange(count(0.5)) / SR
+    note = 2.0 * np.pi * np.cumsum(1500.0 * np.exp(-3.4 * t) + 210.0) / SR
+    return fade(unit((np.sin(note) + 0.25 * np.sin(2.0 * note)) * np.exp(-4.0 * t)) * 0.6, 0.004, 0.08)
+
+
+def make_votive_checks() -> np.ndarray:
+    """One is held against another: two dry ticks, a little way apart, and a hum between them."""
+    n = count(0.5)
+    t = np.arange(n) / SR
+    out = 0.10 * np.sin(2.0 * np.pi * 410.0 * t) * np.clip(t / 0.05, 0.0, 1.0) * np.clip((0.34 - t) / 0.05, 0.0, 1.0)
+    for at, seed, high in ((0.0, 31, 0.0), (0.30, 32, 3.0)):
+        tick = burst(0.05, 0.0005, [(300, -20.0), (1600, 0.0), (3800, -4.0 + high), (9000, -18.0)], seed, 5.0)
+        out[count(at):count(at) + len(tick)] += unit(tick)
+    return fade(out, 0.0005, 0.06)
+
+
+def make_votive_sends() -> np.ndarray:
+    """A piece of it has gone: one short hard beat."""
+    return fade(unit(tune([(0.0, 622.3), (0.045, 932.3)], 0.22, 0.35)) * 0.8, 0.002, 0.06)
+
+
+def make_hunter_runs() -> np.ndarray:
+    """He makes off, and now they run: a stroke, and a harder one under it."""
+    return fade(unit(tune([(0.0, 220.0), (0.10, 146.8), (0.20, 110.0)], 0.7, 1.0)), 0.002, 0.1)
+
+
+def make_hunter_loses() -> np.ndarray:
+    """He is gone: breath let out through the nose, and the tongue against the teeth."""
+    t = np.arange(count(0.7)) / SR
+    noise = np.random.default_rng(151).standard_normal(len(t))
+    soft = np.convolve(noise, np.ones(26) / 26, "same")
+    out = unit(soft * np.clip(t / 0.06, 0.0, 1.0) * np.exp(-6.5 * t)) * 0.7
+    click = burst(0.05, 0.0007, [(300, -12.0), (1400, 0.0), (2600, -2.0), (7000, -14.0)], 33, 7.0)
+    out[count(0.46):count(0.46) + len(click)] += unit(click)
+    return fade(out, 0.004, 0.06)
+
+
 def make_votive(seed: int) -> np.ndarray:
     """What a Votive says to another: talk as fast as light through a hair."""
     talk = take("scifi", "computerNoise_00%d.ogg" % seed)
@@ -848,7 +911,8 @@ ONCE = {
     "sign/bus": lambda: tuned([(0.0, 587.3), (0.22, 440.0)], 1.1),
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
-    "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
+    "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/votive_aims": make_votive_aims, "sign/votive_lowers": make_votive_lowers, "sign/votive_checks": make_votive_checks,
+    "sign/votive_sends": make_votive_sends, "sign/hunter_runs": make_hunter_runs, "body/hunter_loses": make_hunter_loses, **{"body/gasp_%d" % i: (lambda i=i: make_gasp(i)) for i in range(3)}, "sign/shutter": make_shutter,
     "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/gust": make_gust, "sign/stall_rattles": make_stall_rattles, "sign/pouch_lands": make_pouch_lands, "sign/psst": make_psst, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))

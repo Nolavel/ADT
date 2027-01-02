@@ -569,6 +569,18 @@ func lie_low(is_low: bool) -> void:
 		_animation.set_low(is_low)
 
 
+## They have seen something, and it goes through them.
+func start() -> void:
+	if _animation and not _is_seated:
+		_animation.play_start()
+
+
+## The hand goes up to what one wears at the temple.
+func reach_for_votive(seconds: float) -> void:
+	if _animation and not _is_seated:
+		_animation.play_hand_to_temple(seconds)
+
+
 func has_guard() -> bool:
 	return _has_guard
 

@@ -124,8 +124,15 @@ const FLEE_FAN: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]
 ## Share of a leg that has to be gained in distance from the threat for a
 ## direction to count as away.
 const FLEE_MIN_GAIN: float = 0.3
-## From seeing it to taking the picture, seconds.
-const RAISES_IT_IN: float = 0.3
+## Whoever is telling on him runs when he comes at them and is so near, metres. From farther off they step back and go on.
+const RUNS_WITHIN: float = 6.0
+const STEPS_BACK_AT: float = 0.45
+## Whoever had come for him and has lost him looks round for so long, seconds. And so long after it has happened
+## somebody who only stands there looks up at him, and down again.
+const LOOKS_ROUND_FOR: float = 3.2
+const GLANCES_UP: Vector2 = Vector2(0.7, 1.9)
+## So many times one hears it while it is being sent.
+const SAYS_IT_IN: int = 4
 ## Whoever is struck from in front of him has seen who it was, as a cosine; and the deed is the one so near.
 const SAW_IT_COME: float = 0.1
 const KEPT_WITHIN: float = 3.0
@@ -423,6 +430,13 @@ var _only_steps_back: bool = false
 var _runs_as_far: float = 80.0
 ## Of the deed that is being called in: the Votive has taken it, and it is on its way.
 var _has_picture: bool = false
+## How often one has heard it being sent.
+var _said: int = 0
+var _stares_at: Vector3
+## What he does until he has one.
+var _witnessing: Witnessing = null
+## Somebody who stands there and stares has yet to look up at whoever did it.
+var _glances_up: bool = false
 ## True once a RESPONDING Patrolman has closed to respond_arrival_distance
 ## and stopped — see _step_respond(). Distinguishes "still walking there"
 ## from "arrived and holding" for get_debug_action_text() and gates the
@@ -1154,6 +1168,16 @@ func _act_on_the_price(observation: PlayerObservation, delta: float) -> bool:
 		PriceOnHim.Verdict.NOTHING:
 			return false
 		PriceOnHim.Verdict.SPOTS:
+			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			_npc.set_look_target(observation.position)
+		PriceOnHim.Verdict.CHECKS:
+			_npc.set_move_intent(Vector3.ZERO, 0.0)
+			_npc.set_look_target(observation.position)
+			_npc.reach_for_votive(PriceOnHim.CHECKS_FOR * 0.5)
+			_play_at_his_head(&"votive_checks")
+			if _votive:
+				_votive.show_notice(PriceOnHim.CHECKS_FOR)
+		PriceOnHim.Verdict.KNOWS:
 			_try_spawn_comic_effect(&"npc_knows")
 			_npc.set_move_intent(Vector3.ZERO, 0.0)
 			_npc.set_facing_target(observation.position)
@@ -1290,10 +1314,13 @@ func _step_fight(delta: float) -> void:
 	if end == Brawl.End.NOT_YET:
 		return
 	var foe := _brawl.foe
+	var reason := _brawl.reason
 	_brawl.leave()
 	_brawl = null
 	_navigation.use_navigation = true
 	match end:
+		Brawl.End.LOST_SIGHT when reason == Brawl.Reason.PRICE and foe is not NPCBase:
+			_look_round_for_him()
 		Brawl.End.BEATEN:
 			_start_flee(foe.global_position, false)
 		Brawl.End.WON:
@@ -1308,6 +1335,18 @@ func _step_fight(delta: float) -> void:
 				_start_freeze(foe.global_position)
 		_:
 			_end_reaction()
+
+
+## Whoever had come for him stands there, and he is gone.
+func _look_round_for_him() -> void:
+	_reaction_state = ReactionState.FROZEN
+	_glances_up = false
+	_reaction_timer = freeze_duration - LOOKS_ROUND_FOR
+	_npc.set_move_intent(Vector3.ZERO, 0.0)
+	_npc.clear_facing_target()
+	_npc.clear_look_target()
+	_npc.set_posture(PersonManner.Posture.LOOK_ROUND)
+	_play_at_his_head(&"hunter_loses")
 
 
 ## He is beaten. Whoever did it for what he has on him says so and is off with it.
@@ -1499,6 +1538,11 @@ func _on_incident_reported(incident: Incident) -> void:
 		_log_incident_candidate(
 			telemetry, vision, "REJECT %s" % vision.rejection
 		)
+		## They have heard it, and turn round. Whoever stands over him then is the one (Witnessing).
+		if incident.source == Incident.Source.DIRECT and _npc.archetype.is_witness_caller and _npc.has_votive() \
+				and vision.distance < _perception.vision_range and randf() >= _npc.archetype.flee_probability:
+			_start_calling(incident, true)
+			return
 	elif not _npc.archetype.is_witness_caller:
 		_log_incident_candidate(telemetry, vision, "SEES  REJECT archetype")
 	elif not _npc.has_votive():
@@ -1522,6 +1566,7 @@ func _on_incident_reported(incident: Incident) -> void:
 		_log_incident_outcome(telemetry, "FLEE")
 	else:
 		_start_freeze(incident.position)
+		_glances_up = vision.is_seen
 		_log_incident_outcome(telemetry, "FROZEN")
 
 
@@ -1673,6 +1718,8 @@ func _is_player_approaching() -> bool:
 func _start_freeze(incident_position: Vector3) -> void:
 	_reaction_state = ReactionState.FROZEN
 	_reaction_timer = 0.0
+	_glances_up = false
+	_stares_at = incident_position
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 	## "Stare" — the body turns toward the incident, not just the head, same
 	## set_facing_target()/set_look_target() pair _decide()'s own COMBAT
@@ -1708,20 +1755,32 @@ func _start_responding_from_partner(incident_position: Vector3) -> void:
 ## the Votive is what actually distinguishes CALLING from FROZEN — see the
 ## chain-wiring commit) and builds a WitnessReport that sits PENDING until
 ## _step_calling() commits or _cancel_active_witness_report() cancels it.
-func _start_calling(incident: Incident) -> void:
+## `has_only_heard`: and has yet to turn round.
+func _start_calling(incident: Incident, has_only_heard: bool = false) -> void:
 	_reaction_state = ReactionState.CALLING
 	_reaction_timer = 0.0
 	_npc.set_move_intent(Vector3.ZERO, 0.0)
 	_npc.set_facing_target(incident.position)
 	_npc.set_look_target(incident.position)
-	## A hand at the ear: from across the street one sees what this one is doing.
-	_npc.set_posture(PersonManner.Posture.ON_THE_LINE)
 	_pending_incident = incident
 	_current_witness_report = _build_witness_report(incident)
 	_has_picture = incident.kind == Incident.Kind.SIGHTING
+	if _obstacle_ray:
+		_obstacle_ray.target_position = OBSTACLE_RAY_BACKWARD
+	_witnessing = null
 	if _has_picture:
+		## A hand at the ear: from across the street one sees what this one is doing.
+		_npc.set_posture(PersonManner.Posture.ON_THE_LINE)
 		_start_transmitting()
 		_try_spawn_comic_effect(&"npc_call")
+	else:
+		var him := get_tree().get_first_node_in_group(&"player") as Node3D
+		var is_afraid := _npc.global_position.distance_to(him.global_position) < Witnessing.AFRAID_WITHIN \
+				or randf() < _npc.archetype.flee_probability
+		_witnessing = Witnessing.new(randf_range(_npc.archetype.tells_in.x, _npc.archetype.tells_in.y), is_afraid, has_only_heard)
+		_npc.set_posture(PersonManner.Posture.STAND)
+		if not has_only_heard:
+			_start_at_it()
 	if incident_telemetry_enabled:
 		print(
 			"%s transmission start: %s, %.1fs expected" % [
@@ -1732,6 +1791,7 @@ func _start_calling(incident: Incident) -> void:
 
 func _start_transmitting() -> void:
 	_reaction_timer = 0.0
+	_said = 0
 	if _votive:
 		_votive.start_transmitting(call_report_duration)
 
@@ -2005,6 +2065,13 @@ func _is_cornered_by_errand() -> bool:
 
 func _step_freeze(delta: float) -> void:
 	_reaction_timer += delta
+	if _glances_up and _reaction_timer > GLANCES_UP.x:
+		var observation := _perception.observe_player() if _perception else null
+		if _reaction_timer < GLANCES_UP.y and observation != null and observation.is_seen:
+			_npc.set_look_target(observation.position)
+		else:
+			_glances_up = false
+			_npc.set_look_target(_stares_at)
 	if _reaction_timer >= freeze_duration:
 		_end_reaction()
 
@@ -2084,18 +2151,86 @@ func _step_patrol_pair_respond_follower() -> void:
 ## frame via _is_player_approaching() (the same helper/threshold the
 ## generic Flee reaction's own backpedal gate uses).
 func _step_calling(delta: float) -> void:
-	if _is_player_approaching():
+	var him := get_tree().get_first_node_in_group(&"player") as Node3D
+	var is_coming := _is_player_approaching()
+	if is_coming and _npc.global_position.distance_to(him.global_position) < RUNS_WITHIN:
 		_abort_call_for_flee()
 		return
+	if is_coming or _witnessing != null and _witnessing.beat == Witnessing.Beat.BACKS_OFF:
+		_step_back_from(him.global_position)
+	else:
+		_npc.set_move_intent(Vector3.ZERO, 0.0)
 	_reaction_timer += delta
-	if not _has_picture:
-		if _reaction_timer >= RAISES_IT_IN and not _take_his_picture():
-			var place := _pending_incident.position
-			_cancel_active_witness_report("nobody in the picture")
-			_start_freeze(place)
+	if _witnessing != null:
+		_step_witnessing(delta)
 		return
+	## One hears how far it has got.
+	if _reaction_timer >= call_report_duration * _said / SAYS_IT_IN:
+		_said += 1
+		if _said <= SAYS_IT_IN:
+			_play_at_his_head(&"votive_sends")
 	if _reaction_timer >= call_report_duration:
 		_commit_witness_report()
+
+
+## Until he has his picture, see Witnessing.
+func _step_witnessing(delta: float) -> void:
+	var observation := _perception.observe_player()
+	if observation.is_seen and _witnessing.beat > Witnessing.Beat.STOPS:
+		_npc.set_look_target(observation.position)
+		_npc.set_facing_target(observation.position)
+	if not _witnessing.step(delta, observation.is_seen, observation.position.distance_to(_pending_incident.position)):
+		return
+	match _witnessing.beat:
+		Witnessing.Beat.STOPS:
+			_start_at_it()
+			_record_memory(_distance_ceiling(observation.distance))
+		Witnessing.Beat.SAW_NOTHING:
+			var there := _pending_incident.position
+			_cancel_active_witness_report("nobody stands there")
+			_start_freeze(there)
+		Witnessing.Beat.AIMS:
+			_npc.set_posture(PersonManner.Posture.ON_THE_LINE)
+			_npc.reach_for_votive(_witnessing.get_aiming_time())
+			_play_at_his_head(&"votive_aims")
+			if _votive:
+				_votive.take_aim(_witnessing.get_aiming_time())
+		Witnessing.Beat.TAKES:
+			_witnessing = null
+			_take_his_picture()
+		Witnessing.Beat.MISSED:
+			var place := _pending_incident.position
+			_play_at_his_head(&"votive_lowers")
+			_cancel_active_witness_report("nobody in the picture")
+			_start_freeze(place)
+
+
+## With one's eyes on him, as far as there is ground.
+func _step_back_from(him: Vector3) -> void:
+	var away := _npc.global_position - him
+	away.y = 0.0
+	away = away.normalized()
+	var behind := _npc.global_position + away
+	if _obstacle_ray.is_colliding() or not _is_ground(behind):
+		_npc.set_move_intent(Vector3.ZERO, 0.0)
+		return
+	_npc.set_move_intent(away, STEPS_BACK_AT, false)
+
+
+## Something to stand on, no more than a step up or down.
+func _is_ground(at: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.6, CollisionLayers.FLOOR | CollisionLayers.WALL)
+	query.exclude = [_npc.get_rid()]
+	return not _npc.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _start_at_it() -> void:
+	_npc.start()
+	_play_at_his_head(&"npc_gasps")
+
+
+func _play_at_his_head(sound: StringName) -> void:
+	SoundSystems.play_at(sound, _npc.global_position + Vector3.UP * _npc.get_eye_height())
 
 
 ## The report survived its full transmission window uninterrupted — mark it
@@ -2145,6 +2280,9 @@ func _cancel_active_witness_report(reason: String = "knocked down") -> void:
 		)
 	_current_witness_report = null
 	_pending_incident = null
+	_witnessing = null
+	if _votive and not _npc.is_knocked_down():
+		_votive.go_idle()
 	_reaction_state = ReactionState.NONE
 	_npc.set_posture(_npc.get_own_posture())
 
@@ -2163,8 +2301,6 @@ func _cancel_active_witness_report(reason: String = "knocked down") -> void:
 func _abort_call_for_flee() -> void:
 	var threat_position := _pending_incident.position if _pending_incident else _npc.global_position
 	_cancel_active_witness_report("player approaching")
-	if _votive:
-		_votive.go_idle()
 	_start_flee(threat_position)
 
 

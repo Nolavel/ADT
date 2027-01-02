@@ -12,11 +12,19 @@
 extends RefCounted
 class_name PriceOnHim
 
-## SPOTS: here begins the moment one has, whoever it is will come for him.
-enum Verdict { NOTHING, SPOTS, IN_DOUBT, SHIES, CALLS, TAKES, ROBS }
+## SPOTS, CHECKS, KNOWS: they stop, hold him against what the city shows, and turn to him. Each comes once, as it begins,
+## and IN_DOUBT in between. With KNOWS begins the moment one has, whoever it is will come for him.
+enum Verdict { NOTHING, SPOTS, CHECKS, KNOWS, IN_DOUBT, SHIES, CALLS, TAKES, ROBS }
 
-## So long until one is sure, seconds.
+## Somebody who can hardly stand: so long until one is sure of that, seconds.
 const SURE_AFTER: float = 0.9
+## When each of the steps begins, seconds.
+const CHECKS_AFTER: float = 0.35
+const CHECKS_FOR: float = 0.8
+const KNOWS_AFTER: float = CHECKS_AFTER + CHECKS_FOR
+const COMES_AFTER: float = KNOWS_AFTER + 0.5
+## He turned his back or went behind somebody: so long one still goes on looking.
+const LOSES_IT_AFTER: float = 0.5
 ## Who has made up their mind leaves it at that for so long.
 const SETTLED_FOR: float = 20.0
 
@@ -25,6 +33,7 @@ var _air: OnAir = null
 var _wounds: WoundsComponent = null
 var _looks_since: float = 0.0
 var _settled: float = 0.0
+var _lost_for: float = 0.0
 
 
 func _init(npc: NPCBase) -> void:
@@ -32,8 +41,16 @@ func _init(npc: NPCBase) -> void:
 
 
 func rest(delta: float) -> void:
-	_looks_since = 0.0
+	_let_go(delta)
 	_settled -= delta
+
+
+## Not at once: a passer-by between the two, or a step to one side, and it would all begin again.
+func _let_go(delta: float) -> bool:
+	_lost_for += delta
+	if _lost_for > LOSES_IT_AFTER:
+		_looks_since = 0.0
+	return _looks_since <= 0.0
 
 
 func weigh(makes_out: WitnessReport.ObservationLevel, delta: float) -> Verdict:
@@ -55,12 +72,17 @@ func weigh(makes_out: WitnessReport.ObservationLevel, delta: float) -> Verdict:
 	var takes := role.takes_at > 0 and (price >= role.takes_at or is_bloody and _takes_for_blood()) and not _npc.is_seated() and _air.has_room()
 	var shies := role.shies_at > 0 and (price >= role.shies_at or is_bloody)
 	if not takes and (not shies or _settled > 0.0):
-		_looks_since = 0.0
-		return Verdict.NOTHING
+		return Verdict.NOTHING if _let_go(delta) else Verdict.IN_DOUBT
+	_lost_for = 0.0
+	var before := _looks_since
 	_looks_since += delta
-	if takes and _looks_since <= delta:
+	if before <= 0.0:
 		return Verdict.SPOTS
-	if _looks_since < SURE_AFTER:
+	if before < CHECKS_AFTER and _looks_since >= CHECKS_AFTER:
+		return Verdict.CHECKS
+	if takes and before < KNOWS_AFTER and _looks_since >= KNOWS_AFTER:
+		return Verdict.KNOWS
+	if _looks_since < (COMES_AFTER if takes else KNOWS_AFTER):
 		return Verdict.IN_DOUBT
 	_looks_since = 0.0
 	if takes and _air.join_hunt(_npc):
