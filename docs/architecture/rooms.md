@@ -34,7 +34,7 @@ Anything that takes him away, a knockout or the police, needs not ask the door: 
 
 - **Go in.** F. A locked one is forced with a shoulder: 1.8, 2.4, 3.4 s by stratum. It stays open for 72 hours of the city.
 - **Hide.** Who is out of sight is out of it. Whoever fought him within 9 m of the door comes in after him in 1.5 to 4 s and goes on.
-- **Look inside** the drawers, shelves and lockers. After a knockout there is something to eat in them for sure (`respite.md`). Below there are coupons and food, higher up food, in the Glare the good kind. Each is empty for 72 hours after that. In stores
+- **Look inside** the drawers, shelves and lockers. What is in them goes by the kind of room and the stratum: `RoomLoot`, `economy.md`. After a knockout there is something to eat in them for sure (`respite.md`). Below there are coupons and food, higher up food, in the Glare the good kind. Each is empty for 72 hours after that. In stores
   and dens it is nobody's; anywhere else it is a theft.
 - **Somebody is in, and he broke in.** They say so, and 4 in 10 (or as many as their kind fights back) go for him. The others look who it is: then it is a burglary with a witness.
   Who runs is out at the door within a second, and the police hear of it and come to the door.

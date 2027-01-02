@@ -50,6 +50,8 @@ ALLOWED_ORPHANS = {
     "tools/city_generator/generate_city.gd",              # generates the city layout
     "tools/island_generator/aogashima_generator.gd",      # generates the island
     # --- A SceneTree script, run with `godot --script`, same situation. ---
+    "tools/playtest/ledger_cli.gd",                       # what a day costs, and the rules it has to keep (also CI)
+    "tools/playtest/lives_cli.gd",                        # seven ways to live, played on the keys
     "tools/tower_study/bake.gd",                         # offline tower geometry and collision bake
     "tools/tower_study/check.gd",                        # runtime hub placement and collision checks
     "tools/weta_tower/bake_weta_ice_164.gd",             # bakes Weta ice_164 silhouette and content scenes

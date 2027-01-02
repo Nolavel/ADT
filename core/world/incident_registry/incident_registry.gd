@@ -196,6 +196,14 @@ static func say_he_got_off(player: CharacterBody3D) -> void:
 	registry.report(&"", Incident.Kind.SIGHTING, player.global_position, Incident.Source.WITNESS_REPORT)
 
 
+## What was done there last, or null: for whoever it was done to.
+func find_last(at: Vector3, within: float) -> Incident:
+	for i in range(_incidents.size() - 1, -1, -1):
+		if _incidents[i].source == Incident.Source.DIRECT and _incidents[i].position.distance_to(at) < within:
+			return _incidents[i]
+	return null
+
+
 ## True if perpetrator_id has an incident on record within the last
 ## within_hours GAME hours (see the file header on the unit). Read-only
 ## query — does not prune; report() keeps the list bounded on its own

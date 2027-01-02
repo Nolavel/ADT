@@ -18,6 +18,13 @@ Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with a fast, stat
 
 *Расширено покрытие `playtest_bot_cli.gd` на новые системы канона (`canon=ok` — быстрая неинвазивная проверка с полным откатом состояния): `PledgesComponent` (залог/штраф/вывод в досье `OnAir`/выкуп), займы `IrisRecords` (`lend`/`pay_in` с удержанием половины/`pay_back`), `Pattern` (`QUIET` → `HUSHED` и сохранение), `Watchers` (точки камер по стратам), `NervesComponent`, `Rooms` (индекс дверей), `Tips`, `Respite` (блокировка одновременных событий) и `LooseThings`.*
 
+## 2027-01-02 — Seven lives, and a day that has to be earned
+Nobody's drawers near the start gave more than a good day costs, and nine robberies by day were told of by nobody. `RoomLoot` goes by the kind of room: what is nobody's feeds badly, what is somebody's is worth
+it, higher up there are sealed cases. Whoever is struck gets up and tells, a face if he saw it. Two tools: `ledger_cli.gd` counts a day out of the game's own numbers and is a step of the CI,
+`lives_cli.gd` lives it in seven ways on the keys. Contract: `docs/architecture/economy.md`, what they came to: `docs/postmortems/seven_lives.md`.
+*Ничьи ящики у старта кормили лучше, чем стоит день, а о девяти ограблениях средь бела дня никто не донёс. Добыча теперь по виду комнаты, избитый встаёт и рассказывает сам. Ведомость считает
+день по числам игры и стоит в CI, семь ботов проживают его кнопками.*
+
 ## 2027-01-02 — Moving bare-handed punches & stale combat doc cleanup (Antigravity)
 
 Enabled layered upper-body punches while moving (`core_loop.md` §9): filtered the `punch` `AnimationNodeOneShot` to `UPPER_BODY` bones in [`player_animation_component.gd`](player/player_components/animation_component/player_animation_component.gd) so locomotion and `StridePose` keep driving the legs during a swing, and updated [`player.gd`](player/player.gd) to remove the movement lock and stationary speed gate from bare-handed punches (keeping `punch_max_speed` for firearm shots), apply `punch_speed_multiplier` (`0.65`), suppress sprint/jump mid-swing, yield `_face_camera()` to `_face_punch_intent()` during wind-up, and clear punch state on knockout/death/load. Updated [`docs/core_loop.md`](docs/core_loop.md), [`docs/planned_scope.md`](docs/planned_scope.md) (also removing stale `Aim, stage 2` notes already implemented via `StridePose`), and [`docs/architecture/player_and_camera.md`](docs/architecture/player_and_camera.md), and added a moving-punch regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

@@ -126,6 +126,9 @@ const FLEE_FAN: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]
 const FLEE_MIN_GAIN: float = 0.3
 ## From seeing it to taking the picture, seconds.
 const RAISES_IT_IN: float = 0.3
+## Whoever is struck from in front of him has seen who it was, as a cosine; and the deed is the one so near.
+const SAW_IT_COME: float = 0.1
+const KEPT_WITHIN: float = 3.0
 ## How far he has to be turned towards somebody for them to see his face, as a cosine.
 const SEES_A_FACE: float = -0.1
 
@@ -335,6 +338,8 @@ var _comic_effects: ComicEffectSystem = null
 ## frame while NOT knocked down would stomp a legitimately TRANSMITTING
 ## state the instant a later CALLING reaction started.
 var _was_knocked_down: bool = false
+## What this one has of whoever struck him, while it is not told yet.
+var _picture_of_him: WitnessReport = null
 
 ## Seconds the player has been continuously visible. Reset to 0 the instant
 ## the player is no longer seen — this is "how long has this sighting
@@ -542,6 +547,11 @@ func _decide(delta: float) -> void:
 		## What this guard covers is the OTHER half: a report already in
 		## flight when the suppression lands must not silently keep counting
 		## down toward COMMITTED while the witness is on the ground.
+		if not _was_knocked_down and _npc.get_attacker() == null:
+			_keep_his_picture()
+		if _npc.is_dead() and _picture_of_him != null:
+			_get_air().take_back(_picture_of_him)
+			_picture_of_him = null
 		_was_knocked_down = true
 		## Being put on the ground is first-hand knowledge and must not be
 		## lost to _on_incident_reported()'s own knocked-down guard, which
@@ -812,6 +822,7 @@ func start_over(with: Errand) -> void:
 		_brawl = null
 	_npc.lie_low(false)
 	_was_knocked_down = false
+	_picture_of_him = null
 	_visible_time = 0.0
 	_flee_phase = FleePhase.RUNNING
 	_wander_state = State.IDLE
@@ -1546,6 +1557,32 @@ func _call_it_in(incident: Incident) -> void:
 	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
 	if air != null and _current_witness_report != null:
 		air.file(_current_witness_report, incident)
+
+
+## It is this one who was struck. What his Votive had of it is what he has to tell: a face, if he was looking
+## that way. He gets up and runs first (OnAir.will_tell()). Who has nothing to lose, or
+## lives off others himself, tells nobody: the bottom does not report the bottom.
+func _keep_his_picture() -> void:
+	if not _npc.has_votive() or _npc.archetype == null or not _npc.archetype.worth_taking or _npc.archetype.robs or _npc.archetype.responds_by_approaching or _incident_registry == null:
+		return
+	var deed := _incident_registry.find_last(_npc.global_position, KEPT_WITHIN)
+	var player_node := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	if deed == null or player_node == null:
+		return
+	if _picture_of_him != null:
+		_get_air().take_back(_picture_of_him)
+	var to_him := player_node.global_position - _npc.global_position
+	to_him.y = 0.0
+	var report := _build_witness_report(deed)
+	report.observation_level = WitnessReport.ObservationLevel.FACE if _npc.get_facing_direction().dot(to_him.normalized()) > SAW_IT_COME \
+			else WitnessReport.ObservationLevel.EQUIPMENT
+	_picture_of_him = report
+	_get_air().photograph(report, _npc.global_position + Vector3.UP * _npc.get_eye_height(), deed.position)
+	_get_air().will_tell(report, deed)
+
+
+func _get_air() -> OnAir:
+	return get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir
 
 
 ## Phase 1 (BACKING_AWAY) only opens if allow_backpedal is true AND the

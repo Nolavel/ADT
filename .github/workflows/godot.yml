@@ -133,6 +133,22 @@ jobs:
           fi
           grep -q 'PLAYTEST_BOT=PASS' godot-bot.log
 
+      # What a day costs and what comes in, out of the numbers the game runs on
+      # (docs/architecture/economy.md). Red when a changed price, pocket, drawer,
+      # tip or need has broken one of the rules there.
+      - name: Ledger
+        run: |
+          set -o pipefail
+          timeout 120 godot --headless --script res://tools/playtest/ledger_cli.gd 2>&1 | tee godot-ledger.log
+          if grep -nE "$GODOT_LOG_FAIL" godot-ledger.log; then
+            echo "::error title=Ledger errors::Errors while counting. Lines above."
+            exit 1
+          fi
+          if grep -n 'LEDGER   NO' godot-ledger.log; then
+            echo "::error title=The day does not add up::A rule of docs/architecture/economy.md does not hold. Lines above."
+            exit 1
+          fi
+
       # Warnings do not fail the run — two are long-standing on main
       # (NavigationRegion3D absent, non-equal opposite anchors). Surfacing
       # them makes a NEW one visible without turning the known pair into a
