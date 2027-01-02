@@ -76,7 +76,8 @@ func on_interact_held(duration: float) -> void:
 		if duration >= SLEEPS_AFTER:
 			_is_done = true
 			_offer_sleep(false)
-			Night.begin_outside(_player)
+			if not Night.is_kept_awake(_player):
+				Night.begin_outside(_player)
 		return
 	if _seats != null:
 		_get_prompt().set_progress(clampf(duration / HOLD_TIME, 0.0, 1.0))

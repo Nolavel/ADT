@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Nothing is wiped by sleeping
+Sleep is the only way to save, and one could lie down with somebody at one's throat: it was all gone on loading. Now nobody sleeps with somebody after him (`NOT NOW`). What a night changes is settled in the
+dark and written down: cameras send what they have, who lay on the floor gets away and tells, somebody comes home. Saved as well: who is in the room he is in, that he broke in, a tip he is waiting on, and what
+lies on the ground (`LooseThings`; the first carbine no longer comes back after each start). `Respite`: after a defeat nothing new begins for a while, and never two things at once.
+*Сон больше ничего не стирает: при погоне не ляжешь, камеры ночью досылают снимки, избитый хозяин уходит и рассказывает. Сохраняются люди в комнате, взлом, ожидание по наводке и вещи на земле.
+После поражения новые беды на время ждут.*
+
 ## 2027-01-02 — A word about a door
 A reason to go through the doors. In the dens somebody knows who has something and wants half of it; the lenders name others who are late, up into the Glare, and what Syd makes them pay
 comes off his own debt. No job, no quest, no marker: a line on his card with a needle on it, and a bead beside the door. And what nobody told him: he is not alone, has nothing and names another, or lies

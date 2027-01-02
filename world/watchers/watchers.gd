@@ -66,6 +66,7 @@ static func offer(beside: Node3D, kind: Watcher.Kind, at: Transform3D) -> void:
 
 func on_world_ready(context: WorldContext) -> void:
 	player = context.player
+	add_to_group(Night.MINDS_IT)
 	air = context.get_system(OnAir) as OnAir
 	_records = context.get_system(IrisRecords) as IrisRecords
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
@@ -85,6 +86,15 @@ func on_world_ready(context: WorldContext) -> void:
 		beam.hide()
 		add_child(beam)
 		_beams.append(beam)
+
+
+func begin_night() -> void:
+	for spot in _out:
+		spot.watcher.send_now(player)
+
+
+func end_night() -> void:
+	pass
 
 
 func get_spots() -> Array[Spot]:

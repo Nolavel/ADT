@@ -16,7 +16,7 @@ There is no lender to be seen. There is a smile (`vfx/shaders/smile.gdshaderinc`
 - **It hangs on the eye.** With another pair (`NewEyes`) nobody can ask him for it, and what was on the old one is gone too. A shut eye gets nothing.
 - The card on his Votive says what he owes and for how long, the feed says what they took.
 
-**`WHO ELSE IS LATE`** stands beside the smile: they name somebody, and what he makes that one pay comes off his own debt (`tips.md`).
+**`WHO ELSE IS LATE`** stands beside the smile: they name somebody, and half of his part of what that one pays comes off his own debt, like half of all that comes in (`tips.md`).
 
 ## When he is late (`Lenders`, `LenderAd`)
 

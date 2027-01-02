@@ -31,6 +31,8 @@ var _age: float = 0.0
 var _trouble_since: float = INF
 var _is_done: bool = false
 var _has_been_seen: bool = false
+## He may have run since.
+var _has_come: bool = false
 
 
 func _init(tips: Tips, of_tip: Tip, room: Room, crowd: CrowdSystem) -> void:
@@ -38,6 +40,10 @@ func _init(tips: Tips, of_tip: Tip, room: Room, crowd: CrowdSystem) -> void:
 	tip = of_tip
 	_room = room
 	_crowd = crowd
+
+
+## He has just come in.
+func begin() -> void:
 	tip.tries += 1
 	if tip.tries > 1 and tip.twist == Tip.Twist.NONE:
 		tip.twist = Tip.Twist.COMPANY
@@ -75,8 +81,9 @@ func step(passed: float) -> void:
 			_has_been_seen = true
 			_be_taken_for_it()
 		return
-	if tip.kind == Tip.Kind.COMES_HOME and _him == null and not _is_done and _tips.get_now() >= tip.home_at:
+	if tip.kind == Tip.Kind.COMES_HOME and not _has_come and not _is_done and _tips.get_now() >= tip.home_at:
 		SoundSystems.play_at(&"doors_open", _room.get_entrance() + Vector3.UP)
+		_has_come = true
 		_him = _room.crowd_of_it.come_home(_get_kind())
 		_him.pocket = _get_pocket()
 		if tip.twist == Tip.Twist.COMPANY:
@@ -97,6 +104,34 @@ func go_through(body: NPCBase, found: int) -> int:
 		return 0
 	paid.emit(tip.worth if tip.is_from_lenders else found)
 	return tip.worth if tip.is_from_lenders else 0
+
+
+# -- Saving, see Tips. Who is who goes by the order they are in (RoomCrowd) -------------
+
+func get_save_data() -> Dictionary:
+	var people := _room.crowd_of_it.people
+	return {"tip": tip.to_save_data(), "him": people.find(_him), "friend": people.find(_friend), "dead": people.find(_dead),
+		"is_done": _is_done, "has_been_seen": _has_been_seen, "has_come": _has_come, "age": _age}
+
+
+## `current`: what he was told last, which may be this one or another by now.
+static func from_save_data(data: Dictionary, tips: Tips, rooms: Rooms, room: Room, crowd: CrowdSystem, current: Tip) -> TipScene:
+	var of_tip := Tip.from_save_data(data["tip"], rooms)
+	if current != null and of_tip.door == current.door:
+		of_tip = current
+	var scene := TipScene.new(tips, of_tip, room, crowd)
+	var people := room.crowd_of_it.people
+	var find := func(what: String) -> Citizen:
+		var at := int(data.get(what, -1))
+		return people[at] if at >= 0 and at < people.size() else null
+	scene._him = find.call("him")
+	scene._friend = find.call("friend")
+	scene._dead = find.call("dead")
+	scene._is_done = bool(data.get("is_done", false))
+	scene._has_been_seen = bool(data.get("has_been_seen", false))
+	scene._has_come = bool(data.get("has_come", false))
+	scene._age = float(data.get("age", 0.0))
+	return scene
 
 
 func _let_the_friend_join(passed: float) -> void:
@@ -136,6 +171,7 @@ func _empty() -> void:
 
 
 func _put_him(kind: NPCArchetypeData) -> void:
+	_has_come = true
 	_him = _put(kind, 0)
 	_him.pocket = _get_pocket()
 	if tip.twist == Tip.Twist.COMPANY:

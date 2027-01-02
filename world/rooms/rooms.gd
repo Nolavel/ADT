@@ -70,6 +70,7 @@ func _init() -> void:
 func _ready() -> void:
 	name = "Rooms"
 	add_to_group(GROUP)
+	add_to_group(Night.MINDS_IT)
 	add_child(_look)
 
 
@@ -340,7 +341,8 @@ func look_inside(player: CharacterBody3D, door: RoomDoor, drawer: int, at: Trans
 		for i in randi_range(1, 3):
 			found += int((player.get_node(^"InventoryComponent") as InventoryComponent).try_add(COUPON))
 	found += _tips.take_out_of(door, drawer)
-	if randf() < (0.5 if door.belongs_to_somebody() else 0.3):
+	## Who has just been beaten and robbed finds something to eat.
+	if randf() < (0.5 if door.belongs_to_somebody() else 0.3) or found == 0 and Respite.of(get_tree()).is_on():
 		var what := DELICACIES if door.stratum == WorldSystems.Stratum.GLARE else FOOD
 		found += int(player.store_item(what.pick_random()))
 	player.finish_search(at.origin, found, door.belongs_to_somebody())
@@ -348,11 +350,17 @@ func look_inside(player: CharacterBody3D, door: RoomDoor, drawer: int, at: Trans
 
 ## Nobody takes money for it, and nobody keeps watch.
 func lie_down(player: CharacterBody3D) -> void:
-	if Night.is_possible():
-		Night.begin(player, Night.Place.BY_THE_HOUR, &"behind_a_door", SLEEPS, _on_morning)
+	if Night.is_possible() and not Night.is_kept_awake(player):
+		Night.begin(player, Night.Place.BY_THE_HOUR, &"behind_a_door", SLEEPS)
 
 
-func _on_morning(_band: Pattern.Band) -> void:
+## Whoever he has left lying there gets up while he sleeps, goes, and tells.
+func begin_night() -> void:
+	if current != null:
+		current.crowd_of_it.get_away_overnight()
+
+
+func end_night() -> void:
 	if current != null and not _tips.is_about(_door) and _door.kind in [RoomKit.Kind.FLAT, RoomKit.Kind.RESIDENCE] and current.crowd_of_it.people.is_empty() \
 			and randf() < COMES_HOME:
 		current.crowd_of_it.come_home(RoomCrowd.RESIDENT if _door.stratum == WorldSystems.Stratum.GLARE else RoomCrowd.COMMUTER)
@@ -381,6 +389,8 @@ func get_save_data() -> Dictionary:
 		"forced": _forced.duplicate(), "emptied": _emptied.duplicate(),
 		"inside": _door.key if current != null else "",
 		"hangs": [_hangs.x, _hangs.y, _hangs.z],
+		"is_trespass": current != null and current.is_trespass,
+		"people": current.crowd_of_it.get_save_data() if current != null else [],
 	}
 
 
@@ -398,7 +408,11 @@ func load_save_data(data: Dictionary) -> void:
 		if not inside.is_empty() and door.key == inside:
 			var hangs: Array = data["hangs"]
 			_put_up(door, Vector3(hangs[0], hangs[1], hangs[2]))
+			current.is_trespass = bool(data.get("is_trespass", false))
+			current.crowd_of_it.load_save_data(data.get("people", []))
 			_look.go_inside(current)
+			if current.is_trespass:
+				current.crowd_of_it.mind_him()
 			return
 
 

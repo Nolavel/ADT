@@ -1209,6 +1209,11 @@ func say_it_is_out() -> void:
 	_try_spawn_comic_effect(&"player_lets_go")
 
 
+## Somebody is after him, and he would lie down.
+func say_not_now() -> void:
+	_try_spawn_comic_effect(&"player_not_now")
+
+
 ## And he notices.
 func find_pockets_empty() -> void:
 	_try_spawn_comic_effect(&"player_robbed")

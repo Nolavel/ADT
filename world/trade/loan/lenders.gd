@@ -88,7 +88,8 @@ func _get_days_late() -> int:
 
 
 func _can_be_shown() -> bool:
-	return not _ad.is_unfolded() and not _air.is_telling() and not InputSystems.has_ui_overlay() and not Blackout.is_going_on() and not _player.is_dead()
+	return not _ad.is_unfolded() and not _air.is_telling() and not InputSystems.has_ui_overlay() and not Blackout.is_going_on() and not _player.is_dead() \
+			and not Respite.of(get_tree()).is_on()
 
 
 ## One after the other: what is left, what he could sell of himself, and that they are still there.

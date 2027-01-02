@@ -99,6 +99,13 @@ func break_out_among_others(at: Vector3, victim: NPCBase) -> void:
 	outbreak.stood_by = victim != null and _has_watched(at)
 
 
+## Another game has been loaded.
+func forget() -> void:
+	_going_on.clear()
+	_others.clear()
+	_trail.clear()
+
+
 func step(now: float) -> void:
 	if now >= _next_look:
 		_next_look = now + 1.0

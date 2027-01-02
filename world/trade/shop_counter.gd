@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 
 
 func _on_used(player: CharacterBody3D) -> void:
-	if kind == Service.Kind.BED and not Night.is_possible():
+	if kind == Service.Kind.BED and (not Night.is_possible() or Night.is_kept_awake(player)):
 		_reader.say("CALM DOWN", IrisAccess.BAD)
 		return
 	var air := get_tree().get_first_node_in_group(OnAir.GROUP) as OnAir

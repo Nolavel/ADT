@@ -51,6 +51,7 @@ const WORD: StringName = &"cook_next"
 
 var _player: CharacterBody3D = null
 var _crowd: CrowdSystem = null
+var _respite: Respite = null
 var _fleet: HoverFleet = null
 var _dust: GustDust = null
 var _pass: LowPass = null
@@ -80,6 +81,7 @@ func _ready() -> void:
 func on_world_ready(context: WorldContext) -> void:
 	_player = context.player
 	_crowd = context.get_system(CrowdSystem) as CrowdSystem
+	_respite = context.get_system(Respite) as Respite
 
 
 func _physics_process(delta: float) -> void:
@@ -129,10 +131,12 @@ func _think_of_one(seconds: float) -> void:
 	_waits -= seconds
 	if _since_last < LEAST_GAP:
 		return
+	if is_eating and _respite.is_on():
+		return
 	## The first one is for others.
 	if is_eating and not _has_seen:
 		return
-	if has_begun and randf() < WHILE_HE_EATS or _waits <= 0.0 and not _find_eaters(stall.global_position, REACH).is_empty():
+	if has_begun and randf() < WHILE_HE_EATS and _respite.take_turn() or _waits <= 0.0 and not _find_eaters(stall.global_position, REACH).is_empty():
 		come_over(stall)
 
 

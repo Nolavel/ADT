@@ -14,7 +14,7 @@ Why he is in the city never turns up in it.
 | | Who | What | What it costs |
 |---|---|---|---|
 | A den of Doggerland | One of them. They call through the door, `PSST`, to whoever goes past within 7 m. F beside him: `WHO IS WORTH IT` | Doors in Doggerland 60 to 380 m away | Half of what he finds, within 12 hours |
-| `LOANS`, `PAY LATER` in the Manifold (`LoanCounter`) | The smile. F beside it: `WHO ELSE IS LATE` | Flats and offices of the Manifold, one in three a residence of the Glare | They read the other's eye through his. Half of it comes off what he owes them, or else is on his eye. His own eye is read there as well (`EyeLog`) |
+| `LOANS`, `PAY LATER` in the Manifold (`LoanCounter`) | The smile. F beside it: `WHO ELSE IS LATE` | Flats and offices of the Manifold, one in three a residence of the Glare | They read the other's eye through his. Half of it is his, and of that half again goes off what he owes them (`IrisRecords.pay_in()`). His own eye is read there as well (`EyeLog`) |
 
 In the Glare nobody asks. People up there are who it is done to.
 

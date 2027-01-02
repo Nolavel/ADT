@@ -68,7 +68,7 @@ func consider(platform: PlatformCrowd) -> void:
 		return
 	var likely := LIKELY_HIGH if platform.station.global_position.y > WorldSystems.STRATUM_DOGGERLAND_TOP else LIKELY
 	if phase == Phase.OFF and platform.station.gates != null and crowd.get_now() > _next_from \
-			and crowd.random.randf() < likely:
+			and crowd.random.randf() < likely and not Respite.of(crowd.get_tree()).is_on():
 		begin(platform)
 
 

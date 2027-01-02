@@ -63,6 +63,7 @@ var _shown: Texture2D = null
 var _dearest: AirNotice = null
 var _records: IrisRecords = null
 var _tips: Tips = null
+var _respite: Respite = null
 var _pattern: Pattern = null
 
 
@@ -88,6 +89,7 @@ func on_world_ready(context: WorldContext) -> void:
 	(_player.get_node(^"PledgesComponent") as PledgesComponent).changed.connect(_news.show_card)
 	_clock = context.get_system(GameClockSystem) as GameClockSystem
 	_tips = context.get_system(Tips) as Tips
+	_respite = context.get_system(Respite) as Respite
 	_tips.changed.connect(_news.show_card)
 
 
@@ -198,17 +200,15 @@ func may_rob() -> bool:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _robbed < ROBBED_EVERY:
 		return false
+	if not _respite.take_turn():
+		return false
 	_robbed = now
 	return true
 
 
 ## They have just been through his pockets.
-func leave_him_alone(seconds: float) -> void:
-	_robbed = Time.get_ticks_msec() / 1000.0 + seconds - ROBBED_EVERY
-
-
 func is_left_alone() -> bool:
-	return _robbed > Time.get_ticks_msec() / 1000.0
+	return _respite.is_on()
 
 
 func _is_known(notice: AirNotice, height: float) -> bool:
