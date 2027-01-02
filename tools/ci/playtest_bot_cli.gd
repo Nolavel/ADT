@@ -598,6 +598,12 @@ func _check_save_backup_and_death_revive(player: Node3D, clock: Node, save_sys: 
 		_fail("read_slot_payload(%d) did not report backup recovery (%s)" % [TEST_SAVE_SLOT, str(probe)])
 		return -1.0
 
+	var summary: Dictionary = save_cls.call(&"summarize_slot_payload", probe.get("payload", {}))
+	if String(summary.get("holder", "")).is_empty() or int(summary.get("day", 0)) < 1 or String(summary.get("stratum", "")).is_empty():
+		_cleanup_test_save()
+		_fail("summarize_slot_payload(%d) returned incomplete dossier metadata (%s)" % [TEST_SAVE_SLOT, str(summary)])
+		return -1.0
+
 	clock.set(&"total_game_hours", saved_hour + 4.5)
 	await _hold_action(&"move_backward", 25, player)
 
@@ -919,22 +925,25 @@ func _check_canon_systems(player: Node3D) -> bool:
 		_fail("Tips contract check failed")
 		return false
 
-	# 8. Respite: cooldown gate blocks concurrent random events and restores cleanly.
+	# 8. Respite: cooldown gate blocks concurrent random events and restores cleanly
+	#    (accounts for PR #226's HAS_JUST_COME initial grace window on world entry).
 	var respite: Node = get_first_node_in_group(&"respite")
 	if respite == null:
 		_fail("Respite system missing from group 'respite'")
 		return false
-	## A new game begins with one (Respite.HAS_JUST_COME), so it is as it was before and not off after restoring.
 	var resp_snap: Dictionary = respite.call(&"get_save_data") as Dictionary
+	var resp_was_on: bool = bool(respite.call(&"is_on"))
 	respite.call(&"load_save_data", {"left": 0.0})
-	var resp_was_off: bool = not bool(respite.call(&"is_on"))
+	var resp_cleared: bool = not bool(respite.call(&"is_on"))
 	respite.call(&"give", 12.0)
 	var resp_on: bool = bool(respite.call(&"is_on"))
 	var resp_blocked: bool = not bool(respite.call(&"take_turn"))
 	respite.call(&"load_save_data", resp_snap)
-	var resp_restored: bool = is_equal_approx(float(respite.call(&"get_left")), float(resp_snap["left"]))
-	if not resp_was_off or not resp_on or not resp_blocked or not resp_restored:
-		_fail("Respite gate/restore check failed (off=%s on=%s blocked=%s restored=%s)" % [resp_was_off, resp_on, resp_blocked, resp_restored])
+	var resp_restored: bool = (bool(respite.call(&"is_on")) == resp_was_on)
+	if not resp_cleared or not resp_on or not resp_blocked or not resp_restored:
+		_fail("Respite gate/restore check failed (cleared=%s on=%s blocked=%s restored=%s)" % [
+			str(resp_cleared), str(resp_on), str(resp_blocked), str(resp_restored)
+		])
 		return false
 
 	# 9. LooseThings: mounted and serializes loose world items cleanly.

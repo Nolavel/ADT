@@ -41,6 +41,9 @@ var targets: Array[DragTargetButton] = []
 ## Optional morph icon. Null is the normal, silent case.
 var morph: MorphIcon = null
 
+const TRACER_INTERVAL: float = 2.6
+const TRACER_DURATION: float = 0.52
+
 var _phase: int = Phase.IDLE
 var _handle_home: Vector2 = Vector2.ZERO
 var _grab_offset: Vector2 = Vector2.ZERO
@@ -49,6 +52,12 @@ var _velocity: Vector2 = Vector2.ZERO
 ## RU: Блокировка захвата на время переходов между экранами
 ## ENG: Blocks grabbing while screens are transitioning
 var _locked: bool = false
+var _handle_hovered: bool = false
+var _guide_alpha: float = 0.0
+var _tracer_cooldown: float = 0.9
+var _tracer_progress: float = -1.0
+var _tracer_target_idx: int = 0
+var _guide_overlay: Control = null
 
 
 # -----------------------------------------------------------------------------
@@ -65,9 +74,32 @@ func setup(p_handle: Control, p_targets: Array, p_morph: MorphIcon = null, p_all
 				dt.enable_direct_click()
 				dt.pressed.connect(func() -> void: fly_to_target(dt))
 	_handle_home = handle.position
+	handle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	handle.button_down.connect(_on_handle_down)
 	handle.button_up.connect(_on_handle_up)
+	handle.mouse_entered.connect(_on_handle_mouse_entered)
+	handle.mouse_exited.connect(_on_handle_mouse_exited)
+	_attach_guide_overlay()
 	_sync_morph()
+
+
+func _attach_guide_overlay() -> void:
+	if handle == null or _guide_overlay != null:
+		return
+	var host := handle.get_parent() as Control
+	if host == null:
+		return
+	_guide_overlay = Control.new()
+	_guide_overlay.name = "TossGuideOverlay"
+	_guide_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guide_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_guide_overlay.draw.connect(_draw_guide_overlay)
+	host.add_child(_guide_overlay)
+	var insert_idx: int = handle.get_index()
+	for t: DragTargetButton in targets:
+		if t.get_parent() == host:
+			insert_idx = mini(insert_idx, t.get_index())
+	host.move_child(_guide_overlay, insert_idx)
 
 
 func refresh_home() -> void:
@@ -87,6 +119,104 @@ func fly_to_target(target: DragTargetButton) -> void:
 func _process(delta: float) -> void:
 	if _phase == Phase.DRAGGING:
 		_process_drag(delta)
+
+	if _guide_overlay == null or handle == null or not handle.is_visible_in_tree():
+		return
+
+	var needs_redraw: bool = false
+	var target_guide: float = 1.0 if (_handle_hovered or _phase == Phase.DRAGGING) else 0.0
+	if absf(_guide_alpha - target_guide) > 0.005:
+		_guide_alpha = lerpf(_guide_alpha, target_guide, minf(1.0, delta * 9.0))
+		needs_redraw = true
+
+	if _tracer_progress >= 0.0:
+		_tracer_progress += delta / TRACER_DURATION
+		needs_redraw = true
+		if _tracer_progress >= 1.0:
+			_tracer_progress = -1.0
+			_tracer_cooldown = TRACER_INTERVAL
+			_advance_tracer_target()
+	elif _phase == Phase.IDLE and not _locked and not targets.is_empty():
+		_tracer_cooldown -= delta
+		if _tracer_cooldown <= 0.0:
+			_tracer_progress = 0.0
+			needs_redraw = true
+
+	if _phase == Phase.DRAGGING:
+		needs_redraw = true
+
+	if needs_redraw:
+		_guide_overlay.queue_redraw()
+
+
+func _advance_tracer_target() -> void:
+	var vis: Array[int] = _visible_target_indices()
+	if vis.is_empty():
+		return
+	var next_pos: int = (vis.find(_tracer_target_idx) + 1) % vis.size()
+	_tracer_target_idx = vis[next_pos]
+
+
+func _visible_target_indices() -> Array[int]:
+	var out: Array[int] = []
+	for i: int in targets.size():
+		if targets[i] != null and targets[i].is_visible_in_tree():
+			out.append(i)
+	return out
+
+
+func _on_handle_mouse_entered() -> void:
+	_handle_hovered = true
+	if _tracer_progress < 0.0 and _phase == Phase.IDLE and not _locked:
+		_tracer_progress = 0.0
+	if _guide_overlay != null:
+		_guide_overlay.queue_redraw()
+
+
+func _on_handle_mouse_exited() -> void:
+	_handle_hovered = false
+
+
+func _draw_guide_overlay() -> void:
+	if _guide_overlay == null or handle == null or not handle.is_visible_in_tree():
+		return
+	var inv_xform: Transform2D = _guide_overlay.get_global_transform_with_canvas().affine_inverse()
+	var h_center: Vector2 = inv_xform * _handle_center()
+	var brass := Color(0.86, 0.72, 0.42, 1.0)
+	var bright := Color(0.98, 0.89, 0.64, 1.0)
+
+	var vis: Array[int] = _visible_target_indices()
+	if vis.is_empty():
+		return
+
+	if _guide_alpha > 0.02:
+		for idx: int in vis:
+			var t: DragTargetButton = targets[idx]
+			var t_center: Vector2 = inv_xform * t.get_global_rect().get_center()
+			var dir: Vector2 = (t_center - h_center).normalized()
+			var p0: Vector2 = h_center + dir * 34.0
+			var p1: Vector2 = t_center - dir * (minf(t.size.x, t.size.y) * 0.55 + 14.0)
+			if p0.distance_to(p1) > 18.0:
+				var is_hot: bool = (t.drag_state == DragTargetButton.DragState.NEAREST)
+				var gcol := Color(
+					bright.r if is_hot else brass.r,
+					bright.g if is_hot else brass.g,
+					bright.b if is_hot else brass.b,
+					(0.55 if is_hot else 0.28) * _guide_alpha
+				)
+				TargetContour.draw_ghost_curve(_guide_overlay, p0, p1, gcol, 14)
+
+	if _tracer_progress >= 0.0 and _tracer_progress <= 1.0 and _phase == Phase.IDLE:
+		var tidx: int = _tracer_target_idx if vis.has(_tracer_target_idx) else vis[0]
+		var target_btn: DragTargetButton = targets[tidx]
+		var t_center: Vector2 = inv_xform * target_btn.get_global_rect().get_center()
+		var delta_v: Vector2 = t_center - h_center
+		if delta_v.length() > 56.0:
+			var dir: Vector2 = delta_v.normalized()
+			var p0: Vector2 = h_center + dir * 36.0
+			var p1: Vector2 = t_center - dir * (minf(target_btn.size.x, target_btn.size.y) * 0.55 + 16.0)
+			if p0.distance_to(p1) > 18.0:
+				TargetContour.draw_kinetic_tracer(_guide_overlay, p0, p1, brass, bright, _tracer_progress, 84.0, 0.82)
 
 
 func set_locked(value: bool) -> void:
