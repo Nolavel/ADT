@@ -3,6 +3,7 @@ extends RefCounted
 # The imported pivots are in hull coordinates, including 31 degrees of toe baked
 # into each duct and impeller. Drive the three siblings from a common rotation.
 const PLUME := preload("res://vfx/shaders/ordinata_plume.gdshader")
+const DUCT_FINISH := preload("res://vfx/shaders/ordinata_duct.gdshader")
 const FINISH := preload("res://vfx/shaders/ordinata.gdshader")
 const GLASS := preload("res://vfx/shaders/ordinata_glass.gdshader")
 const INSIDE := preload("res://vfx/shaders/ordinata_glass_inside.gdshader")
@@ -62,6 +63,8 @@ func _init(model: Node3D) -> void:
 	trim.set_shader_parameter(&"cabin", true)
 	var alloy := _coat.duplicate() as ShaderMaterial
 	alloy.set_shader_parameter(&"machinery", true)
+	var motor := ShaderMaterial.new()
+	motor.shader = DUCT_FINISH
 	var pane := ShaderMaterial.new()
 	pane.shader = GLASS
 	# The windscreen and backlight share one surface. Object sorting alone
@@ -77,6 +80,7 @@ func _init(model: Node3D) -> void:
 		material.set_shader_parameter(&"windshield", true)
 	for part: MeshInstance3D in model.get_children():
 		var finish := alloy
+		var rotating := part.name.begins_with("Duct") or part.name.begins_with("Impeller")
 		# Several parked cars share the mesh. Drop the small moving parts first.
 		part.visibility_range_end = 180.0
 		if part in _scissors or part in _shields or part.name.begins_with("Link") \
@@ -84,9 +88,14 @@ func _init(model: Node3D) -> void:
 			part.visibility_range_end = 38.0
 		if part.name in [&"Interior", &"Yoke", &"Column", &"FoldR", &"Holdall"]:
 			finish = trim
+		elif rotating or part.name.begins_with("Trunnion"):
+			finish = motor
 		elif part.mesh.get_surface_count() > 1:
 			finish = _coat
 		part.set_surface_override_material(0, finish)
+		if rotating:
+			var axis := Vector2(0.0, 1.0).rotated(signf(part.position.x) * TOE)
+			part.set_instance_shader_parameter(&"axle_xy", axis)
 		if part in _shields:
 			# The four moving guards are exported in coach space, 62 mm apart.
 			part.set_instance_shader_parameter(&"guard_bottom", -0.272 + 0.062 * (1 + _shields.find(part)))

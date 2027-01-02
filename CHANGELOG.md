@@ -26,6 +26,12 @@ Refactored [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) into modular re
 
 *Расширено покрытие `playtest_bot_cli.gd` (быстрый PR-прогон ~20 с + усиленный 10-минутный soak): добавлены проверки живости городских систем (`world_sys=ok`), инвентаря/веса и связки «достал карабин → `COMBAT`, ушёл в `PEACE` → автокобура» (`inv_eq=ok`), экономики `IrisRecords` (списание, отказ, долг и восстановление, `iris=ok`), паузы и пресетов `GameSettings` (`ui_cfg=ok`), смертельного урона → `DeathScreen` с блокировкой `[Esc]` → оживления через восстановление из `.bak` с проверкой сохранённого инвентаря (`death=ok`), а в `--mode=full` добавлены периодические проверки оверлеев, `_packed_cache` и чекпоинт-сейвов.*
 
+## 2027-01-02 — Ordinata PO-31 / lift housings (Codex)
+
+The four ducts now use graphite cowls, blue steel bands, dark vents and a heat-tinted exhaust edge. A shared motor shader follows each thrust axis. Restored circular belt edges remove diagonal highlights, and the recessed bolt heads stay on the exposed clamps. The export keeps 39 pieces and passes all 648 sampled fork positions.
+
+> Четыре двигателя Ordinata получили графитовые кожухи, стальные пояса и оттенки побежалости на выпуске. Убраны треугольные блики. Выступающий крепёж оставлен только снаружи.
+
 ## 2027-01-02 — Early exit during streaming (Codex)
 Collect remaining block requests on reset and exit, including when the player disappears during loading.
 Break up streaks across the holdall shoulder and pick out the lip of each sliding guard.
