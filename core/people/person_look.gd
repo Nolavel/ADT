@@ -36,3 +36,8 @@ func get_material(surface: int) -> ShaderMaterial:
 			material.set_shader_parameter(&"worn", worn)
 			_materials.append(material)
 	return _materials[surface]
+
+
+## The second surface is the skin of somebody else and not hair (PersonOutfit).
+func wear_over(who: PersonLook) -> void:
+	_materials = [get_material(0), who.get_material(0)]

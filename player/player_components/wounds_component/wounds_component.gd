@@ -94,6 +94,11 @@ func clean() -> void:
 	changed.emit()
 
 
+## These have been on somebody who bled.
+func soak(up_to: float) -> void:
+	_stain(maxf(up_to - blood, 0.0), true)
+
+
 ## The bone is set and the wound shut, and he is as good as `up_to` of himself again.
 func mend(up_to: float) -> void:
 	_health.remove_condition(HealthComponent.Condition.FRACTURE)

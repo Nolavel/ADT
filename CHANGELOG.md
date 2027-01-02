@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Up and back
+A reason to go up, a way down, and somebody else's clothes. Once people below are afraid of him they leave their coupons at home, so he has to go where nobody knows him. Whoever lies there can be undressed and wakes in Syd's things.
+In the Glare they turn round for a hood and have him shown out after a minute, in a clerk's suit nobody looks. Below a suit is worth robbing. The lift down takes everybody for nothing. Clothes hide no face, they only make whoever holds a picture against him hesitate.
+`ClothesComponent`, `PersonOutfit`, `Ushers`. Contract: `docs/architecture/clothes.md`.
+*Зачем наверх и как обратно. Кого внизу боятся, при том карманы пустеют. С лежащего можно снять одежду, он очнётся в вещах Сида. В Глэре на капюшон оборачиваются и через минуту выставляют, в костюме не смотрят, а внизу за костюм грабят.
+Вниз лифт везёт всех бесплатно. Лица одежда не прячет.*
+
 ## 2027-01-02 — The first evening
 He begins with his eyes on the lit road, and at the first stall he comes to somebody is robbed before him, once in a game: one sees what money is here and who has it, that it can be taken, how everybody runs and the bowl stands there,
 and two of the BRPD who look at whoever lies there and walk on. The thug runs with it into an alley and through the door of a den, and whoever follows finds him there. No new houses, no text. `FirstEvening`, `Robbery`.

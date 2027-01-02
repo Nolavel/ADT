@@ -77,6 +77,16 @@ func read(body: Node3D) -> IrisRecords.Answer:
 	return answer
 
 
+## Down is for nothing, and for everybody. It has seen who it was all the same.
+func see_off(body: Node3D) -> void:
+	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords
+	records.note_reading(body.get_actor_id(), global_position)
+	if records.is_shut(body.get_actor_id()):
+		records.tip_off(body.get_actor_id(), global_position)
+	say("GOOD RIDDANCE", GOOD)
+	trigger_scan(body, GOOD)
+
+
 ## They went by without paying, and it has seen who it was.
 func note_unpaid(body: Node3D) -> void:
 	var records := get_tree().get_first_node_in_group(IrisRecords.GROUP) as IrisRecords

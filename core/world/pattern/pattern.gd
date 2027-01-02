@@ -35,6 +35,9 @@ const FADES: float = 0.028
 ## And so much of everything stays, up to here.
 const STAYS: float = 0.1
 const STAYS_MOST: float = 0.5
+## Who is afraid of him leaves it at home: from here on they carry less, and from there hardly anything.
+const CARRY_LESS: Vector2 = Vector2(0.2, 0.7)
+const CARRY_LEAST: float = 0.15
 
 signal band_changed(band: Band)
 
@@ -62,6 +65,12 @@ func on_world_ready(context: WorldContext) -> void:
 func get_loudness() -> float:
 	_fade()
 	return _loudness
+
+
+## What part of their coupons people still have on them in the street.
+static func get_carried(tree: SceneTree) -> float:
+	var pattern := tree.get_first_node_in_group(GROUP) as Pattern
+	return lerpf(1.0, CARRY_LEAST, clampf(inverse_lerp(CARRY_LESS.x, CARRY_LESS.y, pattern.get_loudness()), 0.0, 1.0)) if pattern != null else 1.0
 
 
 ## `thin`: how much louder it is taken where the door is a bad one.

@@ -210,6 +210,11 @@ func has_room() -> bool:
 	return _hunters.size() < HUNTERS
 
 
+## The dearest picture of him has him in other clothes than he has on.
+func shows_other_clothes() -> bool:
+	return _dearest != null and _dearest.seen != null and not _dearest.seen.same_worn(_player.get_appearance())
+
+
 func is_quiet() -> bool:
 	return _notices.is_empty() and not _records.is_shut(_player.get_actor_id())
 

@@ -302,6 +302,9 @@ func _begin_next(now: float) -> bool:
 	_step = null
 	if _steps.is_empty():
 		venue.direct(self, now)
+		## They have been sent out of the world there.
+		if venue == null:
+			return false
 	if _steps.is_empty():
 		_ends = now
 		_show(now)

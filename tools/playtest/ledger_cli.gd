@@ -91,7 +91,11 @@ func _run() -> void:
 	_say("UP THERE")
 	var manifold: float = well * _fares.meal_high + 3.0 * _fares.bed_hour
 	var glare: float = well * _fares.meal_glare + 2.0 * _fares.quiet_hour
-	_say("  up and down again %d a stratum; a day in the Manifold %.0f, in the Glare %.0f, below %.0f" % [_fares.shaft * 2, manifold, glare, day])
+	var pattern: GDScript = load("res://core/world/pattern/pattern.gd")
+	var feared: float = _get_middle("mechanic") * pattern.CARRY_LEAST
+	var trip: float = 4.0 * (theirs["a residence of the Glare"].z + theirs["an office of the Glare"].z) * 0.5 - _fares.shaft / float(_fares.coupon_worth)
+	_say("  once they are afraid of him a mechanic below has %.1f coupons; four drawers of the Glare, less the lift, %.1f" % [feared, trip])
+	_say("  up %d, and down for nothing; a day in the Manifold %.0f, in the Glare %.0f, below %.0f" % [_fares.shaft, manifold, glare, day])
 
 	_say("WHAT MUST HOLD")
 	_hold("what is nobody's feeds him badly: food for 6 to 15 h a day within 300 m", free_hours >= 6.0 and free_hours <= 15.0)
@@ -103,6 +107,8 @@ func _run() -> void:
 	_hold("what he begins with is a day and not two", _fares.start_credit >= day and _fares.start_credit < day * 2.0)
 	_hold("higher up there is more to take", theirs["a residence of the Glare"].z > theirs["an office"].z and theirs["an office"].z > theirs["a flat below"].x)
 	_hold("and it costs more to live", glare > manifold and manifold > day)
+	_hold("who is feared cannot live off the street any more", feared < 1.0)
+	_hold("and a way up and back is a day or two for him, with the bed", trip >= day / _fares.coupon_worth and trip <= day / _fares.coupon_worth * 2.0)
 	_say("LEDGER=%s" % ("PASS" if _bad == 0 else "FAIL %d" % _bad))
 	quit(0 if _bad == 0 else 1)
 

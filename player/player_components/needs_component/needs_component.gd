@@ -68,7 +68,10 @@ func _count() -> void:
 	if passed > 0.0:
 		var body := get_parent() as Node3D
 		var is_in_cabin := is_instance_valid(PlayerState.current_hover) or SoundSystems.is_in_cabin(body.global_position)
-		_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] + passed * Warmth.get_chill(body.global_position, get_tree(), is_in_cabin), 0.0))
+		var chill := Warmth.get_chill(body.global_position, get_tree(), is_in_cabin)
+		if chill > 0.0:
+			chill *= (body.get_node(^"ClothesComponent") as ClothesComponent).get_cold()
+		_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] + passed * chill, 0.0))
 
 
 ## A meal, or a part of one: `worth` is how many hours without food it makes up for.

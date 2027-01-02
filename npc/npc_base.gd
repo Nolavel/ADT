@@ -256,6 +256,8 @@ var _move_running: bool = false
 
 ## Coupons on them. -1 until somebody looks.
 var _pocket: int = -1
+## They have on what somebody left them for their own (ClothesComponent).
+var is_undressed: bool = false
 
 
 func _ready() -> void:
@@ -302,6 +304,7 @@ func set_inspection(enabled: bool) -> void:
 ## the crowd. `who` is their number, see NPCArchetypeData.get_look().
 func become(role: NPCArchetypeData, who: int, id: StringName, health: float, pocket: int = -1) -> void:
 	_pocket = pocket
+	is_undressed = false
 	archetype = role
 	actor_id = id
 	_who = who
@@ -355,8 +358,15 @@ func empty_pocket() -> int:
 	if found < 0:
 		var has_any := archetype != null and global_position.y < WorldSystems.STRATUM_DOGGERLAND_TOP
 		found = randi_range(archetype.pocket.x, archetype.pocket.y) if has_any else 0
+		found = roundi(found * Pattern.get_carried(get_tree()))
 	_pocket = 0
 	return found
+
+
+## Somebody kneels on them: they do not get up before that is over.
+func hold_down(seconds: float) -> void:
+	if _knocked_down and _knockdown_phase == KnockdownPhase.LYING:
+		_knockdown_phase_timer = minf(_knockdown_phase_timer, knockdown_hold_time - seconds)
 
 
 func get_health() -> float:

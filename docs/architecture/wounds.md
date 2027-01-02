@@ -7,7 +7,7 @@ results, and this is the one he carries on him.
 
 - **Blood on the clothes**, 0 to 1. His blows on people, a shot from nearer than 3.5 m, a death, and every blow he takes. From 0.25 on it
   shows (`is_bloody()`). It does not go by itself. Robots do not bleed. The shader lays it on the cloth (`person.gdshader`, instance uniform `blood`).
-- **Clothes are no mask.** `core_loop.md` says no disguise, so nothing hides a face. They are a trace: blood is seen from 16 m, a face from 6.
+- **Clothes are no mask.** `core_loop.md` says no disguise, so nothing hides a face. They are a trace: blood is seen from 16 m, a face from 6. Somebody else's: `clothes.md`.
 - **An open wound** (`HealthComponent.Condition.BLEEDING`): the blow that brings him into the last third. It soaks the clothes and leaves drops on the ground (`BloodDrops`).
 - **A broken bone** (`FRACTURE`): a fall. Half the pace, swaying from leg to leg, no running. Neither goes by itself and a night does not mend them.
 - Saved with the player. The card on his Votive says `BLOOD ON YOU`.

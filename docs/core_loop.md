@@ -56,7 +56,7 @@ the right answer is to walk on.
 
 **ACT** — change the physical state of the world, understanding or
 misjudging the cost of being seen. Hit, search, pick up, force with what is
-at hand. No hacking, no disguise, no dialogue trees.
+at hand. No hacking, no disguise, no dialogue trees. (Somebody else's clothes are none: they hide no face, `docs/architecture/clothes.md`.)
 
 **WHAT BECAME KNOWN** — not "was I seen," but which part of what happened
 became a fact to the city, and whether that fact is attached to me.

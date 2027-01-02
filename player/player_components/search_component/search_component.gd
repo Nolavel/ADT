@@ -41,14 +41,16 @@ func _physics_process(_delta: float) -> void:
 		_body = _find_somebody()
 	if _body != null:
 		_spot.global_position = _body.global_position
+	(_player.get_node(^"ClothesComponent") as ClothesComponent).set_body(_body if _body != null else _find_somebody(true))
 
 
-func _find_somebody() -> NPCBase:
+## `or_searched`: whoever lies there, with nothing in their pocket any more.
+func _find_somebody(or_searched: bool = false) -> NPCBase:
 	var best: NPCBase = null
 	var nearest := REACH
 	for node in get_tree().get_nodes_in_group(Carriage.PASSENGERS):
 		var body := node as NPCBase
-		if _can_be_searched(body) and _get_distance(body) < nearest:
+		if (_can_be_searched(body) or or_searched and is_instance_valid(body) and body.is_knocked_down()) and _get_distance(body) < nearest:
 			nearest = _get_distance(body)
 			best = body
 	return best
