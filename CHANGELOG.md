@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — Every door opens
+1166 doors into houses and towers, and until today none let anybody in. `Rooms` puts a room behind each: stores, flats, dens, workshops, offices, residences, always the same behind
+the same door, and never more than one at a time. One forces what is locked, hides, steals, sleeps and saves there; who fought him comes in after him, who lives there fights, runs
+or calls. A knockout now follows the pitch: he comes to in the stores of another house, or in the cell of the Manifold, with nothing and dead tired. Contract: `docs/architecture/rooms.md`.
+*Открываются все двери города: за каждой своя комната, в памяти всегда одна. Можно взломать, спрятаться, обокрасть, переночевать. Нокаут теперь по питчу: приходишь
+в себя в чужой подсобке или в камере, без вещей и без сил.*
+
 ## 2027-01-02 — "Next"
 Out of Stan's board: now and then somebody in a hurry dives across the street (`LowPass`), and the wind behind them takes the food out of people's hands
 (`Gusts`). It lands in a stranger's face or goes over the edge, and the cook calls the next one. Food from a stall is now a hot pouch in Syd's hand, eaten in

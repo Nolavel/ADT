@@ -176,7 +176,8 @@ func report(
 	var incident := Incident.new()
 	incident.perpetrator_id = perpetrator_id
 	incident.kind = kind
-	incident.position = position
+	## Nobody is sent into a room: they come to its door.
+	incident.position = Rooms.to_street(position) if source == Incident.Source.WITNESS_REPORT else position
 	incident.timestamp = _now()
 	incident.source = source
 	incident.is_on_police = is_on_police
