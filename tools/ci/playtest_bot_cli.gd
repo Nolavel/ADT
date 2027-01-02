@@ -180,9 +180,13 @@ func _run() -> void:
 	if not await _check_moving_punch(player, ps_node):
 		return
 
+	# 10. Newly landed canon systems: Pledges, IrisRecords loans, Pattern, Watchers, Nerves, Rooms, Tips, Respite, LooseThings.
+	if not _check_canon_systems(player):
+		return
+
 	var elapsed_s: float = float(Time.get_ticks_msec() - _start_msec) / 1000.0
 	print(
-		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d inv_eq=ok iris=ok ui_cfg=ok weather=ok save_bak=ok death=ok debt=ok punch=ok world_sys=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
+		"PLAYTEST_BOT=PASS mode=%s moved=%.1fm map_pois=%d inv_eq=ok iris=ok ui_cfg=ok weather=ok save_bak=ok death=ok debt=ok punch=ok canon=ok world_sys=ok food=%.2f->%.2f->%.2f warmth=%.2f->%.2f->%.2f cap=%.2f save_pos_err=%.2fm elapsed=%.1fs"
 		% [
 			_mode, _moved_distance, map_pois,
 			food_before, food_after_wait, food_recovered,
@@ -782,6 +786,167 @@ func _check_moving_punch(player: Node3D, ps_node: Node) -> bool:
 	if not bool(player.call(&"is_movement_enabled")):
 		_fail("movement_enabled ended false after moving punch")
 		return false
+	return true
+
+
+func _check_canon_systems(player: Node3D) -> bool:
+	var actor_id: StringName = player.call(&"get_actor_id") if player.has_method(&"get_actor_id") else &"player"
+
+	# 1. PledgesComponent: pawn / worth / dossier notes / give_back round-trip.
+	var pledges: Node = player.get_node_or_null("PledgesComponent")
+	if pledges == null:
+		_fail("PledgesComponent missing on player")
+		return false
+	if bool(pledges.call(&"is_gone", 1)) or absf(float(pledges.call(&"get_worth", 1)) - 1.0) > 0.01:
+		_fail("PledgesComponent initial state unexpected for Part.BLOW")
+		return false
+	pledges.call(&"pawn", 1) # Part.BLOW (safe, no GreyWorld shader side effect)
+	if not bool(pledges.call(&"is_gone", 1)) or float(pledges.call(&"get_worth", 1)) >= 0.99:
+		pledges.call(&"give_back", 1)
+		_fail("PledgesComponent.pawn(BLOW) did not mark part gone / reduce worth")
+		return false
+	var pledge_line: String = String(pledges.call(&"get_line"))
+	if not pledge_line.contains("PAWNED") or not pledge_line.contains("BLOW"):
+		pledges.call(&"give_back", 1)
+		_fail("PledgesComponent.get_line() missing PAWNED/BLOW (got '%s')" % pledge_line)
+		return false
+	var on_air: Node = get_first_node_in_group(&"on_air")
+	if on_air != null and on_air.has_method(&"get_player_standing"):
+		var snap: Dictionary = on_air.call(&"get_player_standing") as Dictionary
+		var notes: PackedStringArray = snap.get("notes", PackedStringArray()) as PackedStringArray
+		if not "\n".join(notes).contains("PAWNED"):
+			pledges.call(&"give_back", 1)
+			_fail("OnAir.get_player_standing() notes did not surface active pledge")
+			return false
+	pledges.call(&"give_back", 1)
+	if bool(pledges.call(&"is_gone", 1)) or not String(pledges.call(&"get_line")).is_empty():
+		_fail("PledgesComponent.give_back(BLOW) failed to restore clean state")
+		return false
+
+	# 2. IrisRecords loans: lend / pay_in garnish / pay_back / snapshot restore.
+	var iris: Node = get_first_node_in_group(&"iris_records")
+	if iris == null:
+		_fail("IrisRecords missing during canon systems check")
+		return false
+	var iris_snap: Dictionary = iris.call(&"get_save_data") as Dictionary
+	var start_credit: int = int(iris.call(&"get_credit", actor_id))
+	iris.call(&"lend", actor_id, 20, 30)
+	if int(iris.call(&"get_lent", actor_id)) != 30 or int(iris.call(&"get_credit", actor_id)) != start_credit + 20:
+		iris.call(&"load_save_data", iris_snap)
+		_fail("IrisRecords.lend() did not credit eye and record debt")
+		return false
+	if float(iris.call(&"get_hours_to_pay", actor_id)) <= 0.0 or bool(iris.call(&"is_late", actor_id)):
+		iris.call(&"load_save_data", iris_snap)
+		_fail("IrisRecords loan due window invalid right after lend()")
+		return false
+	var kept: int = int(iris.call(&"pay_in", actor_id, 10))
+	if kept >= 10 or int(iris.call(&"get_lent", actor_id)) >= 30:
+		iris.call(&"load_save_data", iris_snap)
+		_fail("IrisRecords.pay_in() did not garnish income toward active loan (kept=%d)" % kept)
+		return false
+	var lent_before_payback: int = int(iris.call(&"get_lent", actor_id))
+	var lent_after_payback: int = int(iris.call(&"pay_back", actor_id))
+	if lent_after_payback >= lent_before_payback:
+		iris.call(&"load_save_data", iris_snap)
+		_fail("IrisRecords.pay_back() did not reduce active debt (%d -> %d)" % [lent_before_payback, lent_after_payback])
+		return false
+	iris.call(&"load_save_data", iris_snap)
+
+	# 3. Pattern: loudness escalation (QUIET -> HUSHED) + save/restore.
+	var pattern: Node = get_first_node_in_group(&"pattern")
+	if pattern == null:
+		_fail("Pattern system missing from group 'pattern'")
+		return false
+	var pat_snap: Dictionary = pattern.call(&"get_save_data") as Dictionary
+	for _k: int in range(6):
+		pattern.call(&"stand_by")
+	var loud: float = float(pattern.call(&"get_loudness"))
+	var band: int = int(pattern.call(&"get_band"))
+	pattern.call(&"load_save_data", pat_snap)
+	if loud < 0.35 or band < 1:
+		_fail("Pattern did not escalate to HUSHED after stand_by() calls (loud=%.2f band=%d)" % [loud, band])
+		return false
+	if float(pattern.call(&"get_loudness")) > 0.01:
+		_fail("Pattern.load_save_data() failed to restore quiet baseline")
+		return false
+
+	# 4. Watchers: mounted and populated with camera spots across strata.
+	var watchers: Node = null
+	for child: Node in current_scene.get_children():
+		var scr: Script = child.get_script() as Script
+		if scr != null and scr.resource_path.get_file().get_basename() == "watchers":
+			watchers = child
+			break
+	if watchers == null:
+		_fail("Watchers system not mounted under world root")
+		return false
+	var spots: Array = watchers.call(&"get_spots") as Array
+	if spots.is_empty():
+		_fail("Watchers populated 0 surveillance spots")
+		return false
+
+	# 5. NervesComponent: finite tension & blow worth contract.
+	var nerves: Node = player.get_node_or_null("NervesComponent")
+	if nerves == null:
+		_fail("NervesComponent missing on player")
+		return false
+	var tension: float = float(nerves.get(&"tension"))
+	var blow_worth: float = float(nerves.call(&"get_worth_of_a_blow"))
+	if not is_finite(tension) or tension < 0.0 or tension > 1.0 or blow_worth <= 0.0:
+		_fail("NervesComponent invalid state (tension=%.2f blow_worth=%.2f)" % [tension, blow_worth])
+		return false
+	nerves.call(&"note_a_blow")
+
+	# 6. Rooms: doors indexed and save payload valid.
+	var rooms: Node = get_first_node_in_group(&"rooms")
+	if rooms == null:
+		_fail("Rooms system missing from group 'rooms'")
+		return false
+	var doors: Array = rooms.get(&"_doors") as Array
+	if doors == null or doors.size() < 500:
+		_fail("Rooms indexed too few doors (%d)" % (doors.size() if doors != null else 0))
+		return false
+	if not (rooms.call(&"get_save_data") is Dictionary):
+		_fail("Rooms.get_save_data() did not return a Dictionary")
+		return false
+
+	# 7. Tips: mounted, goal/lines/save contracts valid.
+	var tips: Node = get_first_node_in_group(&"tips")
+	if tips == null:
+		_fail("Tips system missing from group 'tips'")
+		return false
+	if not (tips.call(&"get_goal") is Vector3) or not (tips.call(&"get_save_data") is Dictionary):
+		_fail("Tips contract check failed")
+		return false
+
+	# 8. Respite: cooldown gate blocks concurrent random events and restores cleanly.
+	var respite: Node = get_first_node_in_group(&"respite")
+	if respite == null:
+		_fail("Respite system missing from group 'respite'")
+		return false
+	## A new game begins with one (Respite.HAS_JUST_COME), so it is as it was before and not off after restoring.
+	var resp_snap: Dictionary = respite.call(&"get_save_data") as Dictionary
+	respite.call(&"load_save_data", {"left": 0.0})
+	var resp_was_off: bool = not bool(respite.call(&"is_on"))
+	respite.call(&"give", 12.0)
+	var resp_on: bool = bool(respite.call(&"is_on"))
+	var resp_blocked: bool = not bool(respite.call(&"take_turn"))
+	respite.call(&"load_save_data", resp_snap)
+	var resp_restored: bool = is_equal_approx(float(respite.call(&"get_left")), float(resp_snap["left"]))
+	if not resp_was_off or not resp_on or not resp_blocked or not resp_restored:
+		_fail("Respite gate/restore check failed (off=%s on=%s blocked=%s restored=%s)" % [resp_was_off, resp_on, resp_blocked, resp_restored])
+		return false
+
+	# 9. LooseThings: mounted and serializes loose world items cleanly.
+	var loose: Node = current_scene.get_node_or_null("LooseThings")
+	if loose == null:
+		_fail("LooseThings system not mounted under world root")
+		return false
+	var loose_data: Variant = loose.call(&"get_save_data")
+	if not (loose_data is Dictionary) or not (loose_data as Dictionary).has("things"):
+		_fail("LooseThings.get_save_data() missing 'things' payload")
+		return false
+
 	return true
 
 

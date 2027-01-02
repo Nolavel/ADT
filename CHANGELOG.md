@@ -19,6 +19,12 @@ a notice has it red before the eyes, turns, and comes at a walk until he runs. W
 *Видно и слышно, что тебя заметили: свидетель вздрагивает, поднимает глаза, пятится, тянет руку к виску, и только потом щёлкает. Охотник сверяет с экраном, поворачивается и идёт шагом, пока ты не побежишь.
 Кто услышал удар, оборачивается: стоишь над телом – это ты, ушёл сразу – никто не видел.*
 
+## 2027-01-02 — Playtest bot coverage for newly landed canon systems (Antigravity)
+
+Extended [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd) with a fast, state-restoring `_check_canon_systems` suite (`canon=ok`) covering `PledgesComponent` (pawn/worth/`OnAir` dossier notes/ransom restore), `IrisRecords` loans (`lend`/`pay_in` garnishment/`pay_back`/restore), `Pattern` (`QUIET` → `HUSHED` escalation and save/restore), `Watchers` surveillance spot population, `NervesComponent` finite tension & blow worth, `Rooms` door index & serialization, `Tips` goal/save contracts, `Respite` cooldown gate & restore, and `LooseThings` world item serialization.
+
+*Расширено покрытие `playtest_bot_cli.gd` на новые системы канона (`canon=ok` — быстрая неинвазивная проверка с полным откатом состояния): `PledgesComponent` (залог/штраф/вывод в досье `OnAir`/выкуп), займы `IrisRecords` (`lend`/`pay_in` с удержанием половины/`pay_back`), `Pattern` (`QUIET` → `HUSHED` и сохранение), `Watchers` (точки камер по стратам), `NervesComponent`, `Rooms` (индекс дверей), `Tips`, `Respite` (блокировка одновременных событий) и `LooseThings`.*
+
 ## 2027-01-02 — Seven lives, and a day that has to be earned
 Nobody's drawers near the start gave more than a good day costs, and nine robberies by day were told of by nobody. `RoomLoot` goes by the kind of room: what is nobody's feeds badly, what is somebody's is worth
 it, higher up there are sealed cases. Whoever is struck gets up and tells, a face if he saw it. Two tools: `ledger_cli.gd` counts a day out of the game's own numbers and is a step of the CI,
