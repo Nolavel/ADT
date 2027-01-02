@@ -94,6 +94,17 @@ func come_home(kind: NPCArchetypeData, minds_him: bool = true) -> Citizen:
 	return who
 
 
+## One of those in there is somebody else: whoever has just run in at the door, with what he has on him.
+func make_room_for(kind: NPCArchetypeData, pocket: int) -> Citizen:
+	if people.is_empty():
+		return null
+	var at := _room.global_transform.affine_inverse() * people[0].get_position(crowd.get_now())
+	crowd.dismiss(people[0])
+	var who := put(kind, Transform3D(Basis.IDENTITY, at))
+	who.pocket = pocket
+	return who
+
+
 func put(kind: NPCArchetypeData, at: Transform3D) -> Citizen:
 	var citizen := crowd.make_somebody(kind)
 	welcome(citizen)

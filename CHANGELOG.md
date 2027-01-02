@@ -12,6 +12,13 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — The first evening
+He begins with his eyes on the lit road, and at the first stall he comes to somebody is robbed before him, once in a game: one sees what money is here and who has it, that it can be taken, how everybody runs and the bowl stands there,
+and two of the BRPD who look at whoever lies there and walk on. The thug runs with it into an alley and through the door of a den, and whoever follows finds him there. No new houses, no text. `FirstEvening`, `Robbery`.
+The navmesh no longer leads through railings with no drop behind them, and down the road from the start instead of round the hill. Contract: `docs/architecture/first_evening.md`.
+*Первый вечер: Сид смотрит на освещённую дорогу, у первой же лавки при нём грабят рабочего. Видно, что тут за деньги и у кого они, как все бегут и миска стоит без присмотра, как патруль глядит на лежащего и идёт дальше.
+Громила уносит добычу в переулок, в притон, и там его можно найти. Сетка больше не ведёт людей сквозь перила.*
+
 ## 2027-01-02 — The street remembers yesterday
 What he did in a place was over after a minute. `Yesterday` keeps it for days, through sleeping and loading: a robbed cook serves through a slit for twice the price or not at all, a forced door has a new lock and two behind it who waited for him,
 two stand watch where somebody was struck down, fewer come by, small lights burn where somebody died. Whoever he has struck or who has told of him goes the same way the next day, knows him and turns round.

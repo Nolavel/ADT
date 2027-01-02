@@ -87,6 +87,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
 	Rooms,                       # ← a room behind every door of the city, one at a time; after the crowd, some of whom live there
 	Tips,                        # ← who tells him of a door and what there is behind it; after the rooms they are about
+	FirstEvening,                # ← what he sees at the first stall he comes to, once in a game; after the crowd and the rooms it takes place in
 	Gusts,                       # ← who comes over the street too low, and what the wind behind them takes; after the crowd it takes it from
 	Precinct,                    # ← where one comes to who fell asleep in the Glare; after the crowd, two of whom stand there
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
@@ -189,8 +190,9 @@ func _init_world() -> void:
 		camera.make_current()
 		var lane := stream_container.get_node_or_null("FeederLane") as Node3D
 		if lane != null and player.global_position.distance_to(lane.to_global(Vector3(0, 131, 0))) < 3:
-			player.rotation.y = lane.rotation.y
-			camera.get_on_foot_component().face_street(lane.rotation.y + PI)
+			## Out of the lane and down the lit road: there are people, something to eat and the station.
+			player.rotation.y = lane.rotation.y + PI
+			camera.get_on_foot_component().face_street(lane.rotation.y)
 		_set_inspection(false)
 		InputSystems.perception_debug_toggled.connect(_toggle_inspection)
 

@@ -8,7 +8,7 @@ what a witness can see.
 
 ## At the controller
 
-- Start on foot. Keep the arrival view, walk uphill to the Caldera terminal,
+- Start on foot. Since 2027-01-02 he looks down the road (`docs/architecture/first_evening.md`): turn round and walk uphill to the Caldera terminal,
   hold F and ride to Maruyama. The hover is parked by the lower side opening.
 - At the orange ROOMS sign on the left, cross the level threshold and approach
   the bunk. The sleep picker and the room ID belong to the existing LodgingRoom.

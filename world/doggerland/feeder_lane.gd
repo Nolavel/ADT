@@ -54,6 +54,7 @@ func _ready() -> void:
 	_barrier(-6.15, 33.4, PLATFORM, 39.5, PLATFORM)
 	_barrier(6.15, 30.4, 138.36, 32.0, PLATFORM)
 	_barrier(6.15, 32.0, PLATFORM, 39.5, PLATFORM)
+	_join_the_road()
 	_rooms()
 	_reception()
 	_service_lines()
@@ -112,6 +113,16 @@ func _grade(z0: float, y0: float, z1: float, y1: float) -> void:
 			for j: int in 5:
 				_box(at + Vector3(side * DRAIN, 0, 0) + slope.z * (j * 0.16),
 						Vector3(0.42, 0.03, 0.07), IRON, slope)
+
+
+## At the lower end one walks from the slab onto the road. The navmesh has a step of more than a body climbs there, and
+## whoever ran after somebody went the other way round the hill.
+func _join_the_road() -> void:
+	var link := NavigationLink3D.new()
+	link.name = "DownTheRoad"
+	link.start_position = Vector3(0.0, 124.2, -15.2)
+	link.end_position = Vector3(0.0, 122.4, -20.8)
+	add_child(link)
 
 
 func _barrier(x: float, z0: float, y0: float, z1: float, y1: float) -> void:
