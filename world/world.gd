@@ -82,6 +82,7 @@ var WORLD_SYSTEM_SCRIPTS: Array[GDScript] = [
 	AirTraffic,                  # ← flying buses B1 and B2 and everybody else between the towers
 	ArteryTraffic,               # ← two thousand hovers from tower to tower through all three strata, by timetable
 	CrowdSystem,                 # ← passers-by and passengers: pictures far off, bodies from a pool near the player
+	Gusts,                       # ← who comes over the street too low, and what the wind behind them takes; after the crowd it takes it from
 	Precinct,                    # ← where one comes to who fell asleep in the Glare; after the crowd, two of whom stand there
 	CityTrafficAndPatrolSystem,  # ← stratified BRPD air patrols
 	RoofBeacons,                 # ← a light on every tower by night, one MultiMesh

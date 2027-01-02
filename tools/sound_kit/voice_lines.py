@@ -45,7 +45,7 @@ SECTORS = {
 SPEAKERS_SAID = {
     "line_low": "LINE", "line_sky": "LINE", "desk_low": "DESK", "desk_sky": "DESK", "desk_glare": "DESK",
     "cruiser": "CRUISER", "walker": "PATROL", "robot": "PATROL", "robot_near": "INSPECTOR", "drone": "DRONE",
-    "drone_net": "DRONE", "hailer": "CRUISER", "inspector": "INSPECTOR", "lender": "LENDER",
+    "drone_net": "DRONE", "hailer": "CRUISER", "inspector": "INSPECTOR", "lender": "LENDER", "cook": "COOK",
 }
 DESKS = {"low": "Doggerland", "sky": "The Manifold", "glare": "The Glare"}
 
@@ -183,4 +183,9 @@ def _lender() -> dict[str, tuple[str, str]]:
     return {"lender_%s_%d" % (when, i): ("lender", text) for when, texts in said.items() for i, text in enumerate(texts)}
 
 
-SAID: dict[str, tuple[str, str]] = {**_pa(), **_radio(), **_talk(), **_inspectors(), **_lender()}
+def _cooks() -> dict[str, tuple[str, str]]:
+    """Somebody's food is gone. The cook does not look down (world/gusts/gusts.gd)."""
+    return {"cook_next_%d" % i: ("cook", text) for i, text in enumerate(("Next.", "Next one.", "Who is next?"))}
+
+
+SAID: dict[str, tuple[str, str]] = {**_pa(), **_radio(), **_talk(), **_inspectors(), **_lender(), **_cooks()}

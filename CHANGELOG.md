@@ -12,6 +12,14 @@ touched, and — where relevant — which parallel track it came from.
 
 ---
 
+## 2027-01-02 — "Next"
+Out of Stan's board: now and then somebody in a hurry dives across the street (`LowPass`), and the wind behind them takes the food out of people's hands
+(`Gusts`). It lands in a stranger's face or goes over the edge, and the cook calls the next one. Food from a stall is now a hot pouch in Syd's hand, eaten in
+9 s (`MealComponent`); he can lose it too. The stall rattles first, and who turns their back to it keeps it. At the wheel he does the same to others.
+Contract: `docs/architecture/gusts.md`.
+*«Следующий»: ховер проносится низко, порыв вырывает еду из рук, пакет прилетает прохожему в лицо, повар зовёт следующего. Еда теперь в руке у Сида, и её
+тоже может вырвать. Отвернулся – доел.*
+
 ## 2027-01-02 — Canon alignment for `[M]` Strata Map & Main Menu run selector (Antigravity)
 
 Enforced the incomplete-information rule (`core_loop.md` §4) in [`StrataMapAtlas`](ui/strata_map/strata_map_atlas.gd): replaced `IrisRecords.is_shut()` with `knows_it_is_shut()` so an unrefused shut eye never leaks onto the map before the player hits a closed door, and wired live `ShopCounters.Shop.lends` / `is_later` fronts into dynamic POI discovery (`LOANS` / `PAY LATER`) instead of misclassifying them as broth counters. Renamed player-facing `SLOT` labels to `RUN` in [`main_menu.tscn`](ui/main_menu/main_menu.tscn), [`main_menu_stand.gd`](ui/main_menu/main_menu_stand.gd), [`death_screen.gd`](ui/death_screen/death_screen.gd), and [`menu_controller.gd`](core/controllers/menu_controller/menu_controller.gd) to match sleep-only run persistence, and added an incomplete-info regression check to [`playtest_bot_cli.gd`](tools/ci/playtest_bot_cli.gd).

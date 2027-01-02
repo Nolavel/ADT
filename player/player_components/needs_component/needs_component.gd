@@ -78,6 +78,20 @@ func eat(worth: float = INF) -> void:
 	ate.emit()
 
 
+## A meal one has in one's hand is eaten bite by bite (MealComponent).
+func begin_meal() -> void:
+	_set_hours(Need.WARMTH, maxf(_hours[Need.WARMTH] - hot_meal, 0.0))
+	ate.emit()
+
+
+func swallow(worth: float) -> void:
+	_set_hours(Need.FOOD, maxf(_hours[Need.FOOD] - worth * meal_is_worth, 0.0))
+
+
+func get_hours(need: Need) -> float:
+	return _hours[need]
+
+
 ## Stimulant or drink relief: rolls back accumulated fatigue hours without skipping clock time.
 func rest(worth: float) -> void:
 	if worth <= 0.0:

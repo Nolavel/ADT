@@ -594,6 +594,49 @@ def make_case_calls() -> np.ndarray:
     return fade(unit(out) * 0.7, 0.003, 0.1)
 
 
+def make_gust() -> np.ndarray:
+    """A hover goes over too low: a wall of air, a slap in the middle of it, and dust that runs on."""
+    t = np.arange(count(2.1)) / SR
+    rng = np.random.default_rng(91)
+    noise = rng.standard_normal(len(t))
+    low = np.convolve(noise, np.ones(220) / 220, "same")
+    mid = np.convolve(noise, np.ones(26) / 26, "same") - np.convolve(noise, np.ones(160) / 160, "same")
+    high = noise - np.convolve(noise, np.ones(7) / 7, "same")
+    swell = np.where(t < 0.16, (t / 0.16) ** 2, np.exp(-(t - 0.16) * 2.6))
+    out = unit(low) * swell * 1.0 + unit(mid) * swell * 0.8
+    out += unit(high) * np.where(t < 0.3, t / 0.3, np.exp(-(t - 0.3) * 1.9)) * 0.16 * (0.7 + 0.3 * np.sin(2 * np.pi * 11.0 * t))
+    on = np.maximum(t - 0.13, 0.0)
+    out += (t >= 0.13) * np.exp(-on * 16.0) * np.sin(2 * np.pi * (64.0 * on + 5.0 * np.exp(-on * 20.0))) * 0.7
+    return fade(unit(out) * 0.85, 0.004, 0.5)
+
+
+def make_stall_rattles() -> np.ndarray:
+    """A roof on two posts, pots on a board: everything loose begins to chatter, faster and louder."""
+    t = np.arange(count(2.9)) / SR
+    rng = np.random.default_rng(92)
+    out = np.zeros(len(t))
+    at = 0.0
+    while at < 2.6:
+        part = at / 2.6
+        loud = (0.10 + 0.9 * part ** 1.6) * rng.uniform(0.5, 1.0)
+        note = rng.choice([310.0, 530.0, 1240.0, 2150.0, 3300.0], p=[0.3, 0.25, 0.2, 0.15, 0.1])
+        on = np.maximum(t - at, 0.0)
+        ring = np.exp(-on * rng.uniform(38.0, 90.0)) * (np.sin(2 * np.pi * note * on) + 0.5 * np.sin(2 * np.pi * note * 1.58 * on))
+        out += (t >= at) * loud * (ring + np.exp(-on * 400.0) * rng.standard_normal(len(t)) * 0.4)
+        at += rng.uniform(0.6, 1.4) * (0.085 - 0.055 * part)
+    return fade(unit(out) * 0.75, 0.01, 0.3)
+
+
+def make_pouch_lands() -> np.ndarray:
+    """Something soft, warm and wet, flat on."""
+    t = np.arange(count(0.4)) / SR
+    rng = np.random.default_rng(93)
+    slap = np.convolve(rng.standard_normal(len(t)), np.ones(9) / 9, "same") * np.exp(-t * 55.0)
+    thud = np.sin(2 * np.pi * 118.0 * t) * np.exp(-t * 34.0)
+    wet = np.sin(2 * np.pi * np.cumsum(420.0 + 260.0 * np.sin(2 * np.pi * 13.0 * t)) / SR) * np.exp(-np.maximum(t - 0.05, 0.0) * 22.0) * (t > 0.05)
+    return fade(unit(unit(slap) * 0.9 + thud * 0.7 + wet * 0.16) * 0.8, 0.001, 0.1)
+
+
 def make_night_lines() -> np.ndarray:
     """What goes through a bad sleep: a picture that will not stand still, heard through the wall of one's head."""
     t = np.arange(count(2.7)) / SR
@@ -794,7 +837,7 @@ ONCE = {
     "sign/closing": lambda: tuned([(0.0, 988.0), (0.16, 988.0), (0.32, 988.0)], 0.5),
     "sign/paid": make_paid, "sign/refused": make_refused,
     "sign/on_air": make_on_air, "sign/off_air": make_off_air, "sign/knows": make_knows, "sign/shutter": make_shutter,
-    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
+    "sign/watcher_turns": make_watcher_turns, "body/lock_turns": make_lock_turns, "sign/gust": make_gust, "sign/stall_rattles": make_stall_rattles, "sign/pouch_lands": make_pouch_lands, "body/heart_beats": make_heart_beats, "sign/curtain_drops": make_curtain_drops, "sign/case_calls": make_case_calls, "body/night_lines": make_night_lines, "sign/watcher_has_him": make_watcher_has_him, "sign/watcher_breaks": make_watcher_breaks, "sign/lender_jingle": make_lender_jingle,
     **{"sign/votive_%d" % i: (lambda i=i: make_votive(i)) for i in range(4)},
     **{"step/%s_%d" % (kind, i): (lambda k=kind, i=i: make_step(k, i))
             for kind in ("deck", "metal", "stone", "gravel", "ice", "wood", "water") for i in range(8)},
